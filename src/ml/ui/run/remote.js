@@ -35,7 +35,7 @@ export function wordsOf({ slug, way, params, seed, where, auto, name, data, from
 
 const stateOf = (run) => ({
   id: run.id, where: run.where, auto: Boolean(run.auto), status: run.stopping ? 'stopping' : ['running', 'paused', 'queued', 'feeding'].includes(run.status) ? run.status : 'over',
-  position: run.position || null, inLine: run.inLine ?? null, estimateMs: run.estimateMs ?? null, feed: run.feed ?? null, why: run.why ?? null, until: run.until ?? null,
+  position: run.position || null, inLine: run.inLine ?? null, estimateMs: run.estimateMs ?? null, slow: false, feed: run.feed ?? null, why: run.why ?? null, until: run.until ?? null,
   memory: run.memory ?? null, temperature: run.temperature ?? null, ms: run.ms ?? null,
 })
 
@@ -48,6 +48,7 @@ function make(slug, ears, begun = null) {
   let pace = null // where the steps began: { step, ms }, so that the time still to go can be told
   const measured = onlyMeasured()
   let ending = false // told to stop: what still comes does not make it learn again
+  let aside = false // a slow line: others learn while its next pieces come. It stands at the front and goes on by itself, so for the visitor it still runs
 
   const tell = (change) => { if (gone) return; status = change.status ?? status; ears.onRemote(change) }
   const finish = (change = {}, all = false) => { over = true; sender?.stop(all); sender = null; if (id) leaveRun(id); tell({ status: 'over', position: null, file: null, ...change }) }
@@ -68,14 +69,19 @@ function make(slug, ears, begun = null) {
   function hear(e) {
     if (gone || over) return
     switch (e.type) {
-      case 'run.queued': if (forget(e)) sender?.forget(); tell({ status: 'queued', why: e.why ?? null, ...(e.where && { where: e.where }), ...place(e) }); break
-      case 'run.place': tell(place(e)); break
+      case 'run.queued':
+        aside = e.why === 'late' && e.position === 1 && status === 'running'
+        if (aside) { tell({ slow: true }); break } // what is on its way still counts: the feed that follows says what is wanted
+        if (forget(e)) sender?.forget()
+        tell({ status: 'queued', why: e.why ?? null, ...(e.where && { where: e.where }), ...place(e) }); break
+      case 'run.place': if (!aside) tell(place(e)); else if (e.position > 1) { aside = false; tell({ status: 'queued', why: 'late', ...place(e) }) } break
       case 'run.started':
+        aside = false
         tell({ status: 'running', position: null, estimateMs: null, why: null, until: null })
         pace = null
         if (e.attempt > 1 && !e.goesOn && drawn) { drawn = 0; known = -1; ears.onClear() }
         break
-      case 'run.feed': { const { type, at, ...feed } = e; wish = e; tell({ feed }); sender?.want(feed); break }
+      case 'run.feed': { const { type, at, ...feed } = e; wish = e; tell({ feed }); if (feed.window?.max === 0) sender?.forget(); sender?.want(feed); break } // no window: its place for pieces is gone, and what is on its way too
       case 'run.log': ears.onLog?.(e.lines ?? []); break
       case 'run.paused': forget(e); tell({ status: 'paused', position: null, why: e.why, until: e.until ?? null }); sender?.pause(e.why); break
       case 'run.progress': {

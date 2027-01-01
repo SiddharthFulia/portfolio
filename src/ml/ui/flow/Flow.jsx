@@ -10,7 +10,7 @@ import useSeen from '../../../hooks/useSeen'
 import { useRead } from '../run/training.js'
 import { leftWords, many, size } from './fmt.js'
 import Rest, { resting } from './Rest.jsx'
-import { PHASE, UNKEPT } from './words.js'
+import { PHASE, SLOW, UNKEPT } from './words.js'
 import { makeRiver } from './river.js'
 import './flow.css'
 
@@ -34,6 +34,7 @@ export default function Flow({ run: t }) {
   return (
     <section ref={box} className="ml-panel mlf-flow" aria-label="The file on its way through the model">
       {rests ? <Rest run={t} onTurn={turn} /> : <Head t={t} flow={flow} state={state} ends={remote?.status === 'stopping'} quiet={quiet} learns={learns} onTurn={turn} />}
+      {remote?.slow && state === 'running' && !quiet && <p className="mlf-unkept" role="status">{SLOW}</p>}
       {remote?.unkept && state === 'running' && <p className="mlf-unkept" role="status">{UNKEPT}</p>}
       {flow && <Picture t={t} flow={flow} remote={remote} state={state} count={count} quiet={quiet} />}
     </section>

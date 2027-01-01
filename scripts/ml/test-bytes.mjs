@@ -30,11 +30,13 @@ const say = (type, fields = {}, stored = true) => { const e = `data: ${JSON.stri
 const shout = () => { const f = feed(), wish = JSON.stringify(f?.want); if (!f || (wish === s.wish && Date.now() - s.saidAt < 250)) return; s.wish = wish; s.saidAt = Date.now(); say('run.feed', f, false) }
 const close = () => { s.lost += s.here.size + s.way; s.here.clear(); s.places = 0 }
 const inLine = async (why) => { s.status = 'queued'; say('run.queued', { why, position: 2 }); await rest(LINE); if (s.status !== 'queued') return; s.places = 4; shout(); await rest(60); if (s.status !== 'queued') return; s.status = 'running'; s.places = 16; say('run.started', { attempt: 1, goesOn: true }); shout() }
+/** A slow line: others learn for a moment while the next pieces come, and the window stays open. */
+const standAside = async () => { s.aside = { on: true, at: seen.length, way: s.way, torn: 0 }; s.status = 'queued'; say('run.queued', { why: 'late', position: 1, inLine: 2 }); say('run.place', { position: 1, inLine: 2 }, false); shout(); await rest(150); s.aside.on = false; s.aside.to = seen.length; s.status = 'running'; say('run.started', { attempt: 1, goesOn: true }) }
 const learn = setInterval(() => {
   if (open()) shout()
   if (s.status !== 'running' || !s.here.delete(s.next)) return
   s.next++; say('run.progress', { step: s.next, of: ALL, pieces: [pair(s.next - 1)], points: [{ step: s.next, loss: 1 }] })
-  if (s.next === ALL) { s.status = 'done'; close(); say('run.done', { run: {}, result: { scores: { train: {}, test: null } } }) } else if (s.next === 24 && s.rests < 2) { s.rests = 2; close(); inLine('slice') }
+  if (s.next === ALL) { s.status = 'done'; close(); say('run.done', { run: {}, result: { scores: { train: {}, test: null } } }) } else if (s.next === 24 && s.rests < 2) { s.rests = 2; close(); inLine('slice') } else if (s.next > 24 && s.way && !s.aside) standAside()
 }, 12)
 const server = createServer(async (req, res) => {
   const end = (status, data, code) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(code ? { code, message: code, data } : { data })) }
@@ -43,6 +45,7 @@ const server = createServer(async (req, res) => {
     const [pass, part] = req.url.split('/').slice(-2).map(Number), k = pass * PARTS + part, size = Number(req.headers['content-length']), asks = () => open() && k >= s.next && k < s.next + s.places && !s.here.has(k)
     s.puts++; s.sent += size
     if (!asks()) { if (open() && k < s.next + s.places) { s.unasked++; req.resume(); end(200, { taken: false, have: true }); return } s.refused++; req.resume(); end(409, { feed: feed() }, 'NOT_WANTED'); return }
+    res.on('close', () => { if (!res.writableFinished && s.aside?.on) s.aside.torn++ })
     s.way++; for await (const b of req) void b; await rest(15); s.way--
     if (!asks()) { s.refused++; end(409, { feed: feed() }, 'NOT_WANTED'); return }
     s.here.add(k); end(200, { taken: true }); shout(); return
@@ -83,6 +86,7 @@ const run = it.startRemote({ slug: 'x', where: 'server', large: { id: 'm', rows:
 ok('it begins', await until(() => s.next >= 10), s); await run.hold(); await rest(40); const before = s.puts
 await rest(700); ok('nothing is sent while it rests', s.puts === before, `${before} ${s.puts}`); disk.stores.get('runs').clear(); disk.stores.get('facts').clear(); await run.goOn(); ok('it goes on with the print of its file, also when the browser has lost what it kept', JSON.stringify(s.print).includes('"sum":"a"'), s.print); await rest(LINE - 100); ok('and nothing while it waits in the line', s.puts === before && s.status === 'queued', `${before} ${s.puts} ${s.status}`)
 ok('the page knows the names of the classes before the first picture', seen.findIndex((c) => c.classes?.join() === 'no,yes') < seen.findIndex((c) => c.status === 'running') && seen.some((c) => c.classes)); ok('it goes on and ends', await until(() => ears.done || ears.error, 40_000) && !ears.error, ears.error?.message); clearInterval(learn)
+ok('while others learn because its line is slow, what is on its way goes on', s.aside?.way > 0 && s.aside.torn === 0, s.aside); { const then = seen.slice(s.aside?.at, s.aside?.to); ok('for the visitor it still runs, and the page is told why it takes longer', then.some((c) => c.slow) && !then.some((c) => c.status && c.status !== 'running') && !then.some((c) => c.position), then.map((c) => [c.status, c.position, c.slow])) }
 const whole = ALL * SIZE, factor = s.sent / (PARTS * SIZE)
 ok('each byte of the file goes out once for each pass, and once more what the server threw away when the run lost its place', s.sent <= whole + s.lost * SIZE, { factor, puts: s.puts, lost: s.lost })
 ok('that is less than one window each time', s.sent <= whole + 2 * 16 * SIZE, factor); ok('nothing that it has already', s.unasked === 0, s.unasked); ok('refused are only those that were on their way', s.refused <= 8, s.refused)
