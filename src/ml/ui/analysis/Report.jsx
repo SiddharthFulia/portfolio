@@ -2,6 +2,7 @@
 //
 //   <Report model={{ slug, model, page }} data={data} run={run} result={run.result} names={{ classes, target, columns }} name="Penguins, Decision tree" onClose={() => …} />
 //     the props of <Analysis>, and name, which is the heading, the title of the PDF and the name of the file
+//     credit  who made the table and its licence, as creditOf of src/ml/data gives it; '' for a table of the visitor. Left out, it is looked up by data.id
 // The page stands in a frame of its own, in which nothing runs. What the model looks at is asked while the page is already there.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -20,7 +21,7 @@ import * as S from './say.js'
 import { typeface } from './typeface.js'
 import './analysis.css'
 
-export default function Report({ model, data, run, result, names = null, name = '', onClose }) {
+export default function Report({ model, data, run, result, names = null, name = '', credit = null, onClose }) {
   const sheet = useRef(null), frame = useRef(null), text = useRef(''), ready = useRef(false), id = useId()
   const f = useMemo(() => factsOf({ model: model?.model, data, result, names }), [model, data, result, names])
   const [page, setPage] = useState(''), [busy, setBusy] = useState('Putting the page together'), [failed, setFailed] = useState(false), [turn, setTurn] = useState(0)
@@ -46,9 +47,9 @@ export default function Report({ model, data, run, result, names = null, name = 
       if (main) main.innerHTML = partOf(all); else setPage(text.current) // what is read already stays where it is
     }
     const go = async () => {
-      const [katex, font] = await Promise.all([import('katex').then((m) => m.default, () => null), typeface()])
+      const [katex, font, made] = await Promise.all([import('katex').then((m) => m.default, () => null), typeface(), credit ?? import('../../data/index.js').then((m) => m.creditOf?.(data?.id) ?? '', () => '')]) // a licence that asks for its name gets it, also when a page forgets to hand it on
       const all = {
-        facts: f, model: model?.model, page: model?.page, data, result, run, name, font, from: window.location.host ? `${window.location.host}/ml` : '', curve: mainCurve(run, result, f.kind, model?.model),
+        facts: f, model: model?.model, page: model?.page, data, result, run, name, font, credit: made, from: window.location.host ? `${window.location.host}/ml` : '', curve: mainCurve(run, result, f.kind, model?.model),
         date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), tex: katex && ((t, block) => katex.renderToString(t, { throwOnError: false, displayMode: block, strict: 'ignore', output: 'mathml' })),
       }
       if (f.kind === 'groups' && f.at && data?.X && f.groups.groups.length > 1) {
@@ -63,7 +64,7 @@ export default function Report({ model, data, run, result, names = null, name = 
     }
     go().catch((e) => { if (on) { console.error(e); setFailed(true) } }).finally(() => { if (on) setBusy('') })
     return () => { on = false }
-  }, [f, model, data, run, result, name, turn])
+  }, [f, model, data, run, result, name, credit, turn])
 
   // A key pressed inside the page belongs to the frame, so Escape is heard there as well.
   const shown = () => { ready.current = true; frame.current.contentDocument?.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); close() } }) }
@@ -81,7 +82,7 @@ export default function Report({ model, data, run, result, names = null, name = 
       </header>
       <div className="mla-sheet-page">
         {failed ? <div className="mla-sheet-gone"><p>The page could not be put together.</p><Button className="!min-h-[44px]" onClick={() => setTurn((t) => t + 1)}>Try again</Button></div>
-          : page && <iframe ref={frame} title={`Report: ${name || 'the run'}`} sandbox="allow-same-origin allow-modals" srcDoc={page} onLoad={shown} />}
+          : page && <iframe ref={frame} title={`Report: ${name || 'the run'}`} sandbox="allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox" srcDoc={page} onLoad={shown} />}
       </div>
     </dialog>, document.body)
 }

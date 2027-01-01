@@ -1,10 +1,11 @@
 // One run as a page of its own: black on white, for paper or to be kept as a single file. Everything is text and vector pictures, nothing is
 // fetched and nothing runs in it. Plain strings, so it can be tested without a browser.
 //
-//   reportOf({ facts, model, page, data, run, result, name, date, curve, looks, groups, tex, font, from }) → the whole document as a string
+//   reportOf({ facts, model, page, data, run, result, name, date, curve, looks, groups, credit, tex, font, from }) → the whole document as a string
 //     facts    of facts.js        model, page   the two files of the model, page may be missing
 //     curve    mainCurve()        looks   { m, unit, words, photo } what the model looks at, when it has been asked      groups  { s, means } of a grouping
 //     tex      (formula) → MathML, from KaTeX          font   css of an embedded typeface, or ''               from    the address of this site, or ''
+//     credit   who made the table and its licence, lines of text with addresses; '' for a table of the visitor
 //   partOf(…the same) → only what stands in <main>, to put into a page that is already shown
 // html`…` escapes whatever is put into it. Only what another html`…` made goes in as it is.
 import * as A from '../../core/analysis.js'
@@ -24,6 +25,8 @@ const math = (t) => (typeof t === 'string' && MATH.test(t) && !/<(script|style|i
 // A number and its unit stay together; names in “ ” are set apart by their weight.
 const together = (t) => t.replace(/(\d%?) (?=[a-zA-Zµ°²³/]+)/g, '$1\u00a0').replace(/\b(Group|Row|row|step) (?=\d)/g, '$1\u00a0')
 const say = (t) => together(String(t ?? '')).split(/(“[^”]*”)/).map((p, i) => (i % 2 ? html`<b>${p.includes(',') ? p : p.slice(1, -1)}</b>` : p))
+/** Addresses in a text of ours as links. They are written out, for paper. */
+const linked = (t) => t.split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;)])/).map((p, i) => (i % 2 ? html`<a href="${p}" target="_blank" rel="noopener noreferrer">${p}</a>` : p))
 const big = (n) => n.toLocaleString('en-US'), up = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
 /* ── Pictures ── */
@@ -106,9 +109,9 @@ function places(m, [h, w], words) {
 const looksAt = (f, { m, unit, words, photo = null }) => photo ? places(m, photo, words) : figure('What it looks at', words, bars(m.columns.slice(0, 10).map((c) => ({ name: S.bare(f.columns[c.j]), value: Math.max(0, c.mean), text: unit(c.mean) })), { words }), { note: `What the model loses when one column is shuffled, ${f.k ? 'in points of accuracy' : 'as a greater mean error'}.` })
 
 const fact = (name, value) => (value === null || value === undefined || value === '' ? '' : html`<div><dt>${name}</dt><dd>${value}</dd></div>`)
-function data({ facts: f, data: t, result }) {
+function data({ facts: f, data: t, result, credit }) {
   const n = t?.n ?? (f.at?.n ?? 0), own = S.ownColumns(t?.columns), names = own.length ? own.map((c) => c.name) : f.columns, train = result.n?.train ?? result.rows?.train?.length, test = result.n?.test ?? result.rows?.test?.length, asks = f.kind === 'class' || f.kind === 'number'
-  return html`<section><h2>Data</h2><dl>${fact('Table', t?.title)}${n > 0 && fact('Rows', `${big(n)}${test ? `: ${big(train)} to learn from, ${big(test)} held back` : asks ? ', none held back' : ''}`)}
+  return html`<section><h2>Data</h2><dl>${fact('Table', t?.title)}${credit && fact('Source', html`<div class="credit">${String(credit).split('\n').filter(Boolean).slice(0, 6).map((l) => html`<p>${linked(l)}</p>`)}</div>`)}${n > 0 && fact('Rows', `${big(n)}${test ? `: ${big(train)} to learn from, ${big(test)} held back` : asks ? ', none held back' : ''}`)}
 ${asks && fact('To be answered', up(S.bare(f.target)) + (S.unitOf(f.target) ? `, in ${S.unitOf(f.target)}` : ''))}${f.kind === 'class' && fact('Classes', f.classes.length > 12 ? `${f.classes.slice(0, 12).join(', ')} and ${f.classes.length - 12} more` : f.classes.join(', '))}
 ${names.length > 0 && fact(t?.picture ? 'Columns' : S.count(names.length, 'column'), t?.picture ? `${big(names.length)} brightness values of a picture` : names.length > 24 ? `${names.slice(0, 24).join(', ')} and ${big(names.length - 24)} more` : names.join(', '))}</dl></section>`
 }
@@ -180,7 +183,7 @@ header { padding-bottom: 12pt; border-bottom: 1.2pt solid #111114; }
 dl > div { display: grid; grid-template-columns: minmax(0, 41%) minmax(0, 1fr); gap: 10pt; padding: 2.6pt 0; border-top: 0.6pt solid var(--line); break-inside: avoid; }
 dl > div:first-child { border-top: 0; }
 dt { color: var(--soft); overflow-wrap: anywhere; }
-dd { overflow-wrap: anywhere; }
+dd { overflow-wrap: anywhere; } .credit { display: grid; gap: 2pt; font-size: 8.5pt; line-height: 1.35; } .credit a { color: inherit; }
 .whole { margin-top: 16pt; }
 .pair > :first-child dl > div { grid-template-columns: minmax(0, 32%) minmax(0, 1fr); }
 .scores { break-inside: avoid; }
