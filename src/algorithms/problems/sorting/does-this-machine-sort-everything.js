@@ -41,7 +41,7 @@ export default {
   examples: [
     { in: { places: 3, steps: [[0, 2], [1, 2]] }, out: false, why: 'The weights 3, 2, 1 come out as 1, 2, 3. But 2, 1, 3 goes through both steps without a change and stays wrong.' },
     { in: { places: 4, steps: [[0, 3], [1, 2], [0, 1], [2, 3], [1, 2]] }, out: true, why: 'After four steps the lightest lies on place 0 and the heaviest on place 3, counted from 0. The last step puts the two in the middle right.' },
-    { in: { places: 3, steps: [[0, 2], [0, 1], [2, 1]] }, out: false, why: 'The last step puts the heavier melon on place 1 and the lighter one on place 2, counted from 0. So no load at all ends in order.' },
+    { in: { places: 3, steps: [[0, 2], [0, 1], [2, 1]] }, out: false, why: 'The last step puts the heavier melon on place 1 and the lighter one on place 2, counted from 0. So no load of three different weights ends in order.' },
   ],
   limits: [
     { is: '2 to 16 places', so: '16 melons can lie in 20,922,789,888,000 different orders. Nobody can try them all.' },
@@ -66,7 +66,7 @@ export default {
   },
   hidden: [
     { name: 'No step at all', in: { places: 2, steps: [] }, breaks: 'Finding no mistake because there is no step to look at. The load 2, 1 stays as it is.' },
-    { name: 'Two places, the other way round', in: { places: 2, steps: [[1, 0]] }, breaks: 'Reading the step as 0 and 1. It puts the lighter melon on place 1, so every load ends backwards.', catches: ['Takes every step from left to right', 'Asks whether every pair was compared'] },
+    { name: 'Two places, the other way round', in: { places: 2, steps: [[1, 0]] }, breaks: 'Reading the step as 0 and 1. It puts the lighter melon on place 1, so two different weights always end backwards.', catches: ['Takes every step from left to right', 'Asks whether every pair was compared'] },
     { name: 'Heavy ones to the front', in: { places: 4, steps: [[3, 0], [2, 1], [1, 0], [3, 2], [2, 1]] }, breaks: 'Sorting the two places of each step first. This machine sorts everything, but from the heaviest to the lightest.', catches: ['Takes every step from left to right'] },
     { name: 'First wrong, then right', in: { places: 2, steps: [[1, 0], [0, 1]] }, breaks: 'Saying no because of a step that makes things worse. Only the end counts, and the second step mends it.' },
     { name: 'Every pair once, in a bad order', in: { places: 3, steps: [[0, 1], [1, 2], [0, 2]] }, breaks: 'Believing that three comparisons of three pairs are enough. 3, 2, 1 comes out as 2, 1, 3.', catches: ['Asks whether every pair was compared'] },
