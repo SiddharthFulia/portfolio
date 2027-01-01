@@ -51,7 +51,7 @@ export default {
   examples: [
     { in: { row: 'rggrggr' }, out: 21, why: 'Take the red one in the middle for 1 point. Now four green ones touch: 16 points. The last two red ones give 4.' },
     { in: { row: 'gbggggb' }, out: 27, why: 'Take the first blue one for 1 point. Then five green ones touch: 25. The last blue one gives 1. To bring the two blue ones together would cost more than it gives.' },
-    { in: { row: 'yyy' }, out: 9, why: 'All three touch from the beginning, so one move is enough.' },
+    { in: { row: 'byyyy' }, out: 17, why: 'Nothing can join here. The four yellow ones give 16 points in one move, and the blue one gives 1.' },
   ],
   limits: [
     { is: '1 to 100 marbles', so: 'The number of orders grows like a factorial. But there are only 5,050 stretches, so a question for each stretch is cheap.' },
