@@ -10,5 +10,5 @@ export const LAYOUTS = Object.fromEntries(Object.entries({ row, grid, list, tree
 export const NARROW = new Set(['stack', 'queue', 'items', 'map', 'set']) // two of them may share a line
 
 /** The states of all rows in a picture: they share the width of a cell, so that place 3
-    stands at the same place in each. `parts` are the views with their states. */
-export const rowsOf = (parts) => parts.filter((p) => p.view.type === 'row').flatMap((p) => p.states)
+    stands at the same place in each. `parts` are the views with their states. `own` has them row by row. */
+export const rowsOf = (parts) => { const own = parts.filter((p) => p.view.type === 'row').map((p) => p.states); return Object.assign(own.flat(), { own }) }

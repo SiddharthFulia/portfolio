@@ -54,7 +54,7 @@ function measure(parts) {
     const key = `${i} ${w} ${k} ${label}`
     if (!known.has(key)) {
       const { view, states } = parts[i], plan = LAYOUTS[view.type].plan(states, w / k, view, view.type === 'row' ? rows : undefined)
-      known.set(key, { high: plan.h * k + Math.ceil((view.label.length * letter) / w) * label + under, fits: plan.w * k <= w + 1 && w >= needs[i] && (view.type !== 'graph' || clear(states, plan)) && (view.type !== 'grid' || apart(states, plan)) })
+      known.set(key, { high: plan.h * k + Math.ceil((view.label.length * letter) / w) * label + under, fits: (plan.full ?? plan.w) * k <= w + 1 && w >= needs[i] && (view.type !== 'graph' || clear(states, plan)) && (view.type !== 'grid' || apart(states, plan)) })
     }
     return known.get(key)
   }

@@ -46,12 +46,24 @@ function levels(states) {
   return level
 }
 
+const slotsOf = (states) => Math.max(1, most(states, (s) => Math.max(list(s.cells).length + (s.shift ?? 0), ...Object.values(s.at ?? {}).map((i) => (i ?? -1) + 1))))
+const shifted = (states) => states.some((s) => s.shift !== undefined)
+
+/** In a picture that is too wide: may this row stay where it can be read, while the longer ones are pushed sideways?
+    Not if it is moved along another one or is the one below that, and not if it has almost as many places as a
+    row that is too wide: numbers and their sums stand place under place. `room` is the number of places that fit. */
+function stands(states, own, room) {
+  const n = slotsOf(states), still = own.filter((x) => !shifted(x))
+  if (n > room || shifted(states) || (still.length < own.length && n === Math.max(...still.map(slotsOf)))) return false
+  return own.every((x) => slotsOf(x) <= room || slotsOf(x) - n > 2)
+}
+
 export const row = {
   plan(states, W, { bars = false, index = true } = {}, rows = states) {
     const all = states.map((s) => list(s.cells))
     const ends = rows.flatMap((s) => Object.values(s.at ?? {}).filter((i) => i !== null && i !== undefined))
     const before = ends.includes(-1) ? 1 : 0
-    const slots = before + Math.max(1, most(rows, (s) => list(s.cells).length + (s.shift ?? 0)), ...ends.map((i) => i + 1))
+    const slots = before + slotsOf(rows)
     const letters = most(rows, (s) => longest(list(s.cells)))
     const room = (W - (slots - 1) * GAP) / slots, usual = Math.max(28, letters * 8 + 10)
     const crowd = most(rows, (s) => Object.values(s.at ?? {}).filter((i) => i !== null && i !== undefined).length) > 2 // three names need the room
@@ -62,10 +74,10 @@ export const row = {
     const spans = levels(states)
     const top = (spans.size ? Math.max(...spans.values()) + 1 : 0) * 20 + (index && !bars ? 17 : 0) + (bars ? 18 : 0)
     const ids = new Map(follow(states).map((x, i) => [states[i], x]))
-    const w0 = Math.max(W, total)
+    const full = Math.max(W, total), stays = total > W + 2 && !!rows.own && stands(states, rows.own, Math.floor((W + GAP) / (w + GAP)) - before), w0 = stays ? W : full
     return {
-      w: w0, cell: w, tall: h, top, spans, ids, bars, index, before,
-      left: (w0 - total) / 2 + before * (w + GAP),
+      w: w0, full, cell: w, tall: h, top, spans, ids, bars, index, before,
+      left: (stays ? 0 : (w0 - total) / 2) + before * (w + GAP),
       high: bars ? Math.max(1, ...all.flat().filter((x) => typeof x === 'number')) : 0,
       size: fitting(clamp(w * 0.4, 13, 16), letters, w),
       h: top + h + (bars && index ? 18 : 0) + laneCount(states) * TAG + 8,
