@@ -105,11 +105,18 @@ const LOOK = () => {
   const slides = (el) => { for (let q = el.parentElement; q && q !== main; q = q.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(q).overflowX)) return true; return false }
   for (const el of main.querySelectorAll('p, a, li, b, code, dd, th, td, button, h1, h2, h3')) { const r = el.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1) && seen(el) && !slides(el)) out.push(`cut off at the side: ${el.textContent.slice(0, 40)}`) }
   if (innerWidth < 768) for (const el of main.querySelectorAll('.alg-code')) if (el.scrollWidth > el.clientWidth + 1) out.push(`code that has to be pushed sideways: ${el.getAttribute('aria-label') ?? 'editor'}`)
-  if (main.dataset.work) {
-    const box = (s) => main.querySelector(s).getBoundingClientRect()
-    if (box('.alg-asks').bottom > innerHeight || box('.alg-try').bottom > innerHeight || box('.alg-outcome').bottom > innerHeight) out.push('question and editor are not on one screen')
-    if (box('.alg-editor').height < 120) out.push(`the editor is ${Math.round(box('.alg-editor').height)} px high`)
-    if (box('.alg-samples').top > innerHeight - 80) out.push('no sample is in sight beside the editor')
+  if (main.dataset.view === 'desk') {
+    const box = (s) => main.querySelector(s).getBoundingClientRect(), walk = main.querySelector('.alg-walk'), given = main.querySelector('.alg-given')
+    if (Math.max(box('.alg-asks').bottom, box('.alg-try').bottom) > innerHeight + 1 || main.parentElement.scrollHeight > innerHeight + 90) out.push('the two halves are not on one screen')
+    if (walk?.checkVisibility()) {
+      const ground = walk.querySelector('.alg-ground'), g = ground.getBoundingClientRect(), bar = walk.querySelector('.alg-controls').getBoundingClientRect()
+      if (bar.bottom > innerHeight + 1 || g.height < 120) out.push(`picture to ${Math.round(g.bottom)}, buttons to ${Math.round(bar.bottom)} of ${innerHeight}`)
+      if (given.checkVisibility() && given.querySelector('.alg-code').getBoundingClientRect().height < 200) out.push('the code beside the picture has no room')
+      if (ground.scrollWidth > ground.clientWidth + 1 && !ground.querySelector('.alg-wide')) out.push('the picture is wider than its half')
+    } else {
+      if (box('.alg-outcome').bottom > innerHeight || box('.alg-go').bottom > innerHeight + 1) out.push('editor, tests and Run are not on one screen')
+      if (box('.alg-editor').height < 120) out.push(`the editor is ${Math.round(box('.alg-editor').height)} px high`)
+    }
   }
   for (const ground of main.querySelectorAll('.alg-ground')) {
     const g = ground.getBoundingClientRect()
@@ -142,9 +149,26 @@ const look = async (path, name) => {
     await page.waitForSelector('.tp-hub, .tp-page, .alg-page', { timeout: 15000 }).catch(() => {})
     await page.waitForTimeout(500)
     let found = await page.evaluate(LOOK)
-    // Each approach to its end, which draws every view in its last state
+    if (name && w > 1000) {
+      // Side by side: each approach at its first and its last step, picture and code together
+      const size = async (width, height) => { await page.setViewportSize({ width, height }); await page.waitForTimeout(150); found = found.concat((await page.evaluate(LOOK)).map((t) => `side by side, ${width} by ${height}: ${t}`)) }
+      for (const [width, height] of w === 1440 ? [[1366, 768], [1920, 1080]] : [[1024, 768]]) await size(width, height)
+      await page.getByRole('tab', { name: 'Solutions' }).click()
+      for (const [width, height] of w === 1440 ? [[1920, 1080], [1366, 768]] : [[1024, 768]]) {
+        await page.setViewportSize({ width, height })
+        for (const tab of await page.locator('.alg-choose [role=tab]').all()) {
+          await tab.click(); await size(width, height)
+          await page.locator('.alg-walk').getByRole('slider', { name: 'Step', exact: true }).focus(); await page.keyboard.press('End'); await page.waitForTimeout(60)
+          found = found.concat((await page.evaluate(LOOK)).map((t) => `solution at its end, ${width} by ${height}: ${t}`))
+        }
+      }
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-solution-${w}.png` })
+      await page.getByRole('button', { name: 'Reading view' }).click(); await page.waitForTimeout(200)
+      found = found.concat(await page.evaluate(LOOK))
+    }
+    // The page to read. Each approach to its end, which draws every view in its last state
     // and through its steps on a small phone, where names have the least room
-    if (name && w < 1100) for (const tab of await page.getByRole('tab').all()) {
+    if (name) for (const tab of await page.locator('.alg-ways [role=tab]').all()) {
       await tab.click()
       const next = page.locator('#solutions').getByRole('slider', { name: 'Step', exact: true })
       await next.focus()
@@ -152,26 +176,16 @@ const look = async (path, name) => {
       await page.keyboard.press('End')
       await page.waitForTimeout(60)
       found = found.concat(await page.evaluate(LOOK))
-      if (w === 390) { await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(60); found = found.concat(await page.evaluate(TOGETHER)) }
-    }
-    if (name && w === 1440) {
-      await page.setViewportSize({ width: 1366, height: 768 })
-      for (const tab of await page.locator('.alg-ways [role=tab]').all()) { await tab.click(); await page.waitForTimeout(60); found = found.concat(await page.evaluate(TOGETHER)) }
-    }
-    if (name && w === 1440) for (const [width, height] of [[1200, 800], [1440, 900]]) {
-      await page.setViewportSize({ width, height })
-      if (width === 1200) await page.getByRole('button', { name: 'Work side by side' }).first().click()
-      await page.waitForTimeout(150)
-      found = found.concat((await page.evaluate(LOOK)).map((t) => `to work in, ${width} px: ${t}`))
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-work-${width}.png` })
-      if (width === 1440) { await page.getByRole('button', { name: 'Reading view' }).click(); await page.waitForTimeout(150) }
+      if (w === 390) { await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(60) }
+      if (w === 390 || w === 1440) found = found.concat(await page.evaluate(TOGETHER))
     }
     if (once && name) {
       // The question and the solution have a drawing each. It comes one frame after a change of the approach.
       await page.waitForFunction(() => ['.alg-question', '#solutions'].every((at) => [...document.querySelectorAll(`${at} svg.alg-svg`)].some((svg) => svg.childElementCount)), null, { timeout: 5000 }).catch(() => found.push('a drawing is missing'))
+      await page.getByRole('button', { name: 'Code', exact: true }).click()
       await page.locator('.alg-editor textarea').fill(withoutMarks(all.find((p) => p.slug === name).approaches.at(-1).code.python).text)
       await page.getByRole('button', { name: 'Run', exact: true }).first().click()
-      await page.waitForFunction(() => /All \d+ are right/.test(document.querySelector('.alg-status')?.textContent ?? ''), null, { timeout: 45000 }).catch(async () => found.push(`Run in Python: ${await page.locator('.alg-status').textContent()}`))
+      await page.waitForFunction(() => /Right so far All \d+ passed/.test(document.querySelector('.alg-status')?.textContent ?? ''), null, { timeout: 45000 }).catch(async () => found.push(`Run in Python: ${await page.locator('.alg-status').textContent()}`))
     }
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${(name ?? path.replaceAll('/', '_'))}-${w}.png`, fullPage: true })
     for (const t of new Set([...found, ...page.errors])) say(false, `${path} at ${w}: ${t}`)
@@ -205,7 +219,7 @@ if (!panelOnly && !once) {
         said = await status.textContent()
       }
       handed++
-      if (!/Solved\. All \d+ tests are right/.test(said)) say(false, `${p.slug}, ${lang}: our last solution is not accepted: ${said}`)
+      if (!/Accepted All \d+ tests passed/.test(said)) say(false, `${p.slug}, ${lang}: our last solution is not accepted: ${said}`)
     }
     for (const t of new Set(page.errors)) say(false, `while handing in: ${t}`)
     await page.context().close()
@@ -226,38 +240,34 @@ if (!names.length) {
 
   await page.goto(`${at}?lang=js`); await editor.waitFor()
   await put(good('js')); await press('Run')
-  say(await ends('All 3 are right'), `JavaScript, Run: ${await status.textContent()}`)
+  say(await ends('Right so far All 3 passed'), `JavaScript, Run: ${await status.textContent()}`)
   await press('Submit')
-  say(await ends(`Solved. All ${total} tests`), `JavaScript, Submit: ${await status.textContent()}`)
+  say(await ends(`Accepted All ${total} tests passed`), `JavaScript, Submit: ${await status.textContent()}`)
   say(await page.evaluate((s) => !!JSON.parse(localStorage.getItem('algo-progress')).solved[s], p.slug), 'solved is kept in the browser')
   await put('function findPair(nums, target) {\n  return [0, 1]\n}'); await press('Submit')
-  say(await ends('of .* tests are right.*wrong'), `a wrong answer: ${await status.textContent()}`)
+  say(await ends('Wrong answer.*of .* tests passed'), `a wrong answer: ${await status.textContent()}`)
   say(/Wanted.*Got/s.test(await page.locator('.alg-detail').textContent()), 'it shows input, wanted and got')
-  const list = await page.locator('.alg-test').evaluateAll((els) => els.map((el) => el.dataset.status)), sorted = list.lastIndexOf('wrong') < list.indexOf('right')
-  const chosen = page.locator('.alg-test[aria-pressed=true]')
-  say(sorted && await chosen.count() === 1 && await chosen.getAttribute('data-status') === 'wrong', `what failed comes first in the list, and the first is open: ${list.filter((s) => s === 'wrong').length} wrong, then ${list.filter((s) => s === 'right').length} right`)
+  const list = await page.locator('.alg-test[data-status]').evaluateAll((els) => els.map((el) => el.dataset.status)), chosen = page.locator('.alg-test[aria-pressed=true]')
+  say(list.length === total && await chosen.count() === 1 && await chosen.evaluate((el) => el === document.querySelector('.alg-test[data-status=wrong]')), `of all tests in their order the first that failed is open: ${list.filter((x) => x === 'wrong').length} wrong, ${list.filter((x) => x === 'right').length} right`)
   const inSight = (of) => of.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight })
   say(await inSight(chosen) && await inSight(page.locator('.alg-detail')), 'the first failed test is in sight without scrolling')
 
-  // The view to work in
+  // Both views: more about them in test-algorithm-desk.mjs
   const top = page.locator('.alg-page')
+  say(await top.getAttribute('data-view') === 'desk' && await inSight(page.locator('.alg-editor')) && await inSight(page.getByRole('heading', { level: 1 })), 'title, question and editor are on one screen')
+  await press('Reading view'); await page.waitForTimeout(200)
+  say(await top.getAttribute('data-view') === 'read' && await page.locator('#solutions').isVisible(), 'the page to read has question, hints and solutions below each other')
   await press('Work side by side'); await page.waitForTimeout(200)
-  say(await top.getAttribute('data-work') === 'true' && /return \[0, 1\]/.test(await editor.inputValue()) && await page.locator('.alg-test').count() === total, 'side by side keeps the code and the results')
-  say(await page.locator('#solutions').isHidden() && await inSight(page.locator('.alg-samples figure').first()) && await inSight(page.locator('.alg-editor')), 'question, sample and editor are on one screen, the solutions are not in sight')
-  await page.locator('.alg-hints').getByRole('button', { name: /^Hint 1/ }).click()
-  await page.reload(); await editor.waitFor()
-  say(await top.getAttribute('data-work') === 'true', 'the next page opens in the same view')
-  await page.getByRole('link', { name: 'To the solutions' }).click(); await page.waitForTimeout(300)
-  say(await top.getAttribute('data-work') === null && await inSight(page.locator('#solutions-title')), 'the way to the solutions leads back to the page to read')
+  say(/return \[0, 1\]/.test(await editor.inputValue()) && await page.locator('.alg-test[data-status]').count() === total, 'side by side keeps the code and the results')
   await put(withoutMarks(p.approaches[0].code.js).text); await press('Submit')
-  say(await ends('too slow|Solved'), `the slow approach: ${await status.textContent()}`)
+  say(await ends('Time limit|Accepted'), `the slow approach: ${await status.textContent()}`)
   await put('function findPair(nums, target) {\n  while (true) {}\n}'); await press('Run'); await page.waitForTimeout(500); await press('Stop')
   say(await ends('Stopped', 1500) && await page.locator('iframe[sandbox]').count() === 0, 'Stop ends it and takes the frame away')
 
   // What is typed and printed stays text.
   const evil = '<img src=x onerror="window.hit=1"><script>window.hit=1</script>'
   await put(`function findPair() { console.log(${JSON.stringify(evil)}); throw new Error(${JSON.stringify(evil)}) } // ${evil}`); await press('Run')
-  await ends('error')
+  await ends('tests passed|rror')
   say((await page.locator('.alg-detail').textContent()).includes(evil) && !(await page.evaluate(() => window.hit || document.querySelector('.alg-page img[src="x"]'))), 'HTML in code, prints and errors stays text')
   await page.evaluate(() => { const t = document.querySelector('.alg-editor textarea'); t.focus(); t.setSelectionRange(0, t.value.length); const d = new DataTransfer(); d.setData('text', 'x'.repeat(3e6)); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })) })
   say(/up to 20 KB/.test(await status.textContent()), `3 MB pasted: ${await status.textContent()}`)
@@ -267,11 +277,12 @@ if (!names.length) {
   say(await editor.inputValue() === '// mine', 'reset can be taken back')
   await page.waitForTimeout(600); await page.reload(); await editor.waitFor()
   say(await editor.inputValue() === '// mine', 'the code is there again after a reload')
-  await page.getByRole('radio', { name: 'Java', exact: true }).first().click()
+  const speak = async (name) => { await page.getByRole('combobox', { name: 'Language', exact: true }).click(); await page.locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: new RegExp(`^${name}$`) }).click() }
+  await speak('Java')
   say(/class Solution/.test(await editor.inputValue()) && page.url().includes('lang=java'), 'another language brings its own empty solution and changes the address')
 
   // Editor keys
-  await page.getByRole('radio', { name: 'JavaScript', exact: true }).first().click()
+  await speak('JavaScript')
   await put(''); await editor.click()
   await page.keyboard.type('function a() {'); await page.keyboard.press('Enter'); await page.keyboard.type('b(1')
   const typed = await editor.inputValue()
@@ -292,9 +303,10 @@ if (!names.length) {
   say(await own.getByRole('alert').count() === 1, `code as input: ${await own.getByRole('alert').textContent()}`)
   await own.getByLabel('Numbers').fill('5, 6, 7'); await own.getByLabel('Target').fill('13'); await own.getByRole('button', { name: 'Add', exact: true }).click()
   await put(good('js')); await press('Run')
-  say(await ends('All 4 are right'), `with an own test: ${await status.textContent()}`)
+  say(await ends('Right so far All 4 passed'), `with an own test: ${await status.textContent()}`)
 
-  // Solutions, hints, drawing
+  // Hints, solutions and drawing on the page to read
+  await press('Reading view'); await page.waitForTimeout(200)
   for (const n of [1, 2]) await page.getByRole('button', { name: new RegExp(`^Hint ${n}`) }).click()
   say(await page.locator('.alg-hints li[data-open]').count() === 2, 'hints open one after the other')
   await page.getByRole('tab', { name: way.name }).click()
@@ -331,24 +343,24 @@ if (!names.length) {
     await page.goto(`${at}?lang=${lang}`); await editor.waitFor(); await put(good(lang)); posted.length = 0; await press('Submit')
     await page.waitForSelector('.alg-status[data-kind]', { timeout: 40000 }).catch(() => {}) // this machine may be too busy to compile in time
     if (/before the first test began/.test(await status.textContent())) { posted.length = 0; await press('Submit') }
-    say(await ends(`Solved. All ${total} tests`) && posted.length === 1, `${lang}: ${await status.textContent()} (${posted.length} request, ${posted[0]?.code.length} letters)`)
+    say(await ends(`Accepted All ${total} tests passed`) && posted.length === 1, `${lang}: ${await status.textContent()} (${posted.length} request, ${posted[0]?.code.length} letters)`)
     await put(good(lang).replace(';', '')); await press('Run')
     say(await ends('does not compile in line \\d+'), `${lang}, a missing semicolon: ${await status.textContent()}`)
     say(await page.locator('.alg-editor [data-err]').count() === 1, `${lang}: the line is marked`)
     await put(good(lang).replace(/(findPair\([^)]*\)\s*\{)/, '$1 for (int i = 0; ; i = 1 - i) if (i > 1) break;')); await press('Run')
-    say(await ends('too slow', 30000) && /Stopped after 3 seconds/.test(await page.locator('.alg-detail').textContent()), `${lang}, an endless loop: ${await page.locator('.alg-detail').textContent()}`)
+    say(await ends('Time limit exceeded', 30000) && /It took longer than/.test(await page.locator('.alg-detail').textContent()), `${lang}, an endless loop: ${await page.locator('.alg-detail').textContent()}`)
     // A solution that prints a lot must not cost any answers.
     await put(good(lang).replace(/(findPair\([^)]*\)\s*\{)/, lang === 'java' ? '$1 for (int i = 0; i < 500; i++) System.out.println("step " + i);' : '$1 for (int i = 0; i < 500; i++) { cout << "step " << i << endl; printf("more\\n"); }').replace(/^/, lang === 'java' ? '' : '#include <cstdio>\n#include <iostream>\n')); await press('Submit')
-    say(await ends(`Solved. All ${total} tests`), `${lang}, a solution that prints a lot: ${await status.textContent()}`)
+    say(await ends(`Accepted All ${total} tests passed`), `${lang}, a solution that prints a lot: ${await status.textContent()}`)
     await page.locator('.alg-test').first().click()
     say(/Printed.*step 0[\s\S]*more letters/.test(await page.locator('.alg-detail').textContent()), `${lang}, its prints: ${(await page.locator('.alg-detail').textContent()).slice(-160)}`)
     // Wrong only where the answer is too long to be printed.
     const primes = all.find((x) => x.slug === 'all-primes-up-to-n')
     await page.goto(`${BASE}/algorithms/${primes.slug}?lang=${lang}`); await editor.waitFor()
     await put(withoutMarks(primes.approaches.at(-1).code[lang]).text.replace(/(primesUpTo\([^)]*\)\s*\{)/, '$1 if (n > 2000) n /= 2;')); await press('Submit')
-    say(await ends('tests are right. .*wrong') && /A different answer, too long to show here/.test(await page.locator('.alg-detail').textContent()), `${lang}, a long wrong answer: ${await status.textContent()} ${(await page.locator('.alg-detail').textContent()).slice(-90)}`)
+    say(await ends('Wrong answer.*of .* tests passed') && /A different answer, too long to show here/.test(await page.locator('.alg-detail').textContent()), `${lang}, a long wrong answer: ${await status.textContent()} ${(await page.locator('.alg-detail').textContent()).slice(-90)}`)
   }
-  for (const [is, text] of [[500, 'did not answer properly'], [429, 'You have used your runs for now\\.( Try again in 38 seconds\\.)? JavaScript and Python run'], [503, 'having a rest. The next try is possible in 2 minutes. JavaScript and Python run'], ['dead', 'Could not reach the code runner'], ['silent', 'does not answer right now']]) {
+  for (const [is, text] of [[500, 'The compiler service does not answer right now.*JavaScript and Python also run in your browser'], [429, 'Not run You have used your runs for now\\. Try again in 38 seconds\\.'], [503, 'having a rest. The next try is possible in 2 minutes.$'], ['dead', 'does not answer right now|Could not reach'], ['silent', 'does not answer right now']]) {
     service = is
     await page.goto(`${at}?lang=cpp`); await editor.waitFor(); await put(good('cpp')); await press('Run')
     say(await ends(text, 40000), `the service says ${is}: ${await status.textContent()}`)
@@ -358,7 +370,7 @@ if (!names.length) {
   if (PYODIDE) {
     await page.goto(`${at}?lang=python`); await editor.waitFor()
     await put(good('python')); await press('Submit')
-    say(await ends(`Solved. All ${total} tests`), `Python: ${await status.textContent()}`)
+    say(await ends(`Accepted All ${total} tests passed`), `Python: ${await status.textContent()}`)
     await put('def find_pair(nums, target):\n    while True:\n        pass'); await press('Run')
     say(await ends('Stopped|slow'), `Python, endless loop: ${await page.locator('.alg-detail').textContent()}`)
     await page.getByRole('link', { name: 'All topics' }).first().click(); await page.waitForTimeout(600)
@@ -369,7 +381,7 @@ if (!names.length) {
 
   // A phone: what is typed breaks into lines at the same places as the colours under it
   const phone = await open({ w: 360, h: 640, touch: true })
-  await phone.goto(`${at}?lang=js`); await phone.waitForSelector('.alg-editor textarea')
+  await phone.goto(`${at}?lang=js`); await phone.getByRole('button', { name: 'Code', exact: true }).click()
   const long = p.approaches.map((a) => withoutMarks(a.code.java).text).join('\n') + `\n// ${'word '.repeat(40)}\n${'x'.repeat(130)}\n    y`
   await phone.locator('.alg-editor textarea').fill(long)
   const [field, colours, sideways] = await phone.evaluate(() => { const t = document.querySelector('.alg-editor textarea'), pre = document.querySelector('.alg-editor pre'), box = document.querySelector('.alg-editor'); t.style.height = '10px'; const h = t.scrollHeight; t.style.height = ''; return [h, pre.scrollHeight, box.scrollWidth - box.clientWidth] })
