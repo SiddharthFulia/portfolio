@@ -264,6 +264,9 @@ await part('source', async () => {
   ok('a slow disk gives the same model', same2(await walk(runStream(model, await openFile(disk({ wait: (k) => (k * 7) % 30 }), small), options))))
   const seen = await survey(disk())
   for (const at of [0, 1, 2]) ok(`a file that goes away at read ${at} of the survey`, await survey(disk({ fail: (k) => k >= at })).then(() => false, (e) => e.friendly && /choose it again/.test(e.message)))
+  const now = (k) => k % 7 === 3 || k % 7 === 4, moody = disk({ fail: now })                       // a computer with too much to do: two reads in a row fail, then it goes on
+  ok('a file that can\'t be read for a moment', diff({ ...await survey(moody), seconds: 0 }, { ...seen, seconds: 0 }) === null && moody.reads > 4, moody.reads)
+  ok('… and the same model', same2(await walk(runStream(model, await openFile(disk({ fail: now }), small), options))))
   const shaky = disk({ fail: (k) => k >= 20 }), source = await openFile(shaky, { ...small, survey: seen })
   const broken = await walk(runStream(model, source, options)).then(() => null, (e) => e)
   ok('a file that goes away in the training', broken?.friendly && /choose it again/.test(broken.message) && broken.paused?.keep, said(broken))

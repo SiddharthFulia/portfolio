@@ -10,6 +10,7 @@
 //   values   n × slots, NaN = missing; `slot` is the place of a column in there, -1 when it is not held as numbers
 import { CODE, dateIn, dateText, dayPlace, isMissing, isShortYear, kindOf, makeCutter, namesOf, numberIn, sniff, sortClasses, unitOf } from './cells.js'
 import { LIMITS, friendly, many } from './limits.js'
+import { bytesOf } from './files/source.js'
 import { makeSpread } from './recipe.js'
 
 const HEAD = 262144, PIECE = 1048576, KEPT = 2000, SMALL = 5 * 1024 * 1024
@@ -212,7 +213,7 @@ function separated({ pieces, how }) {
 
 // The beginning of a large file as far as its last whole row: up to a line end that does not stand in quotes.
 async function beginningOf(blob) {
-  const b = new Uint8Array(await blob.slice(0, BEGIN).arrayBuffer()), wide = (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff)
+  const b = await bytesOf(blob, 0, BEGIN), wide = (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff)
   let quotes = 0, good = 0, any = 0
   for (let i = 0; i < b.length; i++) if (b[i] === 34) quotes++; else if (b[i] === 10) { any = wide ? (i | 1) + 1 : i + 1; if (quotes % 2 === 0) good = any }
   return blob.slice(0, good > any / 2 ? good : any || b.length)                     // a quote that stands for inches throws the counting out
@@ -232,7 +233,7 @@ async function open(given, { name, onRead: tell, signal, header, separator, deci
   let blob = given, rest = null, ready = 0
   if (!blob.size) throw friendly('There is nothing in here. Choose a file with a table, or paste one.', 'EMPTY')
   const stopped = () => { if (signal?.aborted) throw Object.assign(new Error('Reading was stopped.'), { friendly: true, code: 'stopped' }) }
-  const begin = plain ? null : new Uint8Array(await given.slice(0, 1024).arrayBuffer()), packed = begin && packedAs(begin), tooLarge = () => friendly(`This file has ${Math.ceil(given.size / 1048576)} MB. Up to ${LIMITS.fileBytes / 1048576} MB can be read at once.`, 'FILE')
+  const begin = plain ? null : await bytesOf(given, 0, 1024), packed = begin && packedAs(begin), tooLarge = () => friendly(`This file has ${Math.ceil(given.size / 1048576)} MB. Up to ${LIMITS.fileBytes / 1048576} MB can be read at once.`, 'FILE')
   if (packed || (begin && !separator && jsonIn(begin, name))) {
     if (!packed && !large && given.size > LIMITS.fileBytes) throw tooLarge()
     const files = await import('./files/index.js')
@@ -248,7 +249,7 @@ async function open(given, { name, onRead: tell, signal, header, separator, deci
   const bytes = blob.size
   let done = 0
   const onRead = (n) => { done += n; tell(first + (1 - first) * Math.min(1, done / bytes / 2), done / bytes) }
-  const head = new Uint8Array(await blob.slice(0, HEAD).arrayBuffer()), small = bytes <= HEAD
+  const head = await bytesOf(blob, 0, HEAD), small = bytes <= HEAD
   const own = plain !== null && plain.format !== 'csv', file = { encoding: own ? 'utf-8' : known ?? encodingOf(head, name, small) }       // own: a text that files/ has written itself
   const decode = (fatal) => new TextDecoder(file.encoding, { fatal: fatal && file.encoding === 'utf-8' })
   const start = decode(false).decode(head, { stream: !small })
@@ -260,7 +261,7 @@ async function open(given, { name, onRead: tell, signal, header, separator, deci
     const decoder = decode(true)
     for (let at = 0; at < bytes; at += PIECE) {
       stopped()
-      const part = await blob.slice(at, at + PIECE).arrayBuffer()
+      const part = await bytesOf(blob, at, at + PIECE)
       yield decoder.decode(part, { stream: at + PIECE < bytes })
       onRead(part.byteLength)
     }
