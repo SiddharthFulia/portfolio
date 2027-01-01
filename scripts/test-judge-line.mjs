@@ -171,7 +171,7 @@ if (!THERE) {
   r = await press({ lang: 'rust', kind: 'submit', code: 'x' })
   say(r.out.fault.line === 2 && r.out.verdict === 'compile', 'it does not compile', r.said)
   play = { events: () => [{ seq: 1999, type: 'done', verdict: 'compile', passed: 0, total: 3, ms: null, memory: null, compileMs: 15000, tests: [], error: 'The compiler took too long and was stopped.', why: 'time' }] }
-  r = await press({ lang: 'rust' })
+  r = await press({ lang: 'rust', kind: 'submit', code: 'x' })
   say(r.out.verdict === 'compile' && /took too long.*Try again/.test(r.said) && !/does not compile/.test(r.said), 'the compiler gave up', r.said)
   play = { events: () => [{ seq: 1999, type: 'done', verdict: 'compile', passed: 0, total: 3, ms: null, memory: null, compileMs: 90, tests: [], error: 'cannot find function', ours: true }] }
   r = await press({ lang: 'rust', kind: 'submit', code: 'x' })
