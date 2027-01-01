@@ -286,7 +286,19 @@ if (due('server')) {
   asked = []; play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 5000] }
   await pick('Language', /^Rust$/); await page.press('Submit'); await until('Waiting in line'); await page.press('Stop'); await page.waitForTimeout(300)
   say(asked.includes('stop') && /^Stopped/.test(await page.status.textContent()), 'Stop in the line gives the place away')
-  await page.end('server'); be.closeAllConnections(); be.close()
+  await page.end('server')
+  // Language, version and three buttons on the narrowest phone, and the line there
+  for (const w of [320, 390]) {
+    const phone = await open({ played: true, w, h: w === 320 ? 568 : 844, touch: true, path: at.replace('lang=js', 'lang=cpp') })
+    await phone.getByRole('button', { name: 'Code', exact: true }).tap(); await phone.getByRole('combobox', { name: 'Version' }).waitFor()
+    const row = await phone.locator('.alg-bar').evaluate((el) => [...el.querySelectorAll('.ant-select, button')].filter((x) => x.checkVisibility()).map((x) => x.getBoundingClientRect()).map((r) => [Math.round(r.left), Math.round(r.right), Math.round(r.height)]))
+    say(row.length >= 4 && row.every(([a, b, h], i) => a >= 0 && b <= w && h >= 43.5 && (!i || a >= row[i - 1][1] || i === 0)), `${w} px: language, version and buttons beside each other: ${row.map(([a, b]) => `${a}–${b}`).join(' ')}`)
+    play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 900, { seq: 1, type: 'compiling', total }, 200, end({ lang: 'cpp', verdict: 'wrong', passed: 2, tests: tests.map((_, n) => out(n, n === 1 ? { status: 'wrong', got: [0, 1] } : {})) })] }
+    await phone.code.fill('// 1'); await phone.press('Submit'); await phone.waitForFunction(() => /Waiting in line/.test(document.querySelector('.alg-status').textContent)); await phone.shot(`server-line-${w}`)
+    say(await phone.ends('Wrong answer') && await phone.locator('.alg-meter').count() === 2 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} px: ${await phone.status.textContent()}`); await phone.shot(`server-result-${w}`)
+    await phone.end(`server on a phone of ${w}`)
+  }
+  be.closeAllConnections(); be.close()
 }
 
 /* ── A phone and a tablet ── */
