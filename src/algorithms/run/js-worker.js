@@ -57,7 +57,7 @@ self.onmessage = (first) => {
     if (e instanceof Late) return { fault: 'slow', line: e.at }
     // The top entry may be the head of the function, the one below it is the call.
     if (e instanceof RangeError && /call stack|recursion/i.test(e.message)) return { fault: 'deep', line: lineOf(e, 1) }
-    if (e instanceof RangeError && /array length|buffer|allocation|string length/i.test(e.message)) return { fault: 'memory', line: lineOf(e) }
+    if (e instanceof RangeError && /array length|buffer|allocation|string length|(map|set) maximum/i.test(e.message)) return { fault: 'memory', line: lineOf(e) }
     let text
     try { text = e instanceof Error ? `${e.name}: ${e.message}` : `Thrown: ${show(e)}` } catch { text = 'An error that cannot be shown' }
     return { fault: 'error', text: text.slice(0, 600), line: lineOf(e) }
