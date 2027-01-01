@@ -33,9 +33,9 @@ export default {
     },
   },
   examples: [
-    { in: { line: '(()())(())' }, out: '()()()', why: 'Two boxes stand on the floor. The first holds two empty boxes, the second holds one. These three stand there afterwards.' },
-    { in: { line: '((()))' }, out: '(())', why: 'Only the outermost box goes. The one that was in it is not unpacked, so it still holds its own.' },
-    { in: { line: '()()' }, out: '', why: 'Both boxes are empty. They are thrown away and nothing is left.' },
+    { in: { line: '((()))()()' }, out: '(())', why: 'Three boxes stand on the floor. Only the first one held something, a box with another box in it. This box stays as it is.' },
+    { in: { line: '(()()(()))' }, out: '()()(())', why: 'A single box stands on the floor, with three boxes in it. Only the outer one goes. The last of the three still holds its own.' },
+    { in: { line: '()()()()' }, out: '', why: 'All four boxes are empty. They are thrown away and nothing is left.' },
   ],
   limits: [
     { is: '2 to 200,000 brackets', so: 'Cutting single brackets out of a text moves everything behind them, up to 200,000 letters for each cut.', met: ({ line }) => line.length === 2 || line.length === 200000 },
@@ -48,12 +48,12 @@ export default {
   asks: {
     views: { line: { type: 'row', label: 'line' }, rest: { type: 'row', label: 'what stays', index: false } },
     *steps({ line }) {
-      const draw = (say, tone, upTo = 0) => ({ say, line: { cells: line, tone }, rest: { cells: [...line].map((c, i) => (i < upTo && ![0, 5, 6, 9].includes(i) ? c : null)) } })
+      const draw = (say, tone, upTo = 0) => ({ say, line: { cells: line, tone }, rest: { cells: [...line].map((c, i) => (i < upTo && ![0, 5, 6, 7, 8, 9].includes(i) ? c : null)) } })
       yield draw('Ten brackets are five boxes. Each box has a left wall and a right wall.', {})
-      yield draw('The first box on the floor goes from place 0 to place 5. Its walls are taken away.', { bad: [0, 5] }, 0)
-      yield draw('The two boxes in it stay as they are. That they are empty now makes no difference.', { bad: [0, 5], good: [1, 2, 3, 4] }, 6)
-      yield draw('The second box on the floor holds one box. It is unpacked in the same way.', { bad: [6, 9], good: [7, 8] }, 10)
-      yield draw('Three boxes are left: ()()(). They were inside before, so nobody unpacks them.', { gone: [0, 5, 6, 9], good: [1, 2, 3, 4, 7, 8] }, 10)
+      yield draw('The first box on the floor ends at the third right wall. Its own two walls are taken away.', { bad: [0, 5] }, 0)
+      yield draw('What was in it stays as it is: a box that holds an empty one.', { bad: [0, 5], good: [1, 2, 3, 4] }, 6)
+      yield draw('The other two boxes on the floor are empty. They are thrown away, and nothing takes their place.', { gone: [0, 5], bad: [6, 7, 8, 9] }, 10)
+      yield draw('What is left is (()). The outer one of these was inside before, so nobody unpacks it.', { gone: [0, 5, 6, 7, 8, 9], good: [1, 2, 3, 4] }, 10)
     },
   },
   hidden: [
@@ -84,19 +84,19 @@ export default {
       ],
       right: 'After the partner is taken off, the stack holds the left walls of exactly those boxes that are open at this moment. Each of them began before this box and ends behind it, so it is a box around it. An empty stack therefore means that there is no box around, and that is what “stands on the floor” says.',
       use: 'When you need the pairs themselves as well, for example to look up how large each box is.',
-      views: { line: { type: 'row', label: 'line' }, waiting: { type: 'stack', label: 'places of open left walls' }, rest: { type: 'row', label: 'what stays', index: false } },
+      views: { line: { type: 'row', label: 'line' }, waiting: { type: 'stack', label: 'index of each open left wall' }, rest: { type: 'row', label: 'what stays', index: false } },
       *steps({ line }) {
         const n = line.length, waiting = [], floor = []
         const view = (tone = {}, top) => ({ line: { cells: line, tone: { gone: floor, ...tone } }, waiting: { cells: waiting, tone: top ? { [top]: [waiting.length - 1] } : {} } })
-        yield { at: 'begin', say: 'Look for the two walls of each box first. No left wall waits yet.', vars: {}, ...view(), rest: { cells: Array(n).fill(null) } }
+        yield { at: 'begin', say: 'Look for the two walls of each box first. No left wall waits yet. The index counts from 0.', vars: {}, ...view(), rest: { cells: Array(n).fill(null) } }
         for (const [i, c] of [...line].entries()) {
           if (c === '(') {
             waiting.push(i)
-            yield { at: 'push', say: waiting.length > 1 ? `Place ${i} goes on top: this box stands in the one that began at ${waiting.at(-2)}.` : `Nothing waits. Place ${i} goes on the stack until its right wall comes.`, vars: { i }, ...view({ now: [i] }, 'now') }
+            yield { at: 'push', say: waiting.length > 1 ? `Index ${i} goes on top: this box stands in the one that began at index ${waiting.at(-2)}.` : `Nothing waits. Index ${i} goes on the stack until its right wall comes.`, vars: { i }, ...view({ now: [i] }, 'now') }
           } else {
             const start = waiting.pop(), outer = !waiting.length
             if (outer) floor.push(start, i)
-            yield { at: ['pop', ...(outer ? ['outer'] : [])], say: `The right wall at ${i} belongs to the top, place ${start}. ${outer ? 'The stack is empty now, so this box stands on the floor and goes.' : `Place ${waiting.at(-1)} still waits below, so there is a box around it.`}`, vars: { i, start }, ...view(outer ? { bad: [start, i] } : { good: [start, i] }) }
+            yield { at: ['pop', ...(outer ? ['outer'] : [])], say: `The right wall at index ${i} belongs to the top, index ${start}. ${outer ? 'The stack is empty now, so this box stands on the floor and goes.' : `Index ${waiting.at(-1)} still waits below, so there is a box around it.`}`, vars: { i, start }, ...view(outer ? { bad: [start, i] } : { good: [start, i] }) }
           }
         }
         const rest = [...line].map((c, i) => (floor.includes(i) ? null : c))
@@ -209,8 +209,8 @@ string unpackOnce(const string& line) {
           if (open) rest[i] = c
           const boxes = open === 1 ? 'one box' : `${open} boxes`
           yield c === '('
-            ? { at: ['look', ...(open ? ['keep'] : []), 'opens'], say: open ? `Place ${i}: ${boxes} ${open === 1 ? 'is' : 'are'} open around this left wall, so it stays. Then the new box counts too.` : `Place ${i}: no box is open, so this one stands on the floor and its left wall goes. Then count it.`, vars: { open: open + 1 }, ...view(i) }
-            : { at: ['closes', 'look', ...(open ? ['keep'] : [])], say: open ? `Place ${i}: the box ends and no longer counts. There ${open === 1 ? 'is' : 'are'} still ${boxes} around it, so its right wall stays.` : `Place ${i}: the box ends and the count falls to 0. Nothing is around it, so its right wall goes too.`, vars: { open }, ...view(i) }
+            ? { at: ['look', ...(open ? ['keep'] : []), 'opens'], say: open ? `Index ${i}: ${boxes} ${open === 1 ? 'is' : 'are'} open around this left wall, so it stays. Then the new box counts too.` : `Index ${i}: no box is open, so this one stands on the floor and its left wall goes. Then count it.`, vars: { open: open + 1 }, ...view(i) }
+            : { at: ['closes', 'look', ...(open ? ['keep'] : [])], say: open ? `Index ${i}: the box ends and no longer counts. There ${open === 1 ? 'is' : 'are'} still ${boxes} around it, so its right wall stays.` : `Index ${i}: the box ends and the count falls to 0. Nothing is around it, so its right wall goes too.`, vars: { open }, ...view(i) }
           if (c === '(') open++
         }
         yield { at: 'end', say: rest.some(Boolean) ? 'All walls with a 0 are gone. The others are the new line.' : 'Every wall has a 0, so the new line is empty.', vars: { open }, ...view() }
