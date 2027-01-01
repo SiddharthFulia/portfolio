@@ -182,6 +182,7 @@ export default function Studio() {
   useEffect(() => { if (state !== 'running' && t.remote?.where === 'browser' && address.get('run') === remoteId) putAddress({ run: null }) }, [state, remoteId]) // eslint-disable-line react-hooks/exhaustive-deps -- a run in this browser can be found again only until it ends
 
   const train = async (more = {}) => {
+    if (plan.progress) return
     setTrouble(null)
     let now
     try { now = await jobOf(plan, more) } catch (e) { if (!e.friendly) { setTrouble({ title: 'It can’t begin yet', message: 'The columns could not be turned into numbers. Choose other ones and try again.' }); return } setTrouble({ code: e.code, title: 'It can’t begin yet', message: e.message }); put({ open: 'columns' }); return }
@@ -207,7 +208,8 @@ export default function Studio() {
   const key = stage === 'ready' ? keyOf(plan) : null, came = useRef(null)
   if (job?.again && model && came.current?.job !== job) came.current = { job, key } // a run found again: the plan as it came with it
   const changed = job && key !== (job.again ? came.current?.key : job.key), alone = job && stage === 'empty'
-  const busy = state === 'running' && job?.source.kind !== 'model', can = stage === 'ready' && model && facts.used.length > 0 && (!facts.asks || facts.answer)
+  const busy = state === 'running' && job?.source.kind !== 'model', reads = stage === 'ready' ? plan.progress : null // the table is there, the rest of its rows is not
+  const can = stage === 'ready' && !reads && model && facts.used.length > 0 && (!facts.asks || facts.answer)
 
   const before = useRef(stage)
   // a part that is opened by hand comes into view when it would begin below the fold
@@ -233,7 +235,7 @@ export default function Studio() {
 
   const button = (variant) => (busy
     ? <Button size="large" icon={<Square size={16} />} className="mlst-go" onClick={() => t.stop()}>Stop</Button>
-    : <Button variant={variant ?? 'primary'} size="large" icon={<Play size={17} />} className="mlst-go" disabled={!can} data-train={variant ? undefined : ''} onClick={() => train()}>{job ? 'Train again' : 'Train'}</Button>)
+    : <Button variant={variant ?? 'primary'} size="large" icon={reads ? null : <Play size={17} />} className="mlst-go" disabled={!can} data-train={variant ? undefined : ''} onClick={() => train()}>{reads ? `Reading, ${Math.floor(100 * Math.min(1, reads.read / (reads.bytes || 1)))}%` : job ? 'Train again' : 'Train'}</Button>)
   const says = trouble && <Soon high={0}><Trouble of={trouble} on={{ ...on, here: undefined, server: undefined, retry: undefined, anew: undefined }} quiet /></Soon>
 
   return (

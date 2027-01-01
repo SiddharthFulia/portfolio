@@ -58,7 +58,7 @@ export default function Finder({ plan, settings }) {
       {s.state === 'done' && <p className="ml-small">{s.stopped === 'time' ? 'The minute is over. ' : ''}The best settings are set above. Press a try to take its settings instead.</p>}
       {s.error && <p className="ml-small" role="alert">{s.error}</p>}
       <div className="mlst-row">
-        {s.state === 'running' ? <Button className="!min-h-[44px]" onClick={() => run.current?.stop()}>Stop the search</Button> : <Button variant="tonal" className="!min-h-[44px]" disabled={!tried.length} onClick={begin}>{s.state === 'idle' ? 'Start the search' : 'Search again'}</Button>}
+        {s.state === 'running' ? <Button className="!min-h-[44px]" onClick={() => run.current?.stop()}>Stop the search</Button> : <Button variant="tonal" className="!min-h-[44px]" disabled={!tried.length || !!plan.progress} onClick={begin}>{s.state === 'idle' ? 'Start the search' : 'Search again'}</Button>}
         {s.state === 'done' && <Button className="!min-h-[44px]" onClick={() => plan.set(base.current)}>Back to my settings</Button>}
         {s.state === 'running' && <span className="ml-small ml-num">{s.tries.length} of {s.of || MOST}</span>}
       </div>
