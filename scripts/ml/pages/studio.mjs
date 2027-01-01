@@ -190,6 +190,22 @@ async function after() {
   } finally { rmSync(dir, { recursive: true, force: true }); await on.close() }
 }
 
+/* ── A model that gives no answers, on tables whose answers are known: down to the last chapter and the report ── */
+async function silent() {
+  const only = sets.find((s) => s.only)
+  for (const [set, drawn] of [['digits', true], ['penguins', true], [only.id, false]]) {
+    const at = `${AT}?set=${set}&model=autoencoder`, on = await open(at, { api: standIn().answer }), { page: p } = on
+    await ready(p); await train(p); await result(p); await through(p); await p.waitForTimeout(600)
+    const chapters = await soon(() => p.locator('.mlst-analysis [data-go]').evaluateAll((all) => all.map((e) => [e.dataset.go, e.querySelector('h3')?.innerText ?? '', e.innerText.replace(e.querySelector('h3')?.innerText ?? '', '').trim().length, e.querySelectorAll('canvas, svg, table').length])), (l) => l.length && l.every(([, head, text, seen]) => head && text > 20 && seen))
+    say(Array.isArray(chapters) && chapters.some(([, head]) => head === 'How the training went') && chapters.every(([, head, text, seen]) => head && text > 20 && seen), `${at}: every chapter of the analysis is there and filled`, JSON.stringify(chapters))
+    say(!await p.locator('[data-lost]').count(), `${at}: no part of it broke`, (await p.locator('[data-lost]').evaluateAll((l) => l.map((e) => e.dataset.lost))).join(', ')); quiet(on, `${set}, analysis without answers`)
+    const print = p.locator('dialog[open] button:not([disabled])', { hasText: 'Print or save as PDF' }), from = Date.now(); await p.getByRole('button', { name: 'Report', exact: true }).click(); await print.waitFor({ timeout: 40000 }); const took = Date.now() - from
+    say(took < 3000, `${at}: the report stands within three seconds`, `${took} ms`)
+    const sheet = p.frameLocator('dialog[open] iframe'); await sheet.locator('h1').waitFor({ timeout: 10000 }); const pictures = await soon(() => sheet.locator('img').evaluateAll((l) => l.map((i) => i.naturalWidth)), (l) => l.length > 0 === drawn && l.every((w) => w > 300), 5000)
+    say(Array.isArray(pictures) && pictures.length > 0 === drawn && pictures.every((w) => w > 300), `${at}: the report ${drawn ? 'has the drawing of the model' : 'of a run without drawings leaves no gap for one'}`, JSON.stringify(pictures)); quiet(on, `${set}, report without answers`); await on.close()
+  }
+}
+
 /* ── The other places ── */
 async function places() {
   const far = standIn({ line: true }), on = await open(AT, { api: far.answer }), { page: p } = on
@@ -418,5 +434,5 @@ async function sizes() {
 }
 
 export default async function studio() {
-  for (const [name, test] of Object.entries({ waysIn, parts, after, places, ended, beside, large, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
+  for (const [name, test] of Object.entries({ waysIn, parts, after, silent, places, ended, beside, large, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
 }
