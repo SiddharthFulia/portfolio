@@ -262,7 +262,7 @@ export default async function model(names) {
     const t = Date.now()
     if (!LOOK) await Promise.all([first(slug), settings(slug), compare(slug), below(slug), live(slug)])
     const whole = !families.has(family); families.add(family)
-    const sizes = whole ? Object.keys(SIZES).flatMap((size) => ['dark', 'light'].map((theme) => [size, theme])) : [['wide', 'dark'], ['phone', 'light'], ...(LOOK ? [['narrow', 'dark'], ['low', 'light'], ['large', 'dark'], ['tablet', 'light']] : [])]
+    const sizes = whole ? Object.keys(SIZES).flatMap((size) => ['dark', 'light'].map((theme) => [size, theme])) : [['wide', 'dark'], ['phone', 'light'], ...(LOOK ? [['narrow', 'dark'], ['low', 'light'], ['large', 'dark'], ['tablet', 'light'], ['small', 'dark'], ['lying', 'light']] : [])]
     const see = async () => { while (sizes.length) {
       const [size, theme] = sizes.shift(), on = await ready(`/ml/${slug}`, { size, theme }); await wait(on.page, 700); await shot(on, `${slug}-${theme}`)
       const over = await clear(on.page); say(!over.length, `${on.name}: nothing lies on top of something else`, over.join(', '))
