@@ -33,8 +33,10 @@ function Head({ of, children }) {
   return (
     <header ref={box} className="mlm-head">
       <h1 className="text-title"><Heading of={of.title} /></h1>
-      <p className="mlm-about">{plain(of.about)}</p>
-      <nav aria-label="Breadcrumb" className="mlm-trail"><Link to="/ml"><ArrowLeft size={16} aria-hidden /> All models</Link><Link to={`/ml?family=${family.id}#models`}>{family.name}</Link><Level level={of.level} /></nav>
+      <div className="mlm-line">
+        <p className="mlm-about">{plain(of.about)}</p>
+        <nav aria-label="Breadcrumb" className="mlm-trail"><Link to="/ml"><ArrowLeft size={16} aria-hidden /> All models</Link><Link to={`/ml?family=${family.id}#models`}>{family.name}</Link><Level level={of.level} /></nav>
+      </div>
       {children && <div className="mlm-acts">{children}</div>}
     </header>
   )

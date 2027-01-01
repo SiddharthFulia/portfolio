@@ -3,9 +3,11 @@
 .mlm-room { scroll-margin-top: calc(var(--nav-bottom) + 12px); }
 
 /* ── The title, one sentence, and where to go from here ── */
-.mlm-head { display: grid; grid-template: 'title acts' auto 'about trail' auto / minmax(0, 1fr) auto; gap: 6px 32px; align-items: center; padding-bottom: 16px; }
+.mlm-head { display: grid; grid-template: 'title acts' auto 'line line' auto / minmax(0, 1fr) auto; gap: 6px 32px; align-items: center; padding-bottom: 16px; }
 .mlm-head h1 { grid-area: title; line-height: 1.06; }
+.mlm-line { grid-area: line; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
 .mlm-about { grid-area: about; max-width: 92ch; font-size: 1.0625rem; line-height: 1.5; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+@media (min-width: 1000px) { .mlm-about { text-wrap: balance; } }
 .mlm-acts { grid-area: acts; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; }
 .mlm-acts .ant-btn { min-height: 44px; }
 .mlm-own { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px; border-radius: 12px; font-size: 1rem; font-weight: 500; transition: background-color 160ms; }
@@ -298,6 +300,7 @@ details.mlm-part summary h2 { font-size: 1.375rem; line-height: 1.25; }
 /* ── Small screens ── */
 @media (max-width: 999px) {
   .mlm-head { grid-template: 'trail' auto 'title' auto 'about' auto 'acts' auto / minmax(0, 1fr); gap: 6px; }
+  .mlm-line { display: contents; }
   .mlm-trail { justify-content: flex-start; flex-wrap: wrap; margin-block: -6px 2px; }
   .mlm-trail a { margin-block: 0; }
   .mlm-acts { justify-content: flex-start; margin-top: 6px; }
