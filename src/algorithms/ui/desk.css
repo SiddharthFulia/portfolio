@@ -63,6 +63,11 @@
 .alg-tabs button::after { content: ''; position: absolute; inset: auto 12px -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); opacity: 0; transform: scaleX(0.4); transition: opacity 160ms, transform 220ms var(--ease-out); }
 .alg-tabs [aria-selected='true']::after { opacity: 1; transform: none; }
 .alg-tabs button:focus-visible { outline-offset: -3px; border-radius: 10px; }
+/* Five names in a narrow half: they move closer before one of them is cut. */
+.alg-parts { container-type: inline-size; }
+@container (max-width: 540px) { .alg-parts button { padding-inline: 8px; } .alg-parts button::after { inset-inline: 8px; } }
+@container (max-width: 480px) { .alg-parts button { gap: 5px; padding-inline: 7px; font-size: 0.9375rem; } .alg-parts button::after { inset-inline: 7px; } }
+@container (max-width: 430px) { .alg-parts button { padding-inline: 4px; font-size: 0.875rem; } .alg-parts button::after { inset-inline: 4px; } }
 .alg-sides { display: inline-flex; flex: none; padding: 3px; border-radius: 14px; background: rgb(var(--ink-1-c) / 0.07); }
 .alg-sides button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 11px; font-size: 0.9375rem; font-weight: 500; white-space: nowrap; color: rgb(var(--ink-2-c)); transition: background 180ms, color 180ms; }
 .alg-sides [aria-pressed='true'] { background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 3px rgb(0 0 0 / 0.14); font-weight: 600; color: rgb(var(--ink-1-c)); }
@@ -277,7 +282,7 @@ article > .alg-slow { margin-top: 12px; }
   [data-view='code'] .alg-bar { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
   [data-view='code'] .alg-divider { display: none; }
   [data-view='code'] .alg-outcome { flex: 0 1 auto; max-height: 62%; border-top: 1px solid var(--line); }
-  [data-view='code'] .alg-outcome[data-raised] { flex: 1 0 min(330px, 56%); }
+  [data-view='code'] .alg-outcome[data-raised] { flex: 1 1 min(330px, 56%); min-height: 0; }
   [data-view='code'] .alg-outcome:not([data-raised]) > .alg-tests { display: none; }
   [data-view='code'] .alg-verdict { padding: 6px 6px 8px 16px; }
   [data-view='code'] .alg-told { min-height: 48px; }
@@ -304,11 +309,19 @@ article > .alg-slow { margin-top: 12px; }
   .alg-lang { min-width: 104px; }
 }
 /* Language, version and three buttons in the 300 px of a small phone. */
-@container (max-width: 380px) {
+@container (max-width: 400px) {
   .alg-panel > .alg-bar { gap: 4px; padding-inline: 8px; }
   .alg-panel > .alg-bar > .alg-tools { gap: 4px; }
   .alg-panel > .alg-bar > .alg-small { gap: 0; }
   .alg-tools:has(> .alg-version) > .ant-select { min-width: 0; padding-inline: 7px; font-size: 0.875rem; }
+}
+/* A phone on its side has no height for both, but the width: code on the left, results on the right. */
+@media (max-width: 999px) and (min-width: 560px) and (max-height: 480px) {
+  [data-view='code'] .alg-panel:has(> .alg-outcome[data-raised]) { display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); }
+  .alg-panel:has(> .alg-outcome[data-raised]) > :is(.alg-bar, .alg-go) { grid-column: 1 / -1; }
+  .alg-panel:has(> .alg-outcome[data-raised]) > .alg-editor { grid-area: 3 / 1; }
+  .alg-panel:has(> .alg-outcome[data-raised]) > .alg-go { grid-row: 4; }
+  [data-view='code'] .alg-outcome[data-raised] { grid-area: 2 / 2 / 4; container-type: inline-size; max-height: none; border-top: 0; border-left: 1px solid var(--line); }
 }
 /* While somebody types with a keyboard on the glass, the code has all the room there is. */
 [data-typing] :is(.alg-outcome, .alg-go, .alg-divider, .alg-extra) { display: none !important; }
