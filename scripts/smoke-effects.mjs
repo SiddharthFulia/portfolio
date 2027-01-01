@@ -510,18 +510,24 @@ const EFFECTS = [
     },
     calm: async (page, ok) => ok('a plain grid of nine', await page.locator('a[href^="/explore/"]:has(h3)').count() === 9 && await page.locator('.drum').count() === 0) },
   { name: 'agentic-build', path: '/algorithms', watch: 'canvas:has(+ div .font-mono)',
-    async live(page, ok) {
-      ok('the crew is building on landing', await moving(page))
+    async live(page, ok) { // it stands below the topics
+      await show(page.locator('.tp-hub-swarm'))
+      ok('the crew builds as soon as it is in sight', await moving(page))
       await page.getByRole('button', { name: 'Pause the building animation' }).click()
       await page.waitForTimeout(300)
       const held = await page.evaluate(() => window.__fx.frames)
       await page.waitForTimeout(700)
       ok('Pause holds it still', await page.evaluate(() => window.__fx.frames) === held)
+      await page.getByRole('tab', { name: /^Lessons/ }).click()
       await page.getByRole('radio', { name: 'Geometry, 1 lesson' }).click()
       ok('the filter row of the lessons can be clicked', await until(page, () => !!document.querySelector('[role="radio"][aria-label="Geometry, 1 lesson"][aria-checked="true"]')))
+      await page.getByRole('tab', { name: /^Topics/ }).click()
       ok('the shape links to its topic', await follows(page, page.locator('.font-mono a[href^="/algorithms/"]').first()))
     },
-    calm: async (page, ok) => ok('a finished shape, nothing to pause', await until(page, () => window.__fx.last !== '') && await page.getByRole('button', { name: /building animation/ }).count() === 0) },
+    async calm(page, ok) {
+      await show(page.locator('.tp-hub-swarm'))
+      ok('a finished shape, nothing to pause', await until(page, () => window.__fx.last !== '') && await page.getByRole('button', { name: /building animation/ }).count() === 0)
+    } },
   { name: 'flythrough', path: '/projects', watch: '[data-fly="tile"]',
     async live(page, ok) {
       ok('the tiles fly in on landing', await moving(page))
@@ -1323,7 +1329,7 @@ const EFFECTS = [
       await page.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('a[href*="ko-fi"]')) e.preventDefault() }, true))
       const cup = page.locator('.vt-navbar .kofi-btn:visible')
       ok('the cup in the header leads to Ko-fi', await cup.count() === 1 && await cup.getAttribute('href') === KOFI && /^Support/.test(await cup.getAttribute('aria-label')))
-      const save = page.getByRole('button', { name: 'Download' }).first(), write = async () => { await page.locator('.tl-in textarea').first().fill('the quick brown fox'); await save.click({ trial: true }) }
+      const save = page.getByRole('button', { name: 'Download' }).first(), write = async () => { await page.locator('.tl-after').waitFor({ state: 'attached' }); await page.locator('.tl-in textarea').first().fill('the quick brown fox'); await save.click({ trial: true }) } // the line has its room once the tool is at rest
       const result = async () => { await write(); await save.click() }
       const next = () => page.evaluate(() => [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Goes well with it').getBoundingClientRect().top + scrollY)
       await write()
@@ -1378,6 +1384,7 @@ const EFFECTS = [
       ok('there the coffee runs in as well', await fills(), await pours())
     },
     async calm(page, ok) {
+      await page.locator('.tl-after').waitFor({ state: 'attached' })
       await page.locator('.tl-in textarea').first().fill('the quick brown fox')
       await page.getByRole('button', { name: 'Download' }).first().click()
       await page.locator('.kofi-line').waitFor()
