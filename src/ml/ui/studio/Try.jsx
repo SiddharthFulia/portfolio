@@ -7,6 +7,7 @@ import { dateIn, dateText } from '../../data/cells.js'
 import { Mark } from '../../stage/marks.jsx'
 import { num } from '../../stage/fmt.js'
 import Along, { useAlong } from './Along'
+import { percent } from '../parts/percent'
 import { many } from './facts.js'
 import { cells, rowOf } from '../../data/import.js'
 
@@ -62,7 +63,7 @@ export default function Try({ run, fields: columns, table, recipe, classes, whol
         <p className="ml-small">{task === 'regression' || task === 'classification' ? <>The model says for <b>{recipe.target.name}</b></> : 'The model says'}</p>
         <p className="mlst-said" aria-live="polite">{task === 'classification' && answer?.value >= 0 && <Mark i={answer.value} size={22} />}{said}</p>
         {answer?.missing && <p className="ml-small">It needs a value for {answer.missing.slice(0, 3).join(', ')}.</p>}
-        {sorted && <ul className="mlst-proba" aria-label="How sure it is">{sorted.map(({ p, i }) => <li key={i}><span>{names[i]}</span><i style={{ '--p': p, background: `var(--ml-${'abcdefgh'[i % 8]})` }} /><b className="ml-num">{(p * 100).toFixed(p > 0.995 || p < 0.005 ? 1 : 0)} %</b></li>)}</ul>}
+        {sorted && <ul className="mlst-proba" aria-label="How sure it is">{sorted.map(({ p, i }) => <li key={i}><span>{names[i]}</span><i style={{ '--p': p, background: `var(--ml-${'abcdefgh'[i % 8]})` }} /><b className="ml-num">{percent(p, p > 0.995 || p < 0.005 ? 1 : 0)}</b></li>)}</ul>}
         {task === 'regression' && Number.isFinite(typical) && <p className="ml-small">On rows it had not seen it was {exactly ? 'right to the last digit shown' : <>wrong by <b className="ml-num">{num(typical)}</b> on average</>}.</p>}
         {row && (touched || row.i !== null) && <p className="ml-small">{touched ? 'Your own values now.' : <>These are the values of row <span className="ml-num">{many(row.i + 1)}</span>{held?.length ? ', which it has not learned from' : ''}.{truth ? <> In the table it says <b>{truth}</b>.</> : ''}</>}</p>}
         {table && <Button icon={<Shuffle size={16} />} className="!min-h-[44px]" onClick={other}>Take another row</Button>}

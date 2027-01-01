@@ -6,6 +6,7 @@ import { startSearch } from '../../core/client.js'
 import { SCORES } from '../../core/metrics.js'
 import { valuesOf } from '../../core/tune.js'
 import { shown } from '../parts/Param'
+import { percent } from '../parts/percent'
 import { plural } from './facts.js'
 import { sampleOf } from './sample.js'
 
@@ -31,7 +32,7 @@ export default function Finder({ plan, settings }) {
       onError: (e) => set((o) => ({ ...o, state: 'failed', error: e.message })),
     })
   }
-  const score = SCORES[s.score ?? { regression: 'r2', classification: 'accuracy', clustering: 'silhouette' }[plan.task]], show = (v) => (score?.form === 'percent' ? `${(v * 100).toFixed(1)} %` : shown(v))
+  const score = SCORES[s.score ?? { regression: 'r2', classification: 'accuracy', clustering: 'silhouette' }[plan.task]], show = (v) => (score?.form === 'percent' ? percent(v) : shown(v))
   const good = s.tries.filter((t) => Number.isFinite(t.mean)), low = Math.min(...good.map((t) => t.mean - t.deviation)), high = Math.max(...good.map((t) => t.mean + t.deviation)), span = high - low || 1
   const y = (v) => 8 + (1 - (v - low) / span) * 104, now = s.at !== null ? s.tries[s.at] : s.best, isBest = (t) => s.best && JSON.stringify(t.params) === JSON.stringify(s.best.params)
   const nowText = now && tried.map((p) => `${p.label} ${text(p, now.params[p.id])}`).join(', ')
