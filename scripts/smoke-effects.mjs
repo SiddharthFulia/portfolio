@@ -548,6 +548,8 @@ const EFFECTS = [
         ok(`${label} opens ${path}`, await follows(page, page.locator('.landing-scene ~ div a', { hasText: label })) && page.url().endsWith(path))
         await page.goBack()
         await page.locator('.landing-scene').waitFor()
+        // While one page turns into the other, a press reaches neither. The browser driver would then scroll the page until the words are gone.
+        await until(page, () => [...document.querySelectorAll('.landing-scene ~ div a')].every((a) => { const r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }))
       }
       ok('without a full reload', await page.evaluate(() => window.__sameVisit === true))
       const below = () => until(page, () => Math.abs(document.getElementById('below').getBoundingClientRect().top) < 120)
