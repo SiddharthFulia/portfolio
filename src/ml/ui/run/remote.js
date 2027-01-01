@@ -32,7 +32,7 @@ export function wordsOf({ slug, way, params, seed, where, name, data, from, data
 }
 
 const stateOf = (run) => ({
-  id: run.id, where: run.where, status: ['running', 'paused', 'queued', 'feeding'].includes(run.status) ? run.status : 'over',
+  id: run.id, where: run.where, status: run.stopping ? 'stopping' : ['running', 'paused', 'queued', 'feeding'].includes(run.status) ? run.status : 'over',
   position: run.position || null, inLine: run.inLine ?? null, estimateMs: run.estimateMs ?? null, feed: run.feed ?? null, why: run.why ?? null, until: run.until ?? null,
   memory: run.memory ?? null, temperature: run.temperature ?? null, ms: run.ms ?? null,
 })
@@ -43,6 +43,7 @@ function make(slug, ears, begun = null) {
   let mine = null // what goes on needs, as it is kept: also where the browser keeps nothing
   let told = null // recipe and ranges of a file that this browser has read
   let id = begun, status = null, link = null, sender = null, model = null, over = false, gone = false, drawn = 0, known = -1
+  let ending = false // told to stop: what still comes does not make it learn again
 
   const tell = (change) => { if (gone) return; status = change.status ?? status; ears.onRemote(change) }
   const finish = (change = {}, all = false) => { over = true; sender?.stop(all); sender = null; if (id) leaveRun(id); tell({ status: 'over', position: null, file: null, ...change }) }
@@ -67,11 +68,12 @@ function make(slug, ears, begun = null) {
       case 'run.progress': {
         const list = framesOf(e)
         drawn += list.length
-        tell({ status: 'running', memory: e.memory ?? null, temperature: e.temperature ?? null, ms: e.ms ?? null })
+        tell({ status: ending ? 'stopping' : 'running', memory: e.memory ?? null, temperature: e.temperature ?? null, ms: e.ms ?? null })
         if (e.pieces?.length) sender?.learned(e.pieces)
         ears.onFrames(list, { old: e.step <= known })
         break
       }
+      case 'run.stopping': ending = true; sender?.stop(); sender = null; tell({ status: 'stopping', position: null }); break
       case 'run.done':
       case 'run.stopped':
         finish({ ...most(e.run), notKept: e.notKept ?? null }, e.type === 'run.done')
@@ -130,6 +132,7 @@ function make(slug, ears, begun = null) {
         if (over) return
         sender?.stop(); sender = null
         if (!id) { finish(); away.abort(); return }
+        ending = true
         tell({ status: 'stopping' })
         stopRun(id).catch(fail)
       },

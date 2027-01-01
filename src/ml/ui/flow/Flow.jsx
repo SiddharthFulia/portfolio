@@ -23,7 +23,7 @@ function Number({ name, value, more }) {
 export default function Flow({ run: t }) {
   const [flow, remote, state, count] = useRead(t, (x) => [x.flow, x.remote, x.state, x.count])
   const box = useRef(null), turned = useRef(false), rests = resting(remote), quiet = Boolean(remote) && ['queued', 'paused'].includes(remote.status)
-  const learns = Boolean(flow) && state === 'running' && !quiet && !['reading', 'sending'].includes(remote?.status)
+  const learns = Boolean(flow) && state === 'running' && !quiet && !['reading', 'sending', 'stopping'].includes(remote?.status)
   // Pause and Go on stand in the same place. Whoever pressed one of them has the other under the finger and in the focus.
   useEffect(() => {
     const b = turned.current && (rests || learns) && box.current.querySelector('header button')
@@ -35,22 +35,22 @@ export default function Flow({ run: t }) {
   const turn = () => { turned.current = true }
   return (
     <section ref={box} className="ml-panel mlf-flow" aria-label="The file on its way through the model">
-      {rests ? <Rest run={t} onTurn={turn} /> : <Head t={t} flow={flow} state={state} quiet={quiet} learns={learns} onTurn={turn} />}
+      {rests ? <Rest run={t} onTurn={turn} /> : <Head t={t} flow={flow} state={state} ends={remote?.status === 'stopping'} quiet={quiet} learns={learns} onTurn={turn} />}
       {remote?.unkept && state === 'running' && <p className="mlf-unkept" role="status">{UNKEPT}</p>}
       {flow && <Picture t={t} flow={flow} remote={remote} state={state} count={count} quiet={quiet} />}
     </section>
   )
 }
 
-function Head({ t, flow, state, quiet, learns, onTurn }) {
+function Head({ t, flow, state, ends, quiet, learns, onTurn }) {
   const [busy, setBusy] = useState(false), { phase, pass, passes, msLeft } = flow
   const ended = { done: 'Every row was used', stopped: 'Stopped here', failed: 'It came this far' }[state]
   const hold = async () => { setBusy(true); onTurn(); try { await t.hold() } catch { /* it has just ended or paused by itself */ } setBusy(false) }
   return (
     <header>
       <div>
-        <h3 className="text-h3">{ended ?? (quiet ? 'Read so far' : PHASE[phase] ?? 'Training')}</h3>
-        <p className="ml-small">{passes > 1 && phase === 'train' ? `Pass ${pass + 1} of ${passes}. ` : ''}{state === 'running' && !quiet && msLeft ? `${about(msLeft).replace(/^./, (c) => c.toUpperCase())} left.` : ''}</p>
+        <h3 className="text-h3">{ended ?? (ends ? 'Stopping' : quiet ? 'Read so far' : PHASE[phase] ?? 'Training')}</h3>
+        <p className="ml-small">{passes > 1 && phase === 'train' ? `Pass ${pass + 1} of ${passes}. ` : ''}{state === 'running' && !quiet && !ends && msLeft ? `${about(msLeft).replace(/^./, (c) => c.toUpperCase())} left.` : ''}</p>
       </div>
       {learns && <Button variant="secondary" loading={busy} onClick={hold}>Pause</Button>}
     </header>

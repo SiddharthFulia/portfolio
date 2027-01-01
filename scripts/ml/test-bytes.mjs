@@ -87,6 +87,9 @@ const whole = ALL * SIZE, factor = s.sent / (PARTS * SIZE)
 ok('each byte of the file goes out once for each pass, and once more what the server threw away when the run lost its place', s.sent <= whole + s.lost * SIZE, { factor, puts: s.puts, lost: s.lost })
 ok('that is less than one window each time', s.sent <= whole + 2 * 16 * SIZE, factor); ok('nothing that it has already', s.unasked === 0, s.unasked); ok('refused are only those that were on their way', s.refused <= 8, s.refused)
 console.log(`     line: ${factor.toFixed(2)} times the file for ${PASSES} passes, with a pause and a place given back; ${s.puts} pieces, ${s.lost} thrown away, ${s.refused} refused`)
+{ s.kept.length = s.seq = 0; s.ears.clear(); const said = [], point = (step) => say('run.progress', { step, of: 9, points: [{ step, loss: 1 }] })
+  it.startRemote({ slug: 'x', where: 'server', large: { id: 'm', rows: 1, seed: 1 }, params: {}, seed: 1, name: 'n' }, { ...ears, onRemote: (c) => c.status && said.push(c.status), onDone: () => said.push('done'), onError: (e) => said.push(e.code) }); await until(() => s.ears.size, 3000)
+  say('run.started'); point(1); await until(() => said.includes('running'), 3000); say('run.stopping', { within: 5000 }); point(2); await rest(80); ok('a run that was told to stop does not learn again when late news comes', said.at(-1) === 'stopping', said); say('run.stopped', { run: {}, result: null }); await rest(80); ok('and then it is over', said.slice(-2).join() === 'over,done', said) }
 server.closeAllConnections(); server.close()
 
 /* ── To the disk: ten minutes in this browser ── */
