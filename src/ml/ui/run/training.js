@@ -24,8 +24,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { still } from '../../../components/redesign/motion'
 import { findRun, startRun } from './engine.js'
 
-const LONG = 20, QUICK = 24, SLOW = 2.5 // seconds for a whole run at speed 1, and frames a second at most and at least
+const LONG = 24, QUICK = 22, SLOW = 1.3 // seconds for a whole run at speed 1, and frames a second at most and at least
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+/** Frames a second, the same wherever a run plays: a long one takes some 24 seconds, in a short one every step can be read. */
+export const paceOf = (count, speed = 1) => clamp(count / LONG, SLOW, QUICK) * speed
 
 export class Training {
   frames = []
@@ -105,8 +107,8 @@ export class Training {
   /** Off the screen nothing plays. */
   setSeen(on) { this.seen = on; if (on) { this.#last = performance.now(); this.#wake() } }
 
-  /** Frames a second: a whole run takes some twenty seconds, a short one is not rushed. */
-  get pace() { return clamp(Math.max(this.count, this.frames[0]?.of ? Math.min(this.frames[0].of, 400) : 0) / LONG, SLOW, QUICK) * this.speed }
+  /** While it still runs, as many steps as it has announced count; afterwards those it has taken. */
+  get pace() { return paceOf(Math.max(this.count, this.state === 'running' ? Math.min(this.frames[0]?.of ?? 0, 400) : 0), this.speed) }
   #wake() { if (this.playing && this.seen && !this.#clock) this.#clock = requestAnimationFrame(this.#beat) }
   #beat = (now) => {
     this.#clock = 0
