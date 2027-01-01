@@ -41,13 +41,14 @@ const Domains = ({ domains }) => (
 )
 
 export default function StorageTab({ data, loading, onAsk, refresh }) {
-  const { cleaning, disk: room, foot } = useCleaning({ usage: data?.usage, onAsk })
+  const { card, wait, cleaning, disk: room, foot } = useCleaning({ usage: data?.usage, onAsk }), ready = data && !wait
   const { disk, buckets = [], trackedBytes = 0, domains = [], usage } = data ?? {}
   return (
     <div className="hs">
+      {ready && card}
       <section aria-label="Disk" className="hs-panel hs-lead">
         <div className="hs-top"><h2 className="text-h3 text-ink-1">Disk</h2>{refresh}</div>
-        {!data ? (loading ? <Bone className="h-80" /> : <Nothing head="The numbers of the disk didn't come">The page keeps asking.</Nothing>) : disk ? (
+        {!ready ? (loading || wait ? <Bone className="h-80" /> : <Nothing head="The numbers of the disk didn't come">The page keeps asking.</Nothing>) : disk ? (
           <div className="space-y-7">
             <Figures of={[
               { name: 'Used', ...split(disk.usedBytes) },
@@ -59,7 +60,7 @@ export default function StorageTab({ data, loading, onAsk, refresh }) {
           </div>
         ) : <Nothing head="This server can't say how full its disk is" />}
       </section>
-      {data && <div className={domains.length ? 'ov-two' : 'hs'}><Places buckets={buckets} all={trackedBytes} />{domains.length > 0 && <Domains domains={domains} />}</div>}
+      {ready && <div className={domains.length ? 'ov-two' : 'hs'}><Places buckets={buckets} all={trackedBytes} />{domains.length > 0 && <Domains domains={domains} />}</div>}
       {foot}
     </div>
   )

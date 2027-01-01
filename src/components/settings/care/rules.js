@@ -5,14 +5,18 @@
 export const ROW_OF = {
   'pip-cache': 'caches', 'npm-cache': 'caches', 'apt-cache': 'caches', journal: 'system-logs', 'old-logs': 'system-logs',
   'site-logs': 'pm2-logs', 'join-uploads': 'combine-uploads', ollama: 'ollama', 'old-snaps': 'snap',
+  'docker-unused': 'docker', 'old-node': 'node', 'old-packages': 'kernels', 'crash-dumps': 'system', 'old-models': 'models',
 }
 
 /** Short names that also fit into a sentence. Something the page doesn't know keeps the name the server gives it. */
 const NAME = {
   'pip-cache': 'pip cache', 'npm-cache': 'npm cache', 'apt-cache': 'APT cache', journal: 'Journal of the system', 'old-logs': 'Old logs of the system',
   'site-logs': 'Logs of the site', 'join-uploads': 'Videos uploaded for joining', ollama: 'Ollama and its models', 'old-snaps': 'Old versions of snaps',
+  'docker-unused': 'Unused Docker images', 'old-node': 'Old versions of Node', 'old-packages': 'Old packages and kernels', 'crash-dumps': 'Crash reports', 'old-models': 'Old downloaded models',
 }
-export const withNames = (care) => ({ ...care, items: (care.items ?? []).map((i) => ({ ...i, label: NAME[i.id] ?? i.label })) })
+/** Where the site may only remove what is its own, less of a thing goes. */
+const OWN = { ollama: { label: 'Models of Ollama', what: 'Every model it has loaded. The program itself stays.' } }
+export const withNames = (care) => ({ ...care, items: (care.items ?? []).map((i) => ({ ...i, label: NAME[i.id] ?? i.label, ...(care.rights === 'own' && OWN[i.id]) })) })
 
 /** What goes, and what stays, for the question before it. */
 export const WHAT = {
@@ -25,6 +29,11 @@ export const WHAT = {
   'join-uploads': 'Videos uploaded for joining more than a day ago. The joined videos stay.',
   ollama: 'The program, its service and every model it has loaded. To use it again, it has to be installed anew.',
   'old-snaps': 'Older versions of snap packages that are switched off. The ones in use stay.',
+  'docker-unused': 'Images and build layers no container uses. Containers and their data stay.',
+  'old-node': 'Versions of Node that nothing runs on. The ones in use stay.',
+  'old-packages': 'Packages and kernels Ubuntu itself no longer needs. The kernel that runs and the newest one stay.',
+  'crash-dumps': 'Reports of programs that crashed. Nothing reads them.',
+  'old-models': 'Models the site doesn\'t name and nobody has read for a month. Whatever needs one after all has to load it again.',
 }
 
 /** Alone in its row, a thing doesn't repeat the title over it. */
@@ -138,7 +147,7 @@ const OLLAMA = 'The server found no service, timer, container or planned job tha
 export const cleanOrder = (items) => ({
   kind: 'clean', ids: items.map((i) => i.id), look: 'danger', ok: free(items),
   title: items.length === 1 ? `Clean ${inText(items[0].label)}?` : `Clean these ${items.length} things?`,
-  list: items.map((i) => ({ key: i.id, name: i.label, note: WHAT[i.id], value: size(i.sizeBytes) })),
+  list: items.map((i) => ({ key: i.id, name: i.label, note: i.what ?? WHAT[i.id], value: size(i.sizeBytes) })),
   after: !items.some((i) => i.id === 'ollama') ? 'This can\'t be undone.' : items.length === 1 ? OLLAMA : `This can't be undone. ${OLLAMA}`,
   word: items.some((i) => i.id === 'ollama') ? 'ollama' : null,
 })
@@ -225,6 +234,7 @@ export const brokeOff = (job) => ['DIED', 'TOO_LONG', 'STOPPED'].includes(job.co
 /** The one sentence over a job that is over. */
 export function jobEnd(job, items) {
   const got = job.freedBytes > 0 ? `${size(job.freedBytes)} got free` : null, one = job.ids?.length === 1 && job.ids[0] !== 'all'
+  if (job.used) return `${job.ids?.length > 1 ? 'These are' : 'It is'} in use again, so nothing was removed` // found out right before it would have gone
   const code = byCode(job)
   if (code) return got ? `${code}, ${got}` : code
   if (job.end === 'done') {

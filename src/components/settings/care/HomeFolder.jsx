@@ -6,8 +6,11 @@ import { Input } from 'antd'
 import { ChevronDown, File, Folder, Trash2 } from 'lucide-react'
 import { getHome, openCare } from '../../../api/care'
 import { Bone, Button } from '../../ui'
+import { plain } from './keyboard'
+import Mark from './Mark'
 import { day, emptyOrder, moment, size, trashOrder, trouble, untrashOrder } from './rules'
 import { begin, hasKey } from './store'
+import { lastUsed, markOf } from './unused'
 import './care.css'
 
 function Key({ why, onOpen }) {
@@ -23,7 +26,7 @@ function Key({ why, onOpen }) {
     <form onSubmit={go} className="cr-key">
       <div className="cr-field">
         <label htmlFor={id}>Vault password</label>
-        <div className="cr-key-row"><Input.Password ref={field} id={id} size="large" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} aria-describedby={`${id}h`} /><Button size="large" htmlType="submit" variant="primary" loading={busy} disabled={!password}>Show</Button></div>
+        <div className="cr-key-row"><Input.Password ref={field} id={id} size="large" {...plain} enterKeyHint="go" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} aria-describedby={`${id}h`} /><Button size="large" htmlType="submit" variant="primary" loading={busy} disabled={!password}>Show</Button></div>
         <p id={`${id}h`}>These names are private, so the password is asked once more. It is good for 15 minutes.</p>
       </div>
       <p role="alert" className="cr-wrong">{wrong && trouble(wrong)}</p>
@@ -61,7 +64,7 @@ export default function HomeFolder({ ask, busy, turn }) {
                 {items.map((f) => (
                   <li key={f.key}>
                     <Sign folder={f.folder} />
-                    <span className="cr-file"><b>{f.name}</b><span>{[f.folder ? 'Folder' : 'File', size(f.sizeBytes), f.changedAt && `changed ${day(f.changedAt)}`].filter(Boolean).join(', ')}</span>{!f.can && <span>{f.why || 'This has to stay where it is.'}</span>}</span>
+                    <span className="cr-file"><b>{f.name}</b><span>{[f.folder ? 'Folder' : 'File', size(f.sizeBytes), f.changedAt && `changed ${day(f.changedAt)}`].filter(Boolean).join(', ')}</span>{f.advice && <span className="ad-under"><Mark mark={markOf(f.advice)} /></span>}{f.advice?.why ? <span>{f.advice.why}{lastUsed(f.advice) && ` ${lastUsed(f.advice)}.`}</span> : !f.can && <span>{f.why || 'This has to stay where it is.'}</span>}</span>
                     {f.can && <Button disabled={busy} className="!min-h-11" aria-label={`To the trash: ${f.name}`} onClick={() => ask(trashOrder(f))}>To the trash</Button>}
                   </li>
                 ))}

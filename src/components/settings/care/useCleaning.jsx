@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { adminDiskMeasure } from '../../../api/ai'
 import { openVault } from '../../../api/care'
 import { Button } from '../../ui'
+import { looked } from './unused'
+import { Edge } from './Advice'
 import Dock from './Dock'
 import Question from './Question'
 import { canGo, cleanOrder, count, free, goneSince, measureAfter, size, trouble, worth } from './rules'
 import useCare, { isTaken, look, put } from './store'
+import useAdvice from './useAdvice'
 
 function Pick({ items, all, chosen, setChosen, onGo }) {
   const picked = all.filter((i) => chosen.has(i.id)), known = all.reduce((n, i) => n + (i.sizeBytes ?? 0), 0)
@@ -32,7 +35,7 @@ function Without({ error }) {
 
 export default function useCleaning({ usage, onAsk }) {
   const state = useCare(), { care, error, jobs, job, gone: lost, ended, last } = state
-  const [chosen, setChosen] = useState(() => new Set()), [order, setOrder] = useState(null), [mine, setMine] = useState(false)
+  const [old, setChosen] = useState(() => new Set()), [order, setOrder] = useState(null), [mine, setMine] = useState(false)
   const result = usage?.result, on = !!care?.supported
 
   // After a cleaning the numbers on show are old: the disk is measured once more.
@@ -49,15 +52,17 @@ export default function useCleaning({ usage, onAsk }) {
 
   const gone = goneSince(result, jobs ?? []), items = (on && care.items) || [], all = canGo(items).filter((i) => !gone.has(i.id))
   const busy = isTaken(state)
-  const choose = (id, yes) => { if (job?.end) put(); setChosen((was) => { const next = new Set(was); if (yes) next.add(id); else next.delete(id); return next }) }
+  // Where the server says what nobody uses, that is chosen already (useAdvice.jsx). On an older one nothing is.
+  const advice = useAdvice({ state, all, gone, busy, ask: (some) => ask(cleanOrder(some)) }), chosen = advice.on ? advice.chosen : old
+  const choose = (id, yes) => { if (job?.end) put(); if (advice.on) advice.choose(id, yes); else setChosen((was) => { const next = new Set(was); if (yes) next.add(id); else next.delete(id); return next }) }
   const ask = (next) => { setMine(false); setOrder(next) }
   const foot = (
     <>
       <Dock care={state} mine={mine}>
-        {on ? <Pick items={items} all={all} chosen={chosen} setChosen={setChosen} onGo={(picked) => ask(cleanOrder(picked))} /> : care || error?.code === 'OLD' ? null : <Without error={error} />}
+        {advice.on ? !advice.sight && advice.picked.length > 0 && <Edge picked={advice.picked} free={free(advice.picked)} onGo={() => ask(cleanOrder(advice.picked))} /> : on ? <Pick items={items} all={all} chosen={chosen} setChosen={setChosen} onGo={(picked) => ask(cleanOrder(picked))} /> : care || error?.code === 'OLD' ? null : <Without error={error} />}
       </Dock>
-      <Question order={order} onDone={() => { setMine(true); setChosen(new Set()) }} onClose={() => setOrder(null)} />
+      <Question order={order} onDone={() => { setMine(true); setChosen(new Set()); advice.clear() }} onClose={() => setOrder(null)} />
     </>
   )
-  return { foot, disk: care?.disk, cleaning: on ? { hidden: care.hidden, items, gone, chosen, choose, busy, turn: ended, ask: (some) => ask(cleanOrder(some)), order: ask } : null }
+  return { foot, card: advice.card, wait: advice.wait, disk: care?.disk, cleaning: on ? { hidden: care.hidden, items: items.filter((i) => !advice.on || looked(i)), gone: advice.on ? advice.gone : gone, rights: care.rights, advised: advice.on, chosen, choose, busy, turn: ended, ask: (some) => ask(cleanOrder(some)), order: ask } : null }
 }

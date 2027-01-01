@@ -1,0 +1,121 @@
+// Settings → Storage: what nobody uses. What the page makes of the server's look at its own
+// disk, and how it says it. The server only recommends what it has looked at; a doubt is never
+// chosen here. No browser and no React in here, so that node can test it (scripts/test-care.mjs).
+//
+//   advice of a thing    { verdict, why, usedBy, lastUsedAt, regrows } or null
+//   advice of the whole  { ids, bytes, locked: { ids, bytes }, lookedAt, looking }, missing on an older server
+import { count, inARow, size, worth } from './rules.js'
+
+const MB = 1024 ** 2, HOUR = 3_600_000, DAY = 24 * HOUR
+const GOES = new Set(['remove', 'fine'])
+
+/* ── The mark of a row ── */
+const WORDS = { remove: 'Not used', fine: 'Comes back by itself', look: 'Look first', keep: 'Needed' }
+const CARE = ['keep', 'look', 'fine', 'remove'] // the most careful one first
+const clean = (name) => { const s = String(name ?? '').replace(/\s+/g, ' ').trim(); return s.length > 28 ? `${s.slice(0, 27)}…` : s }
+/** 'In use by PM2 and sid-be', and not a dozen names. */
+export function usedSays(names = []) {
+  const all = [...new Set((names ?? []).map(clean).filter(Boolean))]
+  return all.length ? `In use by ${inARow(all.length > 2 ? [all[0], `${all.length - 1} more`] : all)}` : WORDS.keep
+}
+const mark = (verdict, usedBy) => ({ verdict, text: verdict === 'keep' ? usedSays(usedBy) : WORDS[verdict] })
+export const markOf = (advice) => (advice && Object.hasOwn(WORDS, advice.verdict) ? mark(advice.verdict, advice.usedBy) : null)
+/** Every row of the measured disk has one. What people saved, what the site runs on and the system itself are needed, whatever
+    small part of them may go. The others are what the things in them are; if those differ, the most careful one counts. */
+export function rowMark(group, items = []) {
+  if (group.id === 'home') return mark('look')
+  if (['data', 'app', 'system', 'rest'].includes(group.kind) || group.id === 'temp') return mark('keep')
+  const inside = items.map((i) => i.advice).filter((a) => markOf(a)).sort((a, b) => CARE.indexOf(a.verdict) - CARE.indexOf(b.verdict))
+  return inside.length ? markOf(inside[0]) : mark(group.kind === 'go' ? 'fine' : 'look')
+}
+
+/** 'Last used 7 months ago'. null: the disk doesn't know, the time makes no sense, or the sentence beside it says a date already. */
+export function lastUsed(advice, now = Date.now()) {
+  const at = Date.parse(advice?.lastUsedAt ?? NaN), past = now - at
+  if (!(at > Date.UTC(2001, 0)) || past < -DAY || /\b\d{1,2} \p{L}+ \d{4}\b/u.test(advice.why ?? '')) return null
+  return `Last used ${past < HOUR ? 'less than an hour' : past < 36 * HOUR ? count(Math.round(past / HOUR), 'hour', 'hours') : past < 60 * DAY ? count(Math.round(past / DAY), 'day', 'days')
+    : past < 730 * DAY ? count(Math.round(past / DAY / 30.4), 'month', 'months') : count(Math.round(past / DAY / 365), 'year', 'years')} ago`
+}
+/** 'just now', '3 minutes ago' */
+export function ago(iso, now = Date.now()) {
+  const min = Math.floor((now - Date.parse(iso)) / 60_000)
+  return !(min >= 1) ? 'just now' : `${min < 60 ? count(min, 'minute', 'minutes') : min < 2880 ? count(Math.round(min / 60), 'hour', 'hours') : count(Math.round(min / 1440), 'day', 'days')} ago`
+}
+
+/* ── What is recommended, and what is chosen ── */
+const sum = (items) => items.reduce((n, i) => n + (i.sizeBytes ?? 0), 0)
+/** Does this server say what nobody uses? */
+export const knows = (care) => !!care?.supported && !!care.advice && typeof care.advice === 'object'
+/** The things recommended together, largest first. Only what stands in the list, can go from here, and was found to be good to go. */
+export function picksOf(care, gone = new Set()) {
+  const ids = new Set(knows(care) ? care.advice.ids : [])
+  return (care?.items ?? []).filter((i) => ids.has(i.id) && i.can && !gone.has(i.id) && i.sizeBytes > MB && GOES.has(i.advice?.verdict)).sort((a, b) => b.sizeBytes - a.sizeBytes)
+}
+/** What is ticked: the recommended things, until somebody says otherwise. `touched`: id -> what the owner said of it. */
+export const chosenOf = (all, picks, touched) => { const good = new Set(picks.map((i) => i.id)); return new Set(all.map((i) => i.id).filter((id) => touched.get(id) ?? good.has(id))) }
+/** After a job what was added goes back to how it was; what was taken out stays out. */
+export const afterJob = (touched) => new Map([...touched].filter(([, yes]) => !yes))
+
+/** A kind of thing nobody has looked at yet has no line: it isn't even known if there is something of it. */
+export const looked = (i) => i.can || i.sizeBytes !== null || !!i.advice
+
+/** How the look at the disk stands:
+    'old' no such thing here   'looking' for the first time   'unknown' it couldn't look   'some' can go   'nothing' can */
+export function standOf(care, picks) {
+  if (!knows(care)) return 'old'
+  if (!care.advice.lookedAt) return care.advice.looking ? 'looking' : 'unknown'
+  return picks.length ? 'some' : 'nothing'
+}
+
+/** The disk as one bar, in bytes: { stays, unused, back, own, free, after }. `went`: what is gone since `disk` was asked for. */
+export function barOf(disk, chosen, went = 0) {
+  if (!(disk?.sizeBytes > 0) || disk.freeBytes == null) return null
+  const of = (test) => sum(chosen.filter(test)), all = disk.sizeBytes, free = Math.min(all, disk.freeBytes + went)
+  const unused = of((i) => i.advice?.verdict === 'remove'), back = of((i) => i.advice?.verdict === 'fine'), own = of((i) => !GOES.has(i.advice?.verdict))
+  const after = Math.min(all, free + unused + back + own)
+  return { all, free, after, unused, back, own, stays: all - after }
+}
+
+/* ── While a cleaning runs ── */
+/** What its lines say of one thing: 'waits', 'now', 'gone', 'stays'. null: it isn't about that. */
+export function stepOf(id, job, lines = []) {
+  if (job?.kind !== 'clean' || !job.ids?.includes(id)) return null
+  const own = lines.findLast((l) => l.step === id)
+  if (own?.ok === true) return 'gone'
+  if (own?.ok === false) return 'stays'
+  return job.end ? (job.end === 'done' ? 'gone' : 'stays') : own ? 'now' : 'waits'
+}
+/** What didn't go because something uses it again: id -> { at, say }. */
+export const refusals = (lines = []) => new Map(lines.filter((l) => l.step && l.ok === false && l.used).map((l) => [l.step, { at: l.at, say: l.say }]))
+/** Those of them the server hasn't looked at again since. Until then its recommendation is older than what happened. */
+export const stillIn = (stayed, lookedAt) => new Set([...stayed].filter(([, { at }]) => !(Date.parse(lookedAt) > Date.parse(at))).map(([id]) => id))
+
+/* ── Sentences ── */
+export function goSays(picks) {
+  const unused = sum(picks.filter((i) => i.advice.verdict === 'remove')), back = sum(picks.filter((i) => i.advice.verdict === 'fine'))
+  if (!back) return 'Nothing on the server uses it.'
+  if (!unused) return 'It comes back by itself when a program needs it.'
+  return `Nothing on the server uses ${size(unused)} of it. The other ${size(back)} comes back by itself when a program needs it.`
+}
+/** What the server isn't sure about. It stands in the list below and is never chosen by the page. */
+export function looksSays(care, gone = new Set()) {
+  const those = (care?.items ?? []).filter((i) => i.can && worth(i) && !gone.has(i.id) && i.advice?.verdict === 'look')
+  if (!those.length) return null
+  const known = sum(those), one = those.length === 1, room = known ? `, ${size(known)},` : ''
+  return one ? `One more thing${room} needs a look from you first. It stands in the list below and isn't chosen.`
+    : `${those.length} more things${room} need a look from you first. They stand in the list below and aren't chosen.`
+}
+/** In one place, and not beside each thing: what the site has no right to remove. */
+export function rightsSays(care) {
+  if (care?.rights !== 'own') return null
+  const { ids = [], bytes = 0 } = care.advice?.locked ?? {}
+  return `${ids.length && bytes > 0 ? `${size(bytes)} more could go, but it belongs to the system. ` : ''}This page can only remove what belongs to the site, and leaves the system alone.`
+}
+/** Needs rights the site doesn't have: then its row says nothing of its own, and shows no line to type. */
+export const beyond = (care, item) => care?.rights === 'own' && !item.can && !!item.command
+/** For who comes back later, or from another device. */
+export function lastCleaned(jobs, now = Date.now()) {
+  const last = jobs?.find((j) => ['clean', 'empty-trash'].includes(j.kind) && j.end), at = Date.parse(last?.endedAt)
+  if (!last || !(now - at < 7 * DAY) || !(last.freedBytes > 0)) return null
+  return `Last cleaned ${ago(last.endedAt, now)}, ${size(last.freedBytes)} got free.`
+}

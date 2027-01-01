@@ -36,7 +36,7 @@ const over = new Set() // the ids of all jobs whose end was seen here
 
 function finish(end) {
   following?.stop(); following = null
-  const { lines } = now, job = { ...now.job, end: end.end, freedBytes: end.freedBytes ?? null, code: end.code ?? null, endedAt: end.at ?? end.endedAt ?? lines.at(-1)?.at ?? null }
+  const { lines } = now, job = { ...now.job, end: end.end, freedBytes: end.freedBytes ?? null, code: end.code ?? null, used: !!end.used, endedAt: end.at ?? end.endedAt ?? lines.at(-1)?.at ?? null }
   over.add(job.id)
   set({ care: withoutEnded(now.care, over), jobs: now.jobs?.map((j) => (j.id === job.id ? { ...j, ...job } : j)) ?? null, job, lines: end.say ? [...lines, { ...end, ok: end.ok ?? end.end === 'done' }] : lines, ended: now.ended + 1, last: job.id, away: null, held: null })
 }

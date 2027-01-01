@@ -9,9 +9,11 @@ import { ChevronDown, RotateCw, ScanSearch } from 'lucide-react'
 import { notice } from '../../lib/notice'
 import { adminDiskMeasure } from '../../api/ai'
 import { Button } from '../ui'
+import { rowMark } from './care/unused'
 import CleanLines from './care/Clean'
 import HomeFolder from './care/HomeFolder'
 import Hidden from './care/Hidden'
+import Mark from './care/Mark'
 import { hiddenSays, itemsOf, keepsOpen, leftOver } from './care/rules'
 
 const ASK_MS = 3000
@@ -46,6 +48,7 @@ const Path = ({ children }) => <span className="font-mono text-[11px] [overflow-
 
 function Group({ g, used, size, on, care }) {
   const items = care ? itemsOf(g.id, care.items) : [], names = !!care && g.id === 'home' // a list of names needs the whole width
+  const mark = care?.advised ? rowMark(g, items) : null // what nobody uses, where the server says so
   return (
     <li className={`border-t border-line py-1 ${names ? 'lg:col-span-2' : ''}`}>
       <div className={`-mx-2 flex h-full gap-2.5 rounded-lg px-2 py-2 transition-colors ${on ? 'bg-ink-1/[0.06]' : ''}`}>
@@ -58,6 +61,7 @@ function Group({ g, used, size, on, care }) {
               <span className="ml-2 inline-block min-w-[3.2em] text-xs text-ink-3">{percent(g.sizeBytes, used)}</span>
             </p>
           </div>
+          {mark && <p className="ad-under"><Mark mark={mark} /></p>}
           <p className="mt-0.5 max-w-prose text-[13px] leading-snug text-ink-2">{g.note}</p>
           {g.parts.length > 0 ? (
             <ul className="mt-1.5 space-y-0.5 text-ink-3">
@@ -68,7 +72,7 @@ function Group({ g, used, size, on, care }) {
               ))}
             </ul>
           ) : g.paths.length > 0 && <p className="mt-1 text-ink-3"><Path>{g.paths.join(', ')}</Path></p>}
-          {items.length > 0 && <CleanLines items={items} care={care} alone />}
+          {items.length > 0 && <CleanLines items={items} care={care} alone over={mark?.verdict} />}
           {names && <HomeFolder ask={care.order} busy={care.busy} turn={care.turn} />}
         </div>
       </div>
