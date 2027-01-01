@@ -30,6 +30,7 @@
 /* ── One picture with its line ── */
 .mls-panel[hidden] { display: none !important; }
 .mls-head { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 16px; min-height: 44px; }
+.mls[data-wait] .mls-head { visibility: hidden; }
 .mls-legend { grid-column: 2; }
 :is(.mls[data-layout='tall'], .mls-deck) .mls-head, .mls-head[data-long] { grid-template-columns: minmax(0, 1fr) auto; }
 :is(.mls[data-layout='tall'], .mls-deck, .mls-head[data-long]) .mls-legend { grid-column: 1 / -1; grid-row: 2; margin-bottom: 8px; }

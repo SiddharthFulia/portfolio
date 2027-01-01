@@ -27,6 +27,7 @@ export const Screen = forwardRef(function Screen({ id, high = 'fill', small = fa
     if (!def) return undefined
     const el = box.current, h = (host.current = new Host(el, def, { small, names, opts: look, onPress: (i) => press.current?.(i) }))
     if (last.current) show(...last.current)
+    else if (!small) try { size(undefined) } catch { /* a view whose height only its data know */ } // it keeps its place until the first picture comes
     return () => { h.end(); host.current = null }
     // names and look change below without building it anew
   }, [def, small]) // eslint-disable-line react-hooks/exhaustive-deps
