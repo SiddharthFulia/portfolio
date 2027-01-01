@@ -3,6 +3,7 @@
 //   node scripts/test-ml.mjs                       all models
 //   node scripts/test-ml.mjs k-means lasso         some of them
 //   … --only=page,ref                              some checks: page stream frames grads ref seed ends save stop strange cost large code core
+//   … --only=costs                                 not by default, takes minutes a model: does the promise of cost() hold with every other setting?
 //   … --show                                       every frame's sentence of the run that the page shows first
 //   LANES=8 …                                      more models at the same time (4, so that others can work on this machine too)
 //
@@ -53,7 +54,7 @@ function child(slug, only) {
     const kid = fork(fileURLToPath(import.meta.url), [], { env, execArgv: ['--expose-gc', '--max-old-space-size=1500'], stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
     let answer = null, heard = '', last = 'the start';
     kid.stderr.on('data', (d) => { heard = (heard + d).slice(-1500); });
-    kid.on('message', (m) => { if (m.now) { last = m.now; wait(Math.max(15, m.seconds)); } else answer = m; });    // 15 minutes for each part, more for a model that takes long
+    kid.on('message', (m) => { if (m.alert) console.log(`  !  ${slug}: ${m.alert}`); else if (m.now) { last = m.now; wait(Math.max(15, m.seconds)); } else answer = m; });    // 15 minutes for each part, more for a model that takes long
     let guard = null; const wait = (minutes) => { clearTimeout(guard); guard = setTimeout(() => kid.kill(), minutes * 60000); };
     wait(15);
     kid.on('exit', (code) => { clearTimeout(guard); done({ notes: [], facts: [], ...(answer ?? { wrong: [`the test ended with code ${code} during “${last}”. ${heard.trim()}`] }), slug, ms: Date.now() - began }); });
@@ -63,7 +64,7 @@ function child(slug, only) {
 /* ── One model, in a process of its own ── */
 async function one(slug, only, showAll) {
   const wrong = [], notes = [], facts = [], shown = [], no = (w) => wrong.push(w), want = (p) => only.includes(p);
-  const part = async (name, work) => { if (!want(name)) return; process.send({ now: name, seconds: model?.seconds ?? 0 }); try { await work(); } catch (e) { no(`${name}: ${e.stack?.split('\n').slice(0, 4).join(' ') ?? e}`); } };
+  const part = async (name, work) => { if (!want(name)) return; process.send({ now: name, seconds: name === 'costs' ? 240 : model?.seconds ?? 0 }); try { await work(); } catch (e) { no(`${name}: ${e.stack?.split('\n').slice(0, 4).join(' ') ?? e}`); } };
   const [check, { runModel, aimOf, inputOf, problemWith, cleanParams }, { makeRng }, { adjustedRand, SCORES }] = await Promise.all(['check', 'run', 'rng', 'metrics'].map((f) => load(`src/ml/core/${f}.js`)));
   const { sets, loadSet } = await load('src/ml/data/index.js'), { FAMILIES } = await load('src/ml/families.js');
   let model, page;
@@ -384,6 +385,52 @@ async function one(slug, only, showAll) {
       for (const c of [...(odd ? [] : dear.slice(0, 1)), least]) if (c.over > 10) notes.push(`cost (${way}, ${c.n} rows): ${c.text}, that is ${c.over.toFixed(0)} times too much. The server and the studio refuse runs by this number, so count what a run usually needs, not the most it could`);
     }
     if (far.length) facts.push(`cost ${Math.min(...far).toPrecision(2)} to ${Math.max(...far).toPrecision(2)} × the time`);
+  });
+
+  // Every choice of every list and both ends of every slider, one setting changed at a time, on a table where the usual run takes 0.3 to 1 s. Two things are told: a promise of less than
+  // half the time (such a run is taken on and then cut off by the clock), and one of more than 20 times the time, when the run went all its steps and did not just end early.
+  await part('costs', async () => {
+    if (!ready) return;
+    const most = odd ? main?.n ?? 0 : Math.min(200000, model.needs.rows[1]), small = Math.min(most, Math.max(50, model.needs?.rows[0] ?? 0)), d = odd ? 0 : Math.min(Math.max(10, model.needs.features[0]), model.needs.features[1]), kept = new Map();
+    const table = (n, plain) => {
+      const key = `${n} ${plain}`; if (kept.has(key)) return kept.get(key); if (kept.size > 3) kept.clear();
+      const data = !odd ? bulk(n, d, plain) : !main?.n || n >= main.n ? main : model.task === 'sequence' ? { ...main, X: main.X.slice(0, n * main.d), y: main.y?.slice(0, n) ?? null, n } : some(main, n);
+      kept.set(key, data); return data;
+    };
+    const promise = (data, way, params) => { const i = inputOf(data); return model.cost({ n: i.n, d: i.d, params: cleanParams(model, params), way, classes: i.classes, look: false }).ops / 1e6; };
+    /** A run on the clock, in ms of a free machine: the shortest and the longest it may have taken, and the share of its own steps that it went. */
+    const clock = async (data, way, params, limit) => {
+      const first = slow(), speeds = [first]; let heard = cpu(), share = 1;
+      const r = await go(data, { way, params, share: 0 }, limit * first, (f) => { if (f.phase !== 'done' && f.of > 0) share = Math.min(1, f.step / f.of); if (cpu() - heard > 150) { speeds.push(Math.max(1, bench() / 4.2)); heard = cpu(); } }), after = slow();
+      return { short: r.cpu / Math.max(first, after), long: r.cpu / Math.min(after, ...speeds), ended: !r.stopped, share };
+    };
+    let tried = 0, least = Infinity, top = 0; const refused = [];
+    for (const way of ways) {
+      let n = odd ? most : Math.min(2000, most);
+      for (let k = 0; k < 5 && n; k++) {                    // a size where the usual run is long enough for the clock
+        const t = await clock(table(n, true), way, {}, 3000); if (t.ended && t.long >= 300 && t.long <= 1000) break;
+        const next = Math.max(small, Math.min(most, Math.round(n * (t.ended ? Math.max(0.15, Math.min(10, 450 / Math.max(20, t.long))) : 0.2)))); if (next === n) break; n = next;
+      }
+      const plain = odd || (await clock(table(n, true), way, {}, 5000)).short >= (await clock(table(n, false), way, {}, 5000)).short;      // the table that takes longer
+      const trials = [[null], ...model.params.filter((p) => !p.ways || p.ways.includes(way)).flatMap((p) => (p.kind === 'choice' ? p.choices.map(([id]) => id) : p.kind === 'switch' ? [true, false] : p.kind === 'text' ? [] : [p.min, p.max]).filter((v) => v !== p.def).map((v) => [p.id, v]))];
+      for (const [id, v] of trials) {
+        const params = id ? { [id]: v } : {}; let m = n, data = table(m, plain), says = promise(data, way, params);
+        while (m > small && says > 1500) { m = Math.max(small, Math.floor(m / 2)); data = table(m, plain); says = promise(data, way, params); }      // a dear setting gets fewer rows
+        const limit = Math.min(15000, Math.max(300, says * 10)), cut = limit < says * 10;
+        const low = (t) => { const all = !t.ended && cut && t.share > 0.02 ? t.short / t.share : t.short; return all > 120 ? (all - 40) / says : 0; }, high = (t) => (t.ended ? (says / Math.max(20, t.long)) * t.share : 0);
+        let t;
+        try {
+          t = await clock(data, way, params, limit);
+          if (low(t) > 2 || high(t) > 20) { const u = await clock(data, way, params, limit); if (low(t) > 2 ? low(u) < low(t) : high(u) < high(t)) t = u; }    // twice, and the milder one counts
+        } catch (e) { refused.push(`${id} = ${v}: ${e.message}`); continue; }
+        tried++; const ratio = says / Math.max(20, t.long); if (t.ended && t.long >= 20) { least = Math.min(least, ratio); top = Math.max(top, ratio); }
+        const text = `${way ?? 'run'}, ${id ? `${id} = ${v}` : 'usual settings'}, ${data?.n ?? 0} × ${data?.d ?? 0}: says ${says.toFixed(0)} ms, takes ${t.ended ? '' : 'more than '}${t.short.toFixed(0)} to ${t.long.toFixed(0)} ms, ${(100 * t.share).toFixed(0)}% of the steps`;
+        if (showAll) shown.push(text);
+        if (low(t) > 2) { const s = `${text}: ${low(t).toFixed(1)} times too LOW`; no(s); process.send({ alert: s }); } else if (high(t) > 20) notes.push(`${text}: ${high(t).toFixed(0)} times too high`);
+      }
+    }
+    if (refused.length) notes.push(`${refused.length} settings did not run, the first: ${refused[0]}`);
+    facts.push(`${tried} settings, promise ${least.toPrecision(2)} to ${top.toPrecision(2)} × the time`);
   });
 
   await part('large', async () => {
