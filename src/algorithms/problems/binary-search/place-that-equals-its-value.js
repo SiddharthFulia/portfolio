@@ -59,7 +59,7 @@ export default {
     { name: 'Only the last button', in: { floors: [-6, -3, 0, 2, 4] }, breaks: 'A loop that ends while one button has not been looked at. That last button is the honest one.', catches: ['Ends while one button is open'] },
     { name: 'Lowest and highest floor', in: { floors: [-1000000000, 1, 1000000000] }, breaks: 'Guessing the place from the size of the floors. Two floors lie a billion away, the one between them fits.' },
     { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Jumping ahead by the size of the difference. The floors have gaps in many places, and only some buttons are honest.' },
-    { name: 'Largest size, a long honest middle', size: 100000, make: (r, n) => { const a = r.int(n / 5, n / 4), b = r.int(n / 2, n - 9); return { floors: range(0, n).map((i) => (i < a ? i - 1 - (a - i) : i < b ? i : 2 * i)) } }, breaks: 'Going step by step to the left from an honest button. Tens of thousands of others are honest as well.', catches: ['Stops at any honest button'] },
+    { name: 'Largest size, a long honest middle', size: 100000, make: (r, n) => { const half = n >> 1, a = r.int(Math.floor(n / 5), n >> 2), b = r.int(half, Math.max(half, n - 9)); return { floors: range(0, n).map((i) => (i < a ? i - 1 - (a - i) : i < b ? i : 2 * i)) } }, breaks: 'Going step by step to the left from an honest button. Tens of thousands of others are honest as well.', catches: ['Stops at any honest button'] },
     { name: 'Largest size, only the last one', size: 100000, make: 'worst', want: ({ floors }) => floors.length - 1, breaks: 'Leaving out the end of the list. All the others are one floor behind, only the last button is right.', catches: ['Ends while one button is open'] },
   ],
   random(r, n = r.int(1, 8)) {
