@@ -1,7 +1,7 @@
-import { Suspense, lazy, useState, useEffect, useRef, useMemo } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef, useMemo } from 'react'
 import { Modal, InputNumber, Select, Tabs, Input, Pagination } from 'antd'
 import { notice } from '../lib/notice'
-import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, TeamOutlined, TrophyOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeOutlined, CodeSandboxOutlined, IdcardOutlined, PlayCircleOutlined, HddOutlined, ExperimentOutlined } from '@ant-design/icons'
+import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, TeamOutlined, TrophyOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeOutlined, CodeSandboxOutlined, IdcardOutlined, PlayCircleOutlined, BranchesOutlined } from '@ant-design/icons'
 import {
   ResponsiveContainer, LineChart, Line, AreaChart, Area,
   XAxis, YAxis, Tooltip, CartesianGrid,
@@ -33,8 +33,7 @@ import useQueryState from '../hooks/useQueryState'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { followText } from '../components/effects/follow-text'
 
-const ServerTab = lazy(() => import('../components/settings/ServerTab'))
-const MlTab = lazy(() => import('../components/settings/MlTab')) // brings the models' names and a live line: only whoever opens it pays for it
+const AlgorithmsTab = lazy(() => import('../components/settings/AlgorithmsTab'))
 
 // /settings — Vault-gated admin dashboard. Intentionally NOT in the public
 // nav; only the password-holder navigates here directly. Mirrors the
@@ -85,7 +84,7 @@ const TABS = [
   { key: 'rooms', label: withIcon(TeamOutlined, 'Rooms') },
   { key: 'players', label: withIcon(IdcardOutlined, 'Players') },
   { key: 'games', label: withIcon(PlayCircleOutlined, 'Games') },
-  { key: 'ml', label: withIcon(ExperimentOutlined, 'Machine learning') },
+  { key: 'algorithms', label: withIcon(BranchesOutlined, 'Algorithms') },
 ]
 
 function SettingsInner() {
@@ -448,7 +447,7 @@ function SettingsInner() {
             },
             { key: 'players', children: <PlayersTab /> },
             { key: 'games', children: <GamesTab /> },
-            { key: 'ml', children: <Suspense fallback={<Bone className="h-96" />}><MlTab /></Suspense> },
+            { key: 'algorithms', children: <Suspense fallback={<div aria-busy><Bone className="h-11" /><Bone className="mt-5 h-[460px] !rounded-[26px]" /></div>}><AlgorithmsTab /></Suspense> },
           ]}
         />
       </div>
