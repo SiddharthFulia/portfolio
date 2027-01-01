@@ -56,8 +56,8 @@ export default {
     gives: 'int',
   },
   examples: [
-    { in: { fence: 'rbgrgb' }, out: 4, why: 'Board 0 gets r. Then b goes over boards 1 to 5, g over 2 to 4, and the last stroke puts r on board 3. Board by board it would be 6.' },
-    { in: { fence: 'rbrgr' }, out: 3, why: 'One long stroke of r over all five boards, then b on board 1 and g on board 3. The first stroke is seen in three places.' },
+    { in: { fence: 'rbgrgb' }, out: 4, why: 'The first board gets r. Then b goes over all the others, g over the middle three of them, and r over the one in their middle. Board by board it would be 6.' },
+    { in: { fence: 'rbrgr' }, out: 3, why: 'One long stroke of r over all five boards, then b on the second and g on the fourth. The first stroke is seen in three places.' },
     { in: { fence: 'yyyy' }, out: 1, why: 'Boards of the same colour side by side need a single stroke.' },
   ],
   limits: [
@@ -74,7 +74,7 @@ export default {
     *steps({ fence }) {
       const draw = (say, strokes, tone = {}) => { const layers = layersOf(fence, strokes, 6); return { say, layers: { ...layers, tone: { ...layers.tone, ...tone } } } }
       yield draw('Each line is the fence after one more stroke. With a stroke for each board you need 6.', from(0, 5).map((i) => [i, i]))
-      yield draw('Start again. The r on board 0 gets a stroke of its own.', [[0, 0]])
+      yield draw('Start again. The r on the first board gets a stroke of its own.', [[0, 0]])
       yield draw('Now b goes over all the other boards at once. In the end it is seen at both ends of this piece.', [[0, 0], [1, 5]])
       yield draw('The next stroke goes over the middle of it with g.', [[0, 0], [1, 5], [2, 4]])
       yield draw('And r over the middle of that. The fence is done. Return 4.', [[0, 0], [1, 5], [2, 4], [3, 3]], { good: from(0, 5).map((c) => [3, c]) })
@@ -114,7 +114,7 @@ export default {
         const n = fence.length, { fewest, joins } = solve(fence), lines = fewest[0][n - 1], seen = new Set()
         let calls = 0
         const draw = (at, say, i, j, strokes, good = []) => ({ at, say, vars: { calls }, fence: { cells: fence, tone: { good, gone: upTo(n).filter((c) => c < i || c > j) } }, layers: layersOf(fence, strokes, lines) })
-        yield draw('alone', `Ask for the whole fence. Begin with ${fence[0]} on board 0.`, 0, n - 1, [], [0])
+        yield draw('alone', `Ask for the whole fence. The boards are counted from 0, so begin with ${fence[0]} on board 0.`, 0, n - 1, [], [0])
         function* ask(i, j) {
           calls++
           if (i > j) return
@@ -207,7 +207,7 @@ int fewestStrokes(const string& fence) {
         const n = fence.length, { fewest } = solve(fence), known = upTo(n).map(() => Array(n).fill(''))
         let count = 0
         const draw = (at, say, i, j, good, tone = {}) => ({ at, say, vars: { 'pieces known': count }, fence: { cells: fence, tone: { ...good, gone: upTo(n).filter((c) => c < i || c > j) } }, known: { rows: known, top: upTo(n), left: upTo(n), tone } })
-        yield draw('start', `Ask for boards 0 to ${n - 1}. Every piece with one board needs one stroke.`, 0, n - 1, {})
+        yield draw('start', `Counted from 0, the fence has boards 0 to ${n - 1}. Ask for all of them. Every piece with one board needs one stroke.`, 0, n - 1, {})
         function* ask(i, j) {
           if (known[i][j] !== '') return
           if (i === j) { known[i][j] = 1; count++; return }
@@ -336,7 +336,7 @@ int fewestStrokes(const string& fence) {
       *steps({ fence }) {
         const n = fence.length, { fewest, joins } = solve(fence), table = upTo(n).map(() => Array(n).fill(''))
         const draw = (at, say, vars, i, j, good, tone = {}) => ({ at, say, vars, fence: { cells: fence, tone: { good, gone: upTo(n).filter((c) => c < i || c > j) } }, fewest: { rows: table, top: upTo(n), left: upTo(n), tone } })
-        yield draw('begin', `Begin at the last board, ${fence[n - 1]}, and go left. A piece without boards needs 0 strokes.`, {}, n - 1, n - 1, [n - 1])
+        yield draw('begin', `Begin at the last board, ${fence[n - 1]}, and go left. A piece without boards needs 0 strokes. Boards are counted from 0.`, {}, n - 1, n - 1, [n - 1])
         for (let i = n - 1; i >= 0; i--) for (let j = i; j < n; j++) {
           table[i][j] = fewest[i][j]
           if (i === j) { if (i === n - 1) yield draw('alone', `Board ${i} alone needs 1 stroke, and so does every other piece with one board.`, { i, j }, i, j, [i], { good: [[i, i]] }); continue }
