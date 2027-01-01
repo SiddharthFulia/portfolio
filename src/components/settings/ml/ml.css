@@ -110,3 +110,6 @@ summary.mlo-line::-webkit-details-marker { display: none; }
   .mlo-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; }
 }
 @media (prefers-reduced-motion: no-preference) { .mlo-bar { transition: transform 0.9s linear; } }
+
+/* With Shift and Tab a button stops below the bar at the top, and above the one for what is chosen. */
+.mlo :is(button, input, summary, a, [tabindex]) { scroll-margin-block: 92px; }

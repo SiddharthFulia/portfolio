@@ -14,3 +14,4 @@
 .plm-sure b { color: rgb(var(--ink-1-c)); }
 .plm-sure > div:not(.mlf-trouble) { display: flex; flex-wrap: wrap; gap: 10px; }
 .plm-sure .ant-btn { min-height: 48px; font-weight: 600; }
+.plm :is(button, input, a, [tabindex]) { scroll-margin-block: 92px; } /* with Shift and Tab it stops below the bar at the top */

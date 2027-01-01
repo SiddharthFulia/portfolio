@@ -50,7 +50,7 @@ export default function MlTab() {
   const closed = live.now?.on ? `${!!live.now.server.closed}${!!live.now.gpu.closed}` : '', was = useRef('')
   useEffect(() => { if (closed && was.current && was.current !== closed) changed(); if (closed) was.current = closed }, [closed])
   return (
-    <div className="hs" ref={root}>
+    <div className="hs mlo" ref={root}>
       <Live live={live} onShow={(run) => { go({ person: run.person }); choose(`runs:${run.id}`) }} onStopped={changed} />
       <Days turn={turn} onModel={(model) => go({ model })} />
       <Lists view={view} onView={(more) => setView((was) => ({ ...was, ...more }))} onChanged={changed} wide={wide} seen={seen} box={lists} />
