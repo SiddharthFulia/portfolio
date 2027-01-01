@@ -81,7 +81,7 @@ export function factsOf({ model = null, task = null, data = null, result, names 
   const f = {
     kind, task, held: !!held, at, seen, k, columns, target, classes: kind === 'class' ? classes ?? Array.from({ length: k }, (_, i) => `Class ${i + 1}`) : null, truth: classes,
     options: (data?.columns ?? []).map((c) => (c?.kind === 'class' ? c.classes?.map(S.shown) ?? null : null)), model, data, result,
-    rowName: (i) => `row ${(((data?.numbers ?? data?.rows)?.[at?.rows?.[i]] ?? at?.rows?.[i] ?? i) + 1).toLocaleString('en-US')}`, c: null, near: null, part: null, tested: at?.n ?? 0, guess: null, duel: null, r: null, all: null, g: null, head: '', note: '', scores: [],
+    rowName: (i) => `row ${(((data?.numbers ?? data?.rows)?.[at?.rows?.[i]] ?? at?.rows?.[i] ?? i) + 1).toLocaleString('en-US')}`, c: null, near: null, part: null, from: null, tested: at?.n ?? 0, guess: null, duel: null, r: null, all: null, g: null, head: '', note: '', scores: [],
   }
   const counted = held && stream ? result.scored?.test ?? 0 : 0, M = stream?.confusion
   if (at && counted > at.n) Object.assign(f, { part: { shown: at.n, of: counted }, tested: counted })
@@ -124,7 +124,9 @@ export function factsOf({ model = null, task = null, data = null, result, names 
   }
   if (aim === 'none' && kind !== 'other' && kind !== 'groups') for (const id of Object.keys(sc)) if (f.scores.length < 4 && !f.scores.some((s) => s.id === id)) score(id)
   f.small = kind === 'class' || kind === 'number' ? (held && f.part ? S.partly(f.part, kind) : held ? S.small(at.n, { classes: kind === 'class' }) : at ? 'No rows were held back, so these numbers say nothing about new rows.' : '') : f.part ? S.partly(f.part) : ''
-  if (stream?.sampled && stream.used < stream.rows) f.small = S.join(f.small, S.taken(stream))
+  // all rows of the table when the run got only some of them, from a file or from a table in memory (data.of)
+  f.from = stream ? (stream.sampled && stream.used < stream.rows ? { used: stream.used, rows: stream.rows } : null) : data?.of > data?.n ? { used: data.n, rows: data.of } : null
+  if (f.from) f.small = S.join(f.small, S.taken(f.from))
   return f
 }
 

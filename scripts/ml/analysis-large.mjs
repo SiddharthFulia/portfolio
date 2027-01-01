@@ -5,6 +5,7 @@ import { runModel } from '../../src/ml/core/run.js'
 import { factsOf } from '../../src/ml/ui/analysis/facts.js'
 import { compareRuns, runOf } from '../../src/ml/ui/analysis/runs.js'
 import { partOf } from '../../src/ml/ui/analysis/report.js'
+import { sampleOf } from '../../src/ml/ui/studio/sample.js'
 
 const ROWS = 150000, big = (n) => n.toLocaleString('en-US')
 
@@ -51,6 +52,11 @@ export default ({ A, is, yes, same, loadSet }) => {
       const model = await load('kernel-svm', 'model'), data = await loadSet('moons-large', { rows: ROWS }), r = await stream(model, data, { budget: { ms: 4000 } }), f = factsOf({ model, data: r.data, result: r }), ref = factsOf({ model, data: r.data, result: { ...r, stream: undefined } })
       yes(`it took a part (${r.stream.used} of ${r.stream.rows})`, r.stream.sampled && r.stream.used < ROWS); is('the head counts its own rows', f.head, ref.head); is('no part: every scored row is there', f.part, null); yes(`it says so: ${f.small}`, f.small.includes(big(r.stream.used)) && f.small.includes(big(ROWS)))
       const text = partOf({ facts: f, model, page: await load('kernel-svm', 'page'), data: r.data, result: r, name: 'Large' }).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); yes('and the report', text.includes(`Rows ${big(ROWS)}, of which ${big(r.stream.used)} were picked by chance: `))
+    },
+    'large: a table of which a part was drawn': async () => {
+      const model = await load('logistic-regression', 'model'), all = await loadSet('moons-large', { rows: 20000 }), data = sampleOf(all, 3000), result = await runModel(model, { data, seed: 1, look: false }).result, f = factsOf({ model, data, result })
+      yes(`it says so: ${f.small}`, f.small.includes('3,000 of the 20,000 rows')); yes('rows keep their number in the table', f.rowName(5) === `row ${big(data.rows[f.at.rows[5]] + 1)}`); is('no part', f.part, null)
+      yes('and the report', partOf({ facts: f, model, page: null, data, result, name: 'Drawn' }).includes('20,000, of which 3,000 were picked by chance: '))
     },
     'large: an ordinary run has no part': async () => {
       const model = await load('logistic-regression', 'model'), data = await loadSet('penguins'), f = factsOf({ model, data, result: await runModel(model, { data, seed: 1, look: false }).result }); is('part', f.part, null); is('tested', f.tested, f.at.n); yes('one count', f.c === f.near)
