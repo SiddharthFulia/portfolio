@@ -142,7 +142,7 @@
 [data-side] .alg-controls .ant-btn { flex: none; min-width: 44px; }
 [data-side] .alg-legend { margin-block: 6px 10px; }
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 999px) {
-  .alg-page > .alg-wrap { padding-inline: max(14px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-right, 0px)); } /* wide, but clear of a camera at the side */
+  .alg-page:not([data-view='code']) > .alg-wrap { padding-inline: max(14px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-right, 0px)); } /* wide, but clear of a camera at the side */
   .alg-stage { scroll-margin-top: 0; }
   [data-side] > .alg-below { top: 0; }
   .alg-say { font-size: 0.9375rem; line-height: 1.4; }

@@ -283,6 +283,7 @@ article > .alg-slow { margin-top: 12px; }
   .alg-dock button { flex: 1; }
   .alg-page[data-view='code'] { position: fixed; inset: var(--vv-top, 0px) 0 auto; z-index: 60; height: var(--vv-high, 100dvh); min-height: 0; padding: 0; }
   [data-view='code'] :is(.alg-wrap, .alg-desk, .alg-pane) { display: flex; flex: 1; flex-direction: column; min-height: 0; height: 100%; max-width: none; padding: 0; }
+  [data-view='code'] > .alg-wrap { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
   [data-view='code'] .alg-bar { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
   [data-view='code'] .alg-divider { display: none; }
   [data-view='code'] .alg-outcome { flex: 0 1 auto; max-height: 62%; border-top: 1px solid var(--line); }
