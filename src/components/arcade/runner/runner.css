@@ -11,6 +11,7 @@
   right: clamp(16px, 7cqw, 110px);
   bottom: 50%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* the dots get narrower, the card does not get wider */
   gap: 14px;
   width: min(20rem, 44cqw);
   transform: translateY(50%);
