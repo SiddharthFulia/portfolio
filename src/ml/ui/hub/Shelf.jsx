@@ -90,7 +90,7 @@ export default function Shelf() {
       <h2 id="models-title" className="text-h2">Every model, by <span className="serif-accent text-grad">family</span></h2>
       <div className="mlh-bar">
         <Input size="large" allowClear value={typed} onChange={(e) => setTyped(e.target.value)} prefix={<Search size={18} aria-hidden />} placeholder="Search, for example “groups” or “forest”" aria-label="Search the models" enterKeyHint="search" onPressEnter={(e) => e.target.blur()} />
-        <CategoryRail kind="filter" label="Level" options={levels} value={level} onChange={setLevel} marks={false} />
+        <CategoryRail kind="filter" label="Difficulty" options={levels} value={level} onChange={setLevel} marks={false} />
       </div>
       <div className="mlh-families"><CategoryRail kind="filter" label="Family" unit={['model', 'models']} options={families} value={family} onChange={setFamily} /></div>
       <div className="mlh-rows" aria-live="polite">

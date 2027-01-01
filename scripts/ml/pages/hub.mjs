@@ -34,7 +34,7 @@ export default async function hub() {
     say(page.url().includes(`family=${f.id}`), `/ml: ${f.name} stands in the address`)
   }
   await page.locator('.mlh-families').getByText('All', { exact: true }).click()
-  for (const [n, name] of [[1, 'Start here'], [2, 'Next'], [3, 'Deep']]) {
+  for (const [n, name] of [[1, 'Beginner'], [2, 'Intermediate'], [3, 'Advanced']]) {
     await page.locator('.mlh-bar').getByText(name, { exact: true }).click(); await page.waitForTimeout(300)
     say((await cards(page)).length === MODELS.filter((m) => m.level === n).length, `/ml: the level “${name}”`)
   }

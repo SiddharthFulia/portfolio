@@ -57,7 +57,7 @@ export const FAMILIES = [
   },
 ]
 
-export const LEVELS = [null, { name: 'Start here' }, { name: 'Next' }, { name: 'Deep' }]
+export const LEVELS = [null, { name: 'Beginner' }, { name: 'Intermediate' }, { name: 'Advanced' }]
 
 const PLACE = new Map(FAMILIES.flatMap((f) => f.models.map((slug, i) => [slug, { id: f.id, i }])))
 const BY_ID = new Map(FAMILIES.map((f) => [f.id, f]))
