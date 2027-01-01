@@ -138,6 +138,8 @@
 .qu-over p { flex: 1 1 14rem; font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
 .qu-over b { font-weight: 500; color: rgb(var(--ink-1-c)); }
 .qu-over .ant-btn { min-height: 44px; }
+.qu-before { padding: 12px 20px 8px; border-radius: 20px; } /* the overview lies outside of .hs, which gives a panel its room */
+.qu-before .qu-idle .qu-bad { margin: 0 0 8px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .qu-state[data-tone="now"] i, .qu-dot[data-tone="now"] { animation: cr-beat 1.8s ease-in-out infinite; }

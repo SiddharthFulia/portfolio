@@ -13,6 +13,10 @@ export const getMessage = (id) => once('GET', `/admin/queues/messages/${encodeUR
 export const getMessages = ({ queue, state, q, before }) => once('GET', `/admin/queues/messages${asked({ queue, state, q, before })}`)
 /** All lines and the first page, then only what changes. `since`: where the owner's day begins, in ms. */
 export const readQueues = ({ since, queue, state }, how) => listen(`/admin/queues/live${asked({ since, queue, state })}`, how)
+/** What the broker itself says of its queues, on every server. → { configured, queues: [{ name, messageCount, consumerCount }], error } */
+export const getBroker = () => once('GET', '/admin/queues?pageSize=100', undefined, 20_000)
+/** Everything out of one queue of the broker, for good. */
+export const emptyQueue = (queue) => wanted('POST', '/admin/queues/purge', { queue })
 /** Into the line once more: what failed, or was taken out. */
 export const tryAgain = (id) => wanted('POST', `/admin/queues/messages/${encodeURIComponent(id)}/again`).then((d) => d.message)
 /** Out of the line, or away from whoever works on it. */

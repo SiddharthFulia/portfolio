@@ -47,6 +47,8 @@ function world() {
   messages.sort((a, b) => Date.parse(b.queuedAt) - Date.parse(a.queuedAt))
   return { lines, messages, pc: { on: true, lastSeenAt: iso(4000), runs: { video: true, picture: true, sound: true, lipsync: true, model3d: true, face: true, room: true, download: true, live: true, training: true } } }
 }
+/** What the broker says itself, the only thing a server from before can show. */
+const broker = () => [['image_enhance_queue', 3, 1], ['video_quality_queue', 1, 0], ...['agent_runs', 'audio_queue', 'deepfake_queue', 'keep_alive', 'lipsync_queue', 'mesh_queue', 'yt_queue'].map((name) => [name, 0, 1])].map(([name, messageCount, consumerCount]) => ({ name, messageCount, consumerCount }))
 const ALL = ['video', 'picture', 'sound', 'lipsync', 'model3d', 'face', 'room', 'download', 'live', 'training']
 const content = (m) => {
   const WIDE = { image: '1024 x 1024', video: '832 x 480' }
@@ -61,7 +63,7 @@ const logOf = (m) => {
 }
 
 export function standIn(port) {
-  const s = { seen: [], orders: [], logs: 0, how: {}, world: world(), jobs: new Map() }, streams = new Set(), kept = new Map()
+  const s = { seen: [], orders: [], logs: 0, how: {}, world: world(), broker: broker(), jobs: new Map() }, streams = new Set(), kept = new Map()
   let goneUntil = 0
   const head = (req) => ({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] ?? '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Max-Age': '600', 'Cache-Control': 'no-store' })
   const send = (req, res, status, body) => { if (!res.headersSent) { res.writeHead(status, { ...head(req), 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)) } }
@@ -79,7 +81,7 @@ export function standIn(port) {
   s.line = (queue, patch) => { const l = s.world.lines.find((x) => x.queue === queue); Object.assign(l, patch); for (const o of streams) frame(o, { lines: [l] }) }
   s.pc = (pc) => { s.world.pc = pc; for (const o of streams) frame(o, { pc }) }
   s.set = (how) => { s.how = { ...s.how, ...how }; if (how.queues) for (const o of [...streams]) o.res.destroy() }
-  s.fresh = () => { s.how = {}; s.world = world(); s.seen = []; s.orders = []; kept.clear(); s.jobs.clear(); goneUntil = 0; for (const o of [...streams]) o.res.destroy() }
+  s.fresh = () => { s.how = {}; s.world = world(); s.broker = broker(); s.seen = []; s.orders = []; kept.clear(); s.jobs.clear(); goneUntil = 0; for (const o of [...streams]) o.res.destroy() }
   s.watching = () => streams.size
 
   /** An order as the server takes it: one key is one job. */
@@ -110,8 +112,13 @@ export function standIn(port) {
       if (path.startsWith('/api/admin/queues')) {
         const how = s.how.queues
         if (how === 'silent') return req.socket.destroy()
-        if (how === 'old') { res.writeHead(404, head(req)); res.end('Cannot GET'); return undefined }
+        if (how === 'old' && !/queues(\/purge)?$/.test(path)) return send(req, res, 404, { status: false, message: 'Not found', error: 'Not found' })
         if (how === 'vault' || req.headers.authorization !== 'Bearer stand-in') return send(req, res, 401, { status: false, code: 'VAULT_REQUIRED', message: 'Vault auth required' })
+        if (path.endsWith('/queues')) return send(req, res, 200, { status: true, data: { configured: true, total: s.broker.length, page: 1, pageSize: 100, queues: s.broker, error: null } })
+        if (path.endsWith('/purge')) {
+          const q = s.broker.find((x) => x.name === JSON.parse(text).queue); if (s.how.press === 'broken' || !q) return send(req, res, 503, { status: false, message: 'RabbitMQ not configured' })
+          const purged = q.messageCount; q.messageCount = 0; return send(req, res, 200, { status: true, data: { purged, queue: q.name } })
+        }
         if (path.endsWith('/lines')) return send(req, res, 200, { status: true, data: { lines: s.world.lines, pc: s.world.pc, since: 0, messages: how !== 'none' } })
         if (path.endsWith('/messages')) return send(req, res, 200, { status: true, data: page(q) })
         if (path.endsWith('/live')) {
