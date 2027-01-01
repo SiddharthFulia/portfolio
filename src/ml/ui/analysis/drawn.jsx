@@ -19,7 +19,7 @@ function sheetOf(box) {
 }
 
 export async function drawnOf({ page, frames, names }) {
-  if (!frames?.length) return null
+  if (!frames?.some((f) => f.views)) return null // a run that sent its curves only has drawn nothing: every picture would be waited for in vain
   const el = document.createElement('div'), { views = [], names: own } = page?.stage ?? {}
   el.dataset.theme = 'light'; el.setAttribute('aria-hidden', 'true')
   el.style.cssText = `position:fixed;left:0;top:0;width:${WIDTH}px;opacity:0;z-index:-1;pointer-events:none`
