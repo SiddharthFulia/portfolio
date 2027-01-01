@@ -1,0 +1,71 @@
+/* Settings → Rooms. Panels, figures and rows are those of the house (house.css, parts.css, table.css). */
+.ro h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.ro-pad { padding: calc(var(--hs-pad) - 8px) var(--hs-pad) 14px; }
+.ro-why { margin-top: 4px; max-width: 62ch; font-size: 0.875rem; line-height: 1.55; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+.ro-meter { grid-column: 1 / -1; margin-top: 10px; }
+.ro-hours { display: grid; min-width: 0; transition: opacity 0.2s; }
+.ro-hours[data-busy] { opacity: 0.55; }
+.ro-warn { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.875rem; line-height: 1.5; }
+.ro-warn .pt-mark { align-items: first baseline; }
+
+.ro-two { display: grid; gap: 20px; min-width: 0; }
+.ro-two > * { min-width: 0; }
+.ro-now > ul { padding-bottom: 8px; }
+.ro-now > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; min-height: 84px; margin-inline: var(--hs-pad); padding: 14px 0; border-top: 1px solid var(--line); font-size: 0.875rem; }
+.ro-now .pt-mark { color: rgb(var(--ink-2-c)); }
+.ro-now .hs-who b { font-size: 1rem; }
+.ro-now .hs-who { grid-column: 1 / -1; }
+.ro-now .hs-who :is(b, span) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.ro-now .hs-who b + span { font-size: 0.875rem; color: rgb(var(--ink-1-c)); }
+.ro-now > ul > li .ant-btn { justify-self: end; min-width: 72px; }
+.ro-played .pt-bars { margin-top: 6px; }
+@media (min-width: 640px) { .ro-now > ul > li { grid-template-columns: minmax(0, 1fr) 124px auto; } .ro-now .hs-who { grid-column: auto; } }
+@media (min-width: 1024px) { .ro-two { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+
+.ro-more { overflow: clip; }
+.ro-answer { display: grid; gap: 26px clamp(32px, 5vw, 68px); padding: 10px 0 14px; }
+.ro-say { font-size: clamp(1.625rem, 3vw, 2.25rem); font-weight: 300; line-height: 1.15; letter-spacing: -0.035em; text-wrap: balance; }
+.ro-answer .ro-why { margin-top: 12px; }
+.ro-hour { margin-bottom: 16px; font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
+.ro-more .pt-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ro-more > details { border-top: 1px solid var(--line); padding-bottom: 8px; }
+.ro-more > details:not([open]) { padding-bottom: 0; }
+.ro-more .hs-rest { min-height: 58px; padding: 0 var(--hs-pad); }
+@media (min-width: 1024px) { .ro-answer { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+
+.ro-find { display: grid; gap: 10px; padding: 0 var(--hs-pad) 12px; }
+.hs .ro-find :is(.ant-select, .ant-input) { min-height: 46px; }
+.hs .ro-find > :is(.ant-select, .ant-input) { border-radius: 14px; background: rgb(var(--ink-1-c) / 0.045); border-color: var(--line-strong); }
+@media (min-width: 640px) { .ro-find { grid-template-columns: 180px 170px minmax(0, 1fr); } }
+.ro-short { padding: 0 var(--hs-pad) 10px; font-size: 0.875rem; }
+.ro-list { padding: 0 var(--hs-pad) 18px; }
+.ro-list > li + li:not(.ro-day):not(.ro-day + li) { border-top: 1px solid var(--line); }
+.ro-day { padding: 18px 0 8px; border-bottom: 1px solid var(--line-strong); }
+.ro-day h4 { font-size: 0.8125rem; font-weight: 400; color: rgb(var(--ink-2-c)); }
+.ro-match { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px 18px; min-height: 66px; padding: 10px 0; border-radius: 12px; cursor: pointer; list-style: none; }
+.ro-match::-webkit-details-marker { display: none; }
+.ro-end { grid-column: 1; grid-row: 2; font-size: 0.8125rem; line-height: 1.4; color: rgb(var(--ink-2-c)); overflow-wrap: anywhere; }
+.ro-end small { display: none; }
+.ro-match > :is(.hs-fact, .hs-turn) { grid-row: 1 / span 2; }
+.ro-list .al-bone { display: grid; align-items: center; min-height: 66px; padding: 0; border: 0; background: none; }
+.ro-match .hs-fact { grid-column: 2; }
+.ro-match .hs-turn { grid-column: 3; }
+.ro-places { padding: 4px 0 22px; }
+.ro-places ol { max-width: 440px; }
+.ro-places li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: baseline; gap: 12px; min-height: 32px; padding: 5px 0; font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
+.ro-places li b { font-weight: 500; color: rgb(var(--ink-1-c)); overflow-wrap: anywhere; }
+.ro-places li > :last-child:not(b) { color: rgb(var(--ink-1-c)); font-variant-numeric: tabular-nums; }
+.ro-places p { margin-top: 8px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+@media (hover: hover) { .ro-match:hover .hs-who b { color: rgb(var(--accent-words-c)); } }
+@media (min-width: 768px) {
+  .ro-match { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) 76px auto; gap: 0 24px; }
+  .ro-end { grid-column: auto; grid-row: auto; font-size: 0.875rem; }
+  .ro-end small { display: block; font-size: 0.8125rem; }
+  .ro-match > :is(.hs-fact, .hs-turn) { grid-column: auto; grid-row: auto; }
+}
+
+.ro-name { display: grid; align-items: center; gap: 16px clamp(32px, 5vw, 68px); padding: calc(var(--hs-pad) - 6px) var(--hs-pad); }
+.ro-name form { display: flex; gap: 10px; }
+.hs .ro-name .ant-input { flex: 1; min-width: 0; min-height: 46px; border-radius: 14px; background: rgb(var(--ink-1-c) / 0.045); border-color: var(--line-strong); }
+.hs .ro-name .ant-btn { min-height: 46px; }
+@media (min-width: 768px) { .ro-name { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
