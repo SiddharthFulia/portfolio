@@ -298,7 +298,10 @@ export const tableScores = {
   found: { label: 'Runs that reach the goal', better: 'up', form: 'percent' },
 };
 export function costTable(worlds, { params, way, look }) {
-  // the world is not known here: the most moves of an episode and the most cells that are allowed
-  const big = worlds.reduce((m, w) => Math.max(m, w.most), 0), moves = params.episodes * (way === 'steps' ? 60 : 50) + 60 * big, each = 60 + (way === 'replay' ? 30 * params.replays : 0) + (way === 'traces' ? 400 : 0) + (way === 'steps' ? 4 * params.steps : 0);
+  // The world is not known here. Measured in all of them: with the usual settings an episode has up to 100 moves, with replay up to 160. Chance, a small discount and traces without an end
+  // let the walker wander until the episode is cut, and so do the first episodes, the more of them the smaller the rate is.
+  const big = worlds.reduce((m, w) => Math.max(m, w.most), 0), { episodes, explore, calm, discount, rate, lambda = 0 } = params, usual = way === 'replay' ? 160 : 80;
+  const lost = Math.min(1, explore ** 4 * (calm ? 0.35 : 1) + Math.min(1, 3 * (1 - discount)) + (way === 'traces' ? lambda ** 20 : 0)), moves = episodes * (usual + lost * (big - usual)) + Math.min(episodes, 60 / rate) * big;
+  const each = 100 + (way === 'replay' ? 30 * params.replays : 0) + (way === 'traces' ? 400 * lambda ** 4 : 0) + (way === 'steps' ? 4 * params.steps : 0);
   return { ops: moves * each * (look ? 2.5 : 1) + (look ? 3e8 : 5e6), bytes: 3e6 + (way === 'replay' ? 21 * KEEP : 0) + (look ? 12e6 : 0) };
 }
