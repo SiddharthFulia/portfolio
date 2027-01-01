@@ -8,7 +8,7 @@
 //
 // Needs a build that is served, or the development server; never the live site. What the
 // pages ask /api/algo is answered here (algorithms/stand-in.mjs), nothing leaves this machine.
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { LEVELS, SECTION_BY_ID, sectionsOf } from '../src/algorithms/sections.js'
 import { allProblems } from './algorithms/files.mjs'
@@ -67,6 +67,16 @@ async function choose(p, label, option) {
   await p.getByRole('combobox', { name: label }).locator('xpath=ancestor::*[contains(@class,"ant-select")][1]').click()
   await p.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option', { hasText: option }).first().click()
 }
+
+// The classes that have a style in the files of this section. Each page loads only some of
+// these files, so one of its parts could stand there without its style.
+const CSS = new URL('../src/algorithms/', import.meta.url)
+const STYLED = [...new Set(readdirSync(CSS, { recursive: true }).filter((f) => f.endsWith('.css')).flatMap((f) => readFileSync(new URL(f.replaceAll('\\', '/'), CSS), 'utf8').match(/(?<=\.)(?:as|am|tp|alg)-[\w-]+/g) ?? []))]
+const bare = (p) => p.evaluate((styled) => {
+  const has = new Set(), read = (rules) => { for (const x of rules) { for (const c of x.selectorText?.match(/(?<=\.)[\w-]+/g) ?? []) has.add(c); if (x.cssRules) read(x.cssRules) } }
+  for (const s of document.styleSheets) { try { read(s.cssRules) } catch { /* the fonts of another host */ } }
+  return styled.filter((c) => !has.has(c) && document.getElementsByClassName(c).length)
+}, STYLED)
 
 const PARTS = {
   async views() {
@@ -281,6 +291,7 @@ const PARTS = {
 
   async player() {
     clean(); past(); const p = await open('/player'); await p.waitForSelector('.am-player .am-run'); say(await p.locator('.am-player .am-run').count() === 3 && await p.locator('.am-player .am-bars li').count() > 2, 'on /player: the levels, the weeks, three runs'); await p.locator('.am-player').scrollIntoViewIfNeeded(); await p.waitForTimeout(500); await shot(p, 'player')
+    await p.locator('.am-player .am-run-head').first().click(); await p.waitForSelector('.am-open .alg-row'); say(await p.locator('.am-open .alg-row').first().evaluate((e) => getComputedStyle(e).display) === 'grid' && !(await bare(p)).length, 'a run opens there with its code, each line beside its number'); await shot(p, 'player-run')
     await p.getByRole('link', { name: 'All of your history' }).click(); await p.waitForSelector('.am-history'); say(query(p).get('view') === 'history', 'and the way to all of it'); await close(p, '/player')
     clean(); const q = await open('/player', { key: null }); await q.waitForSelector('.pl-progress'); await q.waitForTimeout(2500); say(!await q.locator('.am-player').count(), 'nothing of it for somebody who never solved one'); await close(q, '/player of somebody new')
   },
@@ -295,7 +306,7 @@ const PARTS = {
       for (const [name, path] of Object.entries(views)) {
         const p = await open(path, { w, h, theme, still: w === 768 }); await ready(p); await p.waitForSelector({ hub: '.tp-hub-topic', set: '.tp-line', starred: '.tp-line', history: '.am-run', found: '.tp-hub-hit', topic: '.tp-line', player: '.am-player .am-run' }[name]); await p.waitForTimeout(name === 'hub' ? 900 : 700)
         const is = await p.evaluate(([touch]) => {
-          const mine = '.as-set, .am-history, .am-starred, .am-player, .tp-page, .tp-hub-bar', out = { over: document.documentElement.scrollWidth - innerWidth, low: [], cut: [] }
+          const mine = '.as-set, .am-history, .am-starred, .am-player, .tp-page, .tp-hub-bar, .tp-hub-look', out = { over: document.documentElement.scrollWidth - innerWidth, low: [], cut: [] }
           for (const el of document.querySelectorAll(mine)) for (const b of el.querySelectorAll('button, a, .ant-select')) {
             const r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).visibility === 'hidden' || b.closest('.sr-only')) continue
             if (touch && r.height < 43.5 && !b.closest('p, h3, .as-total') && !b.matches('.ant-select *')) out.low.push(`${b.className.toString().slice(0, 20)} "${b.textContent.slice(0, 20)}" ${Math.round(r.height)}`)
@@ -304,6 +315,7 @@ const PARTS = {
           }
           return out
         }, [w < 900])
+        const none = await bare(p); if (none.length) wrong.push(`${name}: no style for ${none.join(', ')}`)
         if (is.over > 0) wrong.push(`${name} is ${is.over} px wider than the window`)
         if (is.low.length) wrong.push(`${name}: low ${[...new Set(is.low)].slice(0, 4).join(' | ')}`)
         if (is.cut.length) wrong.push(`${name}: cut ${[...new Set(is.cut)].slice(0, 4).join(' | ')}`)
