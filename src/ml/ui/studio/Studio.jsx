@@ -16,7 +16,7 @@ import { useRead, useTraining } from '../run/training.js'
 import { MODELS } from '../../list.js'
 import { rowsFor } from './advice.js'
 import { Chosen, useKept } from './Compare'
-import { many, plural } from './facts.js'
+import { FILES, many, plural } from './facts.js'
 import { jobAgain, jobOf, jobOfFile, keepForm, savedModel } from './job.js'
 import Credit from '../parts/Credit'
 import Models from './Models'
@@ -47,6 +47,10 @@ function useAddress() {
 const capital = (t) => t[0].toUpperCase() + t.slice(1)
 const SOON = 20_000 // ms: a training in this browser that is over by then needs no word about its place
 const glide = (el, block = 'start') => el?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block })
+
+let chooser = null // held, or a browser may forget it while the window is open
+/** Another file instead of one that could not be read to its end. */
+const chooseFile = (then) => { chooser = Object.assign(document.createElement('input'), { type: 'file', accept: FILES, onchange: (e) => { if (e.target.files[0]) then(e.target.files[0]) } }); chooser.click() }
 
 /** Files and copied tables anywhere on the page. */
 function useAnywhere(read) {
@@ -218,6 +222,7 @@ export default function Studio() {
   const on = {
     ...(!job?.only && { here: () => { put({ where: 'browser' }); train({ where: 'browser', auto: false }) }, server: () => { put({ where: 'server' }); train({ where: 'server', auto: false }) } }), retry: () => train(),
     fewer: (data) => { put({ most: data?.rows ?? Math.max(1, Math.floor((job?.rows ?? facts.n) / 2)) }); setAgain((k) => k + 1) }, settings: () => put({ open: 'model' }), anew: () => train(),
+    ...(job?.source.kind === 'file' && { pick: () => chooseFile(bringIn) }),
   }
   const [again, setAgain] = useState(0), latest = useRef(train)
   latest.current = train
@@ -262,7 +267,7 @@ export default function Studio() {
   // a small table stays here and is done at once: nothing to say then
   const tells = byItself && !busy && auto.say && open !== 'where' && (where !== 'browser' || !auto.can || auto.ms > SOON), goes = byItself && !busy && where !== 'browser' ? auto.note : null
   const foot = <>{facts?.only && card.word && <p className="ml-small">{entry?.title} {card.word}.</p>}{goes && open !== 'where' && <p className="ml-small">{capital(IN[where])}. {goes}</p>}{button(near ? 'secondary' : 'primary')}</>
-  const says = trouble && <Soon high={0}><Trouble of={trouble} on={{ ...on, here: undefined, server: undefined, retry: undefined, anew: undefined }} quiet /></Soon>
+  const says = trouble && <Soon high={0}><Trouble of={trouble} on={{ ...on, here: undefined, server: undefined, retry: undefined, anew: undefined, pick: undefined }} quiet /></Soon>
 
   return (
     <div className="mlst" data-stage={stage}>

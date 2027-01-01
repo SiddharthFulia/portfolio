@@ -5,6 +5,8 @@ import { dateText } from '../../data/cells.js'
 import { num } from '../../stage/fmt.js'
 
 export const KINDS = { number: 'Number', class: 'Category', date: 'Date', text: 'Text', id: 'Name of the row', constant: 'Always the same', empty: 'Empty' }
+/** What can be chosen as a table. */
+export const FILES = '.csv,.tsv,.txt,.tab,.dat,.data,.json,.jsonl,.ndjson,.geojson,.xlsx,.xlsm,.parquet,.pq,.npy,.npz,.gz,.zip,text/*,application/json'
 export const many = (v) => Math.round(v).toLocaleString('en-US')
 export const plural = (n, one, more = `${one}s`) => `${many(n)} ${n === 1 ? one : more}`
 export const sizeOf = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(bytes < 1e10 ? 1 : 0)} GB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`)
