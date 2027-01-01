@@ -8,7 +8,8 @@
 //     names    optional: names of the classes, the answer and the columns, where they are not in data
 //     opening  false leaves out the first panel, for a page that shows <Verdict> with the same props elsewhere
 // Headings from h3 on. Keeps the width of its place. Pictures are worked out when they come near the screen; what trains again only when asked for.
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import CategoryRail from '../../../components/redesign/ui/CategoryRail'
 import { factsOf } from './facts.js'
 import * as S from './say.js'
 import { Chapter, Later } from './parts.jsx'
@@ -19,6 +20,7 @@ import { canTrainAgain, Curve, mainCurve, MoreRows } from './Learning.jsx'
 import { Apart, groupSetting, HowMany, Known, Traits } from './Groups.jsx'
 import Mistakes, { worstRows } from './Mistakes.jsx'
 import { Opening } from './Verdict.jsx'
+import { goTo } from './use.js'
 
 function Wrong({ f }) {
   const [pick, setPick] = useState(0), [list, wrong] = useMemo(() => worstRows(f), [f])
@@ -26,27 +28,44 @@ function Wrong({ f }) {
   return <Chapter wide title={wrong === 1 ? 'The one mistake' : 'The worst mistakes'} say={S.worst(list, f, f.rowName, wrong)} note="Wrong labels in the data often turn up here. Look at a row before you blame the model."><Mistakes f={f} list={list} pick={pick} onPick={setPick} /></Chapter>
 }
 
+/** The parts for this run, in their order: { key, label: for the line of links, part }. */
+function partsOf({ f, run, data, curve }) {
+  const { kind, at, k } = f, rows = at?.y && at.n > 1, asks = rows && at.rows && data?.X && typeof run?.predict === 'function' && (kind === 'class' || kind === 'number'), list = []
+  const put = (when, key, label, title, part, high) => { if (when) list.push({ key, label, part: title ? <Later title={title} high={high}>{part}</Later> : part() }) }
+  if (kind === 'class' && rows) {
+    put(true, 'mixups', 'Mix-ups', null, () => <Mixups f={f} />)
+    put(at.rows && f.c.hits < f.c.n, 'mistakes', 'Mistakes', 'The worst mistakes', () => <Wrong f={f} />)
+    put(asks, 'influence', 'What it looks at', 'What it looks at', () => <Influence f={f} run={run} />, 560)
+    put(at.P && f.present > 1 && k <= 50, 'limit', 'Limit', 'Where to draw the line', () => <Threshold f={f} />, 760)
+    put(at.P, 'trust', 'Trust', 'Can its probabilities be trusted?', () => <Calibration f={f} />)
+  }
+  if (kind === 'number' && rows) {
+    put(true, 'answers', 'Answers', 'Answered and real', () => <Against f={f} />, 560)
+    put(asks, 'influence', 'What it looks at', 'What it looks at', () => <Influence f={f} run={run} />, 560)
+    put(!f.r.exact, 'errors', 'Errors', 'What is left over', () => <LeftOver f={f} />)
+    put(at.rows && data?.X && at.n >= 20 && !f.r.exact, 'left', 'Left to learn', 'Is there something left to learn?', () => <AlongColumns f={f} />)
+  }
+  if (kind === 'groups' && at) {
+    put(data?.X && f.groups.groups.length > 1, 'apart', 'Each group', 'How well each group hangs together', () => <Apart f={f} />)
+    put(data?.X && f.groups.groups.length > 1, 'traits', 'Traits', 'What sets the groups apart', () => <Traits f={f} />)
+    put(data?.y && f.truth, 'known', 'Known classes', 'Against the classes you know', () => <Known f={f} />)
+    put(data?.X && run?.job && (run.job.where ?? 'browser') === 'browser' && groupSetting(f) && data.n <= 20000, 'many', 'How many', null, () => <HowMany f={f} run={run} />)
+  }
+  put(curve, 'training', 'Training', 'How the training went', () => <Curve curve={curve} />)
+  put(canTrainAgain(f, run), 'more', 'More rows', null, () => <MoreRows f={f} run={run} />)
+  return list
+}
+
 export default function Analysis({ model, data, run, result, names = null, opening = true }) {
-  const f = useMemo(() => (result ? factsOf({ model: model?.model, data, result, names }) : null), [model, data, result, names])
-  const curve = useMemo(() => (result ? mainCurve(run, result) : null), [run, result])
+  const box = useRef(null), f = useMemo(() => (result ? factsOf({ model: model?.model, data, result, names }) : null), [model, data, result, names])
+  const curve = useMemo(() => (result ? mainCurve(run, result, f.kind) : null), [run, result, f])
   if (!f) return null
-  const { kind, at, k } = f, rows = at?.y && at.n > 1, asks = rows && at.rows && data?.X && typeof run?.predict === 'function' && (kind === 'class' || kind === 'number')
+  const parts = partsOf({ f, run, data, curve })
   return (
-    <div className="mla" data-part="analysis" data-bare={!opening || undefined} key={result.ms}>
+    <div className="mla" data-part="analysis" ref={box} key={result.ms}>
       {opening && <Opening f={f} />}
-      {kind === 'class' && rows && <Mixups f={f} />}
-      {kind === 'number' && rows && <Later title="Answered and real" high={560}>{() => <Against f={f} />}</Later>}
-      {kind === 'class' && rows && at.rows && f.c.hits < f.c.n && <Later title="The worst mistakes">{() => <Wrong f={f} />}</Later>}
-      {asks && <Later title="What it looks at" high={560}>{() => <Influence f={f} run={run} />}</Later>}
-      {kind === 'class' && rows && at.P && f.present > 1 && k <= 50 && <Later title="Where to draw the line" high={760}>{() => <Threshold f={f} />}</Later>}
-      {kind === 'class' && rows && at.P && <Later title="Can its probabilities be trusted?">{() => <Calibration f={f} />}</Later>}
-      {kind === 'number' && rows && f.r.mae > 0 && <Later title="What is left over">{() => <LeftOver f={f} />}</Later>}
-      {kind === 'number' && at?.rows && data?.X && at.n >= 20 && f.r.mae > 0 && <Later title="Is there something left to learn?">{() => <AlongColumns f={f} />}</Later>}
-      {kind === 'groups' && at && data?.X && f.groups.groups.length > 1 && <><Later title="How well each group hangs together">{() => <Apart f={f} />}</Later><Later title="What sets the groups apart">{() => <Traits f={f} />}</Later></>}
-      {kind === 'groups' && at && data?.y && f.truth && <Later title="Against the classes you know">{() => <Known f={f} />}</Later>}
-      {kind === 'groups' && at && data?.X && run?.job && (run.job.where ?? 'browser') === 'browser' && groupSetting(f) && data.n <= 20000 && <HowMany f={f} run={run} />}
-      {curve && <Later title="How the training went">{() => <Curve curve={curve} />}</Later>}
-      {canTrainAgain(f, run) && <MoreRows f={f} run={run} />}
+      {parts.length > 2 && <div className="mla-rail"><CategoryRail kind="links" label="Parts of the analysis" options={parts.map(({ key, label }) => ({ key, label }))} onChange={(key) => goTo(box.current.querySelector(`[data-go="${key}"]`))} marks={false} /></div>}
+      {parts.map(({ key, part }) => <div key={key} className="mla-go" data-go={key} tabIndex={-1}>{part}</div>)}
     </div>
   )
 }

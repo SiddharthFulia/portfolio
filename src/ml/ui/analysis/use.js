@@ -1,6 +1,7 @@
 // What the parts of the analysis share: work that takes a while and can be stopped, seeing that a picture is near, and its width.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { drive } from '../../core/analysis.js'
+import { still } from '../../../components/redesign/motion'
 
 const IDLE = { state: 'idle', value: null, now: null, error: null }
 /**
@@ -27,6 +28,27 @@ export function useWork(make, key, { auto = true } = {}) {
     return () => { turn.current++ }
   }, [key, auto, start])
   return { ...s, start, stop }
+}
+
+/**
+ * Goes to a part of the page and gives it the focus. Parts on the way are worked out as they come near and grow, so the goal moves: it is
+ * followed until the page rests. A wheel, a finger or a key ends that at once.
+ */
+export function goTo(el) {
+  if (!el) return
+  const way = (behavior) => el.scrollIntoView({ behavior, block: 'start' }), from = performance.now(), ends = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+  let on = true, last = null, rest = 0, mends = 0
+  const end = () => { on = false; ends.forEach((e) => window.removeEventListener(e, end)) }
+  const look = () => {
+    if (!on) return
+    const top = el.getBoundingClientRect().top, off = top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)
+    rest = last !== null && Math.abs(top - last) < 0.5 ? rest + 1 : 0
+    last = top
+    if (rest > 4 && Math.abs(off) > 3 && mends < 8) { way('auto'); mends++; rest = 0; last = null }
+    if (rest > 50 || performance.now() - from > 5000) end(); else requestAnimationFrame(look)
+  }
+  way(still() ? 'auto' : 'smooth'); el.focus({ preventScroll: true })
+  ends.forEach((e) => window.addEventListener(e, end, { passive: true })); requestAnimationFrame(look)
 }
 
 /** True from the moment the element comes near the screen. */
