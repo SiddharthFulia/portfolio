@@ -12,6 +12,7 @@ import { sectionPath } from '../../entry.js'
 import { Stair } from '../Practice'
 import Rows from '../topic/Rows'
 import { pageOf } from './select.js'
+import './levels.css'
 import './set.css'
 
 /** The pages around this one, the first and the last: [1, null, 4, 5, 6, null, 33] */

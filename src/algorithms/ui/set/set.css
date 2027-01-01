@@ -56,10 +56,6 @@
 .as-total b { font-weight: 600; color: rgb(var(--ink-1-c)); }
 .as-total button { min-height: 44px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
 .as-total button:hover { color: rgb(var(--accent-words-c)); }
-.as-group { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 1.1875rem; font-weight: 600; line-height: 1.35; }
-.as-group a { min-height: 32px; display: inline-flex; align-items: center; }
-.as-group a:hover { color: rgb(var(--accent-words-c)); }
-.as-group small { font-size: 0.9375rem; font-weight: 400; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
 .as-wait { min-height: 1400px; margin-top: 18px; }
 .as-pages { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 22px; font-variant-numeric: tabular-nums; }
 .as-pages button { display: grid; place-items: center; min-width: 44px; height: 44px; border-radius: 12px; transition: background-color 160ms; }

@@ -1,4 +1,9 @@
-/* The four levels above a list (Levels.jsx). */
+/* The four levels above a list (Levels.jsx), and the heading of a level or a topic in it. */
+.as-group { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 1.1875rem; font-weight: 600; line-height: 1.35; }
+.as-group a { min-height: 32px; display: inline-flex; align-items: center; }
+.as-group a:hover { color: rgb(var(--accent-words-c)); }
+.as-group small { font-size: 0.9375rem; font-weight: 400; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
+
 .as-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .as-levels > button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px 10px; overflow: hidden; border-radius: 16px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); font-size: 1rem; font-weight: 600; line-height: 1.2; text-align: left; transition: background-color 160ms, box-shadow 160ms; }
 .as-levels > button::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(var(--cat-game), var(--cat-game)) 0 / calc(var(--part) * 100%) 100% no-repeat; }
