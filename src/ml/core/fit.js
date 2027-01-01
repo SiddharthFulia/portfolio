@@ -130,14 +130,14 @@ export function say(v, digits = 3) {
 /**
  * An old and a new number for a sentence, with the verb: `The loss ${sayPair(0.5, 0.25)}.` → “The loss goes from 0.5 to 0.25.”
  * It takes as many digits as are needed to see the difference, up to 5, and never shows a move more than twice the true one. Beyond that: “hardly moves any more, it is 1.73”. Equal: “stays at 1.73”.
- * show(number, digits) writes a number in your own way, for example with a unit.
+ * show(number, digits) writes a number in your own way, for example with a unit. a and b may also be lists of numbers that show can write.
  */
 export function sayPair(a, b, { verb = 'goes', show = say, most = 5 } = {}) {
-  if (Object.is(a, b) || a === b) return `stays at ${show(b, 3)}`;
-  const round = (v, k) => (Math.abs(v) >= 10 ** k ? Math.round(v) : Number(v.toPrecision(k)));          // as say() does
+  const round = (v, k) => (Math.abs(v) >= 10 ** k ? Math.round(v) : Number(v.toPrecision(k))), lists = typeof a === 'number' ? [[a, b]] : Array.from(a, (v, i) => [v, b[i]]);          // as say() does
+  if (lists.every(([v, w]) => Object.is(v, w) || v === w)) return `stays at ${show(b, 3)}`;
   for (let k = 3; k <= most; k++) {
     const old = show(a, k), now = show(b, k);
-    if (old !== now && !(Math.abs(round(b, k) - round(a, k)) > 2 * Math.abs(b - a))) return `${verb} from ${old} to ${now}`; // else only a rounding edge lies between them
+    if (old !== now && !lists.some(([v, w]) => Math.abs(round(w, k) - round(v, k)) > 2 * Math.abs(w - v))) return `${verb} from ${old} to ${now}`; // else only a rounding edge lies between them
   }
   return `hardly moves any more, it is ${show(b, 3)}`;
 }
