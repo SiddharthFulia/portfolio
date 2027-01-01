@@ -293,6 +293,29 @@ const MAKERS = {
       ...rows(n, 1, (i, row) => { if (i) at = draw(s.even(i), change[at]); row[0] = draw(o.even(i), show[at]); return at }),
     }
   },
+  // A mark, then quiet steps, then a question mark: which mark was it? `hidden`: how many steps back the mark lies, 0 where nothing is asked.
+  mark: (n, seed) => {
+    const c = chance(seed, 'mark'), g = chance(seed, 'gap'), hidden = new Float64Array(n)
+    let k = 0, since = 0, gap = 1 + Math.floor(40 * g.even(0))
+    return {
+      columns: [oneOf('sign', ['.', 'red', 'blue', '?'])], target: oneOf('answer', ['nothing', 'red', 'blue']), hidden, truth: { longest: 40 },
+      ...rows(n, 1, (i, row) => {
+        const colour = c.even(k) < 0.5 ? 1 : 2
+        if (since === gap) { row[0] = 3; hidden[i] = gap; k++; since = 0; gap = 1 + Math.floor(40 * g.even(k)); return colour }
+        row[0] = since ? 0 : colour
+        since++
+        return 0
+      }),
+    }
+  },
+  // Two waves and noise. y is the next measurement, `hidden` the next value without noise.
+  'noisy-wave': (n, seed, noise) => {
+    const e = chance(seed, 'noise'), hidden = new Float64Array(n), wave = (i) => sinTurn(i * 0.04) + 0.5 * sinTurn(i * 0.0175)
+    return {
+      columns: ['value now'], target: number('next value'), hidden, truth: { noise },
+      ...rows(n, 1, (i, row) => { row[0] = wave(i) + noise * e.normal(i); hidden[i] = wave(i + 1); return hidden[i] + noise * e.normal(i + 1) }),
+    }
+  },
   dice: (n, seed) => {
     const s = chance(seed, 'state'), o = chance(seed, 'seen')
     let loaded = 0
@@ -362,7 +385,7 @@ export function make(id, title, { rows: n, seed, noise }) {
 // The rows of a set one at a time, without the set: put(i, row) writes the columns of row i and gives back its y, the same bits as in make().
 // Only for sets whose rows stand alone, not for a walk or the weather. Chance repeats after 2^32 draws, line-large after 107 million rows.
 export function makePart(id, { seed = 1, noise }) {
-  if (['random-walk', 'track', 'weather', 'dice', 'ratings', 'mixed-signals'].includes(id) || id in FIELDS) throw new Error(`The rows of ${id} hang together.`)
+  if (['random-walk', 'track', 'weather', 'dice', 'mark', 'noisy-wave', 'ratings', 'mixed-signals'].includes(id) || id in FIELDS) throw new Error(`The rows of ${id} hang together.`)
   const { put, X, y, n, ...made } = MAKERS[id](0, seed, noise)
   const { columns, target, d, classes } = shape({ X, y, n, ...made })
   return { columns, target, d, classes, put }

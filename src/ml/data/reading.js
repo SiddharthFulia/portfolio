@@ -86,7 +86,7 @@ function makeProfile(decimal) {
     end(name, n) {
       const distinct = values.size > LIMITS.classes || long ? null : values.size
       const counts = { name, n, missing, numbers, whole, dates, distinct, rising: rising && numbers > 2, spaces, alike: all !== null }
-      return { ...counts, kind: kindOf(counts), values, large, odd, examples, order: second > first ? 'mdy' : 'dmy', unsure: !first && !second, spread: spread.end() }
+      return { ...counts, kind: kindOf(counts), rising: counts.rising, values, large, odd, examples, order: second > first ? 'mdy' : 'dmy', unsure: !first && !second, spread: spread.end() }
     },
   }
 }
@@ -99,10 +99,10 @@ const WHY = {
 }
 
 // From the counts to the columns of the table.
-function columnsFrom(names, profiles, n, kinds, notes) {
+function columnsFrom(names, raw, profiles, n, kinds, notes) {
   let slots = 0
   const columns = profiles.map((p, at) => {
-    const s = p.end(names[at], n), forced = kinds?.[at], kind = KINDS.includes(forced) ? forced : s.kind
+    const s = p.end(raw ? raw[at] ?? '' : names[at], n), forced = kinds?.[at], kind = KINDS.includes(forced) ? forced : s.kind
     const c = { name: names[at], at, kind, use: kind === 'number' || kind === 'class' || kind === 'date', missing: s.missing, count: s.distinct, example: s.examples[0] ?? '', slot: -1 }
     if (kind === 'class') {
       if (s.distinct === null) throw friendly(`${quoted(c.name)} has more than ${LIMITS.classes} different values or very long ones. That is too many for classes.`, 'CLASSES')
@@ -116,6 +116,7 @@ function columnsFrom(names, profiles, n, kinds, notes) {
       if (words) notes.push(`${quoted(c.name)}: ${count(words, 'cell')} without a number (${s.odd.map((t) => quoted(t)).join(', ')}) ${words === 1 ? 'counts' : 'count'} as missing.`)
       c.missing += words + s.large
       if (!s.spread.n) { c.min = c.max = c.mean = null; c.use = false; c.note = 'No cell of this column can be read as a number.' }
+      else if (s.rising && n > 2) c.note = 'Counts up by one from row to row. If it is only the number of the row, leave it out.'
       else if (s.distinct !== null && s.distinct <= 10 && s.whole === s.numbers && n >= s.distinct * 5) c.note = `Only ${s.distinct} different whole numbers. If they stand for kinds, use the column as classes.`
     }
     if (kind === 'date') {
@@ -287,7 +288,7 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
     if (short) own.push(`${count(short, 'row')} ${short === 1 ? 'has' : 'have'} fewer than ${width} cells; what is missing there counts as a gap.${long ? '' : ` The first one is row ${many(where)}.`}`)
     if (long) own.push(`${count(long, 'row')} ${long === 1 ? 'has' : 'have'} more than ${width} cells; the cells beyond that are left out.${short ? '' : ` The first one is row ${many(where)}.`}`)
     if (cut) own.push(`Only the first ${many(most)} rows are used. That is the most for a table of ${count(width, 'column')}.`)
-    const { columns, slots } = columnsFrom(names, profiles, n, kinds, own)
+    const { columns, slots } = columnsFrom(names, how.header ? how.names : null, profiles, n, kinds, own)
     const filler = makeFiller(columns, slots, n, how.decimal, bytes <= SMALL ? Infinity : KEPT)
     await each((cells, got) => { filler.add(cells, got); return true })
     if (!columns.some((c) => c.use)) own.push('No column holds numbers or classes that a model could learn from.')

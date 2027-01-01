@@ -66,15 +66,16 @@ export function dateText(days) {
 const ROW_NAME = /^(?:|id|ids|index|idx|nr|no|no\.|number|row|rows?[ _-]?(?:id|nr|no|number|names?)|unnamed.*|.*[ _-]id|.*Id|uuid|guid|#)$/
 // What a column is, from counts alone, so that it also works for files that never fit into memory.
 //   n rows, missing, numbers, whole, dates: how many cells are that. distinct: different values, null when over LIMITS.classes
+//   name: as it stands in the file, '' when it has none.
 //   rising: each value is the one before + 1. spaces: how many cells have a space inside. alike: no value came twice
 export function kindOf({ name = '', n, missing = 0, numbers = 0, whole = 0, dates = 0, distinct = null, rising = false, spaces = 0, alike = false }) {
   const known = n - missing
   if (known <= 0) return 'empty'
   if (distinct === 1) return 'constant'
-  if (numbers >= known * 0.95) return whole === numbers && known > 2 && (rising || (ROW_NAME.test(name) && (distinct === null || distinct === known))) ? 'id' : 'number'
+  if (numbers >= known * 0.95) return whole === numbers && known > 2 && ROW_NAME.test(name) && (rising || (distinct === null ? alike : distinct === known)) ? 'id' : 'number'
   if (dates >= known * 0.95) return 'date'
   if (distinct !== null && distinct < known && (distinct <= 20 || distinct <= known / 2)) return 'class'
-  if (distinct !== null && distinct <= 20 && known <= 20 && !ROW_NAME.test(name) && !spaces) return distinct === known && known > 5 ? 'id' : 'class'
+  if (distinct !== null && distinct <= 20 && known <= 20 && !ROW_NAME.test(name) && !spaces) return distinct === known && known > 2 ? 'id' : 'class'
   return (alike || distinct === known) && spaces < known / 10 ? 'id' : 'text'
 }
 
@@ -135,7 +136,8 @@ export function makeCutter(separator, row, { most = LIMITS.columns * 2, quote = 
       at++
       if (c === 10 || c === 13) { lines++; if (row(cells, count, lines) === false) return -1; count = 0; start = at } else if (at >= end && last) { put(''); break }
     }
-    if (last && start < end) { lines++; row(cells, count, lines) }
+    if (!last) return start                                     // what is left of an unfinished row waits for the next piece
+    if (start < end) { lines++; row(cells, count, lines) }
     return end
   }
   return {

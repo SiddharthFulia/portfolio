@@ -55,6 +55,8 @@ export const sets = [
   made('track', 'Noisy track', 'sequence', 200, 1, 0, 6, 'Something moves at a speed that changes by chance, measured every second. True place and speed are in `hidden`.'),
   made('weather', 'Hidden weather', 'sequence', 300, 1, 3, 0, 'What a friend did each day, from which the weather is to be guessed. y holds the true weather.'),
   made('dice', 'Fair die and loaded die', 'sequence', 600, 1, 2, 0, 'Rolls of a die that is secretly exchanged for a loaded one now and then. y says which die it was.', { rowsFrom: 50 }),
+  made('mark', 'Remember the mark', 'sequence', 8000, 1, 3, 0, 'A red or a blue mark, up to 40 quiet steps, then a question: which one was it? Made to test a memory.', { rowsFrom: 100 }),
+  made('noisy-wave', 'Wave with noise', 'sequence', 1000, 1, 0, 0.2, 'Two waves of different length on top of each other, measured with noise. y is the next measurement.', { rowsFrom: 50 }),
   made('spiral-path', 'Four points on a spiral', 'sequence', 240, 3, 4, 0.05, 'Four points that turn around the middle and fall towards it. Time jumps back to 0 where a new path begins.', { rowsFrom: 40, rowsTo: 5000 }),
   made('pendulum', 'A pendulum with friction', 'sequence', 240, 3, 4, 0.05, 'Angle and speed of a pendulum, let go from four heights. The true states are in `hidden`.', { rowsFrom: 40, rowsTo: 5000 }),
   made('predator-prey', 'Predators and prey', 'sequence', 240, 3, 4, 0.05, 'Two kinds of animals: more prey feeds more predators, more predators leave less prey. Four starts.', { rowsFrom: 40, rowsTo: 5000 }),
