@@ -67,6 +67,7 @@ export default {
     { name: 'A block that reaches the left end', in: { chairs: 6, seating: 52 } },
     { name: 'The last picture of 30 chairs', in: { chairs: 30, seating: 1073741820 } },
     { name: 'The guest reaches chair 30', in: { chairs: 30, seating: 536870912 - 1048576 } },
+    { name: 'All thirty chairs are taken', in: { chairs: 30, seating: 1073741823 } },
   ],
   large: [10, 20, 30],
   random(r, n) {

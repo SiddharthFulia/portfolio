@@ -66,6 +66,7 @@ export default {
     { name: 'Four lamps stay on', in: { first: 105, last: 106 } },
     { name: 'The largest reading', in: { first: 2147483645, last: 2147483647 } },
     { name: 'The highest lamp has just gone on', in: { first: 1073741823, last: 1073741824 } },
+    { name: 'From 0 to 0', in: { first: 0, last: 0 } },
   ],
   large: [1000, 1000000, 2147483647],
   random(r, n) {

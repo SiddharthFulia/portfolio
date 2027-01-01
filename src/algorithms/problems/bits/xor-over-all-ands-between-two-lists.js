@@ -71,6 +71,7 @@ export default {
     { name: 'The largest numbers', in: { ours: [1000000000, 536870912, 999999999], theirs: [999999999] } },
     { name: 'Eleven against seven', in: { ours: Array(11).fill(6), theirs: [6, 6, 6, 6, 6, 3, 3] } },
     { name: 'Different pupils, nothing left over', in: { ours: [1, 2, 3], theirs: [5, 6, 7] } },
+    { name: 'Only the largest number', in: { ours: [1000000000], theirs: [1000000000] } },
   ],
   large: [300, 5000, 50000],
   random: (r, n) => ({ ours: r.ints(n ?? r.int(1, 4), 0, n ? 1000000000 : 15), theirs: r.ints(n ?? r.int(1, 4), 0, n ? 1000000000 : 15) }),
