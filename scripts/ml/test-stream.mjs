@@ -1,7 +1,7 @@
 // Reading and learning in pieces: src/ml/data/pieces.js, bytes.js and src/ml/core/stream.js.
 //
 //   node scripts/ml/test-stream.mjs                 everything that takes seconds
-//   … --only=reading,borders,damage,exact,pause,source     --seed=5 for other damaged files
+//   … --only=reading,borders,damage,exact,pause,source,stop     --seed=5 for other damaged files
 //   … --large=1000                                  a made file of so many MB (never as a whole on the disk or in memory), with the highest memory of the run
 //
 // What the reader gives is compared with the one that reads small files as a whole (reading.js, recipe.js), cell by cell and note by note.
@@ -281,6 +281,37 @@ await part('source', async () => {
   ok('a survey that waits goes on', diff({ ...rest, seconds: 0 }, { ...seen, seconds: 0 }) === null && open)
   const long = text.length, memory = await openMade({ id: 'moons-large', rows: 200000, seed: 4 }), again = await openMade({ id: 'moons-large', rows: 200000, seed: 4 }), p = await memory.next({ pass: 0, part: 1 }), x = p.X.slice(0, 50), q = await again.next({ pass: 1, part: 1 })
   ok('made rows are the same each time', x.every((v, i) => v === q.X[i]) && long > 0)
+})
+
+// After a stop by the visitor the scores end within three seconds, whenever it comes: the server ends the process after five. A model that needs 0.4 ms for a row, on a clock of its own.
+await part('stop', async () => {
+  const table = (n) => ({ X: Float64Array.from({ length: n }, (_, i) => i % 97), y: Float64Array.from({ length: n }, (_, i) => i % 89), n, d: 1, classes: null, target: { name: 'y', kind: 'number' }, columns: [{ name: 'a', kind: 'number' }] })
+  const small = table(20000), many = table(120000), real = performance.now
+  let now = 0
+  const timed = async (data, rows, pieces, when) => {
+    let run = null, asked = 0, stopped = null, slowest = 0
+    const stop = () => { stopped = now; run.stop() }
+    const model = {
+      slug: 'x', task: 'regression', needs: { y: 'number', rows: [1, 1e9], features: [1, 1] }, params: [], save: () => null, cost: () => ({ ops: 1, bytes: 1 }), * train() { for (let i = 0; i < 3; i++) if (yield { phase: 'a', step: i, of: 3, values: {} }) break; return 1 },
+      ...(pieces && { stream: { passes: [1, 1], exact: false, begin: () => ({}), piece: () => ({ phase: 'a', values: {} }), end: () => 1, keep: () => ({}), back: () => ({}) } }),
+      predict(_, X, n) { now += 0.4 * n; slowest = Math.max(slowest, 0.4 * n); if (++asked === when) stop(); return new Float64Array(n) },
+    }
+    run = runStream(model, rowsSource(data, { rows }), { seed: 1 })
+    for await (const _ of run) if (when === 0 && stopped === null) stop()
+    const r = await run.result
+    return { after: stopped === null ? null : now - stopped, slowest, asked, test: r.scored.test, train: r.scored.train, why: r.stopped }
+  }
+  performance.now = () => now
+  try {
+    for (const [what, data, rows, pieces, moments] of [['in pieces', small, 4096, true, [0, 5, 20]], ['a sample', small, 4096, false, [0, 5, 20]], ['in pieces, all held-out rows', many, 65536, true, [0, 5, 85, 100]]]) {
+      const all = await timed(data, rows, pieces, -1)
+      ok(`${what}: without a stop every row is scored`, all.why === null && all.test > 0.19 * data.n && all.train > 0, JSON.stringify(all))
+      for (const when of moments) {
+        const r = await timed(data, rows, pieces, when), late = r.after - 3000
+        ok(`${what}, a stop ${when ? `in part ${when} of the scores` : 'in the training'}: the scores end in time`, r.why === 'user' && late <= 2 * r.slowest && r.test > 0 && r.train > 0, JSON.stringify(r))
+      }
+    }
+  } finally { performance.now = real }
 })
 
 // A table of any size that nobody writes down: one block of rows again and again. Shows how fast it is read and how much memory the whole run takes at most.
