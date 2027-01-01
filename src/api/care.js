@@ -10,7 +10,10 @@ import { requireVaultUnlock } from '../contexts/VaultContext'
 import { createFrameParser } from '../components/swarm/lib/sse'
 
 const API = `${import.meta.env.VITE_BE_URL || 'http://localhost:4001'}/api`, BASE = `${API}/admin/care`
-const PATIENCE = 15_000, BEGIN = 35_000, SILENCE = 45_000 // for an answer, for a job to begin (the server takes up to 30 s), and between two signs of life in a stream
+// For an answer. The server gives itself more time for some of them, so the page waits a little longer than that: it asks
+// PM2, git and the disk how things are (60 s), measures every folder in the home folder (110 s), and lets a job begin (30 s).
+// SILENCE: between two signs of life in a stream.
+const PATIENCE = 15_000, LOOKS = 65_000, MEASURES = 115_000, BEGIN = 35_000, SILENCE = 45_000
 const TOKEN = 'sid-vault-token'
 
 export class CareError extends Error {
@@ -58,12 +61,12 @@ async function wanted(method, path, body, patience) {
 }
 
 export async function getCare() {
-  const sent = key, care = await once('GET', '')
+  const sent = key, care = await once('GET', '', undefined, LOOKS)
   if (sent && sent === key && care.open === null) dropKey() // its time is over, or the server was restarted
   return care
 }
 export const getJobs = () => once('GET', '/jobs').then((d) => (Array.isArray(d) ? d : d.jobs ?? d.items ?? []))
-export const getHome = () => wanted('GET', '/home')
+export const getHome = () => wanted('GET', '/home', undefined, MEASURES)
 /** The second key. Was the vault closed meanwhile, the same password opens that too: nobody types it twice. */
 export async function openCare(password) {
   // Too many tries of the password are something else than too many requests.

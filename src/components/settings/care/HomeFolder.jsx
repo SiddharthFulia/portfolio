@@ -52,7 +52,7 @@ export default function HomeFolder({ ask, busy, turn }) {
       <Button variant="subtle" className="!min-h-11 !px-0" aria-expanded={open} aria-controls={id} onClick={() => { setOpen(!open); setWrong(null) }} icon={<ChevronDown size={16} className={open ? 'rotate-180' : ''} />}>{open ? 'Hide the names' : 'See what lies there'}</Button>
       <div id={id} hidden={!open}>
         {open && (shut ? <Key why={wrong} onOpen={() => { setWrong(null); setAgain((n) => n + 1) }} /> : !home ? (
-          wrong ? <div className="cr-bad"><p role="alert">{trouble(wrong)}</p><Button onClick={load} className="!min-h-11">Try again</Button></div> : <div aria-busy><Bone className="h-12" /><Bone className="mt-2 h-12" /><Bone className="mt-2 h-12" /></div>
+          wrong ? <div className="cr-bad"><p role="alert">{trouble(wrong)}</p><Button onClick={load} className="!min-h-11">Try again</Button></div> : <div aria-busy><p role="status" className="cr-why">Measuring what lies there. The first time this can take up to two minutes.</p><Bone className="h-12" /><Bone className="mt-2 h-12" /><Bone className="mt-2 h-12" /></div>
         ) : (
           <>
             {wrong && <p role="alert" className="cr-wrong">{trouble(wrong)}</p>}
