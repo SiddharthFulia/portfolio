@@ -117,9 +117,9 @@ function painter({ X, Z, n, d, columns, show, S, h, gauss }) {
     },
     ring: (T, i) => { const [a, b] = spot(T, i); return [{ x: a, y: b, rx: h * S.scale[u], ry: line ? 0.08 * (box.y1 - box.y0) : h * S.scale[v], angle: 0, tone: 'main' }]; },
     climbers(T, list) { const px = new Float64Array(list.length), py = new Float64Array(list.length); list.forEach((i, j) => { [px[j], py[j]] = spot(T, i); }); return { x: px, y: py }; },
-    peaks: (T, k) => Array.from({ length: Math.min(k, 40) }, (_, c) => { const [a, b] = spot(T, c); return { x: a, y: b, label: `peak ${c + 1}`, tone: TONES[c % 8] }; }),
+    peaks: (T, k) => Array.from({ length: Math.min(k, 40) }, (_, c) => { const [a, b] = spot(T, c); return { x: a, y: b, label: `Peak ${c + 1}`, tone: TONES[c % 8] }; }),
     area(state) { const w = 40, hi = line ? 1 : 30, T = new Float64Array(w * hi * 2); let i = 0; for (let r = 0; r < hi; r++) for (let q = 0; q < w; q++, i += 2) { T[i] = box.x0 + ((q + 0.5) / w) * (box.x1 - box.x0); T[i + 1] = box.y0 + ((r + 0.5) / hi) * (box.y1 - box.y0); } const P = line ? T.filter((_, j) => !(j & 1)) : T; return { w, h: hi, ...box, c: Uint8Array.from(predict(state, P, w * hi), (g) => g % 32) }; },
-    bars: (size, left) => ({ title: size.length > 24 ? `Rows of the first 24 of ${size.length} peaks` : 'Rows of each peak', items: [...Array.from(size, (s, c) => ({ label: `peak ${c + 1}`, value: s, tone: TONES[c % 8] })).slice(0, 24), ...(left ? [{ label: 'still climbing', value: left, tone: 'quiet' }] : [])] }),
+    bars: (size, left) => ({ title: size.length > 24 ? `Rows of the first 24 of ${size.length} peaks` : 'Rows of each peak', items: [...Array.from(size, (s, c) => ({ label: `Peak ${c + 1}`, value: s, tone: TONES[c % 8] })).slice(0, 24), ...(left ? [{ label: 'Still climbing', value: left, tone: 'quiet' }] : [])] }),
     /** dx/dt = m(x) − x over the two shown columns, which is h² times the slope of the log density for the bell. */
     flow: () => ({ title: 'The way uphill', x: across, y: up, axes, arrows: flowOf((a, b) => { const [, p, q] = over(inX(a), inY(b)); return [p * S.scale[u], line ? 0 : q * S.scale[v]]; }, { x: across, y: up }, 19, 14) }),
   };
@@ -162,7 +162,7 @@ function* train({ X, n, d, columns, params, way, show, look }) {
   // three climbers are followed: each starts where it is emptier than at nine of ten others, so the way is long enough to see
   const farOut = (some) => { const high = new Map(some.map((i) => [i, heightOf(around(T, i * d, to))])); return [...some].sort((a, b) => high.get(a) - high.get(b) || a - b)[Math.floor(some.length / 10)]; };
   const drawn = look ? Array.from(someRows(m, 1200)) : null, told = look ? [0, 1, 2].map((q) => farOut(drawn.slice(Math.floor((q * drawn.length) / 3), Math.max(1, Math.floor(((q + 1) * drawn.length) / 3))))) : null, ways = look ? told.map((i) => [paint.spot(T, i)]) : null;
-  const open = { phase: 'density', step: 0, of, values: { moved: 0, left: 1 } };
+  const open = { phase: 'density', step: 0, of, values: { left: 1 } };
   let smooth = null, step = 0, over = false;
   if (look) {
     let sum = 0;
@@ -170,7 +170,7 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     const mean = sum / paint.rows.length, cheap = n * d * 160 * 4 * 3 < 2e8, seed = told[0];
     smooth = cheap ? told.map((i) => smoothWay((x, p, out) => { around(x, p, out); }, T, i, d, Math.min(rounds, 40)).map((x) => paint.spot(x, 0))) : null;
     Object.assign(open, {
-      values: { loss: -mean, moved: 0, left: 1 }, eq: 'density', put: { h: say(h), n },
+      values: { loss: -mean, left: 1 }, eq: 'density', put: { h: say(h), n },
       say: `Each of the ${n} rows carries a ${gauss ? 'bell' : 'dome'} of width ${say(h)}. Together they are the density. Its mean log at the rows is ${say(mean)}.`,
       views: { plane: { ...paint.first(), rings: paint.ring(Z, bins ? 0 : seed) }, flow: { ...paint.flow(), paths: pathsOf(ways, smooth), at: ways[0][0] }, bars: paint.bars([], n) },
     });

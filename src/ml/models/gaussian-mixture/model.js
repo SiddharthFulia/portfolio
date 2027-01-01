@@ -378,7 +378,7 @@ function* train({ X, n, d, columns, params, way, rng, show, look }) {
       bic.y.push(bicOf(like - units, m, c, d, shape));
       if (bic.y[c - 1] < bic.y[best - 1]) best = c;
       step++;
-      const frame = { phase: 'count', step, of, values: { loss: -(known?.like ?? like) + units } };
+      const frame = { phase: 'count', step, of, values: { loss: -(known?.like ?? like) + units, ...(look && known?.k ? { bound: units - known.like } : {}) } };
       if (look) Object.assign(frame, {
         eq: 'bic', put: { K: c, p: free(c, d, shape), n: m, '\\mathrm{BIC}': say(bic.y[c - 1], 5) }, views: { 'series:bic': chart(best) },
         say: `${c} ${c > 1 ? 'groups have' : 'group has'} ${free(c, d, shape)} free numbers${pieces ? ' and, in full rounds,' : ' and'} a BIC of ${say(bic.y[c - 1], 5)}${rows ? ` on ${m} of the rows` : ''}. ${best === c ? 'The least so far.' : `Least is ${say(bic.y[best - 1], 5)} with ${best}.`}`,
@@ -487,7 +487,7 @@ function* train({ X, n, d, columns, params, way, rng, show, look }) {
     if (wins) best = { g: copy(g), like, who, go };
     if (go > 1) {
       step++;
-      const frame = { phase: 'again', step, of, values: { loss: units - best.like } };
+      const frame = { phase: 'again', step, of, values: { loss: units - best.like, ...(look ? { bound: units - best.like } : {}) } };
       if (look) Object.assign(frame, { eq: 'objective', put: { K: k, n, '\\ell': say(like - units, 4) }, say: `Start ${go} ends at ${say(like - units, 4)}. ${same ? 'That is the same top once more.' : wins ? 'That is the best so far.' : `Start ${best.go} stays the best with ${say(best.like - units, 4)}.`}`, views: { plane: { ...paint.shapes(g), field: paint.ground(g), points: paint.colours(who), lit: null } } });
       if (!over) over = yield frame;
     }
@@ -496,7 +496,7 @@ function* train({ X, n, d, columns, params, way, rng, show, look }) {
   inLine(g, who);
   if (look && !choose && !over) yield* count({ k: pieces ? 0 : k, like }); // a run in pieces is no measure for the others, they are all done in full rounds
   const value = bicOf(like - units, n, k, d, shape), least = bic.y.indexOf(Math.min(...bic.y)) + 1, thinnest = g.shares.indexOf(Math.min(...g.shares)), few = g.shares[thinnest] * n < (shape === 'full' ? d + 1 : 2) - 1e-6;
-  const last = { phase: 'done', step: Math.min(of, step + 1), of, values: { loss: units - like } };
+  const last = { phase: 'done', step: Math.min(of, step + 1), of, values: { loss: units - like, ...(look && !pieces ? { bound: units - like } : {}) } };
   if (look) Object.assign(last, {
     eq: 'model', put: { K: k }, views: { plane: { ...paint.shapes(g), field: paint.ground(g), points: paint.colours(who), lit: null }, bars: paint.bars(g) },
     say: `${tries > 1 ? `Start ${go} is kept` : 'The groups are kept'}: mean log likelihood ${say(like - units, 4)}, BIC ${say(value, 5)}.${few && g.shares[thinnest] * n < 0.5 ? ` Group ${thinnest + 1} stays empty.` : few ? ` Group ${thinnest + 1} holds ${held(g.shares[thinnest] * n)}, too few for a ring: only the least variance keeps it open.` : bic.y.length === most && !choose ? pieces && n <= 2000 && value - bic.y[k - 1] > 1 ? ` Full rounds get ${say(bic.y[k - 1], 5)} with as many groups.` : least === k ? ` No other number up to ${most} has less.` : ` With ${least} ${least > 1 ? 'groups' : 'group'} BIC would be less.` : ''}`,
@@ -638,7 +638,7 @@ export default {
     { id: 'random', label: 'EM from random rows', say: 'Any k rows are the first centres, with wide rings around them.' },
     { id: 'pieces', label: 'EM in pieces', say: 'The curves move after every small piece of rows.' },
   ],
-  where: ['browser', 'server'],
+  where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look }) {
     const k = Math.min(params.k, n), m = room(params.shape, d), one = 1.3 * (4 * d + 2 * m + 30), row = k * one, cube = k * (params.shape === 'full' ? d * d * d : d);
     // EM ends by itself. On eleven sets with 3, 8 and 12 groups a start needed 4 to 480 rounds at a tolerance of 1e-6, in the middle up to about 40 for each group

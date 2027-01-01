@@ -214,7 +214,7 @@ function painter({ X, n, d, columns, show, kind, S, tree, order }) {
       for (const p of one) for (const q of two) { let s = 0; for (let j = 0; j < d; j++) { const e = S.X[p * d + j] - S.X[q * d + j]; s += e * e; } if (kind === 'single' ? s < best : s > best) { best = s; pair = [p, q]; } }
       return [...spot(pair[0]), ...spot(pair[1])];
     },
-    bare: () => ({ none: 'no group yet', title: n <= DRAWN + 1 ? 'The tree of joins' : `The tree of joins, the highest ${DRAWN}`, points: feet ? { x: Float64Array.from({ length: n }, (_, r) => place(r)), y: new Float64Array(n), c: new Int32Array(n).fill(-1) } : { x: [], y: [] }, box: room(0), axes: { x: 'the rows, in the order of the tree', y: 'height of the join' }, links: [] }),
+    bare: () => ({ none: 'a row', title: n <= DRAWN + 1 ? 'The tree of joins' : `The tree of joins, the highest ${DRAWN}`, points: feet ? { x: Float64Array.from({ length: n }, (_, r) => place(r)), y: new Float64Array(n), c: new Int32Array(n).fill(-1) } : { x: [], y: [] }, box: room(0), axes: { x: 'the rows, in the order of the tree', y: 'height of the join' }, links: [] }),
     /** The tree so far: `list` holds the numbers of the joins, the last one is new. The picture grows with it. */
     grown(list) {
       const last = list[list.length - 1], some = list.length > DRAWN ? Array.from(list).sort((a, b) => a - b).slice(-DRAWN) : list, links = [];
@@ -360,7 +360,7 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     others.forEach(({ k }, i) => { const a = at(x, k), b = at(y, k); values[i] = real(a); values[c + i] = real(b); values[2 * c + i] = real(how(a, b, h, size[x], size[y], size[k])); });
     return {
       put: { 'd_{AC}': say(values[0]), 'd_{BC}': say(values[c]), 'd_{AB}': say(real(h)), '\\alpha_A': say(p), '\\alpha_B': say(q), '\\beta': say(beta), '\\gamma': say(gamma), 'd_{(AB)C}': say(values[2 * c]) },
-      view: { title: 'Distances to the nearest other groups, before and after', rows: 3, cols: c, values, rowNames: [`A: ${name(x)}`, `B: ${name(y)}`, 'A and B joined'], colNames: others.map(({ k }) => name(k)), tone: 'one-sided', numbers: true, lit: others.map((_, i) => [2, i]) },
+      view: { title: 'Distances to the nearest groups', rows: 3, cols: c, values, rowNames: [`A: ${name(x)}`, `B: ${name(y)}`, 'A and B joined'], colNames: others.map(({ k }) => name(k)), tone: 'one-sided', numbers: true, lit: others.map((_, i) => [2, i]) },
     };
   }
   function treeNow(m) {

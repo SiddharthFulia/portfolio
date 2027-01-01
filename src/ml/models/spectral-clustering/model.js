@@ -153,7 +153,7 @@ function* train({ X, n, d, columns, params, way, rng, show, look }) {
     views: {
       plane: paint.points(), 'plane:map': { title: 'The map of the eigenvectors', ...paint.map([nothing, nothing], names) }, bars: { title: 'The smallest eigenvalues', items: [{ label: 'λ1', value: 0, tone: 'main' }] },
       'plane:heat': { title: 'Heat on the graph', points: { x: places.x, y: places.y, v: new Float64Array(paint.rows.length) }, axes: paint.axes },
-      series: { title: 'Mean heat of each group', x: [0], lines: [{ label: 'all rows', y: [1], tone: 'quiet' }], axes: { x: 'time', y: 'mean heat of a row' } }, matrix: paint.table(order, 'Weights between the rows, in the order of the data'),
+      series: { title: 'Mean heat of each group', x: timesOf(warmth), lines: [{ label: 'all rows', y: timesOf(warmth).fill(1), tone: 'quiet' }], axes: { x: 'time', y: 'mean heat of a row' } }, matrix: paint.table(order, 'Weights between the rows, in the order of the data'),
     },
   }) return half;
   let before = -Infinity;
@@ -246,6 +246,7 @@ function heatPlan({ graph, plain, L, k }) {
   const T = Math.min(room * h, slow ? Math.max(2 / next, 0.5 / slow) : 6 / next), steps = Math.max(14, Math.ceil(T / h));
   return { dt: T / steps, stops: [...new Set(Array.from({ length: 14 }, (_, i) => Math.max(1, Math.round(steps * ((i + 1) / 14) ** 2.2))))] };
 }
+const timesOf = ({ dt, stops }) => [0, ...stops.map((s) => s * dt)]; // the moments that are shown
 function* heat({ graph, plain, paint, labels, made, warmth: { dt, stops }, n }) {
   const { degree, times } = graph, slope = (u, out) => { times(u, out); for (let i = 0; i < n; i++) out[i] = plain ? out[i] - degree[i] * u[i] : degree[i] > 0 ? out[i] / degree[i] - u[i] : 0; };
   const u = new Float64Array(n), z = new Float64Array(n), k1 = new Float64Array(n), k2 = new Float64Array(n), k3 = new Float64Array(n), k4 = new Float64Array(n), size = new Float64Array(made), shown = new Set(stops);
@@ -256,10 +257,10 @@ function* heat({ graph, plain, paint, labels, made, warmth: { dt, stops }, n }) 
   u[hot] = sum / (mass(hot) || 1);
   for (let i = 0; i < n; i++) size[labels[i]]++;
   const means = () => { const s = new Float64Array(made); for (let i = 0; i < n; i++) s[labels[i]] += u[i] / size[labels[i]]; return s; };
-  const at = [0], mean = [means()], own = labels[hot], share = labels.reduce((s, g, i) => s + (g === own ? mass(i) : 0), 0), high = 1.5 * (sum / (share || 1)), few = Math.min(made, 8), units = (v) => (v < 0.001 ? 'less than 0.001' : say(v)), unit = (v) => (units(v) === '1' ? 'unit' : 'units');
+  const at = timesOf({ dt, stops }), mean = [means()], own = labels[hot], share = labels.reduce((s, g, i) => s + (g === own ? mass(i) : 0), 0), high = 1.5 * (sum / (share || 1)), few = Math.min(made, 8), units = (v) => (v < 0.001 ? 'less than 0.001' : say(v)), unit = (v) => (units(v) === '1' ? 'unit' : 'units');
   const views = (more) => ({
     'plane:heat': { title: `Heat on the graph, full colour from ${say(high)} on`, points: { v: Float64Array.from(paint.rows, (r) => Math.min(high, u[r]) / high) }, ...more },
-    series: { title: 'Mean heat of each group', x: at.slice(), lines: Array.from({ length: few }, (_, g) => ({ label: `group ${g + 1}`, y: mean.map((m) => m[g]), tone: TONES[g] })) },
+    series: { title: 'Mean heat of each group', x: at, lines: Array.from({ length: few }, (_, g) => ({ label: `Group ${g + 1}`, y: mean.map((m) => m[g]), tone: TONES[g] })) },
   });
   yield { phase: 'heat', eq: 'heat', put: { t: 0 }, say: `To see why it works: row ${hot + 1} gets all the heat, ${say(u[hot])} ${unit(u[hot])}, and the edges carry it on.`, views: views({ links: paint.links(Infinity) }) };
   for (let s = 1; s <= stops[stops.length - 1]; s++) {
@@ -273,7 +274,7 @@ function* heat({ graph, plain, paint, labels, made, warmth: { dt, stops }, n }) 
     for (let i = 0; i < n; i++) if (labels[i] === own) { if (u[i] < low) low = u[i]; if (u[i] > top) top = u[i]; }
     const warm = units(low) === units(top) ? `all rows of the heated group have ${units(top)}` : `the rows of the heated group have ${units(low)} to ${units(top)}`;
     for (let g = 0; g < made; g++) if (g !== own && (other < 0 || m[g] > m[other])) other = g;
-    at.push(s * dt); mean.push(m);
+    mean.push(m);
     yield {
       phase: 'heat', eq: 'heat', put: { t: say(s * dt) }, views: views(),
       say: other < 0 ? `At time ${say(s * dt)} ${units(low) === units(top) ? `all rows have ${units(top)}` : `the rows have ${units(low)} to ${units(top)}`} ${unit(top)} of heat.` : `At time ${say(s * dt)} ${warm} ${unit(top)}. The ${made > 2 ? 'warmest other group' : 'other group'} has ${units(m[other])} on average.`,

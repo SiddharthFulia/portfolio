@@ -93,8 +93,8 @@ function painter({ X, n, d, columns, show, S }) {
       return lines;
     },
     bars(size, noise) {
-      const list = Array.from(size, (v, g) => ({ label: `group ${g + 1}`, value: v, tone: TONES[g % 8] })).slice(0, 24);
-      return { title: size.length > 24 ? `Rows of the first 24 of ${size.length} groups` : 'Rows of each group', items: [...list, { label: 'no group', value: noise, tone: 'quiet' }] };
+      const list = Array.from(size, (v, g) => ({ label: `Group ${g + 1}`, value: v, tone: TONES[g % 8] })).slice(0, 24);
+      return { title: size.length > 24 ? `Rows of the first 24 of ${size.length} groups` : 'Rows of each group', items: [...list, { label: 'No group', value: noise, tone: 'quiet' }] };
     },
   };
 }

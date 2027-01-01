@@ -112,7 +112,7 @@ function* train({ X, n, d, columns, params, way, rng, show, look, data }) {
 
   if (!look) {
     const of = T + 2;
-    if (yield { phase: 'start', step: 0, of, values: { loss: 0, path: norm } }) return pack();
+    if (yield { phase: 'start', step: 0, of, values: { path: norm } }) return pack();
     for (let t = 0, work = 0; t < T; t++) {
       add(grow(t));
       work += n * (deepest * 8 + 20) + size * deepest * 30;
@@ -132,8 +132,8 @@ function* train({ X, n, d, columns, params, way, rng, show, look, data }) {
   for (let k = 0; k <= deepest; k++) { const level = cuts.slice(singles).filter((t) => first.depth[t] === k); if (level.length) groups.push(level); }
   const ways = [[odd, 'bad', 'an odd row'], [calm, 'good', 'a usual row']].map(([r, tone]) => ({ r, tone, way: wayOf(first, Z, r * d) })), keep = thin(T, 40);
   const of = 1 + groups.length + ways[0].way.length + ways[1].way.length + T + 2, scores = () => sum.map((v) => scoreOf(v, trees.length, norm));
-  const taken = samples(0), marks = [paint.mark(odd, 'bad', `row ${odd + 1}`), paint.mark(calm, 'good', `row ${calm + 1}`)], start = { loss: 0, path: norm }, same = new Float64Array(n).fill(0.5);
-  const followed = { x: [0], odd: [norm], calm: [norm] }, lines = () => ({ title: 'Mean path length of two rows', x: followed.x.slice(), axes: { x: 'trees', y: 'cuts' }, lines: [{ label: `row ${odd + 1}`, y: followed.odd.slice(), tone: 'bad' }, { label: `row ${calm + 1}`, y: followed.calm.slice(), tone: 'good' }, { label: 'expected by chance', y: followed.x.map(() => norm), tone: 'quiet', dash: true }] });
+  const taken = samples(0), marks = [paint.mark(odd, 'bad', `row ${odd + 1}`), paint.mark(calm, 'good', `row ${calm + 1}`)], start = { path: norm }, same = new Float64Array(n).fill(0.5);
+  const followed = { x: Array.from({ length: T + 1 }, (_, t) => t), odd: [norm], calm: [norm] }, lines = () => ({ title: 'Mean path length of two rows', x: followed.x, axes: { x: 'trees', y: 'cuts' }, lines: [{ label: `row ${odd + 1}`, y: followed.odd.slice(), tone: 'bad' }, { label: `row ${calm + 1}`, y: followed.calm.slice(), tone: 'good' }, { label: 'expected by chance', y: followed.x.map(() => norm), tone: 'quiet', dash: true }] });
   if (yield {
     phase: 'start', step: 0, of, eq: 'expected', put: { n: say(size), 'c(n)': say(norm) }, values: start,
     say: `${count(n, 'row')} and no tree yet. In a tree over ${count(size, 'row')} a row is expected to end after ${count(norm, 'cut')}.`,
@@ -178,7 +178,7 @@ function* train({ X, n, d, columns, params, way, rng, show, look, data }) {
   const cells = paint.cells(), ground = new Float64Array(3072), shade = () => ground.map((v) => scoreOf(v, trees.length, norm));
   for (let t = 0; t < T; t++) {
     add(forest[t]); addPaths(forest[t], cells, d, 3072, ground);
-    followed.x.push(t + 1); followed.odd.push(sum[odd] / (t + 1)); followed.calm.push(sum[calm] / (t + 1));
+    followed.odd.push(sum[odd] / (t + 1)); followed.calm.push(sum[calm] / (t + 1));
     step.now++;
     if (!keep(t + 1) && t < T - 1) continue;
     const s = scores();
