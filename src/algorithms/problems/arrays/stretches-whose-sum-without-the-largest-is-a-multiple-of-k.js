@@ -46,7 +46,7 @@ export default {
   ],
   limits: [
     { is: '1 to 100,000 things', so: 'There are 5 billion choices, and the number you return can be just as large. It needs 64 bits.' },
-    { is: 'Prices and note from 1 to 1,000,000,000', so: 'Three dear things already cost more than 32 bits can hold. Work with remainders, or with 64-bit numbers.' },
+    { is: 'Prices and note from 1 to 1,000,000,000', so: 'Three dear things already cost more than a signed number of 32 bits can hold. Work with remainders, or with 64-bit numbers.' },
   ],
   time: 1500,
   hints: [
@@ -73,7 +73,7 @@ export default {
     { name: 'The dearest one at the end', in: { prices: [1, 2, 1, 6], note: 3 }, breaks: 'Taking the free price away from a remainder and landing below 0. Then the lookup does not find what is there.', catches: ['Lets a remainder fall below 0', 'Forgets a dearer one on the right'] },
     { name: 'The note is larger than everything', in: { prices: [1, 2, 3, 4], note: 1000000000 }, breaks: 'Paying for the dearest thing as well. Here only single things work, because only they cost nothing.', catches: ['Pays for the largest as well'] },
     { name: 'Another dearest thing in each part', in: { prices: [2, 4, 9, 3, 3], note: 2 }, breaks: 'Giving away the dearest thing of the whole row. In the first two the 4 is free, and in the last two a 3.', catches: ['Takes the largest of the whole row'] },
-    { name: 'Dear things', in: { prices: [1000000000, 1000000000, 1000000000], note: 1000000000 }, breaks: 'A sum in 32 bits. Three of these things cost 3 billion before the free one is taken off.', catches: ['Adds up in 32 bits'] },
+    { name: 'Dear things', in: { prices: [1000000000, 1000000000, 1000000000], note: 1000000000 }, breaks: 'A sum in a signed number of 32 bits. Three of these things cost 3 billion before the free one is taken off.', catches: ['Adds up in 32 bits'] },
     { name: 'Largest size, dearer and dearer', size: 100000, make: (r, n) => ({ prices: range(1, n + 1), note: 1000 }), breaks: 'Walking all beginnings of each thing. The free one is always the last, so there are as many beginnings as things before it, and just one end.', catches: ['every-choice', 'Forgets a dearer one on the right'] },
     { name: 'Largest size, cheaper and cheaper', size: 100000, make: (r, n) => ({ prices: range(1, n + 1).reverse(), note: 1000 }), breaks: 'The same the other way round: now each thing has one beginning and very many ends.', catches: ['every-choice'] },
     { name: 'Largest size, all equally dear', size: 100000, make: (r, n) => ({ prices: Array(n).fill(1000000000), note: 1000000000 }), want: ({ prices: { length: n } }) => (n * (n + 1)) / 2, breaks: 'Every choice works, 5 billion of them. A count in 32 bits is too small, and ties are everywhere.', catches: ['every-choice', 'Adds up in 32 bits'] },
