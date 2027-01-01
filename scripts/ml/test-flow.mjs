@@ -204,11 +204,14 @@ performance.now = real
   const made = await build({ stdin: { contents: `export { Training } from ${JSON.stringify(src('ml/ui/run/training.js'))}`, resolveDir: root }, bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', external: ['react', 'react-dom'], define: { 'import.meta.env': '{}', 'import.meta.glob': 'noFiles' }, plugins: [engine] })
   let next = null; globalThis.requestAnimationFrame = (f) => { next = f; return 1 }; globalThis.cancelAnimationFrame = () => { next = null }
   const { Training } = await import(`data:text/javascript;base64,${Buffer.from(made.outputFiles[0].text.replaceAll(/from ?"react"/g, `from ${JSON.stringify(import.meta.resolve('react'))}`)).toString('base64')}`)
-  const t = new Training(), ticks = (n, gap = 900) => { for (let i = 1, now = performance.now(); i <= n && next; i++) { const f = next; next = null; f(now + i * gap) } }
+  let time = performance.now()
+  const t = new Training(), ticks = (n, gap = 900) => { for (let i = 0; i < n && next; i++) { const f = next; next = null; f(time += gap) } }
   t.start({}); t.setSeen(true); ticks(3)
   same('before the first step the run stands at its beginning', [t.at, t.playing], [0, true])
   globalThis.ears.onFrames([{ step: 0, of: 40 }, { step: 1 }, { step: 2 }])
   same('the first steps begin there', [t.at, t.count], [0, 3]); ticks(1, 1000); ok('and it plays on by itself', t.at > 0, t.at)
+  ticks(6); t.stop(); ticks(6); globalThis.ears.onFrames([{ step: 3 }, { step: 4 }]); globalThis.ears.onDone({ stopped: 'user' }); ticks(8)
+  same('after a stop it plays to the last step that was still on its way, and ends', [t.at, t.count, t.playing, t.state], [4, 5, false, 'stopped'])
 }
 
 server.closeAllConnections(); server.close()

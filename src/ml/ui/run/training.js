@@ -118,7 +118,8 @@ export class Training {
       const to = Math.min(this.at + due, this.count - 1)
       this.#last = now
       if (to !== this.at) { this.at = to; this.#tell() }
-      if (to === this.count - 1 && this.state !== 'running') { this.playing = false; this.#tell(); return }
+      // after a stop the last steps are still on their way until there is a result
+      if (to === this.count - 1 && this.state !== 'running' && (this.state !== 'stopped' || this.result)) { this.playing = false; this.#tell(); return }
     }
     this.#wake()
   }
