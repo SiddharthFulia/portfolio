@@ -238,13 +238,16 @@ async function beside() {
 /* ── Files and rows that are learned from in pieces ── */
 async function large() {
   const dir = mkdtempSync(join(tmpdir(), 'studio-')), file = join(dir, 'many.csv'), body = flats(21 * 5 * 7 * 4).split('\n'), block = `${body.slice(1).join('\n')}\n`
-  writeFileSync(file, `${body[0]}\n`); for (let size = 0; size < LIMITS.fileBytes * 1.1; size += block.length) appendFileSync(file, block)
+  writeFileSync(file, `${body[0]}\n`); let rows = 0; for (let size = 0; size < LIMITS.fileBytes * 1.1; size += block.length, rows += body.length - 1) appendFileSync(file, block)
+  const all = rows.toLocaleString('en-US')
   const on = await open(AT), { page: p } = on, rest = p.locator('.mlf-rest'), head = () => p.locator('.mlst-running > header').innerText(), now = async (re) => { await p.waitForFunction((t) => new RegExp(t).test(document.querySelector('.mlst-running > header')?.innerText), re, { timeout: 90000 }).catch(() => {}); return head() }
   const learns = () => p.waitForFunction(() => document.querySelector('.mlf-flow h3')?.innerText === 'Training', null, { timeout: 60000 })
+  const pictures = async () => { await p.locator('.mlst-analysis .mla-ch').nth(1).waitFor({ timeout: 30000 }).catch(() => {}); return [await p.locator('.mlst-analysis .mla-ch').count(), (await p.locator('.mlst-analysis').innerText()).match(/The pictures.* use [\d,]+ of these [\d,]+ rows, picked by chance\./)?.[0]] }, drawn = ([n, told]) => n > 1 && !!told
   const pause = async () => { await p.locator('.mlf-flow').getByRole('button', { name: 'Pause' }).click({ timeout: 60000 }); await rest.waitFor(); await p.waitForTimeout(900) } // nobody closes a page in the same moment
   try {
     await give(p, file); await ready(p); say(/The first [\d,]+ of about [\d,]+ rows/.test(await p.locator('#mlst-open').innerText()), `${AT}: of a large file the beginning is shown at once`, await p.locator('#mlst-open header').innerText())
-    await train(p); await p.locator('.mlf-flow').waitFor({ timeout: 30000 }); await result(p); say(/It has learned: .+ on about [\d,]+ rows and 3 columns, in this browser/.test(await head()), `${AT}: a large file is learned from in pieces, all of it`, await head())
+    await train(p); await p.locator('.mlf-flow').waitFor({ timeout: 30000 }); await result(p); say((await head()).includes(` on ${all} rows and 3 columns, in this browser`) && /It has learned/.test(await head()), `${AT}: a large file is learned from in pieces, all of its ${all} rows`, await head())
+    const seen = await pictures(); say(drawn(seen), `${AT}: a large file has the pictures of the analysis, and says from how many rows`, seen.join(', '))
     await p.locator('.mlst-try-it').scrollIntoViewIfNeeded(); say(/\d/.test(await answer(p)), `${AT}: and the model answers`, await answer(p)); await look(on, 'large file'); await shot(on, 'studio-large')
 
     // pause, close the page, another file, the same file
@@ -254,7 +257,8 @@ async function large() {
     say(/It rests/.test(await now('It rests')), `${AT}: a run can be paused`, await head()); await p.reload({ waitUntil: 'load' }); await rest.waitFor({ timeout: 40000 })
     await rest.getByRole('button', { name: 'End the run' }).click(); await p.locator('.mlf-end').waitFor(); await p.keyboard.press('Escape'); say(!await p.locator('.mlf-end').count() && await rest.isVisible(), `${AT}: ending a resting run asks first, Escape keeps it`)
     await p.locator('.mlf-again input[type=file]').setInputFiles(as(flats(40), 'many.csv')); await rest.locator('.mlf-trouble').waitFor(); say(/another file/i.test(await rest.innerText()), `${AT}: another file with the same name is refused`); await look(on, 'another file')
-    await p.locator('.mlf-again input[type=file]').setInputFiles(file); await result(p); say(/It has learned/.test(await now('has learned')), `${AT}: after the page was closed, the same file lets the run go on to its end`, await head()); quiet(on, 'large file')
+    await p.locator('.mlf-again input[type=file]').setInputFiles(file); await result(p); say(/It has learned/.test(await now('has learned')), `${AT}: after the page was closed, the same file lets the run go on to its end`, await head())
+    const again = await pictures(); say(drawn(again) && (await head()).includes(` on ${all} rows`), `${AT}: and the pictures and the number of rows are there as well`, `${again.join(', ')} ${await head()}`); quiet(on, 'large file')
     // stopped before it has learned anything
     await p.evaluate(() => scrollTo(0, 0)); await p.getByRole('button', { name: 'Start with a table' }).click(); await give(p, file); await ready(p); await train(p); await p.locator('[data-stop]').click(); await p.locator('.mlst-nothing').waitFor({ timeout: 20000 }); say(!/run=/.test(p.url()) && !await p.locator('.mlst-stage').count(), `${AT}: stopped during the first look, it says that nothing was learned`, await head()); quiet(on, 'stopped early')
   } finally { rmSync(dir, { recursive: true, force: true }) }
