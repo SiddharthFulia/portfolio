@@ -241,6 +241,26 @@ async function beside() {
   await p.goto(`${p.url().split('?')[0]}?compare=r1,r2`, { waitUntil: 'load' }); await p.locator('.mlf-trouble').waitFor({ timeout: 20000 }); await p.getByRole('button', { name: 'Back to the start' }).click(); say(await p.locator('.mlst-drop').isVisible() && !/compare=/.test(p.url()), `${AT}: runs that are gone lead back to the start`); await on.close()
 }
 
+/* ── A file that fits is read whole: its table is there early, the training waits for its last row ── */
+async function halves(p, dir, body, block) {
+  const file = join(dir, 'half.csv'), many = Math.ceil(LIMITS.fileBytes * 0.35 / block.length), all = (many * (body.length - 1)).toLocaleString('en-US'); writeFileSync(file, `${body[0]}\n`); for (let i = 0; i < many; i++) appendFileSync(file, block)
+  // every button that trains, at every moment of the reading
+  const watch = (q) => q.evaluate(async () => { const out = new Set(), tells = new Set(); for (let i = 0; i < 4000; i++) { const open = document.querySelector('#mlst-open')?.innerText, all = [...document.querySelectorAll('.mlst-go')]; if (open && all.length) { const reading = /still reading/.test(open); out.add(`${reading ? 'reading' : 'read'}, ${all.every((b) => b.disabled) ? 'waits' : 'can train'}`); if (reading) { tells.add(all.at(-1).innerText.trim()); document.querySelector('[data-train]').click() } else if (!all[0].disabled) break } await new Promise((r) => setTimeout(r, 10)) } return { states: [...out], tells: [...tells] } })
+  const fine = ({ states, tells }) => states.includes('reading, waits') && !states.includes('reading, can train') && states.at(-1) === 'read, can train' && tells.length > 1 && tells.every((t) => /^Reading, \d+%$/.test(t))
+  const show = (o) => `${o.states.join(' | ')}: ${o.tells.slice(0, 4).join(' ')}`
+  await give(p, file); const wide = await watch(p); say(fine(wide), `${AT}: nothing is trained on half a file, and the button says how far the reading is`, show(wide))
+  say((await p.locator('#mlst-open header').innerText()).includes(`${all} rows`) && !await p.locator('.mlst-running').count(), `${AT}: and then all of its rows are there`, await p.locator('#mlst-open header').innerText())
+
+  // another table in the middle of it
+  const middle = () => p.waitForFunction(() => /still reading/.test(document.querySelector('#mlst-open')?.innerText), null, { timeout: 30000, polling: 10 })
+  await p.getByRole('button', { name: 'Another table' }).click(); await give(p, file); await middle(); await p.getByRole('button', { name: 'Another table' }).click(); await p.locator('.mlst-sample').first().click(); await ready(p); say(/Palmer penguins/.test(await sentence(p)), `${AT}: another table during the reading can be trained at once`, await sentence(p))
+  await p.locator('[data-part="data"]').click().catch(() => {}); if (!await p.getByRole('button', { name: 'Another table' }).count()) await p.locator('[data-part="data"]').click(); await p.getByRole('button', { name: 'Another table' }).click()
+
+  const phone = await open(AT, { size: 'phone' }), q = phone.page; await give(q, file); await q.locator('#mlst-open').waitFor(); await q.locator('[data-part="model"]').click()
+  const bar = await q.evaluate(async () => { const out = new Set(); for (let i = 0; i < 4000; i++) { if (scrollY < 500) scrollTo({ top: 500, behavior: 'instant' }); const b = document.querySelector('.mlst-bottom .mlst-go'); if (b) { out.add(`${b.innerText.trim().replace(/\d+/, 'n')}, ${b.disabled ? 'waits' : 'can train'}`); b.click(); if (!b.disabled) break } await new Promise((r) => setTimeout(r, 10)) } return [...out] })
+  say(bar.join(' | ') === 'Reading, n%, waits | Train, can train', `${AT}: the bar at the edge of a phone waits as well`, bar.join(' | ')); await q.locator('.mlst-running').waitFor({ timeout: 20000 }); await look(phone, 'after the reading'); quiet(phone, 'half a file'); await phone.close()
+}
+
 /* ── Files and rows that are learned from in pieces ── */
 async function large() {
   const dir = mkdtempSync(join(tmpdir(), 'studio-')), file = join(dir, 'many.csv'), body = flats(21 * 5 * 7 * 4).split('\n'), block = `${body.slice(1).join('\n')}\n`
@@ -251,6 +271,7 @@ async function large() {
   const pictures = async () => { await p.locator('.mlst-analysis .mla-ch').nth(1).waitFor({ timeout: 30000 }).catch(() => {}); return [await p.locator('.mlst-analysis .mla-ch').count(), (await p.locator('.mlst-analysis').innerText()).match(/The pictures.* use [\d,]+ of these [\d,]+ rows, picked by chance\./)?.[0]] }, drawn = ([n, told]) => n > 1 && !!told
   const pause = async () => { await p.locator('.mlf-flow').getByRole('button', { name: 'Pause' }).click({ timeout: 60000 }); await rest.waitFor(); await p.waitForTimeout(900) } // nobody closes a page in the same moment
   try {
+    await halves(p, dir, body, block)
     await give(p, file); await ready(p); say(/The first [\d,]+ of about [\d,]+ rows/.test(await p.locator('#mlst-open').innerText()), `${AT}: of a large file the beginning is shown at once`, await p.locator('#mlst-open header').innerText())
     await train(p); await p.locator('.mlf-flow').waitFor({ timeout: 30000 }); await result(p); say((await head()).includes(` on ${all} rows and 3 columns, in this browser`) && /It has learned/.test(await head()), `${AT}: a large file is learned from in pieces, all of its ${all} rows`, await head())
     const seen = await pictures(); say(drawn(seen), `${AT}: a large file has the pictures of the analysis, and says from how many rows`, seen.join(', '))
