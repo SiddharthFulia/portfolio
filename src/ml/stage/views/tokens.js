@@ -32,15 +32,22 @@ function arrange(view, w, px, small, more = 0) {
 }
 
 class Tokens extends Pane {
-  constructor(box, env) { super(box, env); this.chips = NONE; this.links = NONE }
+  constructor(box, env) { super(box, env); this.chips = NONE; this.leaving = NONE; this.links = NONE }
   to(view, k) {
     const old = new Map(this.chips.map((c) => [`${c.row} ${c.i}`, c])), links = new Map(this.links.map((l) => [l.key, l]))
     this.view = view ?? {}
+    const px = this.px, before = this.chips, now = this.k ?? 1
     if (this.w) this.#arrange()
+    // A word glides only together with its line. Another word at its place, or the same one in another line, fades in after the old one has left:
+    // on their way words would lie on each other.
+    const same = (c, was) => was && was.text === c.text && px === this.px, shifts = this.chips.map((c) => [c, old.get(`${c.row} ${c.i}`)]).filter(([c, was]) => same(c, was)).map(([c, was]) => c.y - was.y).sort((a, b) => a - b), shift = shifts[shifts.length >> 1] ?? 0
+    for (const c of this.chips) { const key = `${c.row} ${c.i}`, was = old.get(key); if (was && c.i >= 0 && !(same(c, was) && Math.abs(c.y - was.y - shift) < 1)) old.delete(key) }
+    const stay = new Set(this.chips.map((c) => old.get(`${c.row} ${c.i}`)))
+    this.leaving = before.filter((c) => c.i >= 0 && !stay.has(c)).map((c) => ({ ...c, x: this.X(c, now), y: this.Y(c, now) }))
     for (const c of this.chips) {
       const t = this.view.rows[c.row].items?.[c.i], was = old.get(`${c.row} ${c.i}`)
-      c.to = ok(t?.value) ? t.value : 0; c.from = was ? was.from + (was.to - was.from) * k : 0; c.tone = t?.tone; c.valued = ok(t?.value); c.born = !was && old.size > 0
-      if (was && c.i >= 0) { c.x0 = was.x0 + (was.x - was.x0) * k; c.y0 = was.y0 + (was.y - was.y0) * k }
+      c.to = ok(t?.value) ? t.value : 0; c.from = was ? was.from + (was.to - was.from) * k : 0; c.tone = t?.tone; c.valued = ok(t?.value); c.born = !was && before.length > 0
+      if (was && (c.i >= 0 || Math.abs(c.y - was.y - shift) < 1)) { c.x0 = was.x0 + (was.x - was.x0) * k; c.y0 = was.y0 + (was.y - was.y0) * k }
     }
     let most = 1e-9
     const all = (this.view.links ?? NONE).slice(0, 600)
@@ -61,7 +68,7 @@ class Tokens extends Pane {
     const room = this.w - 20
     this.chips = best.list.map((c) => ({ ...c, x: c.x + 1 + over, y: c.y + down, x0: c.x + 1 + over, y0: c.y + down, text: c.i < 0 ? c.text : short(g, c.text, room, true) }))
   }
-  fit() { if (this.view && this.w) { const v = this.view; this.chips = NONE; this.links = NONE; this.to(v, 1); for (const c of this.chips) { c.from = c.to; c.born = false } for (const l of this.links) l.from = l.to } }
+  fit() { if (this.view && this.w) { const v = this.view; this.chips = NONE; this.links = NONE; this.to(v, 1); this.leaving = NONE; for (const c of this.chips) { c.from = c.to; c.born = false } for (const l of this.links) l.from = l.to } }
   X(c, k) { return c.x0 + (c.x - c.x0) * k }
   Y(c, k) { return c.y0 + (c.y - c.y0) * k }
   draw(k) {
@@ -79,13 +86,19 @@ class Tokens extends Pane {
     }
     const font = this.font(this.px, 500), strong = this.font(this.px, 650), name = this.font(12.5, 500)
     g.textBaseline = 'middle'
+    if (k < 0.45) for (const c of this.leaving) { // what goes, goes first
+      g.globalAlpha = (1 - k / 0.45) * clamp((c.y + c.h * 0.5) / (c.h * 0.5), 0, 1)
+      g.beginPath(); g.roundRect(c.x, c.y, c.w, c.h, Math.min(9, c.h * 0.32)); g.fillStyle = theme.css('ink1', 0.065); g.fill(); if (c.valued) { g.fillStyle = theme.css('main', 0.5 * clamp(c.to, 0, 1)); g.fill() }
+      g.font = font; g.textAlign = 'center'; g.fillStyle = theme.css('ink1'); g.fillText(c.text, c.x + c.w / 2, c.y + c.h / 2 + 0.5)
+    }
+    g.globalAlpha = 1
     for (const c of this.chips) {
       const gone = clamp(-this.Y(c, k) / (c.i < 0 ? 4 : c.h * 0.5), 0, 1)
       if (gone === 1) continue
       g.globalAlpha = 1 - gone
-      if (c.i < 0) { g.font = name; g.textAlign = 'left'; g.fillStyle = theme.css('ground', 0.85); g.fillRect(c.x - 3, c.y - 9, this.wide(c.text, name) + 6, 18); g.fillStyle = theme.css('ink2'); g.fillText(c.text, c.x, c.y); continue }
+      if (c.i < 0) { const y = this.Y(c, k); g.font = name; g.textAlign = 'left'; g.fillStyle = theme.css('ground', 0.85); g.fillRect(c.x - 3, y - 9, this.wide(c.text, name) + 6, 18); g.fillStyle = theme.css('ink2'); g.fillText(c.text, c.x, y); g.globalAlpha = 1; continue }
       const x = this.X(c, k), y = this.Y(c, k), q = clamp(c.from + (c.to - c.from) * k, 0, 1), tone = c.tone && c.tone !== 'quiet' ? c.tone : null, round = Math.min(9, c.h * 0.32)
-      if (c.born) g.globalAlpha *= k
+      if (c.born) { const come = clamp((k - 0.35) / 0.65, 0, 1); if (!come) { g.globalAlpha = 1; continue } g.globalAlpha *= come }
       g.beginPath(); g.roundRect(x, y, c.w, c.h, round); g.fillStyle = theme.css('ground'); g.fill(); g.fillStyle = theme.css('ink1', 0.065); g.fill()
       if (c.valued) { g.fillStyle = theme.css('main', 0.5 * q); g.fill() }
       if (tone) {
