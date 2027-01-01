@@ -1924,5 +1924,302 @@
       "dark": "/media/ml-early-stopping.dark-400.webp",
       "light": "/media/ml-early-stopping.light-400.webp"
     }
+  },
+  "ml-random-forest": {
+    "title": "Random forest",
+    "poster": {
+      "dark": "/media/ml-random-forest.dark.webp",
+      "light": "/media/ml-random-forest.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-random-forest.dark-400.webp",
+      "light": "/media/ml-random-forest.light-400.webp"
+    }
+  },
+  "ml-diffusion-model": {
+    "title": "Diffusion model",
+    "poster": {
+      "dark": "/media/ml-diffusion-model.dark.webp",
+      "light": "/media/ml-diffusion-model.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-diffusion-model.dark-400.webp",
+      "light": "/media/ml-diffusion-model.light-400.webp"
+    }
+  },
+  "ml-flow-matching": {
+    "title": "Flow matching",
+    "poster": {
+      "dark": "/media/ml-flow-matching.dark.webp",
+      "light": "/media/ml-flow-matching.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-flow-matching.dark-400.webp",
+      "light": "/media/ml-flow-matching.light-400.webp"
+    }
+  },
+  "ml-poisson-regression": {
+    "title": "Poisson regression",
+    "poster": {
+      "dark": "/media/ml-poisson-regression.dark.webp",
+      "light": "/media/ml-poisson-regression.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-poisson-regression.dark-400.webp",
+      "light": "/media/ml-poisson-regression.light-400.webp"
+    }
+  },
+  "ml-linear-svm": {
+    "title": "Linear support vector machine",
+    "poster": {
+      "dark": "/media/ml-linear-svm.dark.webp",
+      "light": "/media/ml-linear-svm.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-linear-svm.dark-400.webp",
+      "light": "/media/ml-linear-svm.light-400.webp"
+    }
+  },
+  "ml-kernel-svm": {
+    "title": "Support vector machine with kernels",
+    "poster": {
+      "dark": "/media/ml-kernel-svm.dark.webp",
+      "light": "/media/ml-kernel-svm.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-kernel-svm.dark-400.webp",
+      "light": "/media/ml-kernel-svm.light-400.webp"
+    }
+  },
+  "ml-isolation-forest": {
+    "title": "Isolation forest",
+    "poster": {
+      "dark": "/media/ml-isolation-forest.dark.webp",
+      "light": "/media/ml-isolation-forest.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-isolation-forest.dark-400.webp",
+      "light": "/media/ml-isolation-forest.light-400.webp"
+    }
+  },
+  "ml-gaussian-mixture": {
+    "title": "Gaussian mixture",
+    "poster": {
+      "dark": "/media/ml-gaussian-mixture.dark.webp",
+      "light": "/media/ml-gaussian-mixture.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-gaussian-mixture.dark-400.webp",
+      "light": "/media/ml-gaussian-mixture.light-400.webp"
+    }
+  },
+  "ml-dbscan": {
+    "title": "DBSCAN",
+    "poster": {
+      "dark": "/media/ml-dbscan.dark.webp",
+      "light": "/media/ml-dbscan.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-dbscan.dark-400.webp",
+      "light": "/media/ml-dbscan.light-400.webp"
+    }
+  },
+  "ml-mean-shift": {
+    "title": "Mean shift",
+    "poster": {
+      "dark": "/media/ml-mean-shift.dark.webp",
+      "light": "/media/ml-mean-shift.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-mean-shift.dark-400.webp",
+      "light": "/media/ml-mean-shift.light-400.webp"
+    }
+  },
+  "ml-self-organising-map": {
+    "title": "Self-organising map",
+    "poster": {
+      "dark": "/media/ml-self-organising-map.dark.webp",
+      "light": "/media/ml-self-organising-map.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-self-organising-map.dark-400.webp",
+      "light": "/media/ml-self-organising-map.light-400.webp"
+    }
+  },
+  "ml-t-sne": {
+    "title": "t-SNE",
+    "poster": {
+      "dark": "/media/ml-t-sne.dark.webp",
+      "light": "/media/ml-t-sne.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-t-sne.dark-400.webp",
+      "light": "/media/ml-t-sne.light-400.webp"
+    }
+  },
+  "ml-umap": {
+    "title": "UMAP",
+    "poster": {
+      "dark": "/media/ml-umap.dark.webp",
+      "light": "/media/ml-umap.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-umap.dark-400.webp",
+      "light": "/media/ml-umap.light-400.webp"
+    }
+  },
+  "ml-residual-network": {
+    "title": "Residual network",
+    "poster": {
+      "dark": "/media/ml-residual-network.dark.webp",
+      "light": "/media/ml-residual-network.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-residual-network.dark-400.webp",
+      "light": "/media/ml-residual-network.light-400.webp"
+    }
+  },
+  "ml-lstm": {
+    "title": "LSTM",
+    "poster": {
+      "dark": "/media/ml-lstm.dark.webp",
+      "light": "/media/ml-lstm.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-lstm.dark-400.webp",
+      "light": "/media/ml-lstm.light-400.webp"
+    }
+  },
+  "ml-gru": {
+    "title": "GRU",
+    "poster": {
+      "dark": "/media/ml-gru.dark.webp",
+      "light": "/media/ml-gru.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-gru.dark-400.webp",
+      "light": "/media/ml-gru.light-400.webp"
+    }
+  },
+  "ml-word-embeddings": {
+    "title": "Word embeddings",
+    "poster": {
+      "dark": "/media/ml-word-embeddings.dark.webp",
+      "light": "/media/ml-word-embeddings.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-word-embeddings.dark-400.webp",
+      "light": "/media/ml-word-embeddings.light-400.webp"
+    }
+  },
+  "ml-transformer": {
+    "title": "Transformer",
+    "poster": {
+      "dark": "/media/ml-transformer.dark.webp",
+      "light": "/media/ml-transformer.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-transformer.dark-400.webp",
+      "light": "/media/ml-transformer.light-400.webp"
+    }
+  },
+  "ml-variational-autoencoder": {
+    "title": "Variational autoencoder",
+    "poster": {
+      "dark": "/media/ml-variational-autoencoder.dark.webp",
+      "light": "/media/ml-variational-autoencoder.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-variational-autoencoder.dark-400.webp",
+      "light": "/media/ml-variational-autoencoder.light-400.webp"
+    }
+  },
+  "ml-policy-gradient": {
+    "title": "Policy gradient",
+    "poster": {
+      "dark": "/media/ml-policy-gradient.dark.webp",
+      "light": "/media/ml-policy-gradient.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-policy-gradient.dark-400.webp",
+      "light": "/media/ml-policy-gradient.light-400.webp"
+    }
+  },
+  "ml-deep-q-network": {
+    "title": "Deep Q-network",
+    "poster": {
+      "dark": "/media/ml-deep-q-network.dark.webp",
+      "light": "/media/ml-deep-q-network.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-deep-q-network.dark-400.webp",
+      "light": "/media/ml-deep-q-network.light-400.webp"
+    }
+  },
+  "ml-exponential-smoothing": {
+    "title": "Exponential smoothing",
+    "poster": {
+      "dark": "/media/ml-exponential-smoothing.dark.webp",
+      "light": "/media/ml-exponential-smoothing.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-exponential-smoothing.dark-400.webp",
+      "light": "/media/ml-exponential-smoothing.light-400.webp"
+    }
+  },
+  "ml-autoregression": {
+    "title": "Autoregression and ARIMA",
+    "poster": {
+      "dark": "/media/ml-autoregression.dark.webp",
+      "light": "/media/ml-autoregression.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-autoregression.dark-400.webp",
+      "light": "/media/ml-autoregression.light-400.webp"
+    }
+  },
+  "ml-kalman-filter": {
+    "title": "Kalman filter",
+    "poster": {
+      "dark": "/media/ml-kalman-filter.dark.webp",
+      "light": "/media/ml-kalman-filter.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-kalman-filter.dark-400.webp",
+      "light": "/media/ml-kalman-filter.light-400.webp"
+    }
+  },
+  "ml-physics-informed-network": {
+    "title": "Physics-informed network",
+    "poster": {
+      "dark": "/media/ml-physics-informed-network.dark.webp",
+      "light": "/media/ml-physics-informed-network.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-physics-informed-network.dark-400.webp",
+      "light": "/media/ml-physics-informed-network.light-400.webp"
+    }
+  },
+  "ml-cross-validation": {
+    "title": "Cross-validation",
+    "poster": {
+      "dark": "/media/ml-cross-validation.dark.webp",
+      "light": "/media/ml-cross-validation.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-cross-validation.dark-400.webp",
+      "light": "/media/ml-cross-validation.light-400.webp"
+    }
+  },
+  "ml-batch-norm-and-dropout": {
+    "title": "Batch norm and dropout",
+    "poster": {
+      "dark": "/media/ml-batch-norm-and-dropout.dark.webp",
+      "light": "/media/ml-batch-norm-and-dropout.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-batch-norm-and-dropout.dark-400.webp",
+      "light": "/media/ml-batch-norm-and-dropout.light-400.webp"
+    }
   }
 }
