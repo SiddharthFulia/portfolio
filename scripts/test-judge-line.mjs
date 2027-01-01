@@ -130,6 +130,9 @@ if (!THERE) {
   play = { events: () => [{ seq: 1001, type: 'compiling', total: 3 }, T(1, 0, 'Sample 1', 'sample', 'right'), { type: 'queued', position: 1, estimateMs: 1000, again: true }, { seq: 2001, type: 'compiling', total: 3, again: true }, T(2, 0, 'Sample 1', 'sample', 'right'), T(2, 1, 'Random 1', 'hidden', 'wrong'), done({ seq: 2999 }), { type: 'saved', id: null }] }
   r = await press({ lang: 'rust', kind: 'submit', code: 'x' })
   say(r.seen.map((x) => x[0]).join() === '0,0,1' && r.lines.some((x) => x.again && x.stage === 'queued') && r.out.id === undefined, 'the server begins anew')
+  play = { events: () => [{ seq: 1001, type: 'compiling', total: 3 }, T(1, 0, 'Sample 1', 'sample', 'right'), { seq: 2001, type: 'compiling', total: 3, again: true }, T(2, 0, 'Sample 1', 'sample', 'right'), T(2, 1, 'Random 1', 'hidden', 'wrong'), done({ seq: 2999 }), { type: 'saved', id: null }] }
+  r = await press({ lang: 'rust', kind: 'submit', code: 'x' })
+  say(r.seen.map((x) => x[0]).join() === '0,0,1' && r.lines.some((x) => x.again && x.stage === 'compiling'), 'it begins anew without a place in the line')
   play = { events: () => [{ seq: 1001, type: 'compiling', total: 3 }, 5000] }
   r = await press({ lang: 'rust', kind: 'submit', code: 'x' }, { stopAfter: 400 })
   for (let i = 0; i < 20 && !log.some((x) => x.method === 'DELETE'); i++) await sleep(50) // nobody waits for it on the page
