@@ -1,6 +1,6 @@
 /* What a table and a finished run say about themselves (src/ml/ui/analysis). Everything measures its own place with container
    queries, so it stands the same in a page, in a panel and beside something else. No boxes around pictures: space and thin lines. */
-.mla { --mla-none: rgb(var(--ink-1-c) / 0.045); --mla-in: 28px; container: mla / inline-size; min-width: 0; color: rgb(var(--ink-1-c)); text-align: left; }
+.mla { --mla-none: rgb(var(--ink-1-c) / 0.045); --mla-zero: color-mix(in srgb, rgb(var(--ink-3-c)) 16%, rgb(var(--bg-c))); --mla-in: 28px; container: mla / inline-size; min-width: 0; color: rgb(var(--ink-1-c)); text-align: left; }
 .mla :is(h3, h4, p, dl, dd, ul, ol) { margin: 0; }
 .mla :is(ul, ol) { padding: 0; list-style: none; }
 .mla .mla-name { font-weight: 600; color: rgb(var(--ink-1-c)); overflow-wrap: anywhere; }
@@ -247,6 +247,18 @@
 .mla-heat { display: block; width: min(100%, 440px); }
 .mla-photo rect { fill: rgb(var(--ink-1-c)); }
 .mla-text { margin: 0; padding-left: 16px; border-left: 2px solid var(--line-strong); font-size: 1rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.mla-values strong small { display: block; font-size: 0.8125rem; font-weight: 400; text-align: right; color: rgb(var(--ink-2-c)); }
+.mla-copies { display: grid; grid-template-columns: repeat(2, minmax(0, 168px)); gap: 16px; }
+.mla-copies figure { display: grid; gap: 6px; margin: 0; }
+.mla-copies .mla-photo { width: 100%; }
+.mla-copies figcaption { font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
+
+/* what the colours of a number mean: the scale of the stage (stage/views/plane.js) */
+.mla-key i[data-scale] { width: 96px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--ml-cool) 38%, rgb(var(--surface-1-c))), color-mix(in srgb, var(--ml-cool) 55%, white)); }
+[data-theme='light'] .mla-key i[data-scale] { background: linear-gradient(90deg, color-mix(in srgb, var(--ml-cool) 38%, rgb(var(--surface-1-c))), color-mix(in srgb, var(--ml-cool) 65%, black)); }
+.mla-lost-in dl > div { grid-template-columns: minmax(92px, 36%) minmax(0, 1fr); }
+.mla-lost-in dd { grid-template-columns: minmax(0, 1fr) auto; }
 
 /* what the model looks at */
 .mla-lean button { display: grid; grid-template-columns: minmax(0, 32%) minmax(0, 1fr) minmax(5.2em, auto); align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 4px 10px; border-radius: 12px; text-align: left; font-size: 0.9375rem; line-height: 1.3; transition: background-color 160ms; }

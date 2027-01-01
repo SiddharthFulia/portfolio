@@ -6,6 +6,7 @@
 //     run      the Training (ui/run/training.js): its frames make the curve, its predict() is asked what the model looks at
 //     result   of the run, from the browser or the server
 //     names    optional: names of the classes, the answer and the columns, where they are not in data
+//     task     optional: what was asked, for a model that serves several questions ('anomaly' or 'reduction')
 //     opening  false leaves out the first panel, for a page that shows <Verdict> with the same props elsewhere
 // Headings from h3 on. Keeps the width of its place. Pictures are worked out when they come near the screen; what trains again only when asked for.
 import { useMemo, useRef, useState } from 'react'
@@ -18,6 +19,9 @@ import { Against, AlongColumns, LeftOver } from './Amounts.jsx'
 import Influence from './Influence.jsx'
 import { canTrainAgain, Curve, mainCurve, MoreRows } from './Learning.jsx'
 import { Apart, groupSetting, HowMany, Known, Traits } from './Groups.jsx'
+import { opens } from './fewer.js'
+import { Keeps, Near, Rebuilt, RowsMap, Ties } from './Fewer.jsx'
+import { Limit, Strange } from './Unusual.jsx'
 import Mistakes, { worstRows } from './Mistakes.jsx'
 import { Opening } from './Verdict.jsx'
 import { goTo } from './use.js'
@@ -51,14 +55,27 @@ function partsOf({ f, run, data, curve }) {
     put(data?.y && f.truth, 'known', 'Known classes', 'Against the classes you know', () => <Known f={f} />)
     put(data?.X && run?.job && (run.job.where ?? 'browser') === 'browser' && groupSetting(f) && data.n <= 20000, 'many', 'How many', null, () => <HowMany f={f} run={run} />)
   }
-  put(curve, 'training', 'Training', 'How the training went', () => <Curve curve={curve} />)
+  const open = opens(f, run), { slug } = f, net = slug === 'autoencoder'
+  if (open === 'strays') {
+    put(true, 'unusual', 'Unusual rows', 'The most unusual rows', () => <Strange f={f} run={run} />, 520)
+    put(true, 'limit', 'Limit', 'Where to draw the line', () => <Limit f={f} run={run} />, 480)
+    put(net && data.d > 1, 'copies', 'Copies', 'What the copies lose', () => <Rebuilt f={f} run={run} />)
+  }
+  if (open === 'fewer') {
+    put(true, 'map', 'Map', 'The rows in the new columns', () => <RowsMap f={f} run={run} />, 560)
+    put((slug === 'pca' || slug === 'kernel-pca') && data.d > 1, 'keeps', 'What is kept', 'How much the new columns keep', () => <Keeps f={f} run={run} />)
+    put(['pca', 'kernel-pca', 'independent-components', 'autoencoder'].includes(slug) && data.d > 1, 'ties', 'Ties', 'What the new columns are made of', () => <Ties f={f} run={run} />)
+    put(['t-sne', 'umap', 'self-organising-map'].includes(slug), 'near', 'Neighbours', 'Do neighbours stay neighbours?', () => <Near f={f} run={run} />)
+    put(net && data.d > 1, 'copies', 'Copies', 'What the copies lose', () => <Rebuilt f={f} run={run} />)
+  }
+  put(curve, 'training', 'Training', curve?.title, () => <Curve curve={curve} />)
   put(canTrainAgain(f, run), 'more', 'More rows', null, () => <MoreRows f={f} run={run} />)
   return list
 }
 
-export default function Analysis({ model, data: table, run, result, names = null, opening = true }) {
-  const box = useRef(null), f = useMemo(() => (result ? factsOf({ model: model?.model, data: table, result, names }) : null), [model, table, result, names])
-  const curve = useMemo(() => (result ? mainCurve(run, result, f.kind, model?.model) : null), [run, result, f, model])
+export default function Analysis({ model, data: table, run, result, names = null, task = null, opening = true }) {
+  const box = useRef(null), f = useMemo(() => (result ? factsOf({ model: model?.model, asked: task, data: table, result, names }) : null), [model, table, result, names, task])
+  const curve = useMemo(() => (result ? mainCurve(run, result, f.kind, model?.model, { page: model?.page, asked: task }) : null), [run, result, f, model, task])
   if (!f) return null
   const parts = partsOf({ f, run, data: f.data, curve }) // for a large file the rows that were kept, not the table
   return (
