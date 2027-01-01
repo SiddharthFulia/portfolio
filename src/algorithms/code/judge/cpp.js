@@ -3,11 +3,12 @@ import { FORMS, doesOf, fieldsOf, isClass, nodesOf, typeOf, uses } from '../form
 import { callsOf, inSolution, stays } from './shared.js'
 
 // One header first and alone: then the server can have it compiled before, which saves most of the time.
+// What is needed of the system is named here one by one: its headers would take names like link and pause away.
 const HEAD = `#include <bits/stdc++.h>
-#include <fcntl.h>
-#include <unistd.h>
+extern "C" int page_dup(int) __asm__("dup");
+extern "C" long long page_write(int, const void*, std::size_t) __asm__("write");
 #ifndef _WIN32
-#include <sys/resource.h>
+extern "C" int page_limit(int, unsigned long long*) __asm__("getrlimit");
 #endif
 `
 // Our part is only translated quickly, the solution with all that the compiler can do.
@@ -34,7 +35,7 @@ bool next() {
   at = line.c_str() + 1;
   return line.size() > 1;
 }
-void put(const char* s, std::size_t n) { while (n > 0) { long long k = ::write(real, s, n); if (k <= 0) break; s += k; n -= k; } }
+void put(const char* s, std::size_t n) { while (n > 0) { long long k = (long)page_write(real, s, n); if (k <= 0) break; s += k; n -= k; } }
 void say(const std::string& text) {
   long long whole = between(since, Clock::now());
   std::cout.flush(); std::cerr.flush(); std::fflush(stdout);
@@ -99,12 +100,12 @@ const char* digits(unsigned long long n) { static char d[24]; char* p = d + 23; 
 void fell(int sig, siginfo_t* info, void*) {
   const char* where = (const char*)info->si_addr;
   bool deep = sig == SIGSEGV && where < top && (unsigned long long)(top - where) < room + (1 << 20);
-  const char* why = deep ? "deep 0 \\"\\"" : sig == SIGFPE ? "error 0 \\"It divided by zero.\\"" : sig == SIGABRT ? "error 0 \\"The program was ended by its own library: an error that nobody caught, or memory that was given back twice.\\"" : "error 0 \\"It used memory that is not its own: a place outside a list, or a pointer that leads nowhere.\\"";
+  const char* why = deep ? "deep 0 \\"\\"" : sig == SIGFPE ? "error 0 \\"It divided by zero.\\"" : sig == SIGILL || sig == SIGTRAP ? "error 0 \\"It divided by zero, or came to a place that no run may reach.\\"" : sig == SIGABRT ? "error 0 \\"The program was ended by its own library: an error that nobody caught, or memory that was given back twice.\\"" : "error 0 \\"It used memory that is not its own: a place outside a list, or a pointer that leads nowhere.\\"";
   rest();
   put("\\n@", 2); put(token.data(), token.size()); put(" ", 1);
   const char* n = digits(spent / 1000); put(n, std::strlen(n)); put(" ", 1); put(n, std::strlen(n)); put(" !", 2);
   put(why, std::strlen(why)); put("\\n", 1);
-  ::_exit(70);
+  std::_Exit(70);
 }
 void listen() {
   static char stack[65536];
@@ -113,10 +114,10 @@ void listen() {
   sigaltstack(&own, nullptr);
   struct sigaction act = {};
   act.sa_sigaction = fell; act.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESETHAND;
-  for (int sig : {SIGSEGV, SIGBUS, SIGFPE, SIGABRT}) sigaction(sig, &act, nullptr);
-  struct rlimit most;
-  getrlimit(RLIMIT_STACK, &most);
-  room = most.rlim_cur == RLIM_INFINITY ? 1ull << 33 : most.rlim_cur;
+  for (int sig : {SIGSEGV, SIGBUS, SIGFPE, SIGABRT, SIGILL, SIGTRAP}) sigaction(sig, &act, nullptr);
+  unsigned long long most[2] = {0, 0};
+  page_limit(3, most); // 3: the stack
+  room = most[0] > 1ull << 33 ? 1ull << 33 : most[0];
   char here; top = &here + 4096;
 }
 const char* const NOTHING = "/dev/null";
@@ -127,10 +128,9 @@ const char* const NOTHING = "NUL";
 void begin() {
   std::cout.flush(); std::fflush(stdout);
   std::setvbuf(stdout, nullptr, _IOLBF, 1 << 16); // what was printed before the time ran out is there to read
-  in = ::fdopen(::dup(0), "r");
-  real = ::dup(1);
-  int none = ::open(NOTHING, O_RDONLY);
-  ::dup2(none, 0); ::close(none);
+  in = ::fdopen(page_dup(0), "r");
+  real = page_dup(1);
+  if (!std::freopen(NOTHING, "r", stdin)) std::fclose(stdin);
   next();
   token = line.substr(0, line.find_last_not_of("\\r\\n") + 1);
   listen();

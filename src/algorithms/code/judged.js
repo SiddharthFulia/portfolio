@@ -22,13 +22,19 @@
 // compiler. Added code stands behind it, or before it with a #line (C and C++), or on
 // the same line (Go, Java, JavaScript). Oldest versions it is written for: C11, C++11, Java 8,
 // Python 3.10, Node 20, TypeScript 5, Rust 2021, Go 1.21, C# 12, Kotlin 1.9.
+import c from './judge/c.js'
 import cpp from './judge/cpp.js'
+import csharp from './judge/csharp.js'
+import go from './judge/go.js'
 import java from './judge/java.js'
 import js from './judge/js.js'
+import kotlin from './judge/kotlin.js'
 import python from './judge/python.js'
+import rust from './judge/rust.js'
+import ts from './judge/ts.js'
 import { isClass, typeOf } from './forms.js'
 
-const BUILD = { cpp, java, js, python }
+const BUILD = { c, cpp, csharp, go, java, js, kotlin, python, rust, ts }
 const FILES = { c: 'main.c', cpp: 'main.cpp', csharp: 'Main.cs', go: 'main.go', java: 'Main.java', js: 'main.js', kotlin: 'Main.kt', python: 'main.py', rust: 'main.rs', ts: 'main.ts' }
 export const JUDGED = Object.keys(BUILD)
 

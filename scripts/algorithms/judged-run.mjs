@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { compileSaid, crashSaid } from '../../src/algorithms/code/mistakes.js'
 import { judged, reader, stdinOf } from '../../src/algorithms/code/judged.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
@@ -23,6 +24,8 @@ const inside = (name) => (HOME && existsSync(`${HOME}/${name}`) ? `${HOME}/${nam
 const JDK = inside('jdk'), GCC = inside('gcc'), exe = (at, name) => `${at}${name}${WIN && at ? '.exe' : ''}`
 const ENV = { ...process.env, ...(GCC && { PATH: `${GCC}${path.delimiter}${process.env.PATH}` }), DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' }
 
+const found = (tool) => { try { execFileSync(WIN ? 'where' : 'which', [tool], { stdio: 'pipe' }); return true } catch { return false } }
+const TSC = found('tsc')
 // How each one is compiled and started: the same flags as in the room of the server.
 const gcc = (tool, std, ...more) => (at, v) => [exe(GCC, tool), ['-O2', '-w', `-std=${v ?? std}`, ...more, '-fmax-errors=20', '-o', `${at}/main.exe`, `${at}/main.${tool === 'gcc' ? 'c' : 'cpp'}`, '-lm', ...(WIN ? ['-Wl,--stack,268435456'] : [])]]
 const jvm = (main) => (at) => [exe(JDK, 'java'), ['-Xss64m', '-Xmx1g', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=4', '-cp', at, main]]
@@ -32,7 +35,8 @@ const HOW = {
   java: { make: (at, v) => [exe(JDK, 'javac'), [...(v ? ['--release', v] : []), '-nowarn', '-Xlint:-options', '-encoding', 'UTF-8', '-d', at, `${at}/Main.java`]], run: jvm('Main') },
   python: { run: (at) => ['python', ['-I', `${at}/main.py`]] },
   js: { run: (at) => [process.execPath, ['--stack-size=3900', `${at}/main.js`]] },
-  ts: { make: (at) => ['tsc', ['--target', 'es2023', '--module', 'commonjs', '--ignoreConfig', '--skipLibCheck', `${at}/main.ts`]], run: (at) => [process.execPath, [`${at}/main.js`]] },
+  // Without tsc on this machine esbuild takes the types away, and nobody looks at them.
+  ts: { make: (at) => !TSC ? [process.execPath, ['-e', `const fs = require('fs'); try { fs.writeFileSync('main.js', require(${JSON.stringify(fileURLToPath(new URL('../../node_modules/esbuild', import.meta.url)))}).transformSync(fs.readFileSync('main.ts', 'utf8'), { loader: 'ts', format: 'cjs', sourcemap: 'inline', sourcefile: 'main.ts' }).code) } catch (e) { for (const { location: at, text } of e.errors) console.log('main.ts(' + at.line + ',' + at.column + '): error TS1000: ' + text); process.exitCode = 1 }`], { cwd: at }] : ['tsc', ['--target', 'es2023', '--module', 'commonjs', '--ignoreConfig', '--skipLibCheck', '--inlineSourceMap', '--strict', 'false', `${at}/main.ts`]], run: (at) => [process.execPath, ['--enable-source-maps', '--stack-size=3900', `${at}/main.js`]] },
   rust: { make: (at, v) => ['rustc', ['-O', '-A', 'warnings', '--edition', v ?? '2021', '-o', `${at}/main.exe`, `${at}/main.rs`]], run: (at) => [`${at}/main.exe`, []] },
   go: { make: (at) => ['go', ['build', '-o', `${at}/main.exe`, `${at}/main.go`]], run: (at) => [`${at}/main.exe`, []] },
   csharp: { files: { 'Main.csproj': '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks><InvariantGlobalization>true</InvariantGlobalization><TieredPGO>false</TieredPGO><NoWarn>$(NoWarn);CS0162;CS0168;CS0219;CS0414;CS0649;CS8632</NoWarn><AssemblyName>main</AssemblyName></PropertyGroup></Project>' }, make: (at) => ['dotnet', ['build', `${at}/Main.csproj`, '-c', 'Release', '-v', 'q', '-o', `${at}/out`]], run: (at) => ['dotnet', [`${at}/out/main.dll`]] },
@@ -51,10 +55,11 @@ function headers(std) {
   }
   return ready.get(std)
 }
+/** Only a real compiler of TypeScript knows that a name is missing. */
+export const checksTypes = (lang) => lang !== 'ts' || TSC
 export function canRun(lang) {
   const how = HOW[lang], [tool] = (how.make ?? how.run)(tmpdir())
-  if (existsSync(tool)) return true
-  try { execFileSync(WIN ? 'where' : 'which', [tool], { stdio: 'pipe' }); return true } catch { return false }
+  return existsSync(tool) || found(tool)
 }
 
 // Windows has numbers where Linux has signals.

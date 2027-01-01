@@ -30,12 +30,12 @@ export function compileSaid(lang, said, code) {
   const own = all.filter((m) => m.line >= 1 && m.line <= most), list = own.map((m) => `Line ${m.line}: ${m.text}`).slice(0, 20).join('\n')
   if (own.length) return { fault: 'compile', line: own[0].line, text: own[0].text.slice(0, 600), all: list.slice(0, 4000) }
   const first = all[0]?.text ?? text.split('\n').find((l) => l.trim()) ?? ''
-  return { fault: 'compile', line: undefined, text: first.slice(0, 600), all: '', ours: !!all.length }
+  return { fault: 'compile', line: undefined, text: first.slice(0, 600), all: '', ours: !!all.length || /undefined reference to/.test(text) }
 }
 
 const DEEP = /overflowed its stack|^Stack overflow|stack exceeds \d+-byte limit|StackOverflowError|Maximum call stack/m
 const MEMORY = /heap out of memory|out of memory|OutOfMemory|memory allocation of \d+ bytes failed|cannot allocate memory|bad_alloc|^MemoryError/im
-const SIGNAL = { SIGSEGV: 'It used memory that is not its own: a place outside a list, or a pointer that leads nowhere.', SIGBUS: 'It used memory that is not its own.', SIGFPE: 'It divided by zero.', SIGILL: 'It came to a place that no run may reach.' }
+const SIGNAL = { SIGSEGV: 'It used memory that is not its own: a place outside a list, or a pointer that leads nowhere.', SIGBUS: 'It used memory that is not its own.', SIGFPE: 'It divided by zero.', SIGILL: 'It divided by zero, or came to a place that no run may reach.', SIGTRAP: 'It divided by zero, or came to a place that no run may reach.' }
 /** A program that ended although it should have waited for the next test. `signal` SIGKILL says nothing about why, only the one who killed it knows. */
 export function crashSaid(lang, { exit, signal, text: said = '', ready }, code) {
   const text = said.replaceAll('\r', '').replace(COLOUR, ''), most = lines(code)

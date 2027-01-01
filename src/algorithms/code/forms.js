@@ -104,10 +104,10 @@ export const FORMS = {
   rust: form(of(['i32', 'i64', 'f64', 'bool', 'String', 'char', 'Option<Rc<RefCell<TreeNode>>>', 'Option<Box<ListNode>>']), of(['0', '0', '0.0', 'false', 'String::new()', "' '", 'None', 'None']), around('Vec<', '>'), () => 'vec![]', {
     name: snake, verb: free('move', snake),
     word: free('as break const continue crate else enum extern false fn for if impl in let loop match mod move mut pub ref return self static struct super trait true type unsafe use where while async await dyn abstract become box do final macro override priv typeof unsized virtual yield try gen', snake),
-    tree: 'struct TreeNode {\n    value: i32,\n    left: Option<Rc<RefCell<TreeNode>>>,\n    right: Option<Rc<RefCell<TreeNode>>>,\n}\nimpl TreeNode {\n    fn new(value: i32) -> Self {\n        TreeNode { value, left: None, right: None }\n    }\n}\n',
-    list: 'struct ListNode {\n    value: i32,\n    next: Option<Box<ListNode>>,\n}\nimpl ListNode {\n    fn new(value: i32) -> Self {\n        ListNode { value, next: None }\n    }\n}\n',
+    tree: '#[derive(Debug, Clone, PartialEq, Eq)]\nstruct TreeNode {\n    value: i32,\n    left: Option<Rc<RefCell<TreeNode>>>,\n    right: Option<Rc<RefCell<TreeNode>>>,\n}\nimpl TreeNode {\n    fn new(value: i32) -> Self {\n        TreeNode { value, left: None, right: None }\n    }\n}\n',
+    list: '#[derive(Debug, Clone, PartialEq, Eq)]\nstruct ListNode {\n    value: i32,\n    next: Option<Box<ListNode>>,\n}\nimpl ListNode {\n    fn new(value: i32) -> Self {\n        ListNode { value, next: None }\n    }\n}\n',
     // A node that two others lead to can't be in a Box.
-    ring: 'struct ListNode {\n    value: i32,\n    next: Option<Rc<RefCell<ListNode>>>,\n}\nimpl ListNode {\n    fn new(value: i32) -> Self {\n        ListNode { value, next: None }\n    }\n}\n',
+    ring: '#[derive(Debug, Clone, PartialEq, Eq)]\nstruct ListNode {\n    value: i32,\n    next: Option<Rc<RefCell<ListNode>>>,\n}\nimpl ListNode {\n    fn new(value: i32) -> Self {\n        ListNode { value, next: None }\n    }\n}\n',
   }),
   go: form(of(['int', 'int64', 'float64', 'bool', 'string', 'byte', '*TreeNode', '*ListNode']), of(['0', '0', '0', 'false', '""', "' '", 'nil', 'nil']), (type, depth) => '[]'.repeat(depth) + type, () => 'nil', {
     verb: big,

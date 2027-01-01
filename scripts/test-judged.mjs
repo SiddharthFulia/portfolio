@@ -2,51 +2,67 @@
 // Everything here runs through the real compilers, one program for each case, as on the server.
 //
 //   COMPILERS=<folder> LANES=2 node scripts/test-judged.mjs [languages] [--only=part of a name]
-//   node scripts/test-judged.mjs cpp,java --starters     also compiles the empty solution of every problem
+//   node scripts/test-judged.mjs cpp,java --starters     also compiles the empty solution of every shape of problem
+//   … --starters=all                                     … of every problem
+//
+// In the room of the server (Linux, a folder of sid-be), all versions of a language or those named:
+//   ROOM=<path to services/judge/room.js> node scripts/test-judged.mjs rust,go --versions[=1.26,2021]
+// The usual version gets everything, each other one a few cases that touch all parts.
 //
 // A language whose compiler is not on this machine is named at the end, never passed over in silence.
-import { readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { LANGUAGES } from '../src/algorithms/code/languages.js'
 import { JUDGED } from '../src/algorithms/code/judged.js'
 import { starter } from '../src/algorithms/code/starters.js'
 import { sameAnswer } from '../src/algorithms/code/values.js'
 import { FIXTURES } from './algorithms/fixtures.mjs'
 import { ECHO, FAULTS, HABITS, MISSING, SPELLING, TASKS } from './algorithms/judged-cases.mjs'
-import { canRun, runJudged } from './algorithms/judged-run.mjs'
+import { runInRoom } from './algorithms/judged-room.mjs'
+import { canRun, checksTypes, runJudged } from './algorithms/judged-run.mjs'
 
-const args = process.argv.slice(2), only = args.find((a) => a.startsWith('--only='))?.slice(7), version = args.find((a) => a.startsWith('--version='))?.slice(10), asked = args.find((a) => !a.startsWith('--'))?.split(',')
-const langs = (asked ?? LANGUAGES.map((l) => l.id)).filter((l) => JUDGED.includes(l)), away = langs.filter((l) => !canRun(l)), here = langs.filter((l) => !away.includes(l))
+const args = process.argv.slice(2), only = args.find((a) => a.startsWith('--only='))?.slice(7), asked = args.find((a) => !a.startsWith('--'))?.split(',')
+const ROOM = process.env.ROOM && await import(pathToFileURL(path.resolve(process.env.ROOM))), state = ROOM && await ROOM.state()
+const langs = (asked ?? LANGUAGES.map((l) => l.id)).filter((l) => JUDGED.includes(l)), ready = (l) => (ROOM ? state.ok && state.languages[l]?.length > 0 : canRun(l)), away = langs.filter((l) => !ready(l)), here = langs.filter(ready)
+// undefined stands for the usual version
+const named = args.find((a) => a.startsWith('--version'))?.split('=')[1]?.split(','), versions = (l) => (named ?? (ROOM && args.includes('--versions') ? state.languages[l] : [])).filter((v) => !ROOM || state.languages[l].includes(v))
+const FEW = /^(echo-(string|long|double|int\[\]\[\]|string\[\]|char)|mirror|front|ring|shelf|fixture-stays( spoils)?|faults|spelling|missing|habit-.*)$/
 const begin = performance.now(), jobs = [], bad = []
 const add = (job) => { if (!only || job.key.includes(only)) jobs.push(job) }
 const right = (p, skip = () => false) => (r, i) => (r.error === undefined && (skip(i) || sameAnswer(p, r.out, p.examples[i].out, p.examples[i].in)) ? null : `test ${i + 1} should give ${JSON.stringify(p.examples[i].out)}`)
 
-for (const lang of here) {
-  for (const { p, code } of [...ECHO, ...TASKS]) add({ key: `${lang} ${p.slug}`, p, lang, version, code: code(lang), inputs: p.examples.map((e) => e.in), want: right(p) })
-  for (const h of HABITS) if (h.lang === lang) add({ key: `${lang} ${h.p.slug}`, p: h.p, lang, version, code: h.code, inputs: h.p.examples.map((e) => e.in), want: right(h.p) })
+for (const lang of here) for (const version of [undefined, ...versions(lang)]) {
+  const at = version ? `${lang} ${version}` : lang, put = (job) => { if (!version || FEW.test(job.key)) add({ ...job, key: `${at} ${job.key}`, lang, version }) }
+  for (const { p, code } of [...ECHO, ...TASKS]) put({ key: p.slug, p, code: code(lang), inputs: p.examples.map((e) => e.in), want: right(p) })
+  for (const h of HABITS) if (h.lang === lang) put({ key: h.p.slug, p: h.p, code: h.code, inputs: h.p.examples.map((e) => e.in), want: right(h.p) })
   for (const p of FIXTURES) {
     const code = p.approaches[0].code[lang], inputs = p.examples.map((e) => e.in)
-    if (code) add({ key: `${lang} ${p.slug}`, p, lang, version, code, inputs, want: right(p) })
-    if (p.spoils?.[lang]) add({ key: `${lang} ${p.slug} spoils`, p, lang, version, code: p.spoils[lang], inputs, want: (r) => (r.changed ? null : 'an argument has changed, and nobody says so') })
+    if (code) put({ key: p.slug, p, code, inputs, want: right(p) })
+    if (p.spoils?.[lang]) put({ key: `${p.slug} spoils`, p, code: p.spoils[lang], inputs, want: (r) => (r.changed ? null : 'an argument has changed, and nobody says so') })
   }
-  add({ key: `${lang} faults`, p: FAULTS.p, lang, version, code: FAULTS.code[lang], inputs: FAULTS.inputs, ms: 1500, want: (r, i) => (!FAULTS.wants[i](r) ? `kind ${i} is told wrongly` : i === 1 && FAULTS.line[lang] && r.line !== FAULTS.line[lang] ? `the mistake is in line ${FAULTS.line[lang]}` : null) })
-  add({ key: `${lang} spelling`, p: FAULTS.p, lang, version, code: SPELLING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'compile' && r.line === 3 ? null : 'should be a mistake in line 3') })
-  add({ key: `${lang} missing`, p: FAULTS.p, lang, version, code: MISSING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'missing' || (r.fault === 'compile' && (r.ours || r.line === undefined)) ? null : 'should say that the function is missing') })
+  put({ key: 'faults', p: FAULTS.p, code: FAULTS.code[lang], inputs: FAULTS.inputs, ms: 1500, want: (r, i) => (!FAULTS.wants[i](r) ? `kind ${i} is told wrongly` : i === 1 && FAULTS.line[lang] && r.line !== FAULTS.line[lang] ? `the mistake is in line ${FAULTS.line[lang]}` : null) })
+  put({ key: 'spelling', p: FAULTS.p, code: SPELLING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'compile' && r.line === 3 ? null : 'should be a mistake in line 3') })
+  if (ROOM || checksTypes(lang)) put({ key: 'missing', p: FAULTS.p, code: MISSING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'missing' || (r.fault === 'compile' && (r.ours || r.line === undefined)) ? null : 'should say that the function is missing') })
 }
-if (args.includes('--starters')) {
-  const root = new URL('../src/algorithms/problems/', import.meta.url)
-  for (const s of readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())) for (const f of readdirSync(new URL(`${s.name}/`, root)).filter((n) => n.endsWith('.js'))) {
-    const p = { slug: f.slice(0, -3), ...(await import(new URL(`${s.name}/${f}`, root))).default }
-    for (const lang of here) add({ key: `${lang} ${p.slug} empty`, p, lang, version, code: starter(lang, p), inputs: [p.examples[0].in], want: (r) => (r.fault === 'compile' || r.fault === 'missing' ? 'the empty solution does not compile' : null) })
+if (args.some((a) => a.startsWith('--starters'))) {
+  const root = new URL('../src/algorithms/problems/', import.meta.url), all = process.env.STARTERS ? JSON.parse(readFileSync(process.env.STARTERS, 'utf8')) : []
+  if (!all.length) for (const s of readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())) for (const f of readdirSync(new URL(`${s.name}/`, root)).filter((n) => n.endsWith('.js'))) all.push({ slug: f.slice(0, -3), ...(await import(new URL(`${s.name}/${f}`, root))).default })
+  const seen = new Set(), typesOf = ({ call }) => JSON.stringify([Object.values(call.takes).map((t) => [t.type, t.stays]).sort(), call.gives, Object.values(call.does ?? {}).map((d) => [Object.values(d.takes ?? {}), d.gives])])
+  for (const p of all) {
+    if (!args.includes('--starters=all') && seen.size === seen.add(typesOf(p)).size) continue // one of each shape is enough
+    for (const lang of here) add({ key: `${lang} ${p.slug} empty`, p, lang, code: starter(lang, p), inputs: [p.examples[0].in], want: (r) => (r.fault === 'compile' || r.fault === 'missing' ? 'the empty solution does not compile' : null) })
   }
 }
 
-const got = await runJudged(jobs)
+const got = await (ROOM ? runInRoom(ROOM, jobs) : runJudged(jobs))
 let answers = 0
 for (const { key, want } of jobs) got.get(key).forEach((r, i) => { answers++; const no = want(r, i); if (no) bad.push(`${key}: ${no}, got ${JSON.stringify(r).slice(0, 300)}`) })
-const named = new Set(bad.map((t) => t.split(':')[0]))
-for (const key of [...named].slice(0, 25)) console.log(`✗ ${bad.find((t) => t.startsWith(`${key}:`))}`)
-console.log(`${jobs.length} programs in ${here.length} languages (${here.join(', ')}${version ? `, ${version}` : ''}), ${answers} answers, ${((performance.now() - begin) / 1000).toFixed(1)} s`)
-console.log(here.map((l) => { const of = jobs.filter((j) => j.lang === l); return `${l}: ${of.length} programs, ${Math.round(of.reduce((s, j) => s + got.get(j.key).compileMs, 0) / of.length)} ms to compile` }).join('\n'))
+const wrong = new Set(bad.map((t) => t.split(':')[0]))
+for (const key of [...wrong].slice(0, 25)) console.log(`✗ ${bad.find((t) => t.startsWith(`${key}:`))}`)
+console.log(`${jobs.length} programs in ${here.length} languages (${here.join(', ')}), ${answers} answers, ${((performance.now() - begin) / 1000).toFixed(1)} s`)
+const mid = (list) => [...list].sort((a, b) => a - b)[list.length >> 1] ?? 0
+console.log(here.flatMap((l) => [undefined, ...versions(l)].map((v) => { const of = jobs.filter((j) => j.lang === l && j.version === v).map((j) => got.get(j.key)); return `${l}${v ? ` ${v}` : ''}: ${of.length} programs, compiled in ${Math.round(mid(of.map((g) => g.compileMs)))} ms (the middle of all)${ROOM ? ` with ${Math.round(Math.max(...of.map((g) => g.compileMemory)))} MB, ready after ${Math.round(mid(of.flatMap((g) => g.starts)))} ms, a program has ${mid(of.flatMap((g) => g.map((r) => r.memory).filter(Boolean))).toFixed(1)} MB` : ''}` })).join('\n'))
 if (away.length) console.log(`Not on this machine: ${away.join(', ')}`)
 console.log(bad.length ? `${bad.length} wrong` : 'All right.')
 process.exitCode = bad.length ? 1 : 0

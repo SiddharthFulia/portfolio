@@ -4,9 +4,9 @@ import js from '../langs/js.js'
 import { stays } from './shared.js'
 
 // It reads and writes without waiting, so that what was printed before the time ran out is there.
+// It knows `require`, `it` (the function or class of the visitor), TreeNode and ListNode.
 export const PAGE = (call, kit, lines) => `
-;(() => {
-  const fs = require("fs"), { Writable } = require("stream"), { TreeNode, ListNode } = globalThis
+  const fs = require("fs"), { Writable } = require("stream")
   const now = () => process.hrtime.bigint(), call = ${call}
 ${kit}
   const write = (fd, data) => {
@@ -30,7 +30,7 @@ ${kit}
     }
   }
   const token = next().trim(), put = (text) => write(1, Buffer.from("\\n@" + token + " " + text + "\\n"))
-  const lineOf = (e, nth) => { const at = [...String((e && e.stack) || "").matchAll(/main\\.[jt]s:(\\d+)/g)].map((m) => +m[1]).filter((n) => n <= ${lines}); return at[nth] || at[0] || 0 }
+  const lineOf = (e, nth) => { const at = [...String((e && e.stack) || "").matchAll(/main\\.(?:js|ts):(\\d+)/g)].map((m) => +m[1]).filter((n) => n <= ${lines}); return at[nth] || at[0] || 0 }
   const told = (e) => {
     const range = e instanceof RangeError
     if (range && /call stack|recursion/i.test(e.message)) return "!deep " + lineOf(e, 1) + ' ""'
@@ -66,7 +66,6 @@ ${kit}
     put(spent / 1000n + " " + (now() - since) / 1000n + " " + text)
   }
   process.exit(0)
-})()
 `
 export const callOf = (problem) => {
   const takes = fieldsOf(problem), same = stays(problem)
@@ -82,5 +81,6 @@ export default function build({ problem, code }) {
   const { name } = problem.call, tree = uses(problem, 'tree'), list = uses(problem, 'ring') || uses(problem, 'list')
   const one = (text, name) => `globalThis.${name} = ${text.replace(/\n\s*/g, ' ').trim()}; `
   return `${tree ? one(FORMS.js.tree, 'TreeNode') : ''}${list ? one(FORMS.js.list, 'ListNode') : ''}${code}
-${PAGE(callOf(problem), kitOf(problem), code.split('\n').length).replace('call = ', `it = typeof ${name} === "undefined" ? undefined : ${name}, call = `)}`
+;((it, TreeNode, ListNode) => {${PAGE(callOf(problem), kitOf(problem), code.split('\n').length)}})(typeof ${name} === "undefined" ? undefined : ${name}, globalThis.TreeNode, globalThis.ListNode)
+`
 }
