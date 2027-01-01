@@ -1,0 +1,9 @@
+/* Settings → Visualize, the copied code of the Lab. */
+.lc h3 { margin-right: auto; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; }
+.lc h4 { font-size: 0.9375rem; font-weight: 600; }
+.lc .hs-facts dd { text-align: right; }
+.lc-lists { display: grid; gap: 30px clamp(32px, 5vw, 68px); margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.lc-lists .pt-bars { margin-top: 4px; }
+.lc-lists small { margin-left: 8px; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.hs .lc-lists .ant-btn { min-height: 44px; margin-left: -15px; }
+@media (min-width: 768px) { .lc-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
