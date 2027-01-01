@@ -57,7 +57,7 @@ export default function Message({ m, now, onAgain, onOut }) {
         {verb && <Button size="large" variant={verb === 'again' ? 'primary' : 'secondary'} loading={busy} onClick={go}>{verb === 'again' ? 'Try again' : m.state === 'processing' ? 'Stop it' : 'Take it out'}</Button>}
       </header>
       <p className="qu-now" data-tone={tone}><i aria-hidden className="qu-dot" data-tone={tone} /><b>{word}</b>{long && <span>{long}</span>}</p>
-      {m.error && <p className="qu-fault">{m.error}</p>}
+      {m.error && <p className="qu-fault" data-tone={m.state === 'failed' ? 'bad' : undefined}>{m.error}</p>}
       <p role="alert" className="cr-wrong qu-wrong">{wrong}</p>
       <ol className="qu-way" aria-label="Its way">{wayOf(m, now).map((s) => <li key={s.key} data-done={s.done || undefined} data-on={s.on || undefined} data-tone={s.tone ?? undefined} data-skipped={s.skipped || undefined}><i aria-hidden /><b>{s.name}</b><span>{s.skipped ? 'not taken' : s.at || 'not yet'}</span></li>)}</ol>
       <section aria-label="What was ordered" className="qu-part"><h4>What was ordered</h4><Content {...content} /></section>

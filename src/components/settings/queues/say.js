@@ -135,6 +135,9 @@ export const factsOf = (order) => (!order ? [] : [['Kind', order.kind], ['Model'
 /** Is this message waiting or at work for longer than the line usually needs? */
 export const isLong = (m, line, now = Date.now(), pc = null) => (m.state === 'processing' ? since(m.startedAt, now) > Math.max(30 * MIN, 6 * (line?.typicalMs ?? 0)) : m.state === 'queued' && !!line && since(m.queuedAt, now) >= PATIENCE[line.where === 'PC' ? 'PC' : 'server'] && standing(line, now, pc).tone === 'bad')
 
+/** In a row there is no room for a number of 30 signs: its end tells it from the others. */
+export const numberOf = (job) => `Number ${String(job).length > 14 ? `…${String(job).slice(-8)}` : job}`
+
 /** The question before a message is taken out. What waits loses nothing but its place, what is at work loses its work. */
 export const outOrder = (m, now = Date.now()) => ({
   id: m.id, free: true, look: 'danger', word: null, ok: m.state === 'processing' ? 'Stop it' : 'Take it out',

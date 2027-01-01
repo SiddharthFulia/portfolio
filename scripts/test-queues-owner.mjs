@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { addLines, followLog, nowSays } from '../src/components/order/log.js'
-import { addOne, addPage, applyFrame, dayStart, isIdle, isLong, outOrder, overall, pressSays, short, span, standing, timesOf, wayOf, whoSays } from '../src/components/settings/queues/say.js'
+import { addOne, addPage, applyFrame, dayStart, isIdle, isLong, numberOf, outOrder, overall, pressSays, short, span, standing, timesOf, wayOf, whoSays } from '../src/components/settings/queues/say.js'
 
 const NOW = new Date(2027, 0, 2, 15, 0).getTime(), MIN = 60_000, ago = (ms) => new Date(NOW - ms).toISOString()
 const line = (more) => ({ queue: 'image', label: 'Pictures', where: 'PC', kind: 'picture', waiting: 0, working: 0, finishedToday: 0, failedToday: 0, typicalMs: 60_000, oldestAt: null, ...more })
@@ -38,6 +38,7 @@ test('the PC is on, but one of its programs isn\'t running', () => {
   assert.match(whoSays(l, pc, NOW), /it is on, but the program for this isn't running$/); assert.deepEqual([overall([l], NOW, pc)].map((o) => [o.tone, o.head, o.text]), [['slow', 'A program isn\'t running', '1 job waits for it.']])
   assert.equal(overall([l], NOW, { on: false }).head, 'The PC is off', 'also before it is stuck'); assert.equal(standing({ ...l, where: 'server' }, NOW, pc).word, 'Waiting')
 })
+test('a long number is shown by its end', () => { assert.equal(numberOf('41899'), 'Number 41899'); assert.equal(numberOf('mesh_1798837813855_e50f11c6'), 'Number …e50f11c6') })
 test('who works there is never "nobody" for the PC', () => {
   assert.equal(whoSays(line(), { on: true }, NOW), 'The PC fetches from here, it is on'); assert.equal(whoSays(line(), { on: false, lastSeenAt: ago(5 * MIN) }, NOW), 'The PC fetches from here, last seen 5 min ago'); assert.equal(whoSays(line({ where: 'server', places: 1 }), null, NOW), 'This server, one at a time')
 })

@@ -81,7 +81,7 @@
 .qu-said:empty { display: none; }
 .qu-row { width: 100%; min-height: 68px; }
 .qu-row .hs-who b { font-variant-numeric: tabular-nums; }
-.qu-row .qu-why { color: var(--cr-bad); }
+.qu-row .qu-why[data-tone="bad"] { color: var(--cr-bad); }
 .qu-row .hs-fact b[data-tone="bad"] { color: var(--cr-bad); }
 .qu-row .hs-fact b:is([data-tone="wait"], [data-tone="none"]) { color: rgb(var(--ink-2-c)); }
 .qu-row .hs-fact span[data-slow] { color: var(--cr-bad); }
@@ -97,7 +97,8 @@
 .qu-now b { font-weight: 500; }
 .qu-now span { color: rgb(var(--ink-2-c)); }
 .qu-now[data-tone="bad"] b { color: var(--cr-bad); }
-.qu-fault { margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: color-mix(in srgb, var(--cr-bad) 9%, transparent); font-size: 0.9375rem; line-height: 1.55; overflow-wrap: anywhere; }
+.qu-fault[data-tone="bad"] { --qu-of: var(--cr-bad); }
+.qu-fault { margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: color-mix(in srgb, var(--qu-of, rgb(var(--ink-3-c))) 9%, transparent); font-size: 0.9375rem; line-height: 1.55; overflow-wrap: anywhere; }
 .qu-wrong:empty { display: none; }
 .qu-wrong { margin-top: 10px; }
 .qu-way { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 24px; }

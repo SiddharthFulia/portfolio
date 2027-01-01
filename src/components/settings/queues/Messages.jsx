@@ -9,7 +9,7 @@ import { Bone, Button } from '../../ui'
 import { trouble } from '../care/rules'
 import Beside from '../house/Beside'
 import Message from './Message'
-import { STATES, brokerSays, isLong, stateOf, timesOf } from './say'
+import { STATES, brokerSays, isLong, numberOf, stateOf, timesOf } from './say'
 import { again, older, show } from './store'
 
 const FEW = 12 // on a phone the list stands in the page, and the way down stays short
@@ -22,7 +22,7 @@ function Row({ m, line, pc, now, on, onPick }) {
     <li>
       <Button variant="bare" className="hs-row qu-row" aria-pressed={on} onClick={() => onPick(m.id)}>
         <i aria-hidden className="qu-dot" data-tone={tone} />
-        <span className="hs-who"><b>{m.order?.text || m.label}</b><span>{[m.order?.text && m.label, `Number ${m.job}`, over && long, tries].filter(Boolean).join(', ')}</span>{m.error && <span className="qu-why">{m.error}</span>}</span>
+        <span className="hs-who"><b>{m.order?.text || m.label}</b><span>{[m.order?.text && m.label, numberOf(m.job), over && long, tries].filter(Boolean).join(', ')}</span>{m.error && <span className="qu-why" data-tone={tone}>{m.error}</span>}</span>
         <span className="hs-fact"><b data-tone={tone}>{word}</b><span data-slow={slow || undefined}>{brief}</span></span>
       </Button>
     </li>
