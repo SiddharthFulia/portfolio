@@ -17,11 +17,12 @@ import { FAMILIES } from '../../src/ml/families.js'
 import { MODELS } from '../../src/ml/list.js'
 
 const OUT = 'src/ml/ui/hub/drawings', W = 160, H = 100
-// Where the first picture of the page isn't the one that says most on a card: view, share of the run, way, set, settings.
+// Where the first picture of the page isn't the one that says most on a card: view, share of the run, way, set, settings, lines by name.
 const TAKE = {
   'gradient-descent': { view: 'surface' }, momentum: { view: 'surface' }, 'adam-family': { view: 'surface' }, 'newton-and-lbfgs': { view: 'surface' },
-  'independent-components': { view: 'series' }, 'text-naive-bayes': { view: 'bars' }, 'recurrent-network': { view: 'matrix:state' }, 'loss-functions': { view: 'series:all' },
+  'independent-components': { view: 'series' }, 'text-naive-bayes': { view: 'bars' }, 'recurrent-network': { view: 'matrix:state' }, 'loss-functions': { view: 'series:one', way: 'absolute', lines: ['loss', 'half the square'] },
   'diffusion-model': { tone: 'b' }, 'flow-matching': { view: 'flow' }, adaboost: { view: 'plane' }, 'random-forest': { set: 'moons' }, 'deep-q-network': { set: 'car' },
+  lasso: { params: { strength: 0.6 } }, 'ridge-regression': { params: { strength: 0.5 } }, // the whole diamond, touched at its corner, where one weight is 0, and the whole circle
 }
 
 /* ── drawing ──────────────────────────────────────────────────────── */
@@ -60,12 +61,29 @@ function contour(z, w, h, level, to) {
       if (!next) break
       used.add(mark(now, key(next))); line.push(next); now = key(next)
     }
-    if (line.length > 3) out.push(line)
+    const wide = Math.max(...line.map((p) => p[0])) - Math.min(...line.map((p) => p[0])), high = Math.max(...line.map((p) => p[1])) - Math.min(...line.map((p) => p[1]))
+    if (line.length > 3 && (key(line[0]) === key(line.at(-1)) || Math.hypot(wide, high) > 16)) out.push(line) // a short piece in a corner says nothing
   }
   for (const [k, list] of ways) if (list.length === 1) walk(k)
   for (const k of ways.keys()) walk(k)
   return out
 }
+/** The parts of a line that are inside the picture: a line may run on behind its edge. */
+function inside(line) {
+  const out = []
+  let now = null
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]], d = [b[0] - a[0], b[1] - a[1]]
+    let t0 = 0, t1 = 1, on = true
+    for (const [p, q] of [[-d[0], a[0]], [d[0], W - a[0]], [-d[1], a[1]], [d[1], H - a[1]]]) { if (!p) { if (q < 0) on = false } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p) }
+    if (!on || t0 >= t1) { now = null; continue }
+    const at = (t) => [a[0] + d[0] * t, a[1] + d[1] * t]
+    if (!now || t0 > 0) out.push(now = [at(t0)])
+    now.push(at(t1)); if (t1 < 1) now = null
+  }
+  return out
+}
+const isInside = ([x, y]) => x >= 0 && x <= W && y >= 0 && y <= H
 /** Fewer points on a line, none further than `off` from where it was. */
 function thinned(line, off = 0.5) {
   if (line.length < 3) return line
@@ -103,17 +121,21 @@ const draw = {
       if (f.c) for (const k of new Set(f.c)) { const mine = Float32Array.from(f.c, (c) => +(c === k)); out += contour(stairs ? mine : softened(mine, f.w, f.h), f.w, f.h, 0.5, to).map((l) => line(stairs ? path(thinned(l, 0.7)) : curve(thinned(l, 0.35)), toneOf(k), { width: 1.8 })).join('') }
       else if (f.v ?? f.p) { const z = f.v ?? f.p, [a, b] = ends(z); for (let i = 1; i < 6; i++) out += contour(z, f.w, f.h, a + ((b - a) * i) / 6, to).map((l) => line((stairs ? path : curve)(thinned(l, 0.4)), 'quiet', { width: 1, fade: 0.55 })).join('') }
     }
-    const ring = (g) => `<ellipse class="l" cx="${r1(m.x(g.x))}" cy="${r1(m.y(g.y))}" rx="${r1(Math.abs(m.x(g.x + g.rx) - m.x(g.x)))}" ry="${r1(Math.abs(m.y(g.y + g.ry) - m.y(g.y)))}" transform="rotate(${r1((-(g.angle ?? 0) * 180) / Math.PI)} ${r1(m.x(g.x))} ${r1(m.y(g.y))})" fill="none" stroke="${ink(g.tone)}" stroke-width="1.5"/>`
+    const ring = (g) => {
+      const c = Math.cos(g.angle ?? 0), s = Math.sin(g.angle ?? 0), round = Array.from({ length: 97 }, (_, i) => { const t = (i / 48) * Math.PI, a = g.rx * Math.cos(t), b = g.ry * Math.sin(t); return [m.x(g.x + a * c - b * s), m.y(g.y + a * s + b * c)] })
+      return round.every(isInside) ? oval(g) : inside(round).map((p) => line(curve(thinned(p, 0.2)), g.tone, { width: 1.5 })).join('')
+    }
+    const oval = (g) => `<ellipse class="l" cx="${r1(m.x(g.x))}" cy="${r1(m.y(g.y))}" rx="${r1(Math.abs(m.x(g.x + g.rx) - m.x(g.x)))}" ry="${r1(Math.abs(m.y(g.y + g.ry) - m.y(g.y)))}" transform="rotate(${r1((-(g.angle ?? 0) * 180) / Math.PI)} ${r1(m.x(g.x))} ${r1(m.y(g.y))})" fill="none" stroke="${ink(g.tone)}" stroke-width="1.5"/>`
     const groups = new Map(), order = few(Array.from({ length: xs.length }, (_, i) => i), 90)
-    for (const i of order) { const t = v.points.c ? toneOf(v.points.c[i]) : tone; if (!groups.has(t)) groups.set(t, []); groups.get(t).push([m.x(xs[i]), m.y(ys[i])]) }
+    for (const i of order) { const t = v.points.c ? toneOf(v.points.c[i]) : tone; if (!groups.has(t)) groups.set(t, []); const p = [m.x(xs[i]), m.y(ys[i])]; if (isInside(p)) groups.get(t).push(p) }
     for (const [t, list] of groups) out += dots(list, t, xs.length > 60 ? 4 : 4.8)
-    out += few(v.links ?? [], 40).map(([a, b, c, d, t]) => line(path([[m.x(a), m.y(b)], [m.x(c), m.y(d)]]), t ?? 'quiet', { width: 0.8, fade: 0.6 })).join('')
+    out += few(v.links ?? [], 40).map(([a, b, c, d, t]) => inside([[m.x(a), m.y(b)], [m.x(c), m.y(d)]]).map((l) => line(path(l), t ?? 'quiet', { width: 0.8, fade: 0.6 })).join('')).join('')
     out += (v.rings ?? []).slice(0, 12).map(ring).join('')
     // many pale lines (one for each sample) stay thin behind those that have a colour of their own
     const pale = (l) => l.tone === 'quiet', all = v.lines ?? [], crowd = all.filter(pale).length > 2
     const shown = [...all.filter(pale).slice(0, 8), ...all.filter((l) => !pale(l)).slice(0, 6)], first = crowd && shown.every(pale) ? shown.at(-1) : null
-    out += shown.map((l) => line(path(thinned(l.points.map(([x, y]) => [m.x(x), m.y(y)]), 0.3)), l === first ? 'main' : l.tone ?? 'main', crowd && pale(l) && l !== first ? { width: 1, fade: 0.6 } : { width: l.dash ? 1.2 : 2.4, dash: l.dash })).join('')
-    out += (v.marks ?? []).slice(0, 12).map((k) => `<circle class="k" cx="${r1(m.x(k.x))}" cy="${r1(m.y(k.y))}" r="4.4" fill="${ink(k.tone ?? 'main')}"/>`).join('')
+    out += shown.map((l) => inside(l.points.map(([x, y]) => [m.x(x), m.y(y)])).map((p) => line(path(thinned(p, 0.3)), l === first ? 'main' : l.tone ?? 'main', crowd && pale(l) && l !== first ? { width: 1, fade: 0.6 } : { width: l.dash ? 1.2 : 2.4, dash: l.dash })).join('')).join('')
+    out += (v.marks ?? []).slice(0, 12).filter((k) => isInside([m.x(k.x), m.y(k.y)])).map((k) => `<circle class="k" cx="${r1(Math.min(W - 4.4, Math.max(4.4, m.x(k.x))))}" cy="${r1(Math.min(H - 4.4, Math.max(4.4, m.y(k.y))))}" r="4.4" fill="${ink(k.tone ?? 'main')}"/>`).join('')
     return out
   },
   surface(v) {
@@ -222,7 +244,7 @@ async function drawingOf(slug, family) {
   for await (const f of run) frames.push(f)
   const upTo = Math.max(1, Math.round(frames.length * (take.at ?? 1))), views = frames.slice(0, upTo).reduce((all, f) => mergeViews(all, f.views), {})
   const wish = [take.view, ...(stage.views ?? []).map((v) => v.id ?? v), ...Object.keys(views)].filter(Boolean), name = wish.find((n) => views[n] && draw[n.split(':')[0]]) ?? 'values'
-  const svg = name === 'values' ? draw.values(frames.map((f) => f.values ?? {})) : draw[name.split(':')[0]](views[name], { stairs: family === 'trees', tone: take.tone })
+  const svg = name === 'values' ? draw.values(frames.map((f) => f.values ?? {})) : draw[name.split(':')[0]](take.lines ? { ...views[name], lines: views[name].lines.filter((l) => take.lines.includes(l.label)) } : views[name], { stairs: family === 'trees', tone: take.tone })
   if (!svg || /NaN|undefined|Infinity/.test(svg)) throw new Error(`the view ${name} can't be drawn`)
   return [svg, name]
 }
