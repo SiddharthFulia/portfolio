@@ -18,6 +18,8 @@ export const NONE = [
   [/^\/api\/games\//, 'results, likes and plays, each with a number of its own'],
   [/^\/api\/chess\//, 'moves and saved games; the server knows the position'],
   [/^\/api\/ml\//, 'has an order word of its own (`request`), and the server sees to it'],
+  [/^\/api\/algo\//, 'stars, what is solved and past runs of code: kept, not made'],
+  [/^\/api\/judge\/runs$/, 'a run of code for a page that waits for it. Its line has rules of its own, and it ends when nobody listens'],
   [/^\/api\/(physics|chernobyl)\//, 'a calculation: asked twice, it is the same answer'],
   [/^\/api\/(generate-image|image-edit|gemini\/vision|tts|stt|summarize|ai\/scene|ai\/prompt-coach|realism\/enrich-prompt|pathfinding\/recommend|toolbox\/help|face-analyze|detect-objects|tattoo\/analyze|vision\/deep-analyze|vision\/extract-subject|code\/run)$/, 'answers at once and leaves no job behind'],
   [/^\/api\/cinema\/:x\/shots\/:x\/(review|fix-action)$/, 'answers at once and leaves no job behind'],
@@ -33,6 +35,7 @@ export const NONE = [
 /** Functions that send for others: [file, name, where the method stands, where the address stands, what comes before it]. A number: that argument. */
 const BETWEEN = [
   ['src/api/swarm.js', 'call', 0, 1, '/api/swarm'], ['src/api/editor.js', 'call', 0, 1, '/api/editor'], ['src/api/ml.js', 'call', 0, 1, '/api/ml'], ['src/api/ml.js', 'send', 0, 1, '/api/ml'],
+  ['src/algorithms/mine/api.js', 'call', 0, 1, '/api/algo'], ['src/algorithms/run/line.js', 'call', 0, 1, '/api/judge'],
   ['src/api/care.js', 'once', 0, 1, '/api/admin/care'], ['src/api/care.js', 'wanted', 0, 1, '/api/admin/care'], ['src/api/queues.js', 'wanted', 0, 1, '/api'], ['src/lib/player/', 'ask', null, 0, '/api/player/'], ['src/components/arcade/likes/', 'ask', null, 0, '/api/games/'], ['', 'toolbox', null, 0, '/api/toolbox'],
 ]
 const SENDS = ['POST', 'PUT']
