@@ -22,10 +22,16 @@ export function shown(v, digits = 3) {
 /** The start values of a list of params. */
 export const startValues = (params) => Object.fromEntries(params.map((p) => [p.id, p.def]))
 
-const TICKS = 200
+/** The numbers a slider with a log scale stops at: round ones, and the one it starts with. Each is another one than its neighbour, so a key always moves on. */
+export function stopsOf({ min, max, def, kind }) {
+  const all = new Set([min, max, def]), TICKS = 200
+  for (let i = 1; i < TICKS; i++) { const v = +(min * (max / min) ** (i / TICKS)).toPrecision(2); all.add(kind === 'whole' ? Math.round(v) : v) }
+  return [...all].filter((v) => v >= min && v <= max).sort((a, b) => a - b)
+}
+
 export default function Param({ of: p, value = p.def, onChange, say = false, accent, disabled }) {
   const id = useId()
-  const logs = useMemo(() => (p.log ? [Math.log10(p.min), Math.log10(p.max)] : null), [p])
+  const stops = useMemo(() => (p.log ? stopsOf(p) : null), [p])
   const name = <span className="ml-param-name" id={id}>{p.label}{p.sign && <Tex>{p.sign}</Tex>}</span>
   const words = p.say && !say ? <Tooltip title={p.say} placement="topLeft" mouseEnterDelay={0.4}>{name}</Tooltip> : name
   const note = say && p.say && <small>{p.say}</small>
@@ -38,16 +44,12 @@ export default function Param({ of: p, value = p.def, onChange, say = false, acc
   )
   if (p.kind === 'text') return <div className="ml-param">{words}<Input className="ml-param-wide" size="large" value={value} maxLength={p.most} disabled={disabled} aria-labelledby={id} onChange={(e) => onChange(e.target.value)} />{note}</div>
   const whole = p.kind === 'whole'
-  const toSlider = (v) => (logs ? Math.round(((Math.log10(v) - logs[0]) / (logs[1] - logs[0])) * TICKS) : v)
-  const fromSlider = (v) => {
-    if (!logs) return v
-    const raw = 10 ** (logs[0] + (v / TICKS) * (logs[1] - logs[0]))
-    return v <= 0 ? p.min : v >= TICKS ? p.max : whole ? Math.round(raw) : +raw.toPrecision(2)
-  }
+  const at = stops ? stops.reduce((best, v, i) => (Math.abs(Math.log(v / value)) < Math.abs(Math.log(stops[best] / value)) ? i : best), 0) : value
+  const valueAt = (v) => (stops ? stops[v] : v), heard = (v) => shown(v === at ? value : valueAt(v))
   return (
     <div className="ml-param">{words}<output>{shown(value)}</output>
-      <Slider accent={accent} disabled={disabled} min={logs ? 0 : p.min} max={logs ? TICKS : p.max} step={logs ? 1 : p.step ?? (whole ? 1 : (p.max - p.min) / 100)} value={toSlider(value)} onChange={(v) => onChange(fromSlider(v))}
-        tooltip={{ open: false }} aria-label={p.label} ariaValueTextFormatterForHandle={(v) => shown(fromSlider(v))} />
+      <Slider accent={accent} disabled={disabled} min={stops ? 0 : p.min} max={stops ? stops.length - 1 : p.max} step={stops ? 1 : p.step ?? (whole ? 1 : (p.max - p.min) / 100)} value={at} onChange={(v) => onChange(valueAt(v))}
+        tooltip={{ open: false }} aria-label={p.label} ariaValueTextFormatterForHandle={heard} />
       {note}
     </div>
   )
