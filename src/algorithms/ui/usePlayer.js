@@ -1,6 +1,6 @@
 // Goes through the steps of an approach or of a question.
 //
-//   const player = usePlayer(frames, { auto: true })
+//   const player = usePlayer(frames, { auto: true, of: way.id })   with another `of` it plays by itself once more
 //   <div ref={player.place}>   what has to be in view for it to play
 //
 // It plays once by itself when it comes into view, unless the visitor wants less
@@ -30,7 +30,7 @@ const onKey = (e) => {
 
 export const pauseOf = (say) => 600 + 28 * say.length
 
-export function usePlayer(frames, { auto = false } = {}) {
+export function usePlayer(frames, { auto = false, of } = {}) {
   const [at, setAt] = useState({ frames, i: 0 })
   const i = at.frames === frames ? Math.min(at.i, frames.length - 1) : 0
   const [playing, setPlaying] = useState(false)
@@ -70,12 +70,17 @@ export function usePlayer(frames, { auto = false } = {}) {
     return () => document.removeEventListener('visibilitychange', see)
   }, [])
 
-  const started = useRef(false)
+  const started = useRef(false), shown = useRef(of)
+  useEffect(() => {
+    if (shown.current === of) return
+    shown.current = of; started.current = false
+    setTouched(false); setPlaying(false)
+  }, [of])
   useEffect(() => {
     if (!auto || !near || touched || started.current || still()) return undefined
     const t = setTimeout(() => { started.current = true; setPlaying(true) }, 700)
     return () => clearTimeout(t)
-  }, [auto, near, touched])
+  }, [auto, near, touched, of])
 
   useEffect(() => {
     if (!playing || !near || !awake) return undefined
