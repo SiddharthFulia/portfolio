@@ -1,0 +1,247 @@
+// Looking after the server: what the page decides and how it says it. No browser and no
+// React in here, so that node can test it (scripts/test-care.mjs).
+
+/** In which row of the measured disk (sid-be/services/admin/diskGroups.js) a thing to clean stands. */
+export const ROW_OF = {
+  'pip-cache': 'caches', 'npm-cache': 'caches', 'apt-cache': 'caches', journal: 'system-logs', 'old-logs': 'system-logs',
+  'site-logs': 'pm2-logs', 'join-uploads': 'combine-uploads', ollama: 'ollama', 'old-snaps': 'snap',
+}
+
+/** Short names that also fit into a sentence. Something the page doesn't know keeps the name the server gives it. */
+const NAME = {
+  'pip-cache': 'pip cache', 'npm-cache': 'npm cache', 'apt-cache': 'APT cache', journal: 'Journal of the system', 'old-logs': 'Old logs of the system',
+  'site-logs': 'Logs of the site', 'join-uploads': 'Videos uploaded for joining', ollama: 'Ollama and its models', 'old-snaps': 'Old versions of snaps',
+}
+export const withNames = (care) => ({ ...care, items: (care.items ?? []).map((i) => ({ ...i, label: NAME[i.id] ?? i.label })) })
+
+/** What goes, and what stays, for the question before it. */
+export const WHAT = {
+  'pip-cache': 'Downloaded Python packages. What is installed stays, and pip loads the rest again when it needs it.',
+  'npm-cache': 'Downloaded Node packages. What is installed stays, and npm loads the rest again when it needs it.',
+  'apt-cache': 'Downloaded Ubuntu packages. What is installed stays.',
+  journal: 'Older entries in the journal of the system. The newest 200 MB stay.',
+  'old-logs': 'Packed old logs of the system. Logs that are being written stay.',
+  'site-logs': 'Everything the site has written to its logs so far. New lines follow as usual.',
+  'join-uploads': 'Videos uploaded for joining more than a day ago. The joined videos stay.',
+  ollama: 'The program, its service and every model it has loaded. To use it again, it has to be installed anew.',
+  'old-snaps': 'Older versions of snap packages that are switched off. The ones in use stay.',
+}
+
+/** Alone in its row, a thing doesn't repeat the title over it. */
+export const ALONE = { ollama: 'All of it', 'join-uploads': 'What is older than a day', 'site-logs': 'All lines so far' }
+
+export const DOES = {
+  'sid-be': 'Answers the site, and runs the games people play together',
+  'sid-be-consumer': 'Agent chat and other jobs from the queue',
+  'sid-be-editor': 'Uploads and exports of the video editor',
+  'face-service': 'Finds faces and objects in pictures',
+}
+/** What a line of a job is about, when its step is a thing or a process. Its sentence doesn't say it. */
+export const aboutOf = (step) => (Object.keys(NAME).includes(step) ? NAME[step] : Object.keys(DOES).includes(step) ? step : null)
+const RESTARTS = {
+  'sid-be': 'The site gets no answers from the server for a few seconds.',
+  'sid-be-consumer': 'An answer in the agent chat that is being written begins again afterwards.',
+  'sid-be-editor': 'An export or upload that is at work is taken up again afterwards.',
+  'face-service': 'Faces and objects are not found until it is back.',
+}
+
+const STATUS = { online: 'Running', launching: 'Starting', 'waiting restart': 'Starting again', stopping: 'Stopping', stopped: 'Stopped', errored: 'Crashed', 'one-launch-status': 'Starting' }
+export const statusOf = (s) => STATUS[s] ?? (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : 'Not known')
+
+/* ── Numbers ── */
+const MB = 1024 ** 2, GB = 1024 ** 3
+export function size(bytes) {
+  if (bytes == null) return 'size not known'
+  if (bytes > 0 && bytes < MB) return 'under 1 MB'
+  const [n, unit, digits] = bytes < 999.5 * MB ? [bytes / MB, 'MB', 0] : [bytes / GB, 'GB', 1]
+  return `${n.toLocaleString('en-GB', { maximumFractionDigits: digits })} ${unit}`
+}
+export const count = (n, one, many) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
+
+/** 75 -> '1 min 15 s', as a clock that runs */
+export function clock(seconds) {
+  const s = Math.max(0, Math.floor(seconds)), min = Math.floor(s / 60)
+  return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : min ? `${min} min ${s % 60} s` : `${s} s`
+}
+/** For how long a process has been up. */
+export function upFor(since, now = Date.now()) {
+  const s = (now - Date.parse(since)) / 1000
+  if (!Number.isFinite(s)) return 'not known'
+  return s < 60 ? 'under a minute' : s < 5400 ? count(Math.round(s / 60), 'minute', 'minutes') : s < 172800 ? count(Math.round(s / 3600), 'hour', 'hours') : count(Math.round(s / 86400), 'day', 'days')
+}
+
+/* ── What can be cleaned ── */
+/** Worth a line: what is empty isn't, and a size nobody knows is. */
+export const worth = (item) => item.sizeBytes !== 0
+export const canGo = (items = []) => items.filter((i) => i.can && worth(i))
+/** The things of a row, and for a row that isn't there (or a server that knows more than this page) the things left over. */
+export const itemsOf = (row, items = []) => items.filter((i) => ROW_OF[i.id] === row && worth(i))
+export const leftOver = (rows, items = []) => items.filter((i) => worth(i) && !rows.includes(ROW_OF[i.id]))
+
+/** 'Free 15.1 GB', or what can be said when a size is missing. */
+export function free(items) {
+  const known = items.filter((i) => i.sizeBytes != null), bytes = known.reduce((n, i) => n + i.sizeBytes, 0)
+  if (!bytes) return items.length > 1 ? `Clean ${items.length} things` : 'Clean'
+  return `Free ${size(bytes)}${known.length < items.length ? ' or more' : ''}`
+}
+
+const CLEANS = new Set(['clean', 'empty-trash'])
+/** When the measurement on show began: what was cleaned after that is still in its numbers. */
+const begun = (result) => Date.parse(result.measuredAt) - (result.tookMs ?? 0)
+/** The ids that are gone since the disk was measured. */
+export const goneSince = (result, jobs = []) => new Set(!result ? [] : jobs.filter((j) => j.kind === 'clean' && j.end === 'done' && Date.parse(j.endedAt) > begun(result)).flatMap((j) => j.ids ?? []))
+/** The job after which the disk has to be measured again, or null. `seen`: one that ended before the eyes of the owner. */
+export function measureAfter(usage, jobs = [], seen = null) {
+  if (!usage?.supported || usage.startedAt) return null
+  const last = jobs.find((j) => CLEANS.has(j.kind) && j.end)
+  if (!last) return null
+  return usage.result ? (Date.parse(last.endedAt) > begun(usage.result) ? last.id : null) : last.id === seen ? last.id : null
+}
+
+/* ── Questions ──  { kind, ids, again, title, text, list: [{ key, name, note, value }], after, word, ok, look } */
+const people = (n) => (!n ? null : n === 1 ? 'One person is playing with others right now. That match pauses and goes on afterwards.' : `${n.toLocaleString('en-GB')} people are playing with each other right now. Their matches pause and go on afterwards.`)
+export const playingSays = (n) => (n == null ? null : people(n) ?? 'Nobody is playing with others right now.')
+
+export const cleanOrder = (items) => ({
+  kind: 'clean', ids: items.map((i) => i.id), look: 'danger', ok: free(items),
+  title: items.length === 1 ? `Clean ${inText(items[0].label)}?` : `Clean these ${items.length} things?`,
+  list: items.map((i) => ({ key: i.id, name: i.label, note: WHAT[i.id], value: size(i.sizeBytes) })),
+  after: 'This can\'t be undone.',
+  word: items.some((i) => i.id === 'ollama') ? 'ollama' : null,
+})
+/** 'Logs of the site' -> 'logs of the site', but 'npm cache' and 'APT cache' stay. */
+const inText = (label) => (/^[A-Z][a-z]/.test(label) && !/^(Ollama|Python|Node|Ubuntu|YouTube)/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label)
+
+const named = (v) => ({ name: v.title || 'No title', note: [v.id?.slice(0, 7), day(v.at)].filter(Boolean).join(', ') })
+export function deployOrder(version, playing, again = false) {
+  const newest = version?.newest, list = version ? [{ key: 'now', value: 'Runs now', ...named(version) }] : []
+  if (!again && newest) list.push({ key: 'new', value: newest.behind ? `${count(newest.behind, 'change', 'changes')} newer` : 'Newest', ...named(newest) })
+  return {
+    kind: 'deploy', ids: [], ...(again && { again: true }), look: 'primary', word: 'deploy', list,
+    title: again ? 'Install and restart this version again?' : 'Deploy the newest version?',
+    after: [`The server gets no requests for a few seconds while it restarts.`, people(playing), `If the ${again ? 'server' : 'new version'} doesn't answer afterwards, it goes back to ${again ? 'how it was' : 'the one that runs now'}.`].filter(Boolean).join(' '),
+    ok: again ? 'Install and restart' : 'Deploy',
+  }
+}
+export function restartOrder(names, processes, playing) {
+  const all = names[0] === 'all', those = all ? processes.map((p) => p.name) : names
+  return {
+    kind: 'restart', ids: names, look: 'primary', word: null,
+    title: all ? (those.length === 1 ? `Restart ${those[0]}?` : `Restart all ${those.length} processes?`) : `Restart ${those[0]}?`,
+    list: those.map((n) => ({ key: n, name: n, note: RESTARTS[n] ?? 'It is away for a few seconds.' })),
+    after: [those.includes('sid-be') ? people(playing) : null, 'Nothing is deleted.'].filter(Boolean).join(' '),
+    ok: 'Restart',
+  }
+}
+export const trashOrder = (f) => ({
+  kind: 'trash', ids: [f.key], look: 'danger', word: null, title: 'Move this to the trash?', list: [{ key: f.key, name: f.name, note: f.folder ? 'A folder with everything in it' : 'A file', value: size(f.sizeBytes) }],
+  after: 'It can be put back until the trash is emptied. Only emptying the trash gives the room back.', ok: 'Move to the trash',
+})
+export const untrashOrder = (f) => ({ kind: 'untrash', ids: [f.key], look: 'primary', word: null, title: 'Put this back?', list: [{ key: f.key, name: f.name, note: 'It goes back into the home folder.', value: size(f.sizeBytes) }], after: null, ok: 'Put it back' })
+export const emptyOrder = (trash) => ({
+  kind: 'empty-trash', ids: [], look: 'danger', word: 'empty', title: 'Empty the trash?', list: trash.map((f) => ({ key: f.key, name: f.name, value: size(f.sizeBytes) })),
+  after: `${trash.length === 1 ? 'It is' : 'They are'} deleted for good. This can't be undone.`, ok: free(trash),
+})
+
+/* ── Jobs ── */
+const nameOf = (id, items) => NAME[id] ?? items?.find((i) => i.id === id)?.label
+/** Does this job do just what was asked for? */
+export const sameOrder = (job, order) => !!job.id && job.kind === order.kind && [...(job.ids ?? [])].sort().join() === [...(order.ids ?? [])].sort().join()
+export function jobTitle(job, items) {
+  const ids = job.ids ?? [], names = ids.map((id) => nameOf(id, items) ?? id.replace(/-/g, ' '))
+  switch (job.kind) {
+    case 'clean': return names.length === 1 ? `Cleaning ${inText(names[0])}` : names.length ? `Cleaning ${names.length} things` : 'Cleaning the disk'
+    case 'restart': return ids[0] === 'all' || !ids.length ? 'Restarting everything' : `Restarting ${ids.join(', ')}`
+    case 'deploy': return 'Deploying the newest version'
+    case 'trash': return 'Moving to the trash'
+    case 'untrash': return 'Putting back'
+    case 'empty-trash': return 'Emptying the trash'
+    default: return 'A job'
+  }
+}
+/** What the codes at the end of scripts/care.sh mean. The rest is said by the kind of the job. */
+const BY_CODE = {
+  NOTHING_NEW: 'There was nothing newer to deploy', WENT_BACK: 'The deploy went back to the version from before',
+  NOT_READY: 'Nothing was deployed', NO_ROOM: 'Nothing was deployed, the disk is too full', NOT_FETCHED: 'Nothing was deployed, GitHub didn\'t answer',
+  NOT_ALL: 'Not all of it worked', DOWN: 'The server doesn\'t answer as it should',
+}
+/** Did it end in the middle, and not by coming to an end that is bad? */
+export const brokeOff = (job) => ['DIED', 'TOO_LONG', 'STOPPED', 'BROKE'].includes(job.code)
+/** The one sentence over a job that is over. */
+export function jobEnd(job, items) {
+  const got = job.freedBytes > 0 ? `${size(job.freedBytes)} got free` : null, one = job.ids?.length === 1 && job.ids[0] !== 'all'
+  if (BY_CODE[job.code]) return got ? `${BY_CODE[job.code]}, ${got}` : BY_CODE[job.code]
+  if (job.end === 'done') {
+    switch (job.kind) {
+      case 'clean': case 'empty-trash': return got ? `Done, ${got}` : 'Done, but no room got free'
+      case 'restart': return one ? `${job.ids[0]} is running again` : 'Everything is running again'
+      case 'deploy': return 'The deploy is done'
+      case 'trash': return 'It is in the trash'
+      case 'untrash': return 'It is back in the home folder'
+      default: return 'Done'
+    }
+  }
+  const sad = { clean: 'The cleaning didn\'t finish', 'empty-trash': 'The trash isn\'t empty', restart: 'The restart didn\'t work', deploy: 'The deploy didn\'t work', trash: 'It wasn\'t moved', untrash: 'It wasn\'t put back' }[job.kind] ?? 'That didn\'t work'
+  return got ? `${sad}, ${got}` : sad
+}
+/** What a job did, for the list of the last ones: 'Cleaned pip cache and npm cache'. */
+export function jobDid(job, items) {
+  const names = (job.ids ?? []).map((id) => inText(nameOf(id, items) ?? id.replace(/-/g, ' ')))
+  switch (job.kind) {
+    case 'clean': return `Clean ${inARow(names) || 'the disk'}`
+    case 'restart': return job.ids?.[0] === 'all' || !job.ids?.length ? 'Restart everything' : `Restart ${inARow(job.ids)}`
+    case 'deploy': return 'Deploy'
+    case 'trash': return 'Move to the trash'
+    case 'untrash': return 'Put back from the trash'
+    case 'empty-trash': return 'Empty the trash'
+    default: return 'A job'
+  }
+}
+export const inARow = (names) => (names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+/** Can the API itself be gone while this job runs? */
+export const takesApiAway = (job) => job?.kind === 'deploy' || (job?.kind === 'restart' && (!job.ids?.length || job.ids.some((id) => id === 'all' || id === 'sid-be')))
+
+/** What can be said of a process while a job runs or the server is away: the last answer is no longer true then. null: it is. */
+export function unsure(name, job, away) {
+  const of = job && !job.end && takesPart(name, job)
+  return of ? 'Restarting' : away !== null ? 'Not known now' : null
+}
+const takesPart = (name, job) => (job.kind === 'restart' ? !job.ids?.length || job.ids.includes('all') || job.ids.includes(name) : false)
+
+/** From here on "it is restarting" would be a promise nobody can keep. */
+export const LATE_MS = 120_000
+export function awaySays(job, seconds) {
+  const late = seconds * 1000 >= LATE_MS, restart = takesApiAway(job)
+  if (!late) return restart
+    ? { late, head: 'The server is restarting', text: 'It can\'t answer until it is back. This page waits and goes on by itself.' }
+    : { late, head: 'No connection to the server', text: 'The job goes on without this page. It tries again by itself.' }
+  return { late, head: `The server hasn't answered for ${clock(seconds)}`, text: restart
+    ? 'That is longer than a restart should take. This page keeps trying. Meanwhile you can look yourself, over SSH:'
+    : 'Check your own connection first. This page keeps trying. If it isn\'t that, look over SSH:' }
+}
+export const LOOK = ['pm2 status', 'pm2 logs sid-be --lines 50 --nostream', 'bash ~/sid-be/scripts/care.sh state']
+
+/* ── Times ── */
+const at = (options) => new Intl.DateTimeFormat('en-GB', options), DAY = at({ day: 'numeric', month: 'short', year: 'numeric' }), TIME = at({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const said = (format) => (iso) => { const d = new Date(iso ?? NaN); return Number.isNaN(d.getTime()) ? '' : format.format(d) }
+export const day = said(DAY), moment = said(TIME)
+export const took = (job) => (job.startedAt && job.endedAt ? (clock((Date.parse(job.endedAt) - Date.parse(job.startedAt)) / 1000)).replace(/^0 s$/, 'under a second') : '')
+
+/* ── Refusals ── */
+const wait = (ms) => (ms > 0 ? (ms < 90_000 ? 'in a minute' : `in ${Math.ceil(ms / 60_000)} minutes`) : 'later')
+/** What went wrong, for people. `e` is a CareError of src/api/care.js. */
+export function trouble(e) {
+  switch (e?.code) {
+    case 'WRONG_PASSWORD': return 'That isn\'t the vault password.'
+    case 'TOO_MANY': return e.message || `That was a lot at once. Try again ${wait(e.retryAfterMs)}.`
+    case 'TRIES': return `Too many wrong tries. Try again ${wait(e.retryAfterMs)}.`
+    case 'CARE_KEY': return 'The 15 minutes are over. Please enter the password once more.'
+    case 'BUSY': return 'Another job is at work. This can begin as soon as it is done.'
+    case 'AWAY': return 'The server doesn\'t answer right now. Try again in a moment.'
+    case 'UNSURE': return 'The answer of the server got lost, so it isn\'t clear yet if this has begun. If it has, it shows up on this page in a moment.'
+    case 'OFFLINE': return 'This device is offline.'
+    case 'VAULT': return 'The vault is closed. Open it again to go on.'
+    case 'OLD': return 'This version of the server can\'t do that yet.'
+    default: return e?.message || 'That didn\'t work. Try again in a moment.'
+  }
+}
