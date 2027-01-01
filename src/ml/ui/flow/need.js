@@ -1,0 +1,88 @@
+// What a run would need in each place, and whether the place can give it. Numbers only, no page.
+//
+//   placesFor(job, model, status, speeds) → [{ id, can, code, say, fit, need, most, state, wait }]
+//     job      { rows, columns, classes?, params, way, file?, bytes?, from? }      bytes: of the file
+//     status   the answer of GET /api/ml/status, null while it is asked, { error } when it did not come
+//     can      false with `code` and `say`: why not. fit: { rows } that would do
+//     need     { rows, bytes, ms }      most: the same of the place, null where there is no limit
+//     sample   so many rows are taken from a file that is larger than the model can hold
+//     state    { tone: 'good' | 'warm' | 'bad' | 'quiet', word }     wait: { ahead, ms }
+import { about, many, rows as count, size, time } from './fmt.js'
+
+const MB = 1048576, MINUTE = 60_000
+// What the README promises, until the server says it itself.
+export const LIMITS = {
+  server: { bytes: 300 * MB, planned: 200 * MB, ms: 5 * MINUTE, streamMs: 15 * MINUTE, ops: 3e11, cells: 2e7 },
+  gpu: { bytes: 3072 * MB, planned: 3072 * MB, ms: 10 * MINUTE, streamMs: 30 * MINUTE, ops: 1e14, cells: 2e8 },
+  pack: 7.5 * MB,
+}
+const HERE = 1024 * MB      // a browser gives a page about that much without trouble
+const PIECE = 300 * MB      // the most a run from a file takes, whatever its size
+
+const costOf = (model, job, n) => {
+  try {
+    const c = model?.cost?.({ n: Math.max(1, Math.round(n * 0.8)), d: job.columns || 1, params: job.params ?? {}, way: job.way ?? model.ways?.[0]?.id, classes: job.classes ?? 2, look: false })
+    return { ops: c?.ops || 0, bytes: c?.bytes || 0 }
+  } catch { return { ops: 0, bytes: 0 } }
+}
+const held = (job, n) => n * ((job.columns || 1) + 1) * 8
+
+/** The most rows for which `fits` is true, in numbers people like: 40,000 and not 41,383. */
+export function mostRows(fits, top) {
+  if (fits(top)) return top
+  let low = 0, high = top
+  while (high - low > Math.max(1, low / 200)) { const mid = Math.floor((low + high) / 2); if (fits(mid)) low = mid; else high = mid }
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(low || 1)) - 1)
+  return Math.floor(low / unit) * unit
+}
+
+export function placeFor(id, job, model, status, speed) {
+  const [least, top = 1e7] = model?.needs?.rows ?? [0, 1e7], plain = model?.needs === null, limit = LIMITS[id]
+  const streams = Boolean(job.file || job.large) && Boolean(model?.stream), n = job.rows ?? 0
+  const sent = !job.from && !job.file && !job.large && !job.dataset && !plain
+  const fits = (k) => {
+    const c = costOf(model, job, k)
+    if (id === 'browser') return c.bytes + held(job, k) <= HERE
+    return c.bytes + held(job, k) <= limit.planned && c.ops <= limit.ops && k * (job.columns || 1) <= limit.cells && (!sent || k * ((job.columns || 1) + 1) * 4 <= LIMITS.pack)
+  }
+  const most = plain ? null : mostRows(fits, top), large = Boolean(job.file || job.large)
+  // A model that can't learn in pieces gets a fair sample of a large file, as many rows as it can take.
+  const sample = large && !streams && n > most ? most : null, used = sample ?? n, cost = costOf(model, job, used)
+  const passes = streams ? job.params?.passes ?? model.stream.passes?.[0] ?? 1 : 1
+  const out = {
+    id, can: true, code: null, say: null, fit: null, sample, streams,
+    need: { rows: plain ? null : used, bytes: streams ? PIECE * 0.6 : cost.bytes + held(job, used), ms: cost.ops ? cost.ops / speed : null, passes },
+    most: { rows: plain || streams ? null : most, bytes: id === 'browser' ? (streams ? PIECE : HERE) : limit.bytes, ms: id === 'browser' ? null : streams ? limit.streamMs : limit.ms },
+    state: { tone: 'good', word: 'Ready' }, wait: null,
+  }
+  const not = (code, say, fit = null) => Object.assign(out, { can: false, code, say, fit })
+
+  if (id !== 'browser') {
+    const s = status?.[id]
+    if (!status) out.state = { tone: 'quiet', word: 'Asking' }
+    else if (status.error) { out.state = { tone: 'bad', word: 'No answer' }; return not(status.error.code ?? 'AWAY', 'The server does not answer right now. This browser works as always.') }
+    else if (!s?.on) { out.state = { tone: 'quiet', word: 'Off right now' }; return not(id === 'gpu' ? 'GPU_OFF' : 'NOT_AVAILABLE', id === 'gpu' ? 'The PC with the card is not on all day. Look again later.' : 'The server takes no runs right now.') }
+    else {
+      const ahead = (s.waiting ?? 0) + (s.running ?? (s.busy === 'ml' ? 1 : 0)), ms = s.estimateMs ?? null
+      out.wait = { ahead, ms }
+      out.state = s.warm ? { tone: 'warm', word: 'Cooling down' } : s.busy === 'other' ? { tone: 'warm', word: 'Busy with other work' } : ahead ? { tone: 'warm', word: ms ? `Free in ${about(ms)}` : 'At work' } : { tone: 'good', word: 'Free now' }
+    }
+    if (model && !(model.where ?? ['browser']).includes(id)) return not('NO_MODEL', id === 'gpu' ? 'This model gains nothing from a graphics card, so it is not offered there.' : 'This model is only trained in the browser.')
+    if (id === 'gpu' && s?.models && job.slug && !s.models.includes(job.slug)) return not('NO_MODEL', 'This model does not run on the card yet.')
+    const left = status?.you?.secondsLeft?.[id]
+    if (left !== undefined && left <= 0) { out.state = { tone: 'quiet', word: 'Used up today' }; return not('TIME_USED', 'Your time there is used up for today. Tomorrow there is new time.') }
+  }
+  if (plain || !model || !n) return out
+  if (n < least) return not('UNFIT', `This model needs at least ${count(least)} rows, here are ${count(n)}.`)
+  if (!large && n > most) {
+    const c = costOf(model, job, n), why = n > top ? `This model takes at most ${count(top)} rows.`
+      : id !== 'browser' && sent && n * (job.columns + 1) * 4 > LIMITS.pack ? 'These rows are too many to send at once.'
+        : c.bytes + held(job, n) > (limit?.planned ?? HERE) ? `It would need ${size(c.bytes + held(job, n))} of memory, and one run may take ${size(limit?.planned ?? HERE)}.`
+          : `It would take longer than the ${time(limit?.ms ?? 0)} a run may have.`
+    return most >= Math.max(least, 1) ? not('TOO_BIG', `${why} ${count(most)} rows would fit.`, { rows: most }) : not('TOO_BIG', `${why} Smaller settings would help.`)
+  }
+  if (sample) out.say = `Learns from a fair sample of ${many(sample)} rows out of ${many(n)}.`
+  else if (streams) out.say = id === 'browser' ? 'Reads the file piece by piece. It stays on this device.' : 'Gets the file piece by piece, and keeps none of it.'
+  return out
+}
+export const placesFor = (job, model, status, speeds) => ['browser', 'server', 'gpu'].map((id) => placeFor(id, job, model, status, speeds[id]))
