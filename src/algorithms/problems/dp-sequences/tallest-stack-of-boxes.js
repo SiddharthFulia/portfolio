@@ -145,8 +145,8 @@ function tallestStack(boxes) {
     const w = wide[i], d = deep[i], h = high[i];
     let above = 0;
     for (let j = 0; j < i; j++) {
-      if (wide[j] <= w && deep[j] <= d && high[j] <= h && of[j] !== of[i]) {
-        above = Math.max(above, towers[j]);            //@ fit
+      if (towers[j] > above && wide[j] <= w && deep[j] <= d && high[j] <= h) {
+        if (of[j] !== of[i]) above = towers[j];        //@ fit
       }
     }
     towers[i] = above + h;                             //@ stand
@@ -181,8 +181,8 @@ class Solution {
       of[i] = t[3];
       int above = 0;
       for (int j = 0; j < i; j++) {
-        if (wide[j] <= t[0] && deep[j] <= t[1] && high[j] <= t[2] && of[j] != t[3]) {
-          above = Math.max(above, towers[j]);          //@ fit
+        if (towers[j] > above && wide[j] <= t[0] && deep[j] <= t[1] && high[j] <= t[2]) {
+          if (of[j] != t[3]) above = towers[j];        //@ fit
         }
       }
       towers[i] = above + t[2];                        //@ stand
@@ -216,8 +216,8 @@ int tallestStack(vector<vector<int>> boxes) {
     int above = 0;
     for (size_t j = 0; j < i; j++) {
       const auto& u = turns[j];
-      if (u[2] <= t[2] && u[3] <= t[3] && u[4] <= t[4] && u[1] != t[1]) {
-        above = max(above, towers[j]);                 //@ fit
+      if (towers[j] > above && u[2] <= t[2] && u[3] <= t[3] && u[4] <= t[4]) {
+        if (u[1] != t[1]) above = towers[j];           //@ fit
       }
     }
     towers[i] = above + t[4];                          //@ stand
