@@ -32,12 +32,12 @@ say(files.length > 800 && !other.length, 'the same as written and as built', `${
 say(!same.length, 'no two questions have the same', same.slice(0, 3).join('; '))
 
 const p = (await import(new URL('hashing/pair-with-given-sum.js', AT))).default, [key] = Object.keys(p.call.takes), was = stateOf(p, 'js')
-const hidden = hiddenOf(p), withHidden = (change) => ({ ...p, hidden: hidden.map((h, i) => (i ? h : { ...h, ...change })) })
+const hidden = hiddenOf(p), one = (at, change) => ({ ...p, hidden: hidden.map((h, i) => (i === at ? { ...h, ...change } : h)) }), withHidden = (change) => one(0, change)
 const takes = (change) => ({ ...p, call: { ...p.call, takes: { ...p.call.takes, [key]: { ...p.call.takes[key], ...change } } } })
 for (const [what, now] of Object.entries({
   'another name to call': { ...p, call: { ...p.call, name: 'other' } }, 'another kind of value': takes({ type: 'string[]' }), 'larger values allowed': takes({ most: 7 }),
   'another sample': { ...p, examples: [{ ...p.examples[0], out: [9, 9] }, ...p.examples.slice(1)] }, 'one sample less': { ...p, examples: p.examples.slice(1) },
-  'a hidden test with another name': withHidden({ name: 'Other' }), 'a hidden test less': { ...p, hidden: hidden.slice(1) }, 'more time': { ...p, time: 1700 }, 'more memory': { ...p, memory: 300 },
+  'a hidden test with another name': withHidden({ name: 'Other' }), 'a small hidden input with another value': withHidden({ in: { nums: [1, 2], target: 3 } }), 'a large hidden test with another size': one(hidden.findIndex((h) => h.size), { size: 7 }), 'a hidden test less': { ...p, hidden: hidden.slice(1) }, 'more time': { ...p, time: 1700 }, 'more memory': { ...p, memory: 300 },
 })) say(stateOf(now, 'js') !== was, what, 'is another question')
 for (const [what, now] of Object.entries({
   'another title and another text': { ...p, title: 'Other', goal: 'Other' }, 'another label': takes({ label: 'Other' }), 'another sentence about a hidden test': withHidden({ breaks: 'Other.', catches: ['other'] }),
