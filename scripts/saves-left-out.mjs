@@ -36,6 +36,7 @@ export const LEFT_OUT = {
   'sid-guest-figure': 'the figure of the guest in this browser, an account has its own',
   'kofi-rest': 'when the line about Ko-fi may show again',
   'perf.slow': 'that this device is slow',
+  'gl.none': 'that this browser draws no 3D',
   'sid-hints': 'which hints for fingers were shown on this device',
   'sid-theme': 'light or dark',
   'sid-vault-token': 'the vault, nothing to do with players',
