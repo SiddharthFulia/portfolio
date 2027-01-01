@@ -33,7 +33,7 @@ export default {
   about: 'Do two stretches of a shelf hold the same tins, each kind equally often? Answer it many times while single tins are exchanged.',
 
   task: [
-    'On a long shelf stands one tin next to the other. `shelf` says for each place what kind of tin stands there, as a number.',
+    'On a long shelf stands one tin next to the other. `shelf` says for each place what kind of tin stands there, as a number. The places count from 0.',
     'Then come `orders`, one after the other. An order with two numbers, `[place, kind]`, takes the tin at this place away and puts one of this kind there. An order with four numbers, `[a, b, c, d]`, asks a question: do the places `a` to `b` hold the same tins as the places `c` to `d`, each kind equally often, in any order?',
     'Return true or false for each question. Both ends belong to a range, and the two ranges may overlap.',
   ],
@@ -54,7 +54,7 @@ export default {
     },
   },
   examples: [
-    { in: { shelf: [5, 2, 5, 3, 4, 2, 5, 5], orders: [[0, 2, 5, 7], [0, 1, 3, 4], [4, 5], [1, 3, 3, 5]] }, out: [true, false, true], why: '5, 2, 5 and 2, 5, 5 are the same tins. 5, 2 and 3, 4 are not. After the exchange a 5 stands at place 4, and 2, 5, 3 meets 3, 5, 2.' },
+    { in: { shelf: [5, 2, 5, 3, 4, 2, 5, 5], orders: [[0, 2, 5, 7], [0, 1, 3, 4], [4, 5], [1, 3, 3, 5]] }, out: [true, false, true], why: '5, 2, 5 and 2, 5, 5 are the same tins. 5, 2 and 3, 4 are not. After the exchange the fifth tin is a 5, and 2, 5, 3 meets 3, 5, 2.' },
     { in: { shelf: [1, 1, 2, 2], orders: [[0, 1, 2, 3], [0, 3, 0, 3], [0, 0, 0, 1]] }, out: [false, true, false], why: 'Two tins of kind 1 are not two of kind 2. A range always equals itself. And one tin is not the same as two.' },
   ],
   limits: [
@@ -71,7 +71,7 @@ export default {
     *steps({ shelf, orders }) {
       const now = [...shelf], [place, kind] = orders[2]
       const draw = (say, tone = {}, span = {}) => ({ say, shelf: { cells: [...now], tone, span } })
-      yield draw('Eight tins on a shelf. The numbers are their kinds.')
+      yield draw('Eight tins on a shelf. The numbers are their kinds. The places count from 0.')
       yield draw('Places 0 to 2 and 5 to 7: both hold two tins of kind 5 and one of kind 2. That is true.', { good: [0, 1, 2, 5, 6, 7] }, { first: [0, 2], second: [5, 7] })
       yield draw('Places 0 to 1 and 3 to 4: 5 and 2 here, 3 and 4 there. That is false.', { bad: [0, 1, 3, 4] }, { first: [0, 1], second: [3, 4] })
       now[place] = kind
@@ -85,7 +85,7 @@ export default {
     { name: 'Two pairs', in: { shelf: [7, 7, 9, 9], orders: [[0, 1, 2, 3], [0, 0, 2, 2]] }, breaks: 'Joining random numbers with XOR. Two equal ones cancel out, so a pair of 7 looks like a pair of 9.', catches: ['Joins the random numbers with XOR'] },
     { name: 'The same kinds, not equally often', in: { shelf: [3, 3, 8, 8, 8, 3], orders: [[0, 2, 3, 5], [0, 1, 2, 3]] }, breaks: 'Comparing only which kinds there are. 3, 3, 8 and 8, 8, 3 have the same two kinds in other numbers.', catches: ['Compares which kinds there are, not how many', 'Joins the random numbers with XOR'] },
     { name: 'Exchanged and asked again', in: { shelf: [5, 6, 5, 6], orders: [[0, 1, 2, 3], [2, 4], [3, 7], [0, 1, 2, 3], [0, 7], [1, 4], [0, 1, 2, 3]] }, breaks: 'Forgetting an exchange. The same question comes three times, and its answer changes twice. In between 5 and 6 meet 4 and 7, which even have the same sum.', catches: ['Forgets the exchanges', 'Adds the kinds themselves'] },
-    { name: 'Exchanged for the same kind', in: { shelf: [4, 4, 4], orders: [[1, 4], [0, 0, 1, 1], [1, 2, 0, 1]] }, breaks: 'Adding the new number without taking the old one away. Place 1 then counts twice.', catches: ['Leaves the old tin in the sum'] },
+    { name: 'Exchanged for the same kind', in: { shelf: [4, 4, 4], orders: [[1, 4], [0, 0, 1, 1], [1, 2, 0, 1]] }, breaks: 'Adding the new number without taking the old one away. The second tin then counts twice.', catches: ['Leaves the old tin in the sum'] },
     { name: 'A new kind comes late', in: { shelf: [1000000000, 1], orders: [[1, 999999999], [0, 1, 0, 1], [0, 999999999], [0, 0, 1, 1], [1, 1, 0, 1]] }, breaks: 'Rolling numbers only for the kinds that stand on the shelf at the start. 999,999,999 arrives with an order.', catches: ['Forgets the exchanges'] },
     { name: 'Backwards', in: { shelf: [1, 2, 3, 3, 2, 1], orders: [[0, 2, 3, 5], [0, 4, 1, 5], [0, 5, 0, 2]] }, breaks: 'Comparing the tins place by place. 1, 2, 3 and 3, 2, 1 are the same tins.', catches: ['Compares place by place'] },
     { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Sorting both ranges for each question: 50,000 questions with up to 200,000 tins each.', catches: ['sort-both', 'totals-anew'] },
@@ -118,7 +118,7 @@ export default {
       views: { shelf: { type: 'row', label: 'shelf' }, left: { type: 'row', label: 'first range, sorted', index: false }, right: { type: 'row', label: 'second range, sorted', index: false } },
       *steps({ shelf, orders }) {
         const now = [...shelf], answers = []
-        yield { at: 'begin', say: 'Nothing is prepared. Each question is worked out on its own.', vars: {}, shelf: { cells: [...now] }, left: { cells: [] }, right: { cells: [] } }
+        yield { at: 'begin', say: 'Nothing is prepared. Each question is worked out on its own. The places count from 0.', vars: {}, shelf: { cells: [...now] }, left: { cells: [] }, right: { cells: [] } }
         for (const order of orders) {
           if (order.length === 2) {
             const [place, kind] = order, old = now[place]
@@ -228,7 +228,7 @@ vector<bool> sameTins(const vector<int>& shelf, const vector<vector<int>>& order
         const number = rollFor(shelf, orders), now = [...shelf], answers = []
         const numbers = () => now.map((kind) => number.get(kind)), totals = () => numbers().reduce((list, x) => [...list, list.at(-1) + x], [0])
         yield { at: 'begin', say: 'Equal tins get equal random numbers. Here they are small, in the code they have up to 64 bits.', vars: {}, shelf: { cells: [...now] }, numbers: { cells: numbers() }, totals: { cells: totals().map((t, i) => (i ? null : t)) } }
-        yield { at: 'build', say: 'Add them up from the left. Each total covers all tins in front of it.', vars: {}, totals: { cells: totals(), tone: { now: range(1, now.length + 1) } } }
+        yield { at: 'build', say: 'Add them up from the left. Each total covers all tins in front of it. The places count from 0.', vars: {}, totals: { cells: totals(), tone: { now: range(1, now.length + 1) } } }
         for (const order of orders) {
           if (order.length === 2) {
             const [place, kind] = order
@@ -396,7 +396,7 @@ vector<bool> sameTins(const vector<int>& shelf, const vector<vector<int>>& order
         const sumOf = (count) => cellsOf(count).reduce((sum, i) => sum + tree[i], 0), cells = () => tree.slice(1)
         yield { at: 'begin', say: 'Equal tins get equal random numbers. All cells of the tree begin with 0.', vars: { n }, shelf: { cells: [...now] }, numbers: { cells: numbers() }, tree: treeOf(cells()) }
         now.forEach((kind, place) => put(place, number.get(kind)))
-        yield { at: 'build', say: 'Put each number into the tree. Every cell adds up the places below its bar.', vars: { n }, numbers: { cells: numbers(), tone: { now: range(0, n) } }, tree: treeOf(cells(), { now: range(1, n + 1) }) }
+        yield { at: 'build', say: 'Put each number into the tree. Every cell adds up the places below its bar. They count from 0.', vars: { n }, numbers: { cells: numbers(), tone: { now: range(0, n) } }, tree: treeOf(cells(), { now: range(1, n + 1) }) }
         const ask = (a, b) => { const plus = cellsOf(b + 1), minus = cellsOf(a), both = plus.filter((i) => minus.includes(i)); return { plus: plus.filter((i) => !both.includes(i)), minus: minus.filter((i) => !both.includes(i)), sum: sumOf(b + 1) - sumOf(a) } }
         for (const order of orders) {
           if (order.length === 2) {
