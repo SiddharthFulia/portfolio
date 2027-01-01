@@ -407,7 +407,7 @@ function rareGuests(mine, yours) {
     },
   ],
   mistakes: [
-    { title: 'Asking only about the other note', text: 'Two sets, and everything that is in just one of them: that is quickly written, but a set forgets how often a bird came. A bird that stands twice in one note would be named too.', wrong: 'Only asks whether the other note has it', shows: { mine: 'hawk hawk', yours: 'dove' } },
+    { title: 'Asking only about the other note', text: 'Two sets, and everything that is in just one of them: that is quickly written, but a set forgets how often a bird came. A bird that stands twice in one note would be named too.', wrong: 'Only asks whether the other note has it', shows: { mine: 'hawk dove hawk', yours: 'dove' } },
     { title: 'Taking a bird out again', text: 'A set that drops a bird at the second sight works for two sights. At the third it goes in again, and five or seven do the same. A counter knows the difference between once and three times.', wrong: 'Takes a bird out when it comes again', shows: { mine: 'gull gull gull', yours: '' } },
     { title: 'The word without letters', text: 'Cut at the spaces, an empty note gives one empty word in JavaScript and Java. It comes once, so it looks like a rare guest. Skip empty words, or use a way to split that does.', wrong: 'Takes an empty note for a bird', shows: { mine: '', yours: 'dove' } },
     { title: 'Searching for the name in the text', text: 'The letters tit also stand in titmouse. Cut the notes into words first, and compare whole words.', wrong: 'Searches for letters instead of words', shows: { mine: 'tit', yours: 'titlark' } },
