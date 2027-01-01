@@ -35,6 +35,8 @@ export const SECTIONS = [
   { id: 'design', name: 'Design', title: 'Data structures to build', hue: '#66d9e8', topics: ['hash-tables', 'linked-lists', 'heaps'], about: 'A few operations, each of which must be fast.', intro: 'You get a list of operations and the time each may take, and combine known structures until all of them fit.' },
 ]
 export const SECTION_BY_ID = Object.fromEntries(SECTIONS.map((s) => [s.id, s]))
+/** All topics a problem belongs to. The first is its home: the folder it lies in and the topic its page leads back to. */
+export const sectionsOf = ({ section, sections = [] }) => [section, ...sections]
 
 // The topics as somebody looks for them: `name` is the short word people know, the
 // families are the shelves they stand on. Inside a topic the problems stand in parts,
@@ -47,12 +49,15 @@ export const FAMILIES = [
   { id: 'choices', name: 'Recursion and DP', topics: ['backtracking', 'dp-sequences', 'dp-grids', 'dp-advanced', 'games'] },
   { id: 'maths', name: 'Maths and bits', topics: ['numbers', 'number-theory', 'bits', 'geometry'] },
 ]
+// From the easiest on. `id` is what a file says, `path` what stands in an address.
 export const LEVELS = [
-  { id: 'easy', name: 'Easy', hue: 'var(--cat-game)' },
-  { id: 'medium', name: 'Medium', hue: 'var(--cat-ai)' },
-  { id: 'hard', name: 'Hard', hue: 'var(--rose)' },
+  { id: 'easy', name: 'Easy', path: 'easy', hue: 'var(--cat-game)' },
+  { id: 'medium', name: 'Medium', path: 'medium', hue: 'var(--cat-ai)' },
+  { id: 'hard', name: 'Hard', path: 'hard', hue: 'var(--rose)' },
+  { id: 'very hard', name: 'Very hard', path: 'very-hard', hue: '#8b5cf6' },
 ]
 export const levelOf = (id) => LEVELS.find((l) => l.id === id)
+export const levelAt = (path) => LEVELS.find((l) => l.path === path)
 
 // What a solution is built on. Problems choose from these, so that the filter
 // does not end up with three spellings of the same thing.
