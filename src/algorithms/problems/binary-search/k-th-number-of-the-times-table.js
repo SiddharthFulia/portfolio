@@ -43,7 +43,7 @@ export default {
   examples: [
     { in: { rows: 4, cols: 5, k: 11 }, out: 6, why: 'The line begins 1, 2, 2, 3, 3, 4, 4, 4, 5, 6, 6, 8. Card 11 is the second of the two sixes.' },
     { in: { rows: 3, cols: 6, k: 12 }, out: 8, why: 'Cards 9, 10 and 11 are sixes: 1 · 6, 2 · 3 and 3 · 2. There is no 7 in this table, so an 8 comes next.' },
-    { in: { rows: 1, cols: 7, k: 5 }, out: 5, why: 'With a single row the cards are 1 to 7, and each comes once.' },
+    { in: { rows: 5, cols: 1, k: 3 }, out: 3, why: 'With a single column the cards are 1 to 5, and each comes once.' },
   ],
   limits: [
     { is: '1 to 100,000 rows and 1 to 100,000 columns', so: 'The table has up to 10 billion numbers. Written out, they would not fit into the memory of a computer.' },
