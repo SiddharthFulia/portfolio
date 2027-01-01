@@ -10,7 +10,7 @@
 import { dateIn, dateText, dayPlace, isMissing, isShortYear, kindOf, namesOf, numberIn, unitOf } from './cells.js'
 import { cellText, makeDates, makeScanner, makeWords, numberCell, plainDate, units, wideReader } from './bytes.js'
 import { LIMITS, friendly, many } from './limits.js'
-import { columnsFrom, encodingOf, formIn, packedAs } from './reading.js'
+import { columnsFrom, encodingOf, formIn, jsonIn, packedAs } from './reading.js'
 import { columnsOf, makeSpread, wishOf } from './recipe.js'
 import { PIECE, blocksOf, rowsSource, scaleOf } from '../core/stream.js'
 import { makeRng } from '../core/rng.js'
@@ -81,23 +81,24 @@ let onPlace = null
 /** Says where a text lies on the disk, so that the page can delete it when it is closed: { folder, name }. */
 export const hearPlaces = (hear) => { onPlace = hear }
 /** The text in a packed file, or null for a file that is a text already. part: which of its tables. */
-async function plainOf(blob, part, { control = free, onReport = null } = {}) {
-  if (!blob.size || !packedAs(await bytesOf(blob, 0, 16))) return null
-  const key = JSON.stringify([blob.name, blob.size, blob.lastModified, part ?? null]), known = plains.get(key)
+async function plainOf(blob, { part, separator }, { control = free, onReport = null } = {}) {
+  const head = await bytesOf(blob, 0, 1024)
+  if (!blob.size || !(packedAs(head) || (!separator && jsonIn(head, blob.name ?? '')))) return null
+  const key = JSON.stringify([blob.name, blob.size, blob.lastModified, part ?? null, separator ?? null]), known = plains.get(key)
   if (known) return known
   const begin = async () => {
     const files = await import('./files/index.js'), tell = surveyReporter(onReport, blob.size, { phase: 'unpack' })
     let number = -1
     const onRead = (bytes, rows = 0) => { if (number >= 0) tell.done(number, rows); tell.part({ number: ++number, bytes, state: 'ready' }); tell.at(number) }
-    const plain = await files.open(blob, { name: blob.name, part, most: Infinity, disk: true, control, onRead })
-    if (number >= 0) tell.done(number, plain.rows ?? 0)
-    if (plain.place) onPlace?.(plain.place)
+    const plain = await files.open(blob, { name: blob.name ?? '', part, separator, most: Infinity, disk: true, control, onRead })
+    if (number >= 0) tell.done(number, plain?.rows ?? 0)
+    if (plain?.place) onPlace?.(plain.place)
     return plain
   }
   const made = begin()
   plains.set(key, made)
   made.catch(() => plains.delete(key))
-  if (plains.size > PLAINS) { const [old, gone] = plains.entries().next().value; plains.delete(old); gone.then((p) => p.drop?.(), () => {}) }
+  if (plains.size > PLAINS) { const [old, gone] = plains.entries().next().value; plains.delete(old); gone.then((p) => p?.drop?.(), () => {}) }
   return made
 }
 
@@ -110,7 +111,6 @@ export async function formOf(blob, asked = {}, plain = null) {
   const text = new TextDecoder(letters).decode(head.subarray(start), { stream: !whole })
   if (!text.trim()) throw friendly('There is nothing in here but empty lines.', 'EMPTY')
   if (/^\s*<(?:!doctype|html|\?xml|table|svg)/i.test(text)) throw friendly('This is a web page or XML, not a table. Mark the table on the page, copy it and paste it here.', 'NOT_A_TABLE')
-  if (!own && /^\s*[[{]/.test(text) && /\.(json|ndjson|jsonl|geojson)$/i.test(name ?? '')) throw friendly(`JSON can be read up to ${LIMITS.fileBytes / MB} MB. Save a larger table as CSV, then it can be read at any size.`, 'FORMAT')
   const s = formIn(text, { whole, asked, plain }), { width } = s
   if (width > LIMITS.columns) throw friendly(`This table has more than ${many(LIMITS.columns)} columns. That is the most that can be read.`, 'COLUMNS')
   const names = s.names.length === width - 1 && !own ? ['row', ...s.names] : s.names, lines = Math.max(1, text.split('\n').length - 1)
@@ -125,8 +125,8 @@ export async function formOf(blob, asked = {}, plain = null) {
  * form.plain: of a packed file how many bytes its text has, form.part and form.notes: which of its tables this is, and what there is to say about it
  */
 export async function survey(file, { onReport = null, control = free, asked = {}, seed = 1, sample: wanted = SAMPLE, chunk = CHUNK } = {}) {
-  const begin = clock(), print = await printOf(file), plain = await plainOf(file, asked.part, { control, onReport }), blob = plain ? plain.blob : file, form = await formOf(blob, asked, plain), tell = surveyReporter(onReport, blob.size)
-  if (plain) Object.assign(form, { plain: blob.size, part: plain.part, notes: plain.notes, format: plain.format, loose: plain.loose === true })
+  const begin = clock(), print = await printOf(file), plain = await plainOf(file, asked, { control, onReport }), blob = plain ? plain.blob : file, form = await formOf(blob, asked, plain), tell = surveyReporter(onReport, blob.size)
+  if (plain) Object.assign(form, { plain: blob.size, part: plain.part, notes: plain.notes, format: plain.format, asked: asked.separator, loose: plain.loose === true })
   const w = walk(blob, form, { chunk, onPart: tell.part }), dec = form.decimal.charCodeAt(0), { width, typical } = form, sc = makeScanner(form), again = makeScanner(form)
   let rows = 0, line = 0, toSkip = form.skip + (form.header ? 1 : 0), short = 0, long = 0, where = 0, blank = 0, before = -1, tail = ''
   const rng = makeRng(seed).fork('sample'), marks = [], N = () => new Float64Array(width), list = (f) => Array.from({ length: width }, f)
@@ -282,8 +282,9 @@ export function withKinds(table, kinds = null) {
     const counts = { name, n, missing: p.missing, numbers: p.numbers, whole: p.whole, dates: p.dates, distinct: p.words ? p.words.length : null, rising: p.rising, spaces: p.spaces, alike: p.alike, coded: p.coded }
     return { ...counts, kind: kindOf(counts), values: new Map(p.words ?? []), large: p.large, odd: p.odd, examples: p.examples, order: p.order, unsure: p.unsure, lost: p.lost, brief: p.brief, signs: p.signs, spread: p.number }
   } }))
-  if (form.skip) notes.push(`${count(form.skip, form.format === 'xlsx' ? 'row' : 'line')} above the table ${form.skip === 1 ? 'is' : 'are'} left out.`)
-  if (!form.header && ['csv', 'xlsx'].includes(form.format ?? 'csv')) notes.push('The first row holds data and no names, so the columns are numbered.')
+  const text = ['csv', 'xlsx'].includes(form.format ?? 'csv')                      // the others come without lines above, and say themselves when they have no names
+  if (form.skip && text) notes.push(`${count(form.skip, form.format === 'xlsx' ? 'row' : 'line')} above the table ${form.skip === 1 ? 'is' : 'are'} left out.`)
+  if (!form.header && text) notes.push('The first row holds data and no names, so the columns are numbered.')
   if (form.decimal === ',') notes.push('The decimal sign is a comma: 1,5 is one and a half.')
   if (doubt) { const comma = doubt.includes(','); notes.push(`It is not clear whether the ${comma ? 'comma' : 'point'} in ${quoted(doubt)} begins the decimals or marks the thousands. It was read as ${(comma ? ',' : '.') === form.decimal ? 'decimals' : 'thousands'}. If that is wrong, choose the other decimal sign.`) }
   const twice = form.names.filter((v, j) => v !== '' && form.names.indexOf(v) !== j).length
@@ -506,8 +507,8 @@ async function measure(blob, table, p, { onReport, control }) {
 export async function openFile(file, { survey: table = null, recipe = null, wish = recipe, pieceBytes = PIECE.bytes, onReport = null, control = free, settled = null, asked, seed } = {}) {
   table ??= await survey(file, { onReport, control, asked, seed })
   if (file.size !== table.print.size) throw friendly('This is another file than the one that was looked through before.', 'OTHER')
-  const blob = table.form.plain === undefined ? file : (await plainOf(file, table.form.part, { control, onReport })).blob
-  if (table.form.plain !== undefined && blob.size !== table.form.plain) throw lost()
+  const blob = table.form.plain === undefined ? file : (await plainOf(file, { part: table.form.part, separator: table.form.asked }, { control, onReport }))?.blob
+  if (table.form.plain !== undefined && blob?.size !== table.form.plain) throw lost()
   let now = settled
   if (!now) {
     const p = plan(table, wish)

@@ -37,6 +37,13 @@ const SIGNS = [
 /** Is this a file that files/index.js turns into a text? By its first bytes: 'gzip', 'zip', 'parquet', 'npy' or null. */
 export const packedAs = (b) => (b[0] === 0x1f && b[1] === 0x8b ? 'gzip' : b[0] === 0x50 && b[1] === 0x4b && b[2] < 9 ? 'zip' : b[0] === 0x50 && b[1] === 0x41 && b[2] === 0x52 && (b[3] === 0x31 || b[3] === 0x45) ? 'parquet' : b[0] === 0x93 && b[1] === 0x4e && b[2] === 0x55 && b[3] === 0x4d ? 'npy' : null)
 
+const JSONS = /\.(json|ndjson|jsonl|geojson)$/i
+const firstOf = (b) => { let i = 0; while (i < b.length && (b[i] === 0 || b[i] === 32 || (b[i] > 8 && b[i] < 14) || b[i] === 0xef || b[i] === 0xbb || b[i] === 0xbf || b[i] > 0xfd)) i++; return b[i] }
+/** Is this JSON, by its name or its first letter? */
+export const jsonIn = (b, name) => JSONS.test(name) || firstOf(b) === 91 || firstOf(b) === 123
+/** It began like JSON and is none: a text with separators can begin with a bracket too. */
+export const noJson = (e, b, name) => e.reason === 'JSON' && !JSONS.test(name) && firstOf(b) === 91
+
 // The encoding of the text in these first bytes, or an error that says what the file is instead.
 export function encodingOf(bytes, name = '', whole = true) {
   for (const [sign, say] of SIGNS) if (sign.every((b, i) => bytes[i] === b)) throw friendly(say, 'NOT_A_TABLE')
@@ -203,53 +210,6 @@ function separated({ pieces, how }) {
   return source
 }
 
-// JSON as names and rows of texts. Rows as objects, rows as lists, or columns as lists; also one object in each line.
-function fromJson(text) {
-  let value
-  // a whole number of 16 digits and more would lose its last ones, and two numbers of accounts would be the same: it stays a text
-  if (/\d{16}/.test(text)) text = text.replace(/"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (v) => (/^-?\d{16,}$/.test(v) ? `"${v}"` : v))
-  try { value = JSON.parse(text) } catch (e) {
-    const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '')
-    const good = (l) => { try { return JSON.parse(l) } catch { return undefined } }
-    value = lines.length > 1 ? lines.map(good) : null
-    const wrong = value?.indexOf(undefined) ?? -1
-    if (wrong >= 0) {
-      // one object in each line, and one of them is broken
-      if (typeof (value[0] ?? value[1]) === 'object' && value.filter((v) => v !== undefined).length >= lines.length / 2) throw friendly(`Row ${many(wrong + 1)} of this file can't be read as JSON. Is it complete?`, 'JSON')
-      value = null
-    }
-    if (!value) { const at = /position (\d+)/.exec(e.message); throw friendly(`This JSON can't be read${at ? `: there is a mistake near letter ${many(+at[1] + 1)}` : ''}. Is it complete?`, 'JSON') }
-  }
-  const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
-  const write = (v) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v).slice(0, 200) : String(v).trim())
-  const tooMany = () => friendly(`This table has more than ${many(LIMITS.columns)} columns. That is the most that can be read.`, 'COLUMNS')
-  for (let deep = 0; plain(value) && deep < 3; deep++) {
-    const parts = Object.values(value)
-    if (Array.isArray(value.columns) && Array.isArray(value.data) && value.data.every(Array.isArray)) return { names: value.columns.map(write), rows: value.data, cell: (r, j) => write(r[j]), width: value.columns.length }
-    if (parts.length && (parts.every(Array.isArray) || parts.every(plain)) && !(parts.length === 1 && Array.isArray(parts[0]) && typeof parts[0][0] === 'object')) {
-      const names = Object.keys(value), lists = parts.map((p) => (Array.isArray(p) ? p : Object.values(p)))
-      if (names.length > LIMITS.columns) throw tooMany()
-      const n = lists.reduce((a, l) => Math.max(a, l.length), 0)
-      return { names, rows: { length: n }, cell: (_, j, i) => write(lists[j][i]), width: names.length }
-    }
-    value = parts.find((p) => Array.isArray(p)) ?? parts.find(plain)
-  }
-  if (!Array.isArray(value)) throw friendly('This JSON holds no table. A list of rows is needed: [{ "size": 3, "price": 20 }, …].', 'JSON')
-  if (value.some(plain)) {
-    const place = new Map()
-    for (const r of value) if (plain(r)) for (const k of Object.keys(r)) if (!place.has(k)) { place.set(k, place.size); if (place.size > LIMITS.columns) throw tooMany() }
-    const names = [...place.keys()]
-    return { names, rows: value.filter(plain), cell: (r, j) => (Object.hasOwn(r, names[j]) ? write(r[names[j]]) : ''), width: names.length, strange: value.length - value.filter(plain).length }
-  }
-  if (value.some(Array.isArray)) {
-    const rows = value.filter(Array.isArray), width = rows.reduce((a, r) => Math.max(a, r.length), 0)
-    if (width > LIMITS.columns) throw tooMany()
-    const words = rows.length > 1 && rows[0].every((v) => typeof v === 'string' && Number.isNaN(numberIn(v)))
-    return { names: words ? rows[0].map(write) : null, rows: words ? rows.slice(1) : rows, cell: (r, j) => write(r[j]), width }
-  }
-  return { names: ['value'], rows: value, cell: (r) => write(r), width: 1 }
-}
-
 // The beginning of a large file as far as its last whole row: up to a line end that does not stand in quotes.
 async function beginningOf(blob) {
   const b = new Uint8Array(await blob.slice(0, BEGIN).arrayBuffer()), wide = (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff)
@@ -260,7 +220,7 @@ async function beginningOf(blob) {
 
 /** How a text is written. plain: what is known of it, when it came out of another kind of file. */
 export function formIn(text, { whole, asked, plain }) {
-  if (plain?.how) return { separator: ',', decimal: '.', skip: 0, framed: false, doubt: null, ...plain.how }
+  if (plain?.how) return { separator: ',', decimal: (plain.format === 'json' && asked.decimal) || '.', skip: 0, framed: false, doubt: null, ...plain.how }
   const how = sniff(text, { whole, asked: plain?.ask ? { header: asked.header, ...plain.ask } : asked })
   if (plain?.width > how.width) how.width = plain.width
   return how
@@ -272,14 +232,16 @@ async function open(given, { name, onRead: tell, signal, header, separator, deci
   let blob = given, rest = null, ready = 0
   if (!blob.size) throw friendly('There is nothing in here. Choose a file with a table, or paste one.', 'EMPTY')
   const stopped = () => { if (signal?.aborted) throw Object.assign(new Error('Reading was stopped.'), { friendly: true, code: 'stopped' }) }
-  if (!plain && packedAs(new Uint8Array(await given.slice(0, 16).arrayBuffer()))) {
+  const begin = plain ? null : new Uint8Array(await given.slice(0, 1024).arrayBuffer()), packed = begin && packedAs(begin), tooLarge = () => friendly(`This file has ${Math.ceil(given.size / 1048576)} MB. Up to ${LIMITS.fileBytes / 1048576} MB can be read at once.`, 'FILE')
+  if (packed || (begin && !separator && jsonIn(begin, name))) {
+    if (!packed && !large && given.size > LIMITS.fileBytes) throw tooLarge()
     const files = await import('./files/index.js')
-    plain = await files.open(given, { name, part, most: large && given.size > LIMITS.fileBytes ? BEGIN : LIMITS.fileBytes, control: { get stopped() { return signal?.aborted } }, onRead: (n) => { ready += n; tell(Math.min(1, ready / given.size) / 2) } })
+    plain = await files.open(given, { name, part, separator, most: large && given.size > LIMITS.fileBytes ? BEGIN : LIMITS.fileBytes, control: { get stopped() { return signal?.aborted } }, onRead: (n) => { ready += n; tell(Math.min(1, ready / given.size) / 2) } })
   }
   const first = plain ? 0.5 : 0
-  if (plain) { blob = plain.blob; name = plain.name }
+  if (plain) { blob = plain.blob; name = plain.name } else ready = 0
   if (blob.size > LIMITS.fileBytes || plain?.whole === false) {
-    if (!large) throw friendly(plain ? `Unpacked, this table has more than ${LIMITS.fileBytes / 1048576} MB. That is the most that can be read at once.` : `This file has ${Math.ceil(blob.size / 1048576)} MB. Up to ${LIMITS.fileBytes / 1048576} MB can be read at once.`, 'FILE')
+    if (!large) throw plain ? friendly(`Unpacked, this table has more than ${LIMITS.fileBytes / 1048576} MB. That is the most that can be read at once.`, 'FILE') : tooLarge()
     rest = { all: plain?.total ?? blob.size, rows: plain?.rows }
     blob = await beginningOf(blob)
   }
@@ -304,32 +266,7 @@ async function open(given, { name, onRead: tell, signal, header, separator, deci
     }
   }
 
-  // JSON, if it begins like it and can be read as such
-  let source = null, format = 'csv', how = null
-  const looks = /^\s*[[{]/.test(start), named = /\.(json|ndjson|jsonl|geojson)$/i.test(name)
-  if (!own && !separator && (looks || named)) {
-    try {
-      const json = fromJson(decode(false).decode(await blob.arrayBuffer()))
-      if (!json.width || !json.rows.length) throw friendly('This JSON holds a table without rows.', 'EMPTY')
-      format = 'json'
-      how = { header: json.names !== null, names: json.names ?? [], width: json.width, decimal: decimal || '.', separator: null }
-      if (json.strange) notes.push(`${count(json.strange, 'entry', 'entries')} of the list ${json.strange === 1 ? 'is' : 'are'} not a row and ${json.strange === 1 ? 'is' : 'are'} left out.`)
-      source = async (onRow) => {
-        const cells = new Array(json.width)
-        for (let i = 0; i < json.rows.length; i++) {
-          for (let j = 0; j < json.width; j++) cells[j] = json.cell(json.rows[i], j, i)
-          if (onRow(cells, json.width) === false) return
-          if (i % 20000 === 19999) { stopped(); await null }
-        }
-        onRead(bytes)
-      }
-    } catch (e) { if (named || e.reason !== 'JSON' || start.trimStart()[0] === '{') throw e }
-  }
-  if (!source) {
-    how = formIn(start, { whole: small, asked: { separator, decimal, header }, plain })
-    format = plain?.format ?? 'csv'
-    source = separated({ pieces, how })
-  }
+  const how = formIn(start, { whole: small, asked: { separator, decimal, header }, plain }), format = plain?.format ?? 'csv', source = separated({ pieces, how })
   const { width } = how
   if (width > LIMITS.columns) throw friendly(`This table has more than ${many(LIMITS.columns)} columns. That is the most that can be read.`, 'COLUMNS')
   if (how.names.length === width - 1 && format === 'csv') how.names = ['row', ...how.names]          // as R writes it: the first column has no name
@@ -420,7 +357,7 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
   const twice = how.names.filter((v, j) => v !== '' && how.names.indexOf(v) !== j).length
   if (twice) notes.push(`${count(twice, 'name')} of a column ${twice === 1 ? 'comes' : 'come'} twice and ${twice === 1 ? 'got' : 'got'} a number behind it.`)
 
-  if (!small && format !== 'json' && onPiece) {
+  if (!small && onPiece) {
     const text = start.slice(0, Math.max(start.lastIndexOf('\n'), start.lastIndexOf('\r')) + 1)
     async function* first() { yield text }
     try { onPiece(finish(await build(separated({ pieces: first, how }), { whole: false }))) } catch (e) { if (!e.friendly) throw e }      // the whole file decides

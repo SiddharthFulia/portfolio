@@ -5,6 +5,7 @@ import { plainNumber } from '../bytes.js'
 import { MB, damaged } from './source.js'
 import { makeRows } from './rows.js'
 import { makeStore } from './store.js'
+import { through } from './walk.js'
 
 const LT = 60, GT = 62, SLASH = 47, SPACE = 32, AMP = 38, V = 118, T = 116
 const decoder = new TextDecoder(), coder = new TextEncoder()
@@ -47,27 +48,9 @@ async function bookOf(entries, control) {
   }
 }
 
-// ── bytes that are fed in, and walked over as far as they go ──
-// walk.step(buf, from, end, last) works through them and gives the place it got to: what is left waits for the next bytes. walk.waits: something it needs first.
-// After `end` come 16 zeros, so that a look at the next few letters never sees old ones.
-async function* through(parts, walk) {
-  let buf = new Uint8Array(2 * MB), from = 0, end = 0, begun = false
-  const go = async (last) => { for (;;) { from = walk.step(buf, from, end, last); if (!walk.waits) return; const wait = walk.waits; walk.waits = null; await wait() } }
-  for await (const p of parts) {
-    if (!begun) { begun = true; if ((p[0] === 0xff && p[1] === 0xfe) || (p[0] === 0xfe && p[1] === 0xff)) throw friendly('This workbook is written in an unusual way. Open it in Excel, save it once more, then import it again.', 'EXCEL') }
-    const left = end - from
-    if (end + p.length + 16 > buf.length) {
-      if (left > 48 * MB) throw broken()
-      if (left + p.length + 16 > buf.length / 2) { const big = new Uint8Array(2 * (left + p.length + 16)); big.set(buf.subarray(from, end)); buf = big } else buf.copyWithin(0, from, end)
-      from = 0; end = left
-    }
-    buf.set(p, end); end += p.length; buf.fill(0, end, end + 16)
-    await go(false)
-    yield
-    if (walk.over) return
-  }
-  await go(true)
-}
+// ── tags ──
+const unusual = (p) => { if ((p[0] === 0xff && p[1] === 0xfe) || (p[0] === 0xfe && p[1] === 0xff)) throw friendly('This workbook is written in an unusual way. Open it in Excel, save it once more, then import it again.', 'EXCEL') }
+const walked = (parts, walk) => through(parts, walk, { tooLong: broken, first: unusual })
 // the place behind the > of the tag that begins at p, or -1 when it is not all there. A > may stand in the quotes of an attribute
 function behind(b, p, end) {
   for (; p < end; p++) { const c = b[p]; if (c === GT) return p + 1; if (c === 34 || c === 39) { p++; while (p < end && b[p] !== c) p++ } }
@@ -134,7 +117,7 @@ function makeStrings(entry, options) {
   return {
     /** Is text i there? If not, upTo(i) reads on. */
     has: (i) => i < n || done,
-    async upTo(i) { lane ??= through(entry.parts(options), walk); while (n <= i && !done) done = (await lane.next()).done === true },
+    async upTo(i) { lane ??= walked(entry.parts(options), walk); while (n <= i && !done) done = (await lane.next()).done === true },
     write(to, i) { if (!(i < n)) return false; const k = Math.floor(from[i] / BLOCK), a = from[i] - k * BLOCK; to.raw(blocks[k], a, a + long[i]); return true },
     close: () => { lane?.return().catch(() => {}) },
   }
@@ -288,7 +271,7 @@ async function one(blob, { name, entry }, book, options, most) {
   const onRead = (n) => { used += n; options.onRead?.(n, me.rows) }, strings = makeStrings(book.strings, { control, onRead: (n) => options.onRead?.(n, me.rows) }), me = makeSheet({ to, strings, kinds: book.kinds, from1904: book.from1904 }), { seen } = me
   try {
     let whole = true
-    for await (const _ of through(entry.parts({ control, onRead, size: most < 8 * MB ? MB / 8 : MB }), me)) if (to.size > most) { whole = false; break }
+    for await (const _ of walked(entry.parts({ control, onRead, size: most < 8 * MB ? MB / 8 : MB }), me)) if (to.size > most) { whole = false; break }
     me.end(whole)
     await to.flush()
     if (whole && !seen.closed) throw broken()

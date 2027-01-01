@@ -58,7 +58,6 @@ async function same(name, content, wishes = [], options = {}) {
   const blob = content instanceof Blob ? content : new Blob([content])
   let a, b, ea, eb
   try { a = await readTable(blob) } catch (e) { ea = e }
-  if (a?.format === 'json' || ea?.reason === 'JSON') return null                       // JSON is not read in pieces
   try { b = await survey(blob, options) } catch (e) { eb = e }
   if (ea || eb) { ok(name, ea?.message === eb?.message && eb?.friendly, `whole: ${said(ea)} | in pieces: ${said(eb)}`); return null }
   const d = diff(a.n, b.n, 'n') ?? diff(a.columns, b.columns.map(own), 'columns') ?? diff(a.notes, b.notes, 'notes')

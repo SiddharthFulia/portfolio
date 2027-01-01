@@ -133,7 +133,9 @@ function python(kind, cases) {
 const people = 'name,age,city,member\nAda,31,Pune,yes\nBen,44,Oslo,no\nCleo,27,Pune,yes\nDan,,Oslo,no\n'
 const rows = (n, seed = 1) => { const r = makeRng(seed), out = ['id,size,kind,day,price']; for (let i = 0; i < n; i++) out.push(`${i},${(r.next() * 100).toFixed(3)},${['red', 'green', 'blue, dark'][r.int(3)].replace(/^(.*,.*)$/, '"$1"')},2021-${String(1 + r.int(12)).padStart(2, '0')}-${String(1 + r.int(28)).padStart(2, '0')},${r.int(9) ? Math.round(r.next() * 1e6) / 100 : ''}`); return `${out.join('\n')}\n` }
 const table = rows(3000)
+const objects = people.trim().split('\n').slice(1).map((l) => l.split(',')).map(([name, age, city, member]) => ({ name, age: age ? Number(age) : null, city, member })), peopleJson = JSON.stringify(objects), peopleLines = objects.map((o) => JSON.stringify(o)).join('\n')
 
+const objects1 = Array.from({ length: 12000 }, (_, i) => `{"number":${i},"size":${i / 7},"kind":"${['red', 'green', 'blue, dark'][i % 3]}","at":{"x":${i % 90},"y":null}}`).join(',')
 await part('gzip', async () => {
   await good('gzip', gzipSync(people), { like: people })
   await good('gzip, a larger one', gzipSync(table), { like: table })
@@ -145,7 +147,9 @@ await part('gzip', async () => {
   await good('gzip in Windows-1252', gzipSync(Buffer.from('ä,b\nß,1\nö,2\nß,4\n', 'latin1')), { like: 'ä,b\nß,1\nö,2\nß,4\n', notes: [/Windows-1252/] })
   await good('gzip twice', gzipSync(gzipSync(people)), { like: people, name: 'a.csv.gz.gz' })
   await good('gzip read another way', gzipSync('a;b\n1,5;x\n2,5;y\n3;x\n'), { like: 'a;b\n1,5;x\n2,5;y\n3;x\n', asked: { separator: ';', decimal: ',' } })
-  // JSON
+  await good('JSON in gzip', gzipSync(peopleJson), { name: 'a.json.gz', like: people })
+  await good('JSON lines in gzip, known by their first letter', gzipSync(peopleLines), { name: 'a.gz', like: people })
+  await good('a text in gzip that begins like JSON', gzipSync('[a],[b]\n1,2\n3,4\n'), { like: '[a],[b]\n1,2\n3,4\n' })
   await bad('nothing in gzip', gzipSync(''), /nothing in here/)
   await bad('five times gzip', gzipSync(gzipSync(gzipSync(gzipSync(gzipSync(people))))), /several times/)
   await bad('a gzip that was cut off', gzipSync(table).subarray(0, 20000), /damaged or not complete/)
@@ -190,6 +194,9 @@ await part('zip', async () => {
   await good('a part that is not there', zip([['test.csv', table], ['train.csv', people]]), { ...at, like: people, notes: [/train/], asked: { part: 'other.csv' } })
   await good('zip in a zip', zip([['in.zip', zip([['x.csv', 'a,b\n1,2\n'], ['y.csv', people]])], ['z.csv', 'a,b\n1,2\n2,3\n']]), { ...at, like: 'a,b\n1,2\n2,3\n' })
   await good('gzip in a zip', zip([['people.csv.gz', gzipSync(people)]]), { ...at, like: people })
+  await good('JSON in a zip', zip([['people.json', peopleJson]]), { ...at, like: people })
+  await good('JSON in a zip, not made smaller', zip([['people.json', peopleJson]], { way: 0 }), { ...at, like: people })
+  await good('a table of a JSON in a zip', zip([['a.csv', 'a\n1\n2\n'], ['in.json', '{"x":[{"a":1},{"a":2},{"a":3}],"y":[{"b":4},{"b":5}]}']]), { ...at, like: 'b\n4\n5\n', notes: [/3 tables in this file. This is "in.json › y"/], asked: { part: 'in.json › y' }, check: (t) => t.tables.length === 3 })
   await good('names in other letters', zip([['таблица.csv', people], ['ä.csv', 'a,b\n1,2\n']]), { ...at, like: people, notes: [/таблица/], check: (t) => t.part === 'таблица.csv' })
   await bad('zip with a password', zip([['people.csv', people]], { flags: 0x801 }), /password/, at)
   await bad('zip packed in another way', zip([['people.csv', people, 14]]), /can't be read here/, at)
@@ -237,7 +244,53 @@ await part('workbook', async () => {
   await good('many texts in any order', book(many, { strings }), { ...at, like: `name,x\n${Array.from({ length: 30000 }, (_, i) => { const k = (i * 7919) % 30000; return `word ${k} ${'é'.repeat(k % 40)},${i / 8}` }).join('\n')}\n` })
 })
 
+await part('forms', async () => {                                                // JSON in every form that holds a table
+  const at = { name: 'a.json' }, j = (v) => JSON.stringify(v), ab = 'a,b\n1,x\n2,y\n3,x\n'
+  for (const [what, text, more] of [
+    ['a list of objects', '[{"a":1,"b":"x"},{"a":2,"b":"y"},{"a":3,"b":"x"}]'], ['with room everywhere', ' \n[ { "a" : 1 , "b" : "x" } ,\r\n\t{ "a" : 2 , "b" : "y" } , { "b" : "x" , "a" : 3 } ] \n\n'],
+    ['a list of lists with names', '[["a","b"],[1,"x"],[2,"y"],[3,"x"]]'], ['one object in each line', '{"a":1,"b":"x"}\n{"a":2,"b":"y"}\n\n{"a":3,"b":"x"}'], ['objects behind each other', '{"a":1,"b":"x"}{"a":2,\n"b":"y"} {"a":3,"b":"x"}'],
+    ['one list in each line', '["a","b"]\n[1,"x"]\n[2,"y"]\n[3,"x"]\n'], ['columns as lists', '{"a":[1,2,3],"b":["x","y","x"]}'], ['columns as objects', '{"a":{"0":1,"1":2,"2":3},"b":{"0":"x","1":"y","2":"x"}}'], ['names and data apart', '{"columns":["a","b"],"index":[7,8,9],"data":[[1,"x"],[2,"y"],[3,"x"]]}'],
+    ['the table one level down', '{"data":[{"a":1,"b":"x"},{"a":2,"b":"y"},{"a":3,"b":"x"}]}'], ['and three', '{"ok":true,"r":{"n":3,"in":{"at":"now","list":[{"a":1,"b":"x"},{"a":2,"b":"y"},{"a":3,"b":"x"}],"none":[]}}}'], ['columns beside other things', '{"title":"t","year":2020,"a":[1,2,3],"b":["x","y","x"],"tags":["q"]}'],
+    ['numbers as text', '[{"a":"1","b":"x"},{"a":" 2 ","b":"y "},{"a":"3","b":"x"}]'], ['a comma too many', '[{"a":1,"b":"x"},{"a":2,"b":"y"},{"a":3,"b":"x"},]'], ['a mark at the beginning', '\ufeff[{"a":1,"b":"x"},{"a":2,"b":"y"},{"a":3,"b":"x"}]'],
+    ['brackets and quotes in the names and texts', '{"a]}\\"[{":[{"a":1,"b":"x"},{"a":2,"b":"y"},{"a":3,"b":"x"}]}'],
+  ]) await good(what, text, { ...at, like: ab, ...more })
+  await good('known by its first letter', peopleJson, { name: 'people.txt', like: people })
+  await good('objects by their names', '{"ann":{"age":31,"town":"Pune"},"bob":{"age":44,"town":"Oslo"},"cleo":{"town":"Pune","age":27,"key":5}}', { ...at, like: 'key of the row,age,town,key\nann,31,Pune,\nbob,44,Oslo,\ncleo,27,Pune,5\n' })
+  await good('objects by their numbers', j(Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [`n${i}`, { v: i / 4, w: i % 3 }]))), { ...at, like: `key,v,w\n${Array.from({ length: 3000 }, (_, i) => `n${i},${i / 4},${i % 3}`).join('\n')}\n` })
+  await good('objects that come later and go', '[{"a":null,"b":1},{"a":{"x":1,"y":{"z":"q"}},"b":2},{"a":{"x":2},"c":true},{"a":{},"b":4}]', { ...at, like: 'b,a.x,a.y.z,c\n1,,,\n2,1,q,\n,2,,true\n4,,,\n' })
+  await good('deeper than five levels stays one text', '[{"a":{"b":{"c":{"d":{"e":{"f":{"g":1}}}}}}},{"a":{"b":{"c":{"d":{"e":{"f":{"g":2}}}}}}}]', { ...at, like: 'a.b.c.d.e.f\n"{""g"":1}"\n"{""g"":2}"\n' })
+  await good('objects with more than 1,000 names in a cell stay one text', j([1, 2, 3].map((i) => ({ i, all: Object.fromEntries(Array.from({ length: 1500 }, (_, k) => [`k${k}`, i])) }))), { ...at, check: (t) => t.d === 2 && t.columns[1].name === 'all' && t.columns[1].example.startsWith('{"k0":') })
+  await good('lists in lists beside classes', '{"data":[[1,2],[3,4],[5,6]],"target":[0,1,0]}', { ...at, like: 'target,data 1,data 2\n0,1,2\n1,3,4\n0,5,6\n' })
+  await good('entries that are no rows', '[{"a":1,"b":2},null,7,{"a":3,"b":4}]', { ...at, like: 'a,b\n1,2\n3,4\n', notes: [/^2 entries of the list are not a row and are left out/] })
+  await good('rows without anything', '[{"a":1,"b":2},{},{"a":null,"b":""},{"a":3,"b":4}]', { ...at, like: 'a,b\n1,2\n,\n,\n3,4\n' })
+  await good('rows of different lengths', '[[1,2,3],[4],[5,6]]', { ...at, like: '1,2,3\n4,,\n5,6,\n', asked: { header: false }, notes: [/^Column|./].slice(1) })
+  await good('a list of numbers', '[1,2.5,3]', { ...at, like: 'value\n1\n2.5\n3\n' })
+  await good('a comma as the decimal sign in texts', '[{"a":"1,5"},{"a":"2,5"},{"a":"3,25"}]', { ...at, like: 'a\n"1,5"\n"2,5"\n"3,25"\n', asked: { decimal: ',' } })
+  await good('long texts', j([1, 2, 3].map((i) => ({ i, text: `${i}é`.repeat(300000) }))), { ...at, check: (t) => t.n === 3 && t.columns[1].missing === 0 && t.columns[1].name === 'text' })
+  await good('several tables: the largest, and the others by name', '{"small":[{"a":1}],"large":[{"b":1,"c":"some words"},{"b":2,"c":"more words"}],"in":{"deep":[{"d":1},{"d":2}]}}', { ...at, like: 'b,c\n1,some words\n2,more words\n', notes: [/3 tables in this file. This is "large"/], check: (t) => j(t.tables) === '["small","large","in.deep"]' && t.part === 'large' })
+  await good('another one', '{"small":[{"a":1}],"large":[{"b":1,"c":"some words"},{"b":2,"c":"more words"}],"in":{"deep":[{"d":1},{"d":2}]}}', { ...at, like: 'd\n1\n2\n', notes: [/This is "in.deep"/], asked: { part: 'in.deep' } })
+  await good('a name that stands for more in this language', '{"__proto__":[{"constructor":1,"__proto__":{"toString":2}},{"constructor":2,"__proto__":{"toString":3}}]}', { ...at, like: 'constructor,__proto__.toString\n1,2\n2,3\n' })
+  const old = Buffer.from(`{"a":1,"x":${j('y'.repeat(70000))},"täble":[{"ä":1},{"ä":2}]}`, 'latin1')
+  await good('names in Windows-1252 far behind', old, { ...at, like: 'ä\n1\n2\n', notes: [/Windows-1252/] })
+  for (const [what, text, word, more] of [
+    ['it ends in the middle', peopleJson.slice(0, 90), /it ends in the middle/], ['it ends in a text', peopleJson.slice(0, 12), /it ends in the middle/], ['an object ends in the middle', '{"data":[{"a":1},{"a":2}', /it ends in the middle/], ['a comma is missing', '[{"a":1}{"a":2}]', /mistake near letter 9/],
+    ['a mistake in an entry', '[{"a":1},{"a":2},{"a":x}]', /mistake in entry 3/], ['a mistake in a line', '{"a":1}\n{"a":2}\n{"a":x}\n', /^Row 3/, { name: 'a.jsonl' }], ['the last line is cut', '{"a":1}\n{"a":2}\n{"a":', /^Row 3/, { name: 'a.jsonl' }], ['something behind it', '{"data":[{"a":1}]} x', /^Row 2/], ['something behind a list', '[{"a":1}] x', /^Row 2|follows after/],
+    ['no table', '{"a":1,"b":"x"}', /holds no table/], ['one word', '"hello"', /JSON can't be read/], ['no rows', '{"data":[]}', /without rows/], ['nothing', '  \n ', /nothing in here/], ['only names', '{"columns":["a","b"],"data":[]}', /without rows/], ['the wrong bracket', '{"a":[1,2}', /mistake|middle/],
+    ['too many columns', j([Object.fromEntries(Array.from({ length: 1001 }, (_, i) => [`c${i}`, i]))]), /more than 1,000 columns/], ['rows that are too long', j([Array.from({ length: 1001 }, (_, i) => i)]), /more than 1,000 columns/], ['columns with other rows', '{"a":{"0":1,"1":2},"b":{"0":1,"2":2}}', /different rows/], ['a picture with this name', Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]), /picture/],
+  ]) await bad(what, text, word, { ...at, ...more })
+  const one = j([{ a: 'x'.repeat(40 * MB) }])
+  await bad('an entry that is too long', one, /longer than 16 million letters/, at)
+})
+
 await part('large', async () => {
+  for (const [name, whole] of [['a.json', `[${Array.from({ length: 60 }, () => objects1).join(',')}]`], ['a.jsonl', Array.from({ length: 60 }, () => objects1.replaceAll('},{', '}\n{')).join('\n')], ['b.json', `{"about":{"n":1},"rows":[${Array.from({ length: 60 }, () => objects1).join(',')}]}`]]) for (const packed of [false, true]) {
+    const f = file(packed ? gzipSync(whole, { level: 1 }) : whole, packed ? `${name}.gz` : name), n = 60 * 12000, what = `JSON of ${Math.round(whole.length / MB)} MB, ${f.name}`
+    await readTable(f).then(() => ok(`${what} is refused as a whole`, packed), (e) => ok(`${what} is refused as a whole`, e.friendly && /50 MB/.test(e.message), said(e)))
+    const t = await readTable(f, { large: true }), s = await survey(f)
+    // small as it is packed, it is read to its end
+    ok(`${what}: about so many rows`, packed ? t.whole && t.n === n : t.large && Math.abs(t.large.rows / n - 1) < 0.1 && !t.whole, JSON.stringify([t.large, t.more, t.n]))
+    ok(`${what}, in pieces`, s.n === n && !diff(s.columns.map((c) => [c.name, c.kind]), t.columns.map((c) => [c.name, c.kind])), JSON.stringify([s.n, s.columns.map((c) => [c.name, c.kind])]))
+  }
   const long = rows(40000), many = Buffer.from(long.slice(long.indexOf('\n') + 1)), times = Math.ceil((60 * MB) / many.length), big = Buffer.concat([Buffer.from('id,size,kind,day,price\n'), ...Array.from({ length: times }, () => many)]), n = times * 40000, packed = gzipSync(big)
   const close = (t, name) => ok(`${name}: about so many rows`, t.large && Math.abs(t.large.rows / n - 1) < 0.1 && t.large.about && !t.whole && t.n > 50000 && t.n < 200000, JSON.stringify([t.large, t.n, n, t.whole]))
   for (const [name, f] of [['a large file', file(big, 'a.csv')], ['a large one in gzip', file(packed, 'a.csv.gz')], ['a large one in a zip', file(zip([['a.csv', big]]), 'a.zip')]]) {
@@ -278,12 +331,15 @@ async function survives(b, name, k) {
   }
 }
 await part('damaged', async () => {
+  const j1 = JSON.stringify(objects, null, 1)
   const all = [[gzipSync(table), 'a.csv.gz'], [zip([['a.csv', table], ['b.csv', people]]), 'a.zip']]
   // the XML of a workbook: wrong inside, with a check sum that is right
   const xml = '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>b&amp;</t></is></c></row><row r="2" hidden="1"><c r="A2" s="1"><v>44000.5</v></c><c r="B2"><f>A1</f><v>2.5</v></c></row><row r="3"><c r="A3" t="b"><v>1</v></c><c r="B3" t="e"><v>#N/A</v></c></row></sheetData><mergeCells><mergeCell ref="A1:B1"/></mergeCells></worksheet>'
   const made = [() => [book(spoil(xml), { strings: '<si><t>a</t></si>' }), 'sheet.xlsx'], () => [book(xml.slice(11, -12), { strings: spoil('<si><t>a</t></si><si><r><t>b</t></r><rPh><t>c</t></rPh></si>').toString('latin1') }), 'texts.xlsx'],
     () => [book(xml.slice(11, -12), { strings: '<si><t>a</t></si>', styles: spoil('<numFmts><numFmt numFmtId="170" formatCode="yy"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="170"/></cellXfs>').toString('latin1') }), 'styles.xlsx'],
     () => [book(xml.slice(11, -12), { strings: '<si><t>a</t></si>', names: spoil('<sheet name="One" sheetId="1" r:id="rId1"/>').toString('latin1') }), 'names.xlsx']]
+  const jsons = [[j1, 'a.json'], [peopleLines, 'a.jsonl'], ['{"page":{"n":1},"data":[{"a":1,"b":{"c":"x"}},{"a":2,"b":null}],"more":[[1,2],[3,4]]}', 'b.json'], ['{"a":{"0":1,"1":2},"b":{"0":"x","1":"y"}}', 'c.json'], ['{"a":[1,2,3],"b":["x","y","z"]}', 'd.json'], ['{"columns":["a","b"],"data":[[1,2],[3,4]]}', 'e.json'], ['{"ann":{"a":1,"b":"x"},"bob":{"a":2,"b":"y"}}', 'f.json']]
+  for (const [text, name] of jsons) for (let k = 0; k < 400; k++) await survives(spoil(text), name, k)
   for (const from of [...all.map(([content, name]) => () => [spoil(content), name]), ...made]) for (let k = 0; k < 400; k++) {
     const [b, name] = from()
     await survives(b, name, k)
@@ -292,6 +348,7 @@ await part('damaged', async () => {
 
 if (process.env.ML_PYTHON) {
   await python('xlsx')
+  await python('json')
   await python('npy', async (box) => { for (const name of ['little-f8.npy', 'named.npy', 'words.npy', 'dates-ns.npy', 'cube-turned.npy', 'both.npz', 'parts.npz']) { const whole = readFileSync(path.join(box, name)); for (let k = 0; k < (Number(option('many')) || 20) * 3; k++) await survives(spoil(whole), name, k) } })
   await python('parquet', async (box) => {
     for (const name of ['none', 'lz4', 'plain2', 'delta2.0', 'length1.0', 'prefix2.0', 'split1.0', 'runs1.0', 'nested', 'int96']) { const whole = readFileSync(path.join(box, `${name}.parquet`)); for (let k = 0; k < (Number(option('many')) || 20); k++) await survives(spoil(whole), `${name}.parquet`, k) }

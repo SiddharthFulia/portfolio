@@ -1,6 +1,7 @@
 // A table on its way into a text: cells in, CSV in UTF-8 out. Everything is written as bytes, because most cells come as bytes or numbers.
 //   const to = makeRows(store); to.text('a'); to.number(1.5); to.gap(); to.end(); if (to.full) await to.flush()
 // Numbers are written as JavaScript writes them, so reading them gives the same number again to the last bit. Infinity becomes 1e999: a number, and too large to be one.
+import { LIMITS } from '../limits.js'
 import { MB } from './source.js'
 
 const TEN = Float64Array.from({ length: 13 }, (_, i) => Number(`1e${i - 4}`)), UP = Float64Array.from({ length: 23 }, (_, i) => Number(`1e${i}`))
@@ -20,6 +21,7 @@ export function makeRows(store) {
     gap() { cell(0) },
     /** UTF-8 from a to b. */
     raw(from, a, b) {
+      if (b - a > LIMITS.cellChars) { b = a + LIMITS.cellChars; while (b > a && (from[b] & 0xc0) === 0x80) b-- }       // longer ones would be taken for a quote that never closes
       let odd = false
       for (let i = a; i < b; i++) { const c = from[i]; if (c === COMMA || c === QUOTE || c === LINE || c === BACK) { odd = true; break } }
       if (b > a) filled++
@@ -33,7 +35,7 @@ export function makeRows(store) {
       const n = s.length
       let plain = true
       for (let i = 0; i < n; i++) { const c = s.charCodeAt(i); if (c > 127 || c === COMMA || c === QUOTE || c === LINE || c === BACK) { plain = false; break } }
-      if (!plain) { const b = coder.encode(s); me.raw(b, 0, b.length); return }
+      if (!plain || n > LIMITS.cellChars) { const b = coder.encode(s); me.raw(b, 0, b.length); return }
       if (n) filled++
       cell(n); ascii(s)
     },

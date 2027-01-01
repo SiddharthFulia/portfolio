@@ -401,4 +401,68 @@ def numpy():
     note('the other part', 'parts.npz', [['x_test 1', 'x_test 2', 'x_test 3', 'y_test'], *both[501:]], ['200 rows'], asked={'part': 'x_test + y_test'})
 
 
-{'xlsx': excel, 'parquet': parquet, 'npy': numpy}[KIND]()
+def texts():
+    r = np.random.default_rng(4)
+    n = 2500
+    flat = pd.DataFrame({
+        'size': r.normal(0, 100, n), 'count': r.integers(-9, 10**12, n), 'city': r.choice(['Pune', 'São Paulo', '東京', 'a, "b"', 'two\nlines', ' \\ / \u2028 ', '😀 {[', '}]'], n), 'yes': r.random(n) < 0.5,
+        'text': [f'{v:.3f}' for v in r.normal(0, 9, n)], 'id': r.integers(2**60, 2**62, n), 'day': pd.date_range('2019-12-30', periods=n).strftime('%Y-%m-%d')})
+    flat.loc[3:9, 'size'] = np.nan
+    flat.loc[20:25, 'city'] = None
+
+    def rows(list_of, names=None):
+        names = names or list(dict.fromkeys(k for o in list_of for k in o))
+        return [names, *[[o.get(k) if isinstance(o.get(k), (int, float, bool, type(None))) else str(o.get(k)).strip() for k in names] for o in list_of]]
+
+    def one(what, file, text, table, notes=None, encoding='utf-8', **more):
+        with open(path(file), 'wb') as f:
+            f.write(text.encode(encoding))
+        note(what, file, table, notes, **more)
+
+    # every form that pandas writes
+    whole = json.loads(flat.to_json(orient='records'))
+    for what, more in [('records', {}), ('records, indented', {'indent': 2}), ('records, all letters as they are', {'force_ascii': False}), ('lines', {'lines': True})]:
+        one(f'pandas, {what}', f'{what.split(",")[0]}{len(more)}{"b" if "force_ascii" in more else ""}.{"jsonl" if "lines" in more else "json"}', flat.to_json(orient='records', **more), rows(whole))
+    for orient in ['columns', 'split', 'values']:
+        text = flat.to_json(orient=orient)
+        one(f'pandas, {orient}', f'{orient}.json', text, rows(whole) if orient != 'values' else [[f'column {i + 1}' for i in range(7)], *rows(whole)[1:]])
+    one('pandas, index', 'index.json', flat.to_json(orient='index'), [['key', *flat.columns], *[[i, *r] for i, r in enumerate(rows(whole)[1:])]])
+    one('pandas, table', 'table.json', flat.assign(id=1).to_json(orient='table', index=False), rows([{**o, 'id': 1} for o in whole]), ['^There are 2 tables in this file. This is "data"'])
+    named = flat.iloc[:40, :4].set_axis([f'p{i}' for i in range(40)])
+    one('columns with names of the rows', 'named.json', named.to_json(), rows(json.loads(named.to_json(orient='records'))))
+    one('rows with names', 'named-rows.json', named.to_json(orient='index'), [['key', *named.columns], *[[k, *o.values()] for k, o in json.loads(named.to_json(orient='index')).items()]])
+    few = pd.DataFrame(r.normal(0, 1, (3, 6)), columns=list('abcdef'))
+    one('more columns than rows', 'few.json', few.to_json(), rows(json.loads(few.to_json(orient='records'))))
+    for lines in (False, True):
+        one(f'pandas with numbers as Python has them{", lines" if lines else ""}', f'python{lines}.json', '\n'.join(json.dumps(o) for o in whole) if lines else json.dumps(whole), rows(whole))
+    odd = [{'v': v, 'w': i} for i, v in enumerate([math.nan, math.inf, -math.inf, 0.1, 1 / 3, 5e-324, 1.7976931348623157e308, -0.0, 1e22, 2**53 + 1, 2**63 - 1, -2**63, 2**64, 123456789012345])]
+    one('NaN, infinity and long numbers', 'odd.json', json.dumps(odd), rows(odd))
+
+    # objects in objects, as pandas.json_normalize makes them flat
+    def dense(v):
+        return json.dumps(v, separators=(',', ':'), ensure_ascii=False) if isinstance(v, (list, dict)) else v
+    def normal(list_of):
+        d = pd.json_normalize(list_of)
+        return rows([{k: dense(v) for k, v in o.items()} for o in d.astype(object).where(d.map(lambda v: isinstance(v, (list, dict)) or v == v), None).to_dict('records')], list(d.columns))
+    nested = [{'id': i, 'at': {'city': str(c), 'geo': {'lat': float(a), 'lon': float(b)}}, 'tags': ['x', 'y"z'][:i % 3], 'price': {'eur': i * 2} if i % 5 else None} for i, (c, a, b) in enumerate(zip(r.choice(['Pune', 'Oslo'], 300), r.normal(0, 50, 300), r.normal(0, 90, 300)))]
+    names = ['id', 'at.city', 'at.geo.lat', 'at.geo.lon', 'tags', 'price.eur']
+    flatter = lambda list_of: [names, *[[o['id'], o['at']['city'], o['at']['geo']['lat'], o['at']['geo']['lon'], dense(o['tags']), (o['price'] or {}).get('eur')] for o in list_of]]
+    for file, text in [('nested.json', json.dumps(nested)), ('nested.jsonl', '\n'.join(map(json.dumps, nested)) + '\n'), ('api.json', json.dumps({'status': 'ok', 'page': {'number': 1, 'of': 9}, 'errors': [], 'result': {'took': 3, 'items': nested, 'facets': [{'name': 'Pune', 'n': 3}]}}, indent=1))]:
+        one(f'objects in objects, {file}', file, text, flatter(nested), ['"result.items"'] if 'api' in file else None)
+    one('the other table in it', 'api.json', open(path('api.json')).read(), [['name', 'n'], ['Pune', 3]], ['There are 2 tables in this file. This is "result.facets"'], asked={'part': 'result.facets'})
+    geo = {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [i, 2 * i]}, 'properties': {'mag': i / 10, 'place': f'p{i % 4}'}} for i in range(60)]}
+    one('GeoJSON', 'places.geojson', json.dumps(geo), normal(geo['features']))
+
+    # other letters and line ends
+    for encoding in ['utf-8-sig', 'utf-16', 'utf-16-be', 'utf-16-le', 'latin-1']:
+        small = [{'name': 'José', 'n': i} for i in range(50)]
+        one(f'JSON in {encoding}', f'{encoding}.json', json.dumps(small, ensure_ascii=False), rows(small), ['Windows-1252'] if encoding == 'latin-1' else None, encoding)
+    late = [{'name': 'Jose', 'n': i} for i in range(9000)] + [{'name': 'José', 'n': 1}]
+    one('a letter of Windows-1252 far behind', 'late.json', json.dumps(late, ensure_ascii=False), rows(late), ['Windows-1252'], 'latin-1')
+    one('lines with the line ends of Windows', 'crlf.jsonl', '\r\n'.join(map(json.dumps, nested[:50])) + '\r\n\r\n', flatter(nested[:50]))
+    wide = [{f'c{j}': int(v) for j, v in enumerate(row)} for row in r.integers(0, 99, (30, 1000))]
+    one('1,000 columns', 'wide.json', json.dumps(wide), rows(wide))
+    one('1,000 columns, each a list', 'wide-columns.json', pd.DataFrame(wide).to_json(), rows(wide))
+
+
+{'xlsx': excel, 'parquet': parquet, 'npy': numpy, 'json': texts}[KIND]()
