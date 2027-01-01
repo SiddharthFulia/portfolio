@@ -7,11 +7,11 @@ import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
-export async function serve({ port = Number(process.env.PORT || 4210), cache = process.env.CACHE || path.join(tmpdir(), 'ml-stage-vite') } = {}) {
+export async function serve({ port = Number(process.env.PORT || 4210), cache = process.env.CACHE || path.join(tmpdir(), 'ml-stage-vite'), fixed = true } = {}) {
   const server = await createServer({
     root, configFile: false, cacheDir: cache, plugins: [react()], logLevel: 'warn',
     optimizeDeps: { entries: ['scripts/ml/stage/index.html'], include: ['react', 'react-dom/client', 'antd', 'lucide-react', 'framer-motion', 'katex', 'three'] },
-    server: { port, strictPort: true, fs: { strict: false }, hmr: false },
+    server: { port, strictPort: fixed, fs: { strict: false }, hmr: false },
   })
   await server.listen()
   return server

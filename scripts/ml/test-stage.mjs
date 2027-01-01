@@ -46,11 +46,13 @@ const runs = () => {
     'strange words': { frames: many(4, (i) => ({ phase: ['a', 'b', 'nobody', undefined][i], step: 1e9 + i, say: i % 2 ? `${LONG} ${LONG}` : undefined, eq: ['one', 'gone', 'bad', undefined][i], put: { x: NaN, y: null, [LONG]: LONG }, values: { loss: i }, views: { 'bars:x': { title: `${LONG} ${LONG}`, items: [{ label: LONG, value: i }] } } })), views: ['bars:x', 'values', 'nonsense', { id: 'bars:y', title: LONG }], phases: [{ id: 'a', title: LONG }, { id: 'b', title: 'B' }, { id: 'never', title: 'Never' }], math: [{ id: 'one', title: LONG, tex: '\\sum_{i=1}^{n} \\bigl(x_i - y\\bigr)^2 + \\lambda \\lVert w \\rVert_1 + \\frac{1}{2}\\beta \\lVert w \\rVert_2^2 + \\cdots + \\int_0^1 f(t)\\,dt', signs: [['x', 'x']] }, { id: 'bad', tex: '\\frac{1', signs: [] }] },
     'many frames': { frames: many(3000, (i) => ({ phase: 'abcdefgh'[i % 8], step: i, say: `Round ${i}.`, values: { loss: 1 / (i + 1) }, views: { plane: { points: { x: [i, 1], y: [1, i] } } } })), views: ['plane', 'values'] },
     'nine phases': { frames: many(18, (i) => ({ phase: `p${i % 9}`, step: i, say: 'The mean is -216000 now.', values: { loss: i } })), views: ['plane', 'values'], phases: ['Start', 'Add up the scores', 'Turn scores into shares', 'Compare with the truth', 'Measure the slope', 'Step downhill', 'Jump with the curvature', 'Step with a guessed curvature', 'Arrived'].map((title, i) => ({ id: `p${i}`, title })) },
+    'long names': { frames: many(6, (i) => ({ step: i, values: { loss: i }, views: { 'series:a': { title: 'How often each state comes after each other state', x: [0, 1, 2], lines: many(10, (j) => ({ label: `Machine ${j + 1}`, y: [j, 0, j] })) }, 'matrix:b': { title: 'The chance of each way through the states', rows: 2, cols: 2, values: [1, 2, 3, 4] } } })), views: ['matrix:b', 'series:a', 'values'] },
     'many pictures': { frames: [{ step: 0, say: 'One.', views: { ...Object.fromEntries(many(7, (i) => [`bars:${i}`, { title: `Picture number ${i}`, items: [{ label: 'a', value: 1 }] }])) } }], views: many(7, (i) => `bars:${i}`) },
   }
 }
 
-const server = await serve({ port: PORT }), browser = await chromium.launch({ channel: 'chrome', headless: true })
+const server = await serve({ port: PORT, fixed: false }), home = server.resolvedUrls.local[0], // the next free port, where this one is taken
+   browser = await chromium.launch({ channel: 'chrome', headless: true })
 let bad = 0, good = 0
 const fail = (...what) => { bad++; console.log('FAIL', ...what) }
 try {
@@ -58,7 +60,7 @@ try {
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) errors.push(m.text().slice(0, 500)) }); page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 500)))
   await page.addInitScript(() => { window.WebSocket = class { addEventListener() {} send() {} close() {} } }) // the server may not load the page again while it is tested
   const check = (name) => { if (errors.length) fail(name, errors.splice(0).slice(0, 2).join('\n     ')); else good++ }
-  await page.goto(`http://localhost:${PORT}/scripts/ml/stage/index.html?demo=told`, { waitUntil: 'load', timeout: 180000 })
+  await page.goto(`${home}scripts/ml/stage/index.html?demo=told`, { waitUntil: 'load', timeout: 180000 })
   await page.waitForFunction(() => window.tell, null, { timeout: 180000 })
   const kinds = await page.evaluate(`window.cases = (${cases})(); window.runs2 = (${runs})(); Object.fromEntries(Object.entries(window.cases).map(([k, v]) => [k, Object.keys(v)]))`)
   // 1. Every view: each case after the other in the same picture, pointed at everywhere, described, and as a table
@@ -107,10 +109,22 @@ try {
     if (!(ink[0] > 500) || ink.some((n) => Math.abs(n - ink[0]) > ink[0] * 0.05)) fail(`${id}, ${name}: the same frame again draws something else`, ink.join(', ')); else good++
   }
   check('the same frame again')
+  // Slanting names of a matrix stay inside, and words that are too many keep the newest in sight.
+  for (const [id, name, high] of [['matrix', 'names', 0], ['tokens', 'text', 240]]) for (const width of [320, 744]) {
+    if (only && !only.includes(id)) continue
+    await page.setViewportSize({ width, height: 800 })
+    const over = await page.evaluate(async ([id, name, high]) => {
+      window.tell({ key: `in ${id} ${innerWidth}`, id, high, view: window.cases[id][name] }); await new Promise((f) => setTimeout(f, 300))
+      const p = document.querySelector('.mls-box').host.pane
+      if (id === 'tokens') { const c = p.chips.at(-1); return Math.max(c.y + c.h - p.h, -c.y) }
+      return Math.max(...p.colWords.map((t, c) => (c % p.everyCol ? 0 : p.X(c + 0.5) - 2 + 0.71 * p.wide(t, p.nameFont)))) - p.w
+    }, [id, name, high])
+    if (over > 1) fail(`${id}, ${name} at ${width}`, `${Math.round(over)} px outside`); else good++
+  }
   // 2. Every width: nothing reaches over the window
   for (const width of [288, 320, 390, 744, 1024, 1366, 1600, 1920]) for (const height of width === 744 ? [320, 900] : [800]) {
     await page.setViewportSize({ width, height })
-    const over = () => page.evaluate(() => { const R = document.querySelector('.mls, .mls-view')?.getBoundingClientRect(), out = []; if (document.documentElement.scrollWidth > innerWidth) out.push('the page'); for (const e of document.querySelectorAll('.mls *, .mls-view *')) { const r = e.getBoundingClientRect(); if (r.width && r.right > R.right + (e.closest('.mls-view > .mls-head .mls-acts') ? 13 : 1) && !e.closest('.mls-tex, .mls-table, .mls-tabs-all, .mls-rail-all, .mls-room, [data-ghost], svg, .mls-tip, .ant-slider')) out.push(`${e.tagName}.${String(e.className).slice(0, 40)}`) } return out.slice(0, 3) })
+    const over = () => page.evaluate(() => { const R = document.querySelector('.mls, .mls-view')?.getBoundingClientRect(), out = []; if (document.documentElement.scrollWidth > innerWidth) out.push('the page'); for (const e of document.querySelectorAll('.mls *, .mls-view *')) { const r = e.getBoundingClientRect(); if (r.width && r.right > R.right + (e.closest('.mls-view > .mls-head .mls-acts') ? 13 : 1) && !e.closest('.mls-tex, .mls-table, .mls-tabs-all, .mls-rail-all, .mls-room, [data-ghost], svg, .mls-tip, .ant-slider')) out.push(`${e.tagName}.${String(e.className).slice(0, 40)}`) } for (const h of document.querySelectorAll('.mls-head')) { const low = Math.max(...[...h.querySelectorAll('li, .mls-title, [role=tab]')].map((e) => e.getBoundingClientRect().bottom)), box = h.parentElement.querySelector('.mls-box')?.getBoundingClientRect(); if (box?.height && low > box.top + 1) out.push(`the line over a picture stands ${Math.round(low - box.top)} px in it`) } return out.slice(0, 3) })
     for (const [id, names] of Object.entries(kinds)) {
       if (only && !only.includes(id)) continue
       for (const name of names) {
