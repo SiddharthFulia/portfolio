@@ -1,6 +1,6 @@
 // Kotlin from 1.9 on, on Java 11 or newer. See code/judged.js for what goes in and out.
 import { doesOf, fieldsOf, isClass, nodesOf, typeOf, uses } from '../forms.js'
-import { callsOf, stays } from './shared.js'
+import { AT_ONCE, callsOf, stays } from './shared.js'
 
 const PAGE = (lines, tree, list) => `object Page_ {
   private val out = java.io.FileOutputStream(java.io.FileDescriptor.out)
@@ -13,19 +13,24 @@ const PAGE = (lines, tree, list) => `object Page_ {
   private var start = 0L
   private var since = 0L
 
+  private var lines = 0
+  // What the solution prints. Each way out of the program costs time: the first lines of a test go out at once, later ones together.
+  private fun paper(to: java.io.FileDescriptor) = java.io.PrintStream(object : java.io.BufferedOutputStream(java.io.FileOutputStream(to), 4096) {
+    override fun flush() { if (lines < ${AT_ONCE}) { lines++; super.flush() } }
+  }, true, "UTF-8")
   fun put(text: String) { out.write(("\\n@" + token + " " + text + "\\n").toByteArray()); out.flush() }
   fun begin() {
     from = java.io.BufferedReader(java.io.InputStreamReader(System.\`in\`, "UTF-8"), 65536)
     System.setIn(java.io.ByteArrayInputStream(ByteArray(0)))
-    System.setOut(java.io.PrintStream(java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"))
-    System.setErr(java.io.PrintStream(java.io.FileOutputStream(java.io.FileDescriptor.err), true, "UTF-8"))
+    System.setOut(paper(java.io.FileDescriptor.out))
+    System.setErr(paper(java.io.FileDescriptor.err))
     token = from.readLine()
     put("ready")
   }
   fun next(): Boolean { line = from.readLine() ?: ""; since = System.nanoTime(); spent = 0; at = 1; return line != "" }
   fun go() { runs = true; start = System.nanoTime() }
   fun rest() { val now = System.nanoTime(); if (runs) spent += now - start; runs = false }
-  fun say(text: String) { val whole = System.nanoTime() - since; System.out.flush(); put((spent / 1000).toString() + " " + (whole / 1000) + " " + text) }
+  fun say(text: String) { val whole = System.nanoTime() - since; lines = 0; System.out.flush(); System.err.flush(); lines = 0; put((spent / 1000).toString() + " " + (whole / 1000) + " " + text) }
   fun fault(e: Throwable) {
     rest()
     val where = e.stackTrace.firstOrNull { it.fileName == "Main.kt" && it.lineNumber in 1..${lines} }?.lineNumber ?: 0

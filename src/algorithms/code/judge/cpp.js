@@ -1,6 +1,6 @@
 // C++ from C++11 on. See code/judged.js for what goes in and out.
 import { FORMS, doesOf, fieldsOf, isClass, nodesOf, typeOf, uses } from '../forms.js'
-import { callsOf, inSolution, stays } from './shared.js'
+import { AT_ONCE, callsOf, inSolution, stays } from './shared.js'
 
 // One header first and alone: then the server can have it compiled before, which saves most of the time.
 // What is needed of the system is named here one by one: its headers would take names like link and pause away.
@@ -35,10 +35,35 @@ bool next() {
   at = line.c_str() + 1;
   return line.size() > 1;
 }
-void put(const char* s, std::size_t n) { while (n > 0) { long long k = (long)page_write(real, s, n); if (k <= 0) break; s += k; n -= k; } }
+void pour(int to, const char* s, std::size_t n) { while (n > 0) { long long k = (long)page_write(to, s, n); if (k <= 0) break; s += k; n -= k; } }
+void put(const char* s, std::size_t n) { pour(real, s, n); }
+// What the solution prints. Each way out of the program costs time, and endl asks for one with every line.
+// The first lines of a test go out at once, later ones together.
+struct Paper : std::streambuf {
+  int to, lines;
+  std::size_t n;
+  std::atomic_flag busy = ATOMIC_FLAG_INIT;
+  char held[4096];
+  explicit Paper(int to) : to(to), lines(0), n(0) {}
+  void out() { std::size_t k = n; n = 0; pour(to, held, k); }
+  void line() { if (lines < ${AT_ONCE}) { lines++; out(); } }
+  void keep(const char* s, std::size_t k) {
+    while (busy.test_and_set(std::memory_order_acquire)) {}
+    bool ends = k && s[k - 1] == '\\n';
+    while (k > 0) { if (n == sizeof held) out(); std::size_t part = std::min(k, sizeof held - n); std::memcpy(held + n, s, part); n += part; s += part; k -= part; }
+    if (ends) line();
+    busy.clear(std::memory_order_release);
+  }
+  int overflow(int c) { if (c != EOF) { char one = (char)c; keep(&one, 1); } return 0; }
+  std::streamsize xsputn(const char* s, std::streamsize k) { keep(s, k); return k; }
+  int sync() { while (busy.test_and_set(std::memory_order_acquire)) {} if (n) line(); busy.clear(std::memory_order_release); return 0; }
+};
+Paper* papers[2] = {nullptr, nullptr}; // never given back: the last words come after everything else has ended
+void all_out() { for (Paper* p : papers) if (p) { p->out(); p->lines = 0; } }
 void say(const std::string& text) {
   long long whole = between(since, Clock::now());
   std::cout.flush(); std::cerr.flush(); std::fflush(stdout);
+  all_out();
   std::string all = "\\n@" + token + " " + std::to_string(spent / 1000) + " " + std::to_string(whole / 1000) + " " + text + "\\n";
   put(all.data(), all.size());
 }
@@ -102,6 +127,7 @@ void fell(int sig, siginfo_t* info, void*) {
   bool deep = sig == SIGSEGV && where < top && (unsigned long long)(top - where) < room + (1 << 20);
   const char* why = deep ? "deep 0 \\"\\"" : sig == SIGFPE ? "error 0 \\"It divided by zero.\\"" : sig == SIGILL || sig == SIGTRAP ? "error 0 \\"It divided by zero, or came to a place that no run may reach.\\"" : sig == SIGABRT ? "error 0 \\"The program was ended by its own library: an error that nobody caught, or memory that was given back twice.\\"" : "error 0 \\"It used memory that is not its own: a place outside a list, or a pointer that leads nowhere.\\"";
   rest();
+  all_out();
   put("\\n@", 2); put(token.data(), token.size()); put(" ", 1);
   const char* n = digits(spent / 1000); put(n, std::strlen(n)); put(" ", 1); put(n, std::strlen(n)); put(" !", 2);
   put(why, std::strlen(why)); put("\\n", 1);
@@ -127,7 +153,19 @@ const char* const NOTHING = "NUL";
 #endif
 void begin() {
   std::cout.flush(); std::fflush(stdout);
-  std::setvbuf(stdout, nullptr, _IOLBF, 1 << 16); // what was printed before the time ran out is there to read
+  for (int i = 0; i < 2; i++) papers[i] = new Paper(page_dup(i + 1));
+  std::ios::sync_with_stdio(false); // it works once only, so a solution that says it too changes nothing
+  std::cout.rdbuf(papers[0]); std::cerr.rdbuf(papers[1]); std::clog.rdbuf(papers[1]);
+  std::cerr << std::nounitbuf;
+  std::atexit(all_out);
+#ifdef __GLIBC__
+  // printf writes on the same paper, so that both keep their order.
+  cookie_io_functions_t how = {nullptr, [](void* to, const char* s, std::size_t k) -> ssize_t { ((Paper*)to)->keep(s, k); return k; }, nullptr, nullptr};
+  if (std::FILE* f = ::fopencookie(papers[0], "w", how)) { std::setvbuf(f, nullptr, _IONBF, 0); stdout = f; }
+  if (std::FILE* f = ::fopencookie(papers[1], "w", how)) { std::setvbuf(f, nullptr, _IONBF, 0); stderr = f; }
+#else
+  std::setvbuf(stdout, nullptr, _IOLBF, 1 << 16);
+#endif
   in = ::fdopen(page_dup(0), "r");
   real = page_dup(1);
   if (!std::freopen(NOTHING, "r", stdin)) std::fclose(stdin);

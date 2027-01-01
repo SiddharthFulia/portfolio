@@ -31,8 +31,11 @@ const PAGE = (lines, tree, list) => `static class Page_ {
   public static void Fault(${G}.Exception e) {
     Rest();
     int place = 0;
-    foreach (var f in new ${G}.Diagnostics.StackTrace(e, true).GetFrames()) if (place == 0 && f.GetFileLineNumber() > 0 && f.GetFileLineNumber() <= ${lines}) place = f.GetFileLineNumber();
-    string words = e.GetType().Name + ": " + e.Message;
+    // The compiler lets all such mistakes of a method jump to one place at its end, so the line would be a wrong one.
+    var first = new ${G}.Diagnostics.StackTrace(e, true).GetFrame(0);
+    bool shared = (e is ${G}.IndexOutOfRangeException || e is ${G}.ArithmeticException) && first != null && first.GetFileLineNumber() > 0 && first.GetFileLineNumber() <= ${lines};
+    if (!shared) foreach (var f in new ${G}.Diagnostics.StackTrace(e, true).GetFrames()) if (place == 0 && f.GetFileLineNumber() > 0 && f.GetFileLineNumber() <= ${lines}) place = f.GetFileLineNumber();
+    string words = e.GetType().Name + ": " + e.Message + (shared && first.GetMethod() != null ? " It happened in " + first.GetMethod().Name + "." : "");
     var text = new ${G}.Text.StringBuilder();
     Show(text, words.Length > 600 ? words.Substring(0, 600) : words);
     Say("!" + (e is ${G}.OutOfMemoryException ? "memory" : "error") + " " + place + " " + text);

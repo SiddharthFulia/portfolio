@@ -1,7 +1,7 @@
 // C from C11 on. See code/judged.js for what goes in and out.
 import { FORMS, doesOf, fieldsOf, isClass, nodesOf, typeOf, uses } from '../forms.js'
 import { given, small } from '../starters.js'
-import { callsOf, stays } from './shared.js'
+import { AT_ONCE, callsOf, stays } from './shared.js'
 
 // What is needed of the system is named here one by one, and each of our names begins with
 // page_: a header would take names like link, pause or time away from the visitor.
@@ -38,7 +38,27 @@ static int page_next(void) {
   page_since = page_now(); page_spent = 0; page_at = page_line + 1;
   return n > 1;
 }
-static void page_put(const char* s, size_t n) { while (n > 0) { long k = page_write(page_real, s, n); if ((int)k <= 0) break; s += (int)k; n -= (int)k; } }
+static void page_pour(int to, const char* s, size_t n) { while (n > 0) { long k = page_write(to, s, n); if ((int)k <= 0) break; s += (int)k; n -= (int)k; } }
+static void page_put(const char* s, size_t n) { page_pour(page_real, s, n); }
+
+// What the solution prints. Each way out of the program costs time, and a printf with a new line asks for one.
+// The first lines of a test go out at once, later ones together.
+struct page_paper { int to, lines; size_t n; char held[4096]; };
+static struct page_paper page_papers[2];
+static void page_give(struct page_paper* p) { size_t k = p->n; p->n = 0; page_pour(p->to, p->held, k); }
+static void page_all(void) { for (int i = 0; i < 2; i++) { page_give(&page_papers[i]); page_papers[i].lines = 0; } }
+#ifdef __GLIBC__
+struct page_ways { long (*read)(void*, char*, size_t); long (*write)(void*, const char*, size_t); int (*seek)(void*, long*, int); int (*close)(void*); };
+extern FILE* page_cookie(void*, const char*, struct page_ways) __asm__("fopencookie");
+static long page_keep(void* to, const char* s, size_t k) {
+  struct page_paper* p = to;
+  size_t all = k;
+  int ends = k && s[k - 1] == '\\n';
+  while (k > 0) { if (p->n == sizeof p->held) page_give(p); size_t part = sizeof p->held - p->n; if (part > k) part = k; memcpy(p->held + p->n, s, part); p->n += part; s += part; k -= part; }
+  if (ends && p->lines < ${AT_ONCE}) { p->lines++; page_give(p); }
+  return (long)all;
+}
+#endif
 
 // A text that grows
 static char* page_out;
@@ -51,7 +71,7 @@ static void page_word(const char* s) { page_add(s, strlen(s)); }
 static void page_say(void) {
   long long whole = page_now() - page_since;
   char head[128];
-  fflush(stdout); fflush(stderr);
+  fflush(stdout); fflush(stderr); page_all();
   page_put(head, snprintf(head, sizeof head, "\\n@%s %lld %lld ", page_token, page_spent / 1000, whole / 1000));
   page_add("\\n", 1); page_put(page_out, page_n); page_n = 0;
 }
@@ -118,7 +138,7 @@ static void page_fell(int sig, char* info, void* more) {
   char *where = *(char**)(info + 16), digits[24], *p = digits + 23;
   int deep = sig == 11 && where < page_top && (unsigned long)(page_top - where) < page_deep + (1 << 20);
   const char* why = deep ? "deep 0 \\"\\"" : sig == 8 ? "error 0 \\"It divided by zero.\\"" : sig == 4 || sig == 5 ? "error 0 \\"It divided by zero, or came to a place that no run may reach.\\"" : sig == 6 ? "error 0 \\"The program was ended by its own library: memory that was given back twice, or a check that failed.\\"" : "error 0 \\"It used memory that is not its own: a place outside a list, or a pointer that leads nowhere.\\"";
-  page_rest();
+  page_rest(); page_all();
   long long n = page_spent / 1000;
   *p = 0; do *--p = '0' + n % 10; while (n /= 10);
   page_put("\\n@", 2); page_put(page_token, strlen(page_token)); page_put(" ", 1);
@@ -147,7 +167,16 @@ static void page_begin(void) {
   page_in = page_fdopen(page_dup(0), "r");
   page_real = page_dup(1);
   if (!freopen(PAGE_NOTHING, "r", stdin)) fclose(stdin);
+  for (int i = 0; i < 2; i++) page_papers[i].to = page_dup(i + 1);
+  atexit(page_all);
+#ifdef __GLIBC__
+  struct page_ways how = {0, page_keep, 0, 0};
+  FILE *out = page_cookie(&page_papers[0], "w", how), *err = page_cookie(&page_papers[1], "w", how);
+  if (out) { setvbuf(out, NULL, _IONBF, 0); stdout = out; }
+  if (err) { setvbuf(err, NULL, _IONBF, 0); stderr = err; }
+#else
   setvbuf(stdout, NULL, _IOLBF, 1 << 16);
+#endif
   page_next();
   page_line[strcspn(page_line, "\\r\\n")] = 0;
   strncpy(page_token, page_line, sizeof page_token - 1);

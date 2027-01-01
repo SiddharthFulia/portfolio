@@ -1,6 +1,6 @@
 // Java from 8 on. See code/judged.js for what goes in and out.
 import { FORMS, doesOf, fieldsOf, isClass, nodesOf, typeOf, uses } from '../forms.js'
-import { callsOf, stays } from './shared.js'
+import { AT_ONCE, callsOf, stays } from './shared.js'
 
 const PAGE = (lines, tree, list) => `class Page_ {
   static java.io.PrintStream out;
@@ -14,15 +14,22 @@ const PAGE = (lines, tree, list) => `class Page_ {
     out = new java.io.PrintStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), 65536), false, "UTF-8");
     in = new java.io.BufferedReader(new java.io.InputStreamReader(System.in, "UTF-8"), 65536);
     System.setIn(new java.io.ByteArrayInputStream(new byte[0]));
-    System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
-    System.setErr(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.err), true, "UTF-8"));
+    System.setOut(paper(java.io.FileDescriptor.out));
+    System.setErr(paper(java.io.FileDescriptor.err));
     token = in.readLine();
+  }
+  static int lines;
+  // What the solution prints. Each way out of the program costs time: the first lines of a test go out at once, later ones together.
+  static java.io.PrintStream paper(java.io.FileDescriptor to) throws Exception {
+    return new java.io.PrintStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(to), 4096) {
+      public synchronized void flush() throws java.io.IOException { if (lines < ${AT_ONCE}) { lines++; super.flush(); } }
+    }, true, "UTF-8");
   }
   static void put(String text) { out.print("\\n@" + token + " "); out.print(text); out.print("\\n"); out.flush(); }
   static boolean next() throws Exception { line = in.readLine(); since = System.nanoTime(); spent = 0; at = 1; return line != null && !line.isEmpty(); }
   static void go() { runs = true; from = System.nanoTime(); }
   static void rest() { long now = System.nanoTime(); if (runs) spent += now - from; runs = false; }
-  static void say(CharSequence text) { long whole = System.nanoTime() - since; System.out.flush(); System.err.flush(); put(spent / 1000 + " " + whole / 1000 + " " + text); }
+  static void say(CharSequence text) { long whole = System.nanoTime() - since; lines = 0; System.out.flush(); System.err.flush(); lines = 0; put(spent / 1000 + " " + whole / 1000 + " " + text); }
   static void fault(Throwable e) {
     rest();
     int where = 0;

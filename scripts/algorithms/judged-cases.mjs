@@ -84,16 +84,16 @@ export const TASKS = [
 // every language has to say about test n stands in `want`; the last one is right again.
 const KINDS = [
   { kind: 0, want: (r) => r.out === 0 && /hello/.test(r.printed) },
-  { kind: 1, want: (r) => r.fault === 'error' },
-  { kind: 2, want: (r) => r.fault === 'deep' },
-  { kind: 3, want: (r) => r.late },
+  { kind: 1, want: (r, seen) => r.fault === 'error' && seen(r) },
+  { kind: 2, want: (r, seen) => r.fault === 'deep' && seen(r) },
+  { kind: 3, want: (r, seen) => r.late && seen(r) },
   { kind: 4, want: (r) => r.out === 4 && /caf\u00e9/.test(r.printed) },
 ]
 export const FAULTS = {
   p: { slug: 'faults', call: { name: 'breakIt', takes: { kind: int, nums: ints }, gives: 'int' }, examples: [] },
   inputs: KINDS.map(({ kind }) => ({ kind, nums: [1, 2, 3] })), wants: KINDS.map((k) => k.want),
-  // The line of the mistake in kind 1, where the language can tell it.
-  line: { python: 7, js: 5, ts: 5, java: 6, csharp: 8, kotlin: 6, go: 15, rust: 8 },
+  // The line of the mistake in kind 1, where the language can tell it. C# names the method instead.
+  line: { python: 7, js: 5, ts: 5, java: 6, kotlin: 6, go: 16, rust: 8 },
   code: {
     python: 'def deeper(n):\n    return 1 + deeper(n + 1)\n\ndef break_it(kind, nums):\n    print("hello" if kind == 0 else "café")\n    if kind == 1:\n        return nums[9]\n    if kind == 2:\n        return deeper(0)\n    while kind == 3:\n        pass\n    return kind',
     js: 'const deeper = (n) => 1 + deeper(n + 1)\nfunction breakIt(kind, nums) {\n  console.log(kind === 0 ? "hello" : "café")\n  if (kind === 1)\n    return nums[9].size\n  if (kind === 2) return deeper(0)\n  while (kind === 3);\n  return kind\n}',
@@ -103,7 +103,7 @@ export const FAULTS = {
     kotlin: 'fun deeper(n: Int): Int = 1 + deeper(n + 1)\n\nfun breakIt(kind: Int, nums: IntArray): Int {\n  println(if (kind == 0) "hello" else "café")\n  if (kind == 1)\n    return nums[9]\n  if (kind == 2) return deeper(0)\n  while (kind == 3) {}\n  return kind\n}',
     cpp: '#include <cstdio>\n#include <vector>\n#include <stdexcept>\nusing namespace std;\n__attribute__((noinline)) int deeper(volatile int n) { volatile int room[64]; room[n % 64] = n; return 1 + deeper(n + 1) * room[n % 64]; }\nint breakIt(int kind, vector<int>& nums) {\n  printf("%s\\n", kind == 0 ? "hello" : "café");\n  if (kind == 1) return nums.at(9);\n  if (kind == 2) return deeper(0);\n  volatile int on = kind;\n  while (on == 3);\n  return kind;\n}',
     c: '#include <stdio.h>\n#include <stdlib.h>\n__attribute__((noinline)) int deeper(volatile int n) { volatile int room[64]; room[n % 64] = n; return 1 + deeper(n + 1) * room[n % 64]; }\nint breakIt(int kind, int* nums, int numsSize) {\n  printf("%s\\n", kind == 0 ? "hello" : "café");\n  volatile int* none = NULL;\n  if (kind == 1) return *none;\n  if (kind == 2) return deeper(0);\n  volatile int on = kind;\n  while (on == 3);\n  return kind;\n}',
-    go: 'package main\n\nimport (\n\t"fmt"\n)\n\nfunc deeper(n int) int { return 1 + deeper(n+1)*2 }\n\nfunc breakIt(kind int, nums []int) int {\n\tif kind == 0 {\n\t\tfmt.Println("hello")\n\t}\n\tat := 9\n\tif kind == 1 {\n\t\treturn nums[at]\n\t}\n\tif kind == 2 {\n\t\treturn deeper(0)\n\t}\n\tfor kind == 3 {\n\t}\n\tfmt.Println("café")\n\treturn kind\n}',
+    go: 'package main\n\nimport (\n\t"fmt"\n)\n\nfunc deeper(n int) int { return 1 + deeper(n+1)*2 }\n\nfunc breakIt(kind int, nums []int) int {\n\tword := "café"\n\tif kind == 0 {\n\t\tword = "hello"\n\t}\n\tfmt.Println(word)\n\tat := 9\n\tif kind == 1 {\n\t\treturn nums[at]\n\t}\n\tif kind == 2 {\n\t\treturn deeper(0)\n\t}\n\tfor kind == 3 {\n\t}\n\treturn kind\n}',
     rust: '#[allow(unconditional_recursion)]\n#[inline(never)]\nfn deeper(n: i32) -> i32 { let room = std::hint::black_box([n; 64]); 1 ^ deeper(n ^ 1) ^ room[7] }\n\nfn break_it(kind: i32, nums: Vec<i32>) -> i32 {\n    println!("{}", if kind == 0 { "hello" } else { "café" });\n    if kind == 1 {\n        return nums[9];\n    }\n    if kind == 2 {\n        return deeper(0);\n    }\n    while std::hint::black_box(kind) == 3 {}\n    kind\n}',
   },
 }
@@ -123,7 +123,7 @@ export const HABITS = [
   habit('cpp', 'class Solution', 'using namespace std;\nclass Solution {\npublic:\n  long long addUp(vector<int>& nums) { return accumulate(nums.begin(), nums.end(), 0LL); }\n};'),
   habit('cpp', 'fast input', '#include <iostream>\nusing namespace std;\nstatic int fast = (ios::sync_with_stdio(false), cin.tie(nullptr), 0);\nlong long addUp(vector<int> nums) { long long s = fast; for (int x : nums) s += x; cout << "sum " << s << "\\n"; return s; }'),
   habit('java', 'public class Solution', 'package my.home;\nimport java.util.*;\npublic class Solution {\n  public long addUp(int[] nums) { long s = 0; for (int x : nums) s += x; return s; }\n}'),
-  habit('java', 'a list as the answer', 'import java.util.*;\nclass Solution {\n  public List<List<Integer>> addUp(int[] nums) { return List.of(List.of(nums[0]), List.of()); }\n}', { name: 'addUp', takes: { nums: ints }, gives: 'int[][]' }, [[{ nums: [4] }, [[4], []]]]),
+  habit('java', 'a list as the answer', 'import java.util.*;\nclass Solution {\n  public List<List<Integer>> addUp(int[] nums) { return Arrays.asList(Arrays.asList(nums[0]), new ArrayList<>()); }\n}', { name: 'addUp', takes: { nums: ints }, gives: 'int[][]' }, [[{ nums: [4] }, [[4], []]]]),
   habit('python', 'class Solution', 'from typing import List\nclass Solution:\n    def add_up(self, nums: List[int]) -> int:\n        return sum(nums)'),
   habit('python', 'more depth', 'import sys\nsys.setrecursionlimit(10**6)\ndef add_up(nums):\n    def go(i):\n        return 0 if i == 20000 else 1 + go(i + 1)\n    return sum(nums) + go(0) - 20000'),
   habit('js', 'var and a BigInt', 'var addUp = function (nums) { return nums.reduce((s, x) => s + BigInt(x), 0n) };'),
@@ -169,5 +169,24 @@ export const CLOCK = {
     rust: 'use std::time::{Duration, Instant};\n\nfn work_for(ms: i32) -> i32 {\n    let t = Instant::now();\n    while t.elapsed() < Duration::from_millis(ms as u64) {}\n    ms\n}',
     csharp: 'using System.Diagnostics;\n\nclass Solution {\n  public static int WorkFor(int ms) {\n    var t = Stopwatch.StartNew();\n    while (t.Elapsed.TotalMilliseconds < ms) { }\n    return ms;\n  }\n}',
     kotlin: 'fun workFor(ms: Int): Int {\n  val t = System.nanoTime()\n  while (System.nanoTime() - t < ms * 1000000L) { }\n  return ms\n}',
+  },
+}
+
+/** A solution that prints n lines in the way a beginner does, and returns n. All of it has to arrive in the right order, and may not take much time. */
+export const PRINTS = {
+  p: { slug: 'prints', call: { name: 'tellAll', takes: { n: { type: 'int' } }, gives: 'int' } },
+  sizes: [3, 10000],
+  text: (n) => Array.from({ length: n }, (_, i) => `${i}\n`).join(''),
+  code: {
+    python: 'def tell_all(n):\n    for i in range(n):\n        print(i)\n    return n',
+    js: 'function tellAll(n) {\n  for (let i = 0; i < n; i++) console.log(i)\n  return n\n}',
+    ts: 'function tellAll(n: number): number {\n  for (let i = 0; i < n; i++) console.log(i)\n  return n\n}',
+    java: 'class Solution {\n  static int tellAll(int n) {\n    for (int i = 0; i < n; i++) System.out.println(i);\n    return n;\n  }\n}',
+    cpp: '#include <bits/stdc++.h>\nusing namespace std;\nint tellAll(int n) {\n  ios::sync_with_stdio(false);\n  for (int i = 0; i < n; i++) cout << i << endl;\n  return n;\n}',
+    c: '#include <stdio.h>\nint tellAll(int n) {\n  for (int i = 0; i < n; i++) { printf("%d\\n", i); fflush(stdout); }\n  return n;\n}',
+    go: 'package main\n\nimport "fmt"\n\nfunc tellAll(n int) int {\n\tfor i := 0; i < n; i++ {\n\t\tfmt.Println(i)\n\t}\n\treturn n\n}',
+    rust: 'fn tell_all(n: i32) -> i32 {\n    for i in 0..n {\n        println!("{}", i);\n    }\n    n\n}',
+    csharp: 'using System;\n\nclass Solution {\n  public static int TellAll(int n) {\n    for (int i = 0; i < n; i++) Console.WriteLine(i);\n    return n;\n  }\n}',
+    kotlin: 'fun tellAll(n: Int): Int {\n  for (i in 0 until n) println(i)\n  return n\n}',
   },
 }
