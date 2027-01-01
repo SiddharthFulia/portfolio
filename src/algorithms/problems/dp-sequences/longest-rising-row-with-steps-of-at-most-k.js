@@ -59,6 +59,7 @@ export default {
     { name: 'The first that fits is the wrong one', in: { lengths: [3, 6, 4, 6], step: 3 }, breaks: 'Taking each race as soon as it fits. From 3 straight to 6 leaves out the 4, and 3, 4, 6 is longer.', catches: ['Takes every race that fits'] },
     { name: 'Shortest and longest race', in: { lengths: [1, 1000000, 999999, 1000000, 1, 2], step: 1 }, breaks: 'A table that has no room for length 1,000,000, or a range that reaches from 1 down to 0.', catches: ['Makes the range one too short'] },
     { name: 'A step larger than all lengths', in: { lengths: [2, 9, 4, 6], step: 1000000 }, breaks: 'Going below zero. 2 minus 1,000,000 is negative, and as a position in a table that does not exist.', catches: ['Takes every race that fits'] },
+    { name: 'The last race is a short one', in: { lengths: [6, 8, 10, 1], step: 2 }, breaks: 'Writing into every node of a tree without comparing. The last race stands alone, and its 1 must not replace the 3 of the others.', catches: ['Writes over the nodes above'] },
     { name: 'Six thousand races', make: (r) => ({ lengths: r.ints(6000, 1, 30000), step: 200 }), breaks: 'Keeping only the shortest ends again. By chance this happens all the time, as one range covers just 200 of 30,000 lengths.', catches: ['Keeps only the shortest end'] },
     { name: 'Largest size, by chance', make: 'random', size: 100000, breaks: 'Going through the whole range for each race. Up to 50,000 lengths can lie in it.', catches: ['compare-all'] },
     { name: 'Largest size, one metre more each time', make: () => ({ lengths: range(1, 100001), step: 1 }), want: () => 100000, breaks: 'Comparing each race with all earlier ones. That makes 5 billion pairs, although only one earlier race ever fits.', catches: ['compare-all'] },
@@ -441,12 +442,38 @@ function mostRaces(lengths, step) {
 }
 `,
     },
+    {
+      name: 'Writes over the nodes above',
+      js: `
+function mostRaces(lengths, step) {
+  const order = [...new Set(lengths)].sort((a, b) => a - b), place = new Map(order.map((v, i) => [v, i]));
+  let size = 1;
+  while (size < order.length) size *= 2;
+  const tree = new Array(2 * size).fill(0);
+  const firstAtLeast = (v) => {
+    let low = 0, high = order.length;
+    while (low < high) { const mid = (low + high) >> 1; if (order[mid] < v) low = mid + 1; else high = mid; }
+    return low;
+  };
+  for (const length of lengths) {
+    const leaf = size + place.get(length);
+    let best = 0;
+    for (let l = size + firstAtLeast(length - step), r = leaf; l < r; l >>= 1, r >>= 1) {
+      if (l % 2) best = Math.max(best, tree[l++]);
+      if (r % 2) best = Math.max(best, tree[--r]);
+    }
+    for (let node = leaf; node > 0; node >>= 1) tree[node] = best + 1;
+  }
+  return tree[1];
+}
+`,
+    },
   ],
   mistakes: [
     { title: 'Using the list of shortest ends', text: 'For the longest rising selection it is enough to know the shortest end for each number of races. Here a short end can be too far away. With 5, 2, 6 and a step of 2 the 2 pushes out the 5, and then the 6 finds nobody before it.', wrong: 'Keeps only the shortest end', shows: { lengths: [5, 2, 6], step: 2 } },
     { title: 'Taking whatever fits next', text: 'A race that fits can still be too long, because it closes the door for shorter ones that come later. Only a comparison of all possible races before this one settles it.', wrong: 'Takes every race that fits', shows: { lengths: [3, 6, 4, 6], step: 3 } },
     { title: 'Borders of the range', text: 'The range goes from `length - step` to `length - 1`, both included. If the upper border is `length`, a race can follow one of the same length.', wrong: 'Lets the length stay the same', shows: { lengths: [300, 300, 900], step: 500 } },
-    { title: 'Writing a smaller number into a leaf', text: 'A later race of the same length can have a worse number than the earlier one. If the new number is always written, the better one is lost. Write only when it is larger.' },
+    { title: 'Writing over the nodes above', text: 'In its own leaf a new number is never smaller than the old one, because all earlier races are still there. But the nodes above also stand for other lengths, and those can have a larger number. So on the way up write only where the new number is larger.', wrong: 'Writes over the nodes above', shows: { lengths: [6, 8, 10, 1], step: 2 } },
   ],
   questions: [
     { q: 'Why does the quick way with a list of ends fail here?', a: 'It rests on this: of two rows with the same number of races the one with the shorter end is never worse, because whatever can follow the longer one can follow the shorter one too. The limit breaks that. After 5 you may run a 6, after 2 you may not.' },
