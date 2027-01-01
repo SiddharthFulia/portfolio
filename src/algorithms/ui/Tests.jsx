@@ -18,6 +18,10 @@ import { pathOf } from '../entry.js'
 import { spoken } from '../code/programs.js'
 import { inputOf } from '../code/tests.js'
 import { spell } from '../scene/words'
+import { answerOf } from '../run/judge.js'
+import { limitsOf } from '../run/limits.js'
+import { faultSaid, statusSaid, verdictSaid } from '../run/words.js'
+import { lineSaid } from './inLine.js'
 import { differ } from './marks.js'
 import { answerOf, faultSaid, limitsOf, statusSaid, verdictSaid } from './standin.js'
 
@@ -25,7 +29,6 @@ export const time = (ms) => (ms < 1 ? 'under 1 ms' : ms < 1000 ? `${Math.round(m
 const brief = (ms) => (ms < 1 ? '<1 ms' : time(ms))
 const count = (n) => n.toLocaleString('en-US')
 const cut = (text, n = 600) => (text.length > n ? `${text.slice(0, n)} … (${count(text.length)} letters)` : text)
-const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 const said = (t) => (t.changed ? 'Input changed' : statusSaid(t.status))
 
 /* ── The verdict ── */
@@ -34,11 +37,10 @@ const waiting = ({ line, load }) => load !== undefined || /queued|again/.test(li
 export function told(run, { lang, samples, total }) {
   if (!run) return { title: 'Ready', text: `Run does the ${samples} samples, Submit all ${total} tests.`, kind: 'none' }
   if (run.busy) {
-    const { line, load, done, count: of } = run, seconds = Math.ceil((line?.estimateMs ?? 0) / 1000)
+    const { line, load, done, count: of } = run
     if (load !== undefined) return { title: 'Loading Python', text: `${Math.round(load * 100)} % of about 5 MB, only this once`, kind: 'busy' }
     if (line?.stage === 'again') return { title: 'Connecting again', text: 'The run goes on meanwhile.', kind: 'busy' }
-    if (line?.position > 0) return { title: 'Waiting in line', text: `${line.position === 1 ? 'You are next' : `You are ${nth(line.position)}`}${seconds ? `, about ${seconds} ${seconds === 1 ? 'second' : 'seconds'}` : ''}`, kind: 'busy' }
-    if (line?.stage === 'queued') return { title: 'Waiting in line', text: 'It starts in a moment.', kind: 'busy' }
+    if (line?.stage === 'queued') return { title: 'Waiting', text: lineSaid(run.queue ?? [], Date.now()), kind: 'busy' }
     if (line?.stage === 'compiling' && !done) return { title: 'Compiling', text: 'Then the tests run one after the other.', kind: 'busy' }
     return { title: 'Running', text: done < of ? `Test ${done + 1} of ${of}` : 'Almost there', kind: 'busy' }
   }
@@ -69,14 +71,22 @@ function Meters({ run, problem, lang, version }) {
   )
 }
 
-export const Verdict = memo(function Verdict({ run, problem, lang, version, samples, total, next, raised, onRaise }) {
-  const { title, text, kind } = told(run, { lang, samples, total }), busy = !!run?.busy
-  const cells = busy && run.load === undefined ? Array.from({ length: run.count }, (_, i) => run.cells[i] ?? (i === run.done && !waiting(run) ? 'now' : undefined)) : []
+export const Verdict = memo(function Verdict({ run, problem, lang, samples, total, next, raised, onRaise }) {
+  const busy = !!run?.busy, queued = busy && run.load === undefined && run.line?.stage === 'queued', [, turn] = useState(0)
+  // The time in line counts down by itself
+  useEffect(() => {
+    if (!queued) return undefined
+    const t = setInterval(() => turn((n) => n + 1), 500)
+    return () => clearInterval(t)
+  }, [queued])
+  const { title, text, kind } = told(run, { lang, samples, total })
+  // One mark for each test, as soon as it runs. In line there are none yet, and their room belongs to the sentence
+  const cells = busy && run.load === undefined && !queued ? Array.from({ length: run.count }, (_, i) => run.cells[i] ?? (i === run.done && !waiting(run) ? 'now' : undefined)) : []
   return (
     <div className="alg-verdict" data-kind={kind}>
       <div className="alg-told">
         <p className="alg-status" data-kind={run && !busy ? kind : undefined} aria-hidden={busy || undefined}><b key={title}>{title}</b> <span>{text}</span></p>
-        <p role="status" className="sr-only">{busy ? 'It is running.' : run ? `${title}. ${text}` : ''}</p>
+        <p role="status" className="sr-only">{queued ? 'It is waiting in line.' : busy ? 'It is running.' : run ? `${title}. ${text}` : ''}</p>
         {next && run?.verdict === 'accepted' && run.kind === 'submit' && !run.only && <Link to={pathOf(next.slug)} className="alg-on" title={next.title} aria-label={`Next problem: ${next.title}`}>Next problem <ArrowRight size={17} aria-hidden /></Link>}
         <Button variant="subtle" className="alg-raise !h-11 !min-h-[44px] !w-11 !min-w-0 !p-0" icon={<ChevronUp size={20} />} aria-label={raised ? 'Hide the tests' : 'Show the tests'} aria-expanded={raised} onClick={() => onRaise(!raised)} />
       </div>

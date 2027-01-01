@@ -94,7 +94,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
   const [before, setBefore] = useState(null) // what a reset or a solution replaced
   const code = codes[lang] ?? draftOf(slug, lang) ?? empty
   const [note, setNote] = useState('')
-  // While it runs { busy, kind, count, done, cells, by, now, line, load }, then the result with `by` and `code`. `by` has what came out of each test, by its name.
+  // While it runs { busy, kind, count, done, cells, by, now, line, queue, load }, then the result with `by` and `code`. `by` has what came out of each test, by its name.
   const [run, setRun] = useState(null)
   const [chosen, setChosen] = useState('Sample 1'), [raised, setRaised] = useState(false)
   const [own, setOwn] = useState([]), [adding, setAdding] = useState(false)
@@ -149,7 +149,12 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
       out = await judge({
         lang: l, version: now.version, problem, code: text, kind, own: kind === 'run' ? tests : [], only: only && [only], open: now.open, signal: mine.signal,
         onLoad: (part) => live(() => ({ load: part })),
-        onLine: (line) => live(() => ({ line })),
+        onLine: (line) => {
+          // It begins anew there: what was told so far is forgotten.
+          if (line.again) for (const name of Object.keys(mark)) delete mark[name]
+          const queue = (r) => (line.stage === 'queued' ? [...(r.queue ?? []), { at: Date.now(), position: line.position, estimateMs: line.estimateMs, again: line.again }] : r.queue)
+          live((r) => ({ line, queue: queue(r), ...(line.again && { done: 0, cells: [], by, now: due[0] }) }))
+        },
         onTest: (i, t, count) => live((r) => {
           const cells = [...r.cells]; cells[i] = t.status
           mark[t.name] = t
