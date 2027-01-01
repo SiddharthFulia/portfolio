@@ -77,6 +77,7 @@ export default {
     { name: 'The lowest cell is a bad start', in: { heights: [[0, 9, 5], [9, 9, 6], [2, 8, 7]] } },
     { name: 'A spiral up to the middle', in: { heights: [[1, 2, 3, 4], [12, 13, 14, 5], [11, 16, 15, 6], [10, 9, 8, 7]] } },
     { name: 'Diagonal neighbours only', in: { heights: [[1, 0, 3], [0, 2, 0], [3, 0, 4]] } },
+    { name: 'From the lowest to the highest', in: { heights: [[9999, 0]] } },
   ],
   large: [6, 60],
   random(r, n) {
