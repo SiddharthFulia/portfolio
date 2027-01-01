@@ -500,8 +500,9 @@ async function core() {
     ok(of(0, 2) === null && of(3, -1) === 'Row 2 has the answer -1. This model takes only numbers from 0 upwards.', `needs.low: ${of(0, 2)} | ${of(3, -1)}`);
   }
   { // fields of the stage
-    for (const [key, view] of [['plane', { points: { x: [1, 2], y: [1, 2], c: [0, -1] }, axes: { x: 'a', y: 'b' }, none: 'Noise' }], ['series', { x: [1, 2], lines: [{ label: 'a', y: [1, 2], mute: true }], rug: [1, 1.5], whole: true }], ['graph', { nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }], edges: [[1, 2]], directed: true }], ['pictures', { w: 1, h: 1, count: 2, values: new Uint8Array(2), cols: 1, gap: 0 }]]) { const w = C.checkView(key, view); ok(!w.length, `checkView ${key}: ${w[0]}`); }
+    for (const [key, view] of [['plane', { points: { x: [1, 2], y: [1, 2], c: [0, -1] }, axes: { x: 'a', y: 'b' }, none: 'Noise' }], ['series', { x: [1, 2], lines: [{ label: 'a', y: [1, 2], mute: true }], rug: [1, 1.5], whole: true }], ['graph', { nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }], edges: [[1, 2]], directed: true }], ['pictures', { w: 1, h: 1, count: 2, values: new Uint8Array(2), cols: 1, gap: 0, tone: 'one-sided' }]]) { const w = C.checkView(key, view); ok(!w.length, `checkView ${key}: ${w[0]}`); }
     ok(C.checkView('graph', { nodes: [{ id: 1, x: 0, y: 0 }], edges: [], directed: 'yes' }).length === 1, 'graph.directed must be yes or no');
+    ok(C.checkView('pictures', { w: 1, h: 1, count: 1, values: new Uint8Array(1), tone: 'two-sided' }).length === 1, 'pictures.tone may only be one-sided');
   }
   { // what a model's code reaches for outside itself
     const { outside } = await load('scripts/ml/source.mjs');

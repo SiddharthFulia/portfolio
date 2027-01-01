@@ -108,7 +108,7 @@ const VIEWS = {
   },
   bars: shape({ items: list(shape({ label: text, value: num }, { tone, low: num, high: num }), { min: 1, max: 200 }) }, { ...title, limit: num, line: shape({ value: num }, { label: text }) }),
   pictures(v, at, no) {
-    shape({ ...size, count: whole(1, 400), values: nums() }, { ...title, captions: list(text), lit: list(whole(0)), cols: whole(1, 100), gap: num })(v, at, no);
+    shape({ ...size, count: whole(1, 400), values: nums() }, { ...title, tone: (t, a, n) => { if (t !== 'one-sided') n(`${a} is ${show(t)}, pictures know only 'one-sided'`); }, captions: list(text), lit: list(whole(0)), cols: whole(1, 100), gap: num })(v, at, no);
     grid(v, at, no, v.w, v.h, v.count);
     if (isList(v.values) && !(v.values instanceof Uint8Array || v.values instanceof Uint8ClampedArray)) no(`${at}.values must be a Uint8Array (grey, 0 to 255)`);
     if (v.captions && v.captions.length !== v.count) no(`${at}.captions has ${v.captions.length} texts for ${v.count} pictures`);
