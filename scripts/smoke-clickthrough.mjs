@@ -657,7 +657,8 @@ async function main() {
     console.log(
       `  ${pad(status, 10)}  ${pad(route.path, 28)} ${pad(String(interactions) + ' clicks', 10)} ${pad(ms + 'ms', 8)}${notes.map((n) => `  · ${n}`).join('')}`,
     )
-    if (errors.length && VERBOSE) {
+    // At once, not only in the report below: a run that is stopped never gets that far.
+    if (errors.length) {
       for (const e of errors) console.log(`         → [${e.kind}]${where(e)} ${e.msg.slice(0, 200)}`)
     }
     await page.close().catch(() => {})
