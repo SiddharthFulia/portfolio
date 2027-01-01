@@ -9,7 +9,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '../../../components/ui'
 import { loadNumbers } from '../load.js'
-import { speeds } from '../run/speed.js'
+import { speed } from '../run/speed.js'
 import { PICTURE } from './art.jsx'
 import { about, many, PLACE, rows, size, time } from './fmt.js'
 import { placesFor } from './need.js'
@@ -26,13 +26,13 @@ function Need({ name, value, most, share }) {
   )
 }
 
-function Needs({ place: { id, need, most, can, streams } }) {
+function Needs({ place: { id, need, most, can, cut, streams } }) {
   const share = (k) => (need[k] !== null && most[k] ? need[k] / most[k] : null)
   return (
     <span className="mlf-needs">
       {need.rows !== null && <Need name="Rows" value={many(need.rows)} most={most.rows ? many(most.rows) : null} share={share('rows')} />}
       <Need name="Memory" value={need.bytes ? size(need.bytes) : 'little'} most={size(most.bytes)} share={share('bytes')} />
-      <Need name="Time" value={need.ms !== null ? about(need.ms) : streams ? <i>shown once it learns</i> : 'not known yet'} most={most.ms && need.ms !== null ? time(most.ms) : null} share={need.ms === null ? null : share('ms')} />
+      <Need name="Time" value={cut ? `up to ${time(most.ms)}` : need.ms !== null ? about(need.ms) : streams ? <i>shown once it learns</i> : 'not known yet'} most={most.ms && need.ms !== null && !cut ? time(most.ms) : null} share={need.ms === null ? null : cut ? 1 : share('ms')} />
       {!can || id !== 'browser' ? null : <span className="mlf-note">{streams ? 'A file of any size works here.' : 'No line, and no limit but your patience.'}</span>}
     </span>
   )
@@ -75,7 +75,7 @@ export default function Where({ job, value = 'browser', onChange, onFit }) {
   const status = useStatus(), [loaded, setLoaded] = useState(null), box = useRef([])
   const model = job.model ?? (loaded?.slug === job.slug ? loaded : null)
   useEffect(() => { let on = true; if (!job.model && job.slug) loadNumbers(job.slug).then((m) => on && setLoaded(m), () => {}); return () => { on = false } }, [job.model, job.slug])
-  const places = useMemo(() => placesFor(job, model, status, speeds()), [job, model, status])
+  const places = useMemo(() => placesFor(job, model, status, speed()), [job, model, status])
   const at = Math.max(0, places.findIndex((p) => p.id === value))
 
   const key = (i) => (e) => {

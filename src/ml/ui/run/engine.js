@@ -30,7 +30,7 @@ function later(load, ears) {
 
 export function startRun(job, ears) {
   const { slug, where = 'browser', ...options } = job
-  const done = (result) => { learnSpeed(where, result); ears.onDone(result) }
+  const done = (result) => { if (where === 'browser') learnSpeed(result); ears.onDone(result) }
   if (where !== 'browser') {
     try { localStorage.setItem(AWAY, '1') } catch { /* then nobody is asked later */ }
     return later(() => remote().then((m) => m.startRemote(job, { ...ears, onDone: done })), ears)

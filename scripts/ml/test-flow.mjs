@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 
 const root = fileURLToPath(new URL('../..', import.meta.url)), src = (p) => join(root, 'src', p)
@@ -108,7 +108,7 @@ ok('lists are numbers in a row again', result.rows.train === null && result.rows
 
 /* ── What fits where ── */
 const model = { needs: { rows: [10, 200_000] }, where: ['browser', 'server', 'gpu'], ways: [{ id: 'a' }], cost: ({ n, d }) => ({ ops: n * n * d, bytes: n * d * 8 }) }, on = { server: { on: true, running: 0, waiting: 0 }, gpu: { on: true, waiting: 0 } }
-const speeds = { browser: 3e8, server: 3e8, gpu: 1e11 }, places = (job, status = on, m = model) => it.placesFor({ slug: 'x', columns: 10, params: {}, way: 'a', ...job }, m, status, speeds)
+const places = (job, status = on, m = model) => it.placesFor({ slug: 'x', columns: 10, params: {}, way: 'a', ...job }, m, status, 3e8)
 ok('a small job fits everywhere', places({ rows: 1000 }).every((p) => p.can))
 const much = places({ rows: 199_000 })[1]; ok('too much work offers the rows that fit', much.code === 'TOO_BIG' && much.fit.rows > 50_000 && places({ rows: much.fit.rows })[1].can, much)
 ok('what the server says counts more than what we think', places({ rows: 100_000 }, { ...on, limits: { server: { ops: 1e9, memory: 3e8, plan: 2e8, cells: 2e7, runMs: 1000 } } })[1].code === 'TOO_BIG')
@@ -123,14 +123,52 @@ ok('a large file as a sample', places({ rows: 5e7, file: {}, bytes: 4e9 })[0].sa
   same('a file says how much is sent, and that a slow line takes long', say().slice(1), Array(2).fill(`The file is sent there piece by piece, at most 6.2 GB in 3 passes. The file itself is not kept.${slow}`)); ok('this browser sends nothing and says so', say()[0] === 'Reads the file piece by piece. It stays on this device.')
   same('one pass is not counted', say({ way: 'once', rows: 4e6 })[1], 'The file is sent there piece by piece, at most 610 MB. The file itself is not kept.'); ok('the slow line is named above 2 GB, not below', !say({ rows: 4.4e6 })[1].includes(slow) && say({ rows: 4.6e6 })[1].includes(slow), [say({ rows: 4.4e6 })[1], say({ rows: 4.6e6 })[1]]); ok('the exact count corrects it', say({ rows: 11_000_000 })[1].includes('at most 4.9 GB in 3'), say({ rows: 11_000_000 })[1])
   ok('a file has no time made from the cost of training in memory', day(24).every((p) => p.can && p.need.ms === null)); ok('a table and a sample of a large file keep theirs', [places({ rows: 1000 }), places(lots, on, { ...three, stream: undefined })].every((l) => l.every((p) => p.need.ms > 0)))
-  { const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), kept = {}; Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v } }, configurable: true }); const run = { cost: { ops: 1e11 }, ms: 1000 }, first = it.speeds().server
-    it.learnSpeed('server', { ...run, stream: { passes: 5 } }); ok('a run from a file teaches no speed', it.speeds().server === first); it.learnSpeed('server', run); ok('a run from a table does', it.speeds().server > first); Object.defineProperty(globalThis, 'localStorage', was) }
+  { const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), kept = {}; Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v } }, configurable: true }); const run = { cost: { ops: 1e11 }, ms: 1000 }, first = it.speed()
+    it.learnSpeed({ ...run, stream: { passes: 5 } }); ok('a run from a file teaches no speed', it.speed() === first); it.learnSpeed(run); ok('a run from a table does', it.speed() > first); Object.defineProperty(globalThis, 'localStorage', was) }
   ok('passes are those of the way', there.need.passes === 3 && day(4, { way: 'once' })[1].need.passes === 1) }
 const told = (job, m) => places({ rows: 1000, ...job }, on, m).map((p) => p.say ?? ''), sends = /are sent there/, [hereOwn, thereOwn, cardOwn] = told({})
 ok('rows that go along are spoken of', /stay on this device/.test(hereOwn) && sends.test(thereOwn) && sends.test(cardOwn) && /columns/.test(thereOwn) && /name of the table/.test(thereOwn), thereOwn)
 ok('also when they are a sample', told({ from: { rows: 9000 } }).slice(1).every((t) => sends.test(t))); ok('a set of this site is sent by its name', told({ from: { set: 'moons' } }).every((t) => t === ''))
 const drawn = places({ rows: 5e6, file: {}, bytes: 4e8 })[1]; ok('a sample of a file goes along, and fits in one sending', sends.test(drawn.say) && /fair sample/.test(drawn.say) && drawn.sample * 11 * 4 <= it.LIMITS.pack, drawn)
 ok('a file in pieces is sent too', /is sent there/.test(told({ file: {} }, { ...model, stream: {} })[1]))
+
+/* ── The server and the card let a run in by its time: the page says the same before it is sent ── */
+{ // the status as the server gave it on 1 Jan 2027, after a few runs
+  const PACE = { server: { startMs: 600, stepMs: 1e-6, mostMs: 510_000, models: { 'k-means': { stepMs: 1e-8, mostMs: 255_000 }, 'neural-network': { stepMs: 5.29e-7, mostMs: 255_000 } } }, gpu: { startMs: 5000, stepMs: 7e-8, mostMs: 6_000_000, models: {} } }
+  const limits = { server: { runMs: 300_000, streamMs: 900_000, ops: 507_922_341_544, cells: 2e7, memory: 314_572_800, plan: 209_715_200 }, gpu: { runMs: 600_000, streamMs: 1_800_000, ops: 85_642_857_142_857, cells: 2e8, memory: 3_221_225_472 } }
+  const today = { server: { on: true, waiting: 0, running: false, estimateMs: 0, pace: PACE.server }, gpu: { on: true, busy: null, waiting: 0, running: false, models: null, pace: PACE.gpu }, limits }, before = { server: { ...today.server, pace: undefined }, gpu: { ...today.gpu, pace: undefined }, limits: { ...limits, server: { ...limits.server, ops: 3e11 } } }
+  const even = { task: 'regression', needs: { rows: [10, 1e6] }, where: ['browser', 'server', 'gpu'], ways: [{ id: 'a' }], params: [{ id: 'rounds', def: 1, min: 1, max: 1000 }], cost: ({ n, params }) => ({ ops: n * 1e7 * params.rounds, bytes: 0 }) }
+  const at = (rows, job = {}, status = today, m = even) => places({ rows, from: { set: 's' }, ...job }, status, m), ms = (p) => Math.round(p.need.ms)
+  same('the time is that of the steps of the rows that are learned from, and a start', at(10_000).slice(1).map(ms), [80_600, 10_600]); same('of all rows when none are held back', ms(at(10_000, {}, today, { ...even, split: 'none' })[1]), 100_600)
+  same('a model the server has seen has its own pace', ms(at(10_000, { slug: 'k-means' })[1]), 1400); same('and no benefit of the doubt', [at(60_000)[1].can, at(60_000, { slug: 'neural-network' })[1].can, at(61_000, { slug: 'neural-network' })[1].can], [true, true, false])
+  const long = at(100_000)[1]; same('too long: the sentence of the server', [long.code, long.say, long.fit], ['TOO_BIG', 'That would take about 13 min, and a training on the server may take 5 min. Fewer rows or rounds help: with these settings 63,000 rows fit.', { rows: 63_000 }]); ok('what is offered fits', at(63_000)[1].can)
+  ok('and so does what lies between it and the wall', at(63_600)[1].can && !at(63_700)[1].can && at(63_600)[1].most.rows === 63_600)
+  ok('a little too long: the scores need some time too', /^That would take about 4 min\. Of the 5 min a training on the server may take, its scores need some too\. Fewer rows or rounds help/.test(at(62_000, { slug: 'neural-network' })[1].say), at(62_000, { slug: 'neural-network' })[1].say)
+  ok('no number of rows helps', /may take 5 min\. Smaller settings help\.$/.test(at(5000, { params: { rounds: 1000 } }, today, { ...even, needs: { rows: [1000, 1e6] } })[1].say))
+  const may = at(50_000)[1]; ok('let in although it may be too long: said, and no fault', may.can && may.cut && /It may need longer than 5 min\. Then it ends there, with what it has learned by then\.$/.test(may.say) && !at(30_000)[1].cut && at(50_000)[0].cut === false, may)
+  const light = { ...even, cost: () => ({ ops: 1, bytes: 0 }) }; same('the server holds the numbers twice, the card once', [1_100_000, 1_250_000].map((n) => at(n, {}, today, { ...light, needs: { rows: [1, 1e7] } }).slice(1).map((p) => p.can)), [[true, true], [false, true]])
+  ok('and says how much that is', /^It would need 210 MB of memory, and one run may take 200 MB\. With these settings 1,100,000 rows fit\.$/.test(at(1_250_000, {}, today, { ...light, needs: { rows: [1, 1e7] } })[1].say), at(1_250_000, {}, today, { ...light, needs: { rows: [1, 1e7] } })[1].say)
+  same('a server from before decides by the steps', [at(37_000, {}, before)[1].can, at(38_000, {}, before)[1].can, ms(at(10_000, {}, before)[1]) > 0], [true, false, true]); ok('and says so', /on the server/.test(at(38_000, {}, before)[1].say) && at(38_000, {}, before)[1].fit.rows === 37_000, at(38_000, {}, before)[1].say)
+  same('while nobody has answered yet the usual pace counts', [at(10_000, {}, null)[1].can, ms(at(10_000, {}, null)[1]), at(100_000, {}, null)[1].can], [true, 120_600, false]); ok('no answer, and a server that is off', at(10_000, {}, { error: { code: 'AWAY' } })[1].code === 'AWAY' && at(10_000, {}, { ...today, server: { ...today.server, on: false } })[1].code === 'NOT_AVAILABLE')
+  ok('the rows decide nothing for a file in pieces', at(1e9, { from: undefined, file: {}, bytes: 1e10 }, today, { ...even, stream: {} })[1].can)
+
+  // Is the server's own code there? Then every model is asked of both: each sample set that it can take, at its usual and its largest size
+  const plan = README && join(README, '../plan.js'), load = (p) => import(pathToFileURL(p).href), { paces } = plan && existsSync(join(README, '../pace.js')) ? await load(join(README, '../pace.js')) : {}
+  if (paces?.server.shown) {
+    const { planFor } = await load(plan), { sets } = await load(src('ml/data/index.js')), now = { ...today, server: { ...today.server, pace: paces.server.shown() }, gpu: { ...today.gpu, pace: paces.gpu.shown() } }
+    for (const slug of readdirSync(src('ml/models')).filter((s) => !s.startsWith('_') && existsSync(src(`ml/models/${s}/model.js`)))) {
+      const m = (await load(src(`ml/models/${slug}/model.js`))).default, other = []; let n = 0
+      if (!m.needs || !m.where?.includes('server')) continue
+      for (const set of sets) for (const rows of new Set([set.rows, set.made ? Math.min(set.rowsTo, 2e7 / set.columns) : set.rows].map((r) => Math.min(Math.floor(r), m.needs.rows[1])))) for (const where of ['server', 'gpu']) {
+        if (set.only || !m.where.includes(where) || rows < m.needs.rows[0] || set.columns < (m.needs.features?.[0] ?? 1) || set.columns > (m.needs.features?.[1] ?? 1e9)) continue
+        const job = { slug, rows, columns: set.columns, classes: set.classes, params: {}, way: m.ways?.[0]?.id, from: { set: set.id } }, page = it.placeFor(where, job, m, now), what = { kind: 'set', rows, columns: set.columns, classes: set.classes }
+        const there = await planFor({ model: slug, where, way: job.way, params: {}, look: false }, { kind: 'known', what }, { on: true }).catch((e) => e); n++
+        if (page.can === there instanceof Error || (page.can && there.ops && Math.abs(page.need.ms / paces[where].guess(slug, there.ops) - 1) > 0.1) || (!page.can && (page.code !== there.code || (page.fit?.rows ?? 0) !== there.more.data.rows))) other.push(`${where}, ${set.id} with ${rows} rows: ${page.say ?? page.need.ms} instead of ${there.message ?? paces[where].guess(slug, there.ops)}`)
+      }
+      ok(`${slug}: page and server say the same`, !other.length, `${other.length} of ${n}, ${other[0]}`)
+    }
+  } else console.log('The code of the server is not there, so its answers are not compared.')
+}
 
 /* ── Sizes and times ── */
 same('sizes', [0, 2048, 242 * 1048576, 3.8 * 1073741824].map(it.size), ['0 bytes', '2 KB', '242 MB', '3.8 GB'])
