@@ -198,6 +198,19 @@ const hangs = (key, { signal }) => new Promise((go, not) => { signal.addEventLis
 { const l = play(hangs); l.run.want(feedOf(six)); await rest(40); skew += 16_000; l.run.pause(); await rest(20); ok('a pause of the visitor is no fault of the line', !l.errors.length && l.now === 0); l.run.stop() }
 performance.now = real
 
+/* ── The place in a run ── */
+{
+  const engine = { name: 'engine', setup(b) { b.onResolve({ filter: /engine\.js$|redesign.motion$/ }, () => ({ path: 'engine', namespace: 'fake' })); b.onLoad({ filter: /.*/, namespace: 'fake' }, () => ({ contents: 'export const startRun = (job, ears) => { globalThis.ears = ears; return { stop() {}, end() {} } }; export const findRun = null, still = () => false' })) } }
+  const made = await build({ stdin: { contents: `export { Training } from ${JSON.stringify(src('ml/ui/run/training.js'))}`, resolveDir: root }, bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', external: ['react', 'react-dom'], define: { 'import.meta.env': '{}', 'import.meta.glob': 'noFiles' }, plugins: [engine] })
+  let next = null; globalThis.requestAnimationFrame = (f) => { next = f; return 1 }; globalThis.cancelAnimationFrame = () => { next = null }
+  const { Training } = await import(`data:text/javascript;base64,${Buffer.from(made.outputFiles[0].text.replaceAll(/from ?"react"/g, `from ${JSON.stringify(import.meta.resolve('react'))}`)).toString('base64')}`)
+  const t = new Training(), ticks = (n, gap = 900) => { for (let i = 1, now = performance.now(); i <= n && next; i++) { const f = next; next = null; f(now + i * gap) } }
+  t.start({}); t.setSeen(true); ticks(3)
+  same('before the first step the run stands at its beginning', [t.at, t.playing], [0, true])
+  globalThis.ears.onFrames([{ step: 0, of: 40 }, { step: 1 }, { step: 2 }])
+  same('the first steps begin there', [t.at, t.count], [0, 3]); ticks(1, 1000); ok('and it plays on by itself', t.at > 0, t.at)
+}
+
 server.closeAllConnections(); server.close()
 console.log(`${bad ? `${bad} red, ` : ''}${good} checks are green${README ? '' : ' (without the contract of the server: its codes as they were on 1 Jan 2027)'}`)
 process.exit(bad ? 1 : 0)

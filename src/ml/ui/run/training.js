@@ -112,7 +112,7 @@ export class Training {
   #wake() { if (this.playing && this.seen && !this.#clock) this.#clock = requestAnimationFrame(this.#beat) }
   #beat = (now) => {
     this.#clock = 0
-    if (!this.playing || !this.seen) return
+    if (!this.playing || !this.seen || !this.count) return // before the first step there is no place to go to; it wakes the clock
     const due = Math.floor((now - this.#last) / 1000 * this.pace)
     if (due > 0) {
       const to = Math.min(this.at + due, this.count - 1)
