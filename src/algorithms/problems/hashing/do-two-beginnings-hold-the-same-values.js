@@ -11,7 +11,7 @@ const listOf = (list, rows, tone = {}) => ({
 export default {
   rank: 2008,
   title: 'Do two beginnings hold the same values',
-  also: ['prefix equality', 'compare two prefixes as sets', 'same set of values in two prefixes', 'random hash of a set'],
+  also: ['equal sets in two prefixes', 'compare two prefixes as sets', 'same set of values in two prefixes', 'random hash of a set'],
   level: 'medium',
   sections: ['range-queries'],
   parts: { hashing: 'random-fingerprints' },
