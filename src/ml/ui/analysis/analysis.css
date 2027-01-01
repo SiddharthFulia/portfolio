@@ -162,9 +162,13 @@
 .mla-cross tfoot th { padding-right: 10px; font-size: 0.8125rem; text-align: left; color: rgb(var(--ink-2-c)); }
 .mla-cross tfoot td { height: 44px; }
 .mla-cross thead th:last-child { font-size: 0.8125rem; }
+.mla-cross[data-tight] tr > :first-child { width: clamp(92px, 12cqi, 150px); }
 @container mla (max-width: 620px) { .mla-cross tr > :first-child { position: sticky; left: 0; z-index: 1; background: rgb(var(--bg-c)); } .mla-cross[data-tight] tr > :first-child { width: 78px; } .mla-cross[data-tight] tfoot th { font-size: 0.75rem; } }
-.mla-cross[data-tight] table { min-width: calc(var(--k) * 42px + 200px); }
+.mla-cross[data-tight] table { min-width: calc(var(--k) * 41px + 168px); }
 .mla-cross[data-tight] td { height: 38px; border-radius: 6px; font-size: 0.9375rem; }
+.mla-cross[data-tight] td[data-sum] { font-size: 0.8125rem; }
+.mla-cross[data-tight] thead :is(th, td) { padding-inline: 1px; }
+.mla-cross[data-tight] thead th:last-child { font-size: 0.75rem; white-space: nowrap; }
 .mla-traits td { height: 40px; font-size: 0.9375rem; font-weight: 500; }
 .mla-traits thead :is(th, td) { height: 36px; }
 .mla-traits table { min-width: calc(var(--k) * 62px + 120px); }
