@@ -49,7 +49,7 @@ export const DRAWERS = [
   { id: "codex", noun: "games", fan: [{ media: "codex-peg-solitaire" }, { media: "codex-rush-hour" }, { media: "codex-checkers" }] },
   { id: "lab", noun: "demos", fan: [{ card: "lab/solar" }, { card: "lab/holographic" }, { card: "lab/morphing" }] },
   { id: "algorithms", noun: "lessons", fan: [{ card: "lab/graph" }, { card: "lab/sorting" }, { card: "lab/bst" }] },
-  { id: "ml", noun: "models", fan: [{ media: "ml-linear-regression" }, { media: "ml-hierarchical-clustering" }, { media: "ml-linear-discriminant-analysis" }] },
+  { id: "ml", noun: "models", fan: [{ media: "ml-polynomial-regression" }, { media: "ml-neural-network" }, { media: "ml-k-means" }] },
   { id: "science", noun: "feeds", fan: [{ card: "science/mars" }, { card: "science/apod" }, { card: "science/asteroids" }] },
   { id: "explore", noun: "toys", fan: [{ card: "explore/pokedex" }, { card: "explore/dogs" }, { card: "explore/memes" }] },
 ].map((d) => {

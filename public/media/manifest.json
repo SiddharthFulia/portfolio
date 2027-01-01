@@ -1561,5 +1561,368 @@
       "dark": "/media/ml-regularisation.dark-400.webp",
       "light": "/media/ml-regularisation.light-400.webp"
     }
+  },
+  "ml-perceptron": {
+    "title": "Perceptron",
+    "poster": {
+      "dark": "/media/ml-perceptron.dark.webp",
+      "light": "/media/ml-perceptron.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-perceptron.dark-400.webp",
+      "light": "/media/ml-perceptron.light-400.webp"
+    }
+  },
+  "ml-elastic-net": {
+    "title": "Elastic net",
+    "poster": {
+      "dark": "/media/ml-elastic-net.dark.webp",
+      "light": "/media/ml-elastic-net.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-elastic-net.dark-400.webp",
+      "light": "/media/ml-elastic-net.light-400.webp"
+    }
+  },
+  "ml-softmax-regression": {
+    "title": "Softmax regression",
+    "poster": {
+      "dark": "/media/ml-softmax-regression.dark.webp",
+      "light": "/media/ml-softmax-regression.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-softmax-regression.dark-400.webp",
+      "light": "/media/ml-softmax-regression.light-400.webp"
+    }
+  },
+  "ml-quantile-regression": {
+    "title": "Quantile regression",
+    "poster": {
+      "dark": "/media/ml-quantile-regression.dark.webp",
+      "light": "/media/ml-quantile-regression.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-quantile-regression.dark-400.webp",
+      "light": "/media/ml-quantile-regression.light-400.webp"
+    }
+  },
+  "ml-k-nearest-neighbours": {
+    "title": "K nearest neighbours",
+    "poster": {
+      "dark": "/media/ml-k-nearest-neighbours.dark.webp",
+      "light": "/media/ml-k-nearest-neighbours.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-k-nearest-neighbours.dark-400.webp",
+      "light": "/media/ml-k-nearest-neighbours.light-400.webp"
+    }
+  },
+  "ml-kernel-ridge": {
+    "title": "Kernel ridge regression",
+    "poster": {
+      "dark": "/media/ml-kernel-ridge.dark.webp",
+      "light": "/media/ml-kernel-ridge.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-kernel-ridge.dark-400.webp",
+      "light": "/media/ml-kernel-ridge.light-400.webp"
+    }
+  },
+  "ml-gaussian-process": {
+    "title": "Gaussian process",
+    "poster": {
+      "dark": "/media/ml-gaussian-process.dark.webp",
+      "light": "/media/ml-gaussian-process.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-gaussian-process.dark-400.webp",
+      "light": "/media/ml-gaussian-process.light-400.webp"
+    }
+  },
+  "ml-gaussian-naive-bayes": {
+    "title": "Gaussian naive Bayes",
+    "poster": {
+      "dark": "/media/ml-gaussian-naive-bayes.dark.webp",
+      "light": "/media/ml-gaussian-naive-bayes.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-gaussian-naive-bayes.dark-400.webp",
+      "light": "/media/ml-gaussian-naive-bayes.light-400.webp"
+    }
+  },
+  "ml-text-naive-bayes": {
+    "title": "Naive Bayes for text",
+    "poster": {
+      "dark": "/media/ml-text-naive-bayes.dark.webp",
+      "light": "/media/ml-text-naive-bayes.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-text-naive-bayes.dark-400.webp",
+      "light": "/media/ml-text-naive-bayes.light-400.webp"
+    }
+  },
+  "ml-bayesian-linear-regression": {
+    "title": "Bayesian linear regression",
+    "poster": {
+      "dark": "/media/ml-bayesian-linear-regression.dark.webp",
+      "light": "/media/ml-bayesian-linear-regression.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-bayesian-linear-regression.dark-400.webp",
+      "light": "/media/ml-bayesian-linear-regression.light-400.webp"
+    }
+  },
+  "ml-regression-tree": {
+    "title": "Regression tree",
+    "poster": {
+      "dark": "/media/ml-regression-tree.dark.webp",
+      "light": "/media/ml-regression-tree.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-regression-tree.dark-400.webp",
+      "light": "/media/ml-regression-tree.light-400.webp"
+    }
+  },
+  "ml-adaboost": {
+    "title": "AdaBoost",
+    "poster": {
+      "dark": "/media/ml-adaboost.dark.webp",
+      "light": "/media/ml-adaboost.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-adaboost.dark-400.webp",
+      "light": "/media/ml-adaboost.light-400.webp"
+    }
+  },
+  "ml-gradient-boosting": {
+    "title": "Gradient boosting",
+    "poster": {
+      "dark": "/media/ml-gradient-boosting.dark.webp",
+      "light": "/media/ml-gradient-boosting.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-gradient-boosting.dark-400.webp",
+      "light": "/media/ml-gradient-boosting.light-400.webp"
+    }
+  },
+  "ml-second-order-boosting": {
+    "title": "Second-order boosting",
+    "poster": {
+      "dark": "/media/ml-second-order-boosting.dark.webp",
+      "light": "/media/ml-second-order-boosting.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-second-order-boosting.dark-400.webp",
+      "light": "/media/ml-second-order-boosting.light-400.webp"
+    }
+  },
+  "ml-spectral-clustering": {
+    "title": "Spectral clustering",
+    "poster": {
+      "dark": "/media/ml-spectral-clustering.dark.webp",
+      "light": "/media/ml-spectral-clustering.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-spectral-clustering.dark-400.webp",
+      "light": "/media/ml-spectral-clustering.light-400.webp"
+    }
+  },
+  "ml-pca": {
+    "title": "Principal component analysis",
+    "poster": {
+      "dark": "/media/ml-pca.dark.webp",
+      "light": "/media/ml-pca.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-pca.dark-400.webp",
+      "light": "/media/ml-pca.light-400.webp"
+    }
+  },
+  "ml-independent-components": {
+    "title": "Independent component analysis",
+    "poster": {
+      "dark": "/media/ml-independent-components.dark.webp",
+      "light": "/media/ml-independent-components.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-independent-components.dark-400.webp",
+      "light": "/media/ml-independent-components.light-400.webp"
+    }
+  },
+  "ml-kernel-pca": {
+    "title": "Kernel PCA",
+    "poster": {
+      "dark": "/media/ml-kernel-pca.dark.webp",
+      "light": "/media/ml-kernel-pca.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-kernel-pca.dark-400.webp",
+      "light": "/media/ml-kernel-pca.light-400.webp"
+    }
+  },
+  "ml-matrix-factorisation": {
+    "title": "Matrix factorisation",
+    "poster": {
+      "dark": "/media/ml-matrix-factorisation.dark.webp",
+      "light": "/media/ml-matrix-factorisation.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-matrix-factorisation.dark-400.webp",
+      "light": "/media/ml-matrix-factorisation.light-400.webp"
+    }
+  },
+  "ml-convolutional-network": {
+    "title": "Convolutional network",
+    "poster": {
+      "dark": "/media/ml-convolutional-network.dark.webp",
+      "light": "/media/ml-convolutional-network.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-convolutional-network.dark-400.webp",
+      "light": "/media/ml-convolutional-network.light-400.webp"
+    }
+  },
+  "ml-recurrent-network": {
+    "title": "Recurrent network",
+    "poster": {
+      "dark": "/media/ml-recurrent-network.dark.webp",
+      "light": "/media/ml-recurrent-network.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-recurrent-network.dark-400.webp",
+      "light": "/media/ml-recurrent-network.light-400.webp"
+    }
+  },
+  "ml-hidden-markov-model": {
+    "title": "Hidden Markov model",
+    "poster": {
+      "dark": "/media/ml-hidden-markov-model.dark.webp",
+      "light": "/media/ml-hidden-markov-model.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-hidden-markov-model.dark-400.webp",
+      "light": "/media/ml-hidden-markov-model.light-400.webp"
+    }
+  },
+  "ml-attention": {
+    "title": "Attention",
+    "poster": {
+      "dark": "/media/ml-attention.dark.webp",
+      "light": "/media/ml-attention.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-attention.dark-400.webp",
+      "light": "/media/ml-attention.light-400.webp"
+    }
+  },
+  "ml-gan": {
+    "title": "Generative adversarial network",
+    "poster": {
+      "dark": "/media/ml-gan.dark.webp",
+      "light": "/media/ml-gan.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-gan.dark-400.webp",
+      "light": "/media/ml-gan.light-400.webp"
+    }
+  },
+  "ml-bandits": {
+    "title": "Bandits",
+    "poster": {
+      "dark": "/media/ml-bandits.dark.webp",
+      "light": "/media/ml-bandits.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-bandits.dark-400.webp",
+      "light": "/media/ml-bandits.light-400.webp"
+    }
+  },
+  "ml-q-learning": {
+    "title": "Q-learning",
+    "poster": {
+      "dark": "/media/ml-q-learning.dark.webp",
+      "light": "/media/ml-q-learning.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-q-learning.dark-400.webp",
+      "light": "/media/ml-q-learning.light-400.webp"
+    }
+  },
+  "ml-sarsa": {
+    "title": "SARSA",
+    "poster": {
+      "dark": "/media/ml-sarsa.dark.webp",
+      "light": "/media/ml-sarsa.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-sarsa.dark-400.webp",
+      "light": "/media/ml-sarsa.light-400.webp"
+    }
+  },
+  "ml-neural-ode": {
+    "title": "Neural ODE",
+    "poster": {
+      "dark": "/media/ml-neural-ode.dark.webp",
+      "light": "/media/ml-neural-ode.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-neural-ode.dark-400.webp",
+      "light": "/media/ml-neural-ode.light-400.webp"
+    }
+  },
+  "ml-momentum": {
+    "title": "Momentum",
+    "poster": {
+      "dark": "/media/ml-momentum.dark.webp",
+      "light": "/media/ml-momentum.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-momentum.dark-400.webp",
+      "light": "/media/ml-momentum.light-400.webp"
+    }
+  },
+  "ml-learning-rate-schedules": {
+    "title": "Learning rate schedules",
+    "poster": {
+      "dark": "/media/ml-learning-rate-schedules.dark.webp",
+      "light": "/media/ml-learning-rate-schedules.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-learning-rate-schedules.dark-400.webp",
+      "light": "/media/ml-learning-rate-schedules.light-400.webp"
+    }
+  },
+  "ml-newton-and-lbfgs": {
+    "title": "Newton, Gauss-Newton and L-BFGS",
+    "poster": {
+      "dark": "/media/ml-newton-and-lbfgs.dark.webp",
+      "light": "/media/ml-newton-and-lbfgs.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-newton-and-lbfgs.dark-400.webp",
+      "light": "/media/ml-newton-and-lbfgs.light-400.webp"
+    }
+  },
+  "ml-loss-functions": {
+    "title": "Loss functions",
+    "poster": {
+      "dark": "/media/ml-loss-functions.dark.webp",
+      "light": "/media/ml-loss-functions.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-loss-functions.dark-400.webp",
+      "light": "/media/ml-loss-functions.light-400.webp"
+    }
+  },
+  "ml-early-stopping": {
+    "title": "Early stopping",
+    "poster": {
+      "dark": "/media/ml-early-stopping.dark.webp",
+      "light": "/media/ml-early-stopping.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-early-stopping.dark-400.webp",
+      "light": "/media/ml-early-stopping.light-400.webp"
+    }
   }
 }
