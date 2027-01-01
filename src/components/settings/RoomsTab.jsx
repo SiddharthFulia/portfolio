@@ -40,7 +40,7 @@ function Now({ now, onEnd }) {
           <li key={r.id} className="flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-2 py-2">
             <div className="min-w-[180px] flex-1">
               <p className="text-sm font-semibold text-ink-1">{nameOf(r.game)} <span className="font-normal text-ink-2">{STATUS[r.status] ?? r.status}, {r.isOpen ? 'open' : 'closed'}</span></p>
-              <p className="text-xs text-ink-2 [overflow-wrap:anywhere]">{names || 'Nobody on a seat'}. {count(r.people ?? 0, 'person', 'people')} here, {optionsLine(r.options)}</p>
+              <p className="text-xs text-ink-2 [overflow-wrap:anywhere]">{names || 'Nobody on a seat'}. {[`${count(r.people ?? 0, 'person', 'people')} here`, optionsLine(r.options)].filter(Boolean).join(', ')}</p>
             </div>
             <Button variant="danger" className="!min-h-[44px]" onClick={() => onEnd(r)}>End</Button>
           </li>
