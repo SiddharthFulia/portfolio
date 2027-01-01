@@ -4,6 +4,7 @@
 //                        "55 games" does not download the list of games
 //   src/tools/names.js   becomes the bare names, for the same reason
 //   src/data/together.js becomes the bare list: it looks into a folder, which only Node can
+//   src/ml/list.js       becomes the bare list of models, which also comes out of a folder
 //   every address        gets its own HTML file (page-heads.mjs)
 //   pages.json           says when each of them changed (changes.mjs)
 //   tool-notes/*.json    what stands below each tool (tool-notes.mjs)
@@ -15,7 +16,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { build } from 'esbuild'
 
-const PLAIN = ['/src/data/counts.js', '/src/data/together.js', '/src/tools/names.js']
+const PLAIN = ['/src/data/counts.js', '/src/data/together.js', '/src/tools/names.js', '/src/ml/list.js']
 const here = (file) => new URL(file, import.meta.url)
 
 export default function siteLists() {

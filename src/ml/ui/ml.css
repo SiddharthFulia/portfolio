@@ -1,0 +1,99 @@
+/* What every page of the machine learning section has in common: the width of the
+   page, panels with a lit rim, cards, numbers, settings, code and formulas.
+   The colours are the site's (styles/tokens.css); the eight tones of the drawings
+   are in src/ml/stage. What only one page needs is in its own folder. */
+
+/* Until the drawings bring theirs. :where() weighs nothing, so theirs win. */
+:where(.ml) { --ml-a: #37a9e0; --ml-b: #ef6a5c; --ml-c: #9d7bf0; --ml-d: #35b37e; --ml-e: #e0559f; --ml-f: #5b8cf5; --ml-g: #c98a3a; --ml-h: #24b5b0; --ml-good: #34c38f; --ml-bad: #f0526b; --ml-quiet: rgb(var(--ink-3-c)); --ml-main: rgb(var(--accent-c)); }
+
+.ml {
+  --ml-panel: rgb(var(--surface-1-c));
+  --ml-well: color-mix(in srgb, rgb(var(--surface-1-c)) 55%, rgb(var(--bg-c)));
+  --ml-rim: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.07) 32%, rgb(255 255 255 / 0.05) 70%, rgb(255 255 255 / 0.1));
+  --ml-lift: 0 30px 60px -36px rgb(0 0 0 / 0.9), 0 2px 10px rgb(0 0 0 / 0.16);
+  --ml-round: 24px;
+  --ml-gap: clamp(72px, 9vw, 120px);
+  --hue: var(--ml-main);
+  position: relative; isolation: isolate; min-height: 100vh; overflow-x: clip;
+  background: rgb(var(--bg-c)); color: rgb(var(--ink-1-c)); font-size: 1rem; line-height: 1.6;
+}
+[data-theme='light'] .ml {
+  --ml-well: color-mix(in srgb, rgb(var(--bg-c)) 72%, #fff);
+  --ml-rim: linear-gradient(180deg, rgb(20 18 24 / 0.1), rgb(20 18 24 / 0.08) 50%, rgb(20 18 24 / 0.16));
+  --ml-lift: 0 26px 50px -34px rgb(62 44 20 / 0.45), 0 1px 3px rgb(62 44 20 / 0.06);
+}
+
+/* ── The width ── one for the hub, one for the pages to work on. Every row keeps it. */
+.ml-wrap { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: clamp(16px, 3vw, 36px); }
+.ml-wrap[data-wide] { max-width: 96rem; }
+@media (orientation: landscape) and (max-height: 500px) { .ml-wrap { padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); } }
+.ml-part { margin-top: var(--ml-gap); scroll-margin-top: calc(var(--nav-bottom) + 20px); outline: none; }
+.ml-lead { max-width: 62ch; margin-top: 14px; font-size: 1.0625rem; line-height: 1.6; text-wrap: pretty; color: rgb(var(--ink-2-c)); }
+
+/* ── A panel: one sheet with light on its upper edge ── */
+.ml-panel, .ml-card { position: relative; min-width: 0; border-radius: var(--ml-round); background: var(--ml-panel); box-shadow: var(--ml-lift); }
+.ml-panel::before, .ml-card::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; border: 1px solid transparent; border-radius: inherit; background: var(--ml-rim) border-box; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+}
+.ml-well { border-radius: calc(var(--ml-round) - 8px); background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* ── A card that leads somewhere: the rim takes the colour of its family ── */
+.ml-card { --ml-round: 20px; display: block; color: inherit; transition: translate 320ms var(--ease-out), box-shadow 320ms var(--ease-out); }
+.ml-card::after { content: ''; position: absolute; inset: 0; z-index: 1; border: 1.5px solid transparent; border-radius: inherit; opacity: 0; background: linear-gradient(140deg, var(--hue), color-mix(in srgb, var(--hue) 20%, transparent) 60%) border-box; transition: opacity 240ms; pointer-events: none; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); }
+@media (hover: hover) { .ml-card:hover { translate: 0 -3px; } .ml-card:hover::after { opacity: 1; } }
+.ml-card:is(:focus-visible, [aria-current], [aria-checked='true'], [aria-pressed='true'])::after { opacity: 1; }
+.ml-card:focus-visible { outline-offset: 4px; border-radius: 20px; }
+
+/* ── Words and numbers ── */
+.ml-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.ml-quiet { color: rgb(var(--ink-2-c)); }
+.ml-small { font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.ml-prose { display: grid; gap: 1em; max-width: 68ch; font-size: 1.0625rem; line-height: 1.7; text-wrap: pretty; color: rgb(var(--ink-2-c)); }
+.ml-prose strong, .ml-prose b { font-weight: 600; color: rgb(var(--ink-1-c)); }
+.ml code:not(.ml-code code) { padding: 0.1em 0.35em; border-radius: 6px; background: rgb(var(--ink-1-c) / 0.08); font-family: var(--font-mono); font-size: 0.92em; }
+.ml-link { text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.6); text-underline-offset: 0.26em; transition: text-decoration-color 160ms; }
+.ml-link:hover { text-decoration-color: currentColor; }
+.ml-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--hue); }
+/* how hard: three bars, as many lit as it is */
+.ml-level { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; line-height: 1.2; white-space: nowrap; color: rgb(var(--ink-2-c)); }
+.ml-level i { display: inline-grid; grid-auto-flow: column; align-items: end; gap: 2.5px; height: 12px; }
+.ml-level i > span { width: 3.5px; border-radius: 2px; background: rgb(var(--ink-1-c) / 0.2); }
+.ml-level i > span:nth-child(1) { height: 5px; } .ml-level i > span:nth-child(2) { height: 8.5px; } .ml-level i > span:nth-child(3) { height: 12px; }
+.ml-level i > [data-on] { background: var(--ml-main); }
+
+/* ── Formulas ── */
+.ml-tex { display: inline-block; max-width: 100%; }
+.ml-tex[data-block] { display: block; overflow-x: auto; overflow-y: hidden; padding-block: 6px; scrollbar-width: thin; }
+.ml-tex .katex { font-size: 1.12em; }
+.ml-tex[data-block] .katex-display { margin: 0; text-align: left; }
+.ml-tex[data-block] .katex-display > .katex { text-align: left; }
+
+/* ── One setting of a model (parts/Param.jsx) ── */
+.ml-param { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-width: 0; }
+.ml-param > label, .ml-param > .ml-param-name { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 0.9375rem; font-weight: 500; }
+.ml-param .ml-tex .katex { font-size: 1em; color: rgb(var(--ink-2-c)); }
+.ml-param output { font-family: var(--font-mono); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.ml-param > .ant-slider { grid-column: 1 / -1; margin-block: 2px 4px; }
+.ml-param > .ant-select, .ml-param > .ml-param-wide { grid-column: 1 / -1; width: 100%; margin-top: 4px; }
+.ml-param > small { grid-column: 1 / -1; font-size: 0.8125rem; line-height: 1.45; color: rgb(var(--ink-2-c)); }
+@media (pointer: coarse) { .ml-param > .ant-slider { height: 44px !important; padding-block: 19px !important; margin-block: -4px 0; } .ml-param > .ant-slider :is(.ant-slider-rail, .ant-slider-track) { top: 19px !important; } .ml-param > .ant-slider .ant-slider-handle { top: 11px !important; } }
+
+/* ── Code ── */
+.ml-code { position: relative; min-width: 0; overflow: auto; border-radius: 18px; background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line-strong); font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.7; overscroll-behavior-x: contain; }
+.ml-code pre { width: max-content; min-width: 100%; padding: 18px 0; font: inherit; }
+.ml-code code { display: block; font: inherit; }
+.ml-code code > span { display: grid; grid-template-columns: 46px max-content; padding-right: 22px; }
+.ml-code code > span > i { padding-right: 16px; font-style: normal; text-align: right; color: rgb(var(--ink-3-c)); user-select: none; }
+.ml-code code > span > span { white-space: pre; }
+[data-theme='light'] .ml-code { --share: 42%; }
+.ml-code [data-k='word'] { color: color-mix(in srgb, var(--cat-tool) var(--share, 62%), rgb(var(--ink-1-c))); }
+.ml-code [data-k='text'] { color: color-mix(in srgb, var(--cat-game) var(--share, 58%), rgb(var(--ink-1-c))); }
+.ml-code [data-k='number'] { color: color-mix(in srgb, var(--cat-ai) var(--share, 62%), rgb(var(--ink-1-c))); }
+.ml-code [data-k='call'] { color: color-mix(in srgb, #6ea8fe var(--share, 66%), rgb(var(--ink-1-c))); }
+.ml-code [data-k='type'] { color: color-mix(in srgb, var(--cat-eng) var(--share, 55%), rgb(var(--ink-1-c))); }
+.ml-code [data-k='note'] { font-style: italic; color: rgb(var(--ink-2-c)); }
+
+/* ── Small screens and print ── */
+@media (max-width: 639px) { .ml { --ml-round: 20px; } .ml-code { font-size: 0.8125rem; } .ml-code code > span { grid-template-columns: 34px max-content; } .ml-code code > span > i { padding-right: 10px; } }
+@media (prefers-reduced-motion: reduce) { .ml-card { transition: none; } }

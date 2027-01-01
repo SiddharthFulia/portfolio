@@ -82,6 +82,9 @@ const Algorithms = lazyWithReload(PAGES.Algorithms);
 const AlgorithmsShell = lazyWithReload(PAGES.AlgorithmsShell);
 const AlgorithmProblem = lazyWithReload(PAGES.AlgorithmProblem);
 const AlgorithmSection = lazyWithReload(PAGES.AlgorithmSection);
+const Ml = lazyWithReload(PAGES.Ml);
+const MlModel = lazyWithReload(PAGES.MlModel);
+const MlStudio = lazyWithReload(PAGES.MlStudio);
 
 /* ── Algorithms topic pages. Every route lives at
  *    /algorithms/:slug and mounts a page that composes shared
@@ -588,6 +591,10 @@ const App = () => {
             <Route path='problems' element={<Navigate to='/algorithms' replace />} />
             <Route path=':slug' element={<Suspense fallback={<PageBoot />}><AlgorithmProblem /></Suspense>} />
           </Route>
+          {/* Machine learning: the hub, one page for each model, and the studio to train on own data. */}
+          <Route path='/ml'        element={<Suspense fallback={<PageBoot />}><Ml       /></Suspense>} />
+          <Route path='/ml/studio' element={<Suspense fallback={<PageBoot />}><MlStudio /></Suspense>} />
+          <Route path='/ml/:slug'  element={<Suspense fallback={<PageBoot />}><MlModel  /></Suspense>} />
           {/* /creative merged into /lab. Old links redirect to the unified Lab. */}
           <Route path='/creative' element={<Navigate to='/lab' replace />} />
           <Route path='/coffee'   element={<Navigate to='/contact#coffee' replace />} />

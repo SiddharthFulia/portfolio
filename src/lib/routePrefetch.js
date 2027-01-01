@@ -42,6 +42,8 @@ const ROUTES = {
   '/draw': PAGES.HandTracking,
   '/codex': PAGES.Codex,
   '/play': PAGES.Play,
+  '/ml': PAGES.Ml,
+  '/ml/studio': PAGES.MlStudio,
   // AI section — the shell (AISection) is in the entry chunk already.
   '/ai': PAGES.AIHub,
   '/ai/chat': PAGES.AgentChat,
@@ -84,6 +86,7 @@ const PREFIX_RULES = [
   ['/explore/', PAGES.ExploreModule],
   ['/algorithms/problems/', PAGES.AlgorithmSection],
   ['/algorithms/', (path) => import('./prefetchInside').then((m) => Promise.all(m.isInside(path) ? [PAGES.AlgorithmsShell(), m.loadInside(path)] : [PAGES.AlgorithmProblem(), m.loadProblemAt(path)]))],
+  ['/ml/', PAGES.MlModel],
   ['/codex/', (path) => inside(path)],
   ['/tools/', PAGES.Tools],
   ['/chess/', PAGES.ChessLive],
