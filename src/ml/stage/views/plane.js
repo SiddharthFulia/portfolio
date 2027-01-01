@@ -61,7 +61,7 @@ class Plane extends Pane {
       for (const [dx, dy] of [[17, -14], [-17 - w, -14], [17, 14], [-17 - w, 14], [-w / 2, -27], [-w / 2, 27]]) {
         const box = [x + dx, y + dy - h / 2, x + dx + w, y + dy + h / 2]
         if (box[0] < a.left + 2 || box[2] > a.left + a.pw - 2 || box[1] < a.top + 2 || box[3] > a.top + a.ph - 2 || taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue
-        m.side = [dx, dy]; taken.push(box)
+        m.side = [dx, dy]; m.far = w; taken.push(box)
         break
       }
     }
@@ -332,9 +332,10 @@ class Plane extends Pane {
     }
     g.setLineDash(NONE); g.globalAlpha = 1
     g.restore(); a.clip(g, 14)
-    for (const m of this.marks) this.#drawMark(g, m, k)
+    const named = this.env.small ? 0 : this.#lineNames(k)
+    for (const m of this.marks) this.#drawMark(g, m, k, named)
     if (this.hover) this.#drawHover(g, k)
-    if (!this.env.small) this.#lineNames(k)
+    for (let i = 0; i < named; i++) tag(this, this.ends[i].line.label, this.ends[i].x, this.ends[i].y)
     g.restore()
   }
   #px(i, k) { return this.axes.X(this.fx[i] + (this.tx[i] - this.fx[i]) * k) }
@@ -371,7 +372,7 @@ class Plane extends Pane {
     }
     g.globalAlpha = 1
   }
-  #drawMark(g, m, k) {
+  #drawMark(g, m, k, named) {
     const { theme, dpr } = this, x = this.axes.X(m.fx + (m.x - m.fx) * k), y = this.axes.Y(m.fy + (m.y - m.fy) * k), little = this.env.small
     if (!ok(x + y)) return
     if (!m.born && k < 1 && !little) { const ox = this.axes.X(m.fx), oy = this.axes.Y(m.fy); g.strokeStyle = theme.css(m.tone, 0.7 * (1 - k)); g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(ox, oy); g.lineTo(x, y); g.stroke() }
@@ -379,7 +380,10 @@ class Plane extends Pane {
     g.drawImage(pic.img, x - q, y - q, q * 2, q * 2)
     if (little) return
     g.strokeStyle = theme.css('ink1', 0.95); g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 12.5 * (m.born ? 0.5 + 0.5 * k : 1), 0, TAU); g.stroke()
-    if (m.side) tag(this, m.label, x + m.side[0], y + m.side[1], TAG)
+    if (!m.side) return
+    const l = x + m.side[0], at = y + m.side[1] // the name of a line goes first: the one of a mark waits until its place is free
+    for (let i = 0; i < named; i++) { const e = this.ends[i]; if (l < e.x + e.w && e.x < l + m.far && Math.abs(e.y - at) < 21) return }
+    tag(this, m.label, l, at, TAG)
   }
   /** Where the name of a line stands: above its last point that is inside, or where it crosses when both ends are outside. */
   #lineEnd(l, k, out) {
@@ -393,7 +397,7 @@ class Plane extends Pane {
     out.x = x - out.w / 2; out.y = y - 14
     return ok(y) && a.holds(x, y)
   }
-  /** The names of all lines. Where two would lie on each other the lower one moves down, and they change places only when it is clear. */
+  /** Places for the names of all lines, and how many there are. Where two would lie on each other the lower one moves down, and they change places only when it is clear. */
   #lineNames(k) {
     const a = this.axes, list = this.ends ??= [], font = this.font(12.5, 500), top = a.top + 13, low = a.top + a.ph - 13
     let n = 0
@@ -408,7 +412,7 @@ class Plane extends Pane {
     const meet = (p, q) => p.x < q.x + q.w && q.x < p.x + p.w
     for (let i = 0; i < n; i++) { list[i].line.rank = i; for (let j = 0; j < i; j++) if (meet(list[i], list[j])) list[i].y = Math.max(list[i].y, list[j].y + 22) }
     for (let i = n - 1, floor = low; i >= 0; i--) { list[i].y = Math.min(list[i].y, floor); for (let j = i + 1; j < n; j++) if (meet(list[i], list[j])) list[i].y = Math.min(list[i].y, list[j].y - 22) }
-    for (let i = 0; i < n; i++) tag(this, list[i].line.label, list[i].x, list[i].y)
+    return n
   }
   #drawHover(g, k) {
     const { theme } = this, h = this.hover, x = h.mark ? this.axes.X(h.mark.x) : this.#px(h.i, k), y = h.mark ? this.axes.Y(h.mark.y) : this.#py(h.i, k)

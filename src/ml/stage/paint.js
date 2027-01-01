@@ -137,7 +137,7 @@ export class Axes {
     g.font = this.font; g.fillStyle = theme.css('ink2', 0.92); g.textBaseline = 'middle'; g.textAlign = 'right'
     for (let i = 0; i < ty.at.length; i++) { const y = this.Y(ty.at[i]); if (y >= this.top - 1 && y <= this.bottom + 1) g.fillText(ty.text[i], l - 8, y) }
     g.textBaseline = 'alphabetic'; g.textAlign = 'center'
-    for (let i = 0; i < tx.at.length; i++) { const x = this.X(tx.at[i]); if (x >= l - 1 && x <= r + 1) g.fillText(tx.text[i], clamp(x, l, r - 2), this.bottom + 17) }
+    for (let i = 0; i < tx.at.length; i++) { const x = this.X(tx.at[i]); if (x >= l - 1 && x <= r + 1) g.fillText(tx.text[i], Math.min(clamp(x, l, r - 2), pane.w - pane.wide(tx.text[i], this.font) / 2 - 1), this.bottom + 17) }
     if (this.nameX || this.nameY) {
       g.fillStyle = theme.css('ink2')
       if (this.nameX) { g.textAlign = 'right'; g.fillText(this.nameX, r, this.bottom + 34) }
