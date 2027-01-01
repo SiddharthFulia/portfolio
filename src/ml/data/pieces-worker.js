@@ -7,6 +7,7 @@
 //        { type: 'pause' | 'resume' | 'stop' | 'drop', id }
 //        { type: 'predict', id, ask, X, n, proba }   { type: 'save', id, ask }   { type: 'piece', id, ask, pass, part }
 //   out  { type: 'report', id, report }   { type: 'frames', id, frames }   { type: 'keep', id, keep }
+//        { type: 'rests', id }: after a pause, once nothing moves any more and `keep` (if there is one in this phase) is out
 //        { type: 'settled', id, settled }: what openFile found out with a pass of its own
 //        { type: 'result', id, result }   { type: 'answer', id, ask, … }   { type: 'error', id, ask?, message, code, reason, friendly }
 import { planOf, problemOf, runStream } from '../core/stream.js'
@@ -61,7 +62,7 @@ export function serve(port, load = loadModel) {
       }
       flush()
       const { state, save, predict, proba, ...result } = await run.result
-      if (result.paused) { keep = result.paused.keep; onKeep(keep); continue }
+      if (result.paused) { keep = result.paused.keep; onKeep(keep); post('rests', id); continue }
       Object.assign(job, { state, run: null, source: null })
       post('result', id, { result })
       return
@@ -87,7 +88,7 @@ export function serve(port, load = loadModel) {
 
   async function handle(m) {
     const { id, type } = m, job = jobs.get(id)
-    if (type === 'pause') { job?.control.hold(); if (job?.run) { if (job.run.keep()) job.run.pause(); else job.run.hold() } return }
+    if (type === 'pause') { job?.control.hold(); if (job?.run?.keep()) job.run.pause(); else { job?.run?.hold(); post('rests', id) } return }
     if (type === 'resume') { job?.control.go(); job?.run?.go(); return }
     if (type === 'stop') { job?.control.end(); job?.run?.stop('user'); return }
     if (type === 'drop') { jobs.delete(id); job?.control.end(); job?.run?.stop('user'); return }

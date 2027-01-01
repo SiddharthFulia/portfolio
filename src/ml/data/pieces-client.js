@@ -1,18 +1,18 @@
 // The page's side of pieces-worker.js: files of any size, looked through and learned from a piece at a time. Nothing of a file is ever held as a whole.
 //   surveyFile(file, { onReport, onResult, onError, asked })      → handle      result: the Survey of pieces.js
-//   startStream(slug, from, options, { onFrames, onReport, onKeep, onSettled, onResult, onError })      → handle
+//   startStream(slug, from, options, { onFrames, onReport, onKeep, onRest, onSettled, onResult, onError })      → handle
 //       from      { file, survey?, settled?, recipe, asked? } | { made: { id, bytes | rows, seed } } | { data }
 //       options   params, way, seed, passes, share, show, look (usual: true), resume: the newest keep, to go on after the page was closed
 //   handle = { id, result, pause(), resume(), stop(), kill(), drop() }, after a training also { predict(X, n, { proba }), save() }
 //   makeFile(id, { onPart })      → { result: Blob, stop() … }: a file of samples-large.js
 //   printOf(file), samePrint(a, b) → 'same' | 'touched' | 'other'
-// onKeep comes every 20 s and at each pause. onSettled: what a second look at the file gave, put into from.settled it saves that look the next time.
+// onKeep comes every 20 s and at each pause, onRest after it. onSettled: what a second look at the file gave, put into from.settled it saves that look the next time.
 // An error has `reason` (FILE, OTHER, EMPTY …) and `friendly` beside message and code. One worker for all of it, made when it is first needed.
 export { printOf, samePrint } from './pieces.js'
 
 let worker = null, count = 0
 const ears = new Map()
-const EAR = { report: ['onReport', 'report'], frames: ['onFrames', 'frames'], keep: ['onKeep', 'keep'], settled: ['onSettled', 'settled'] }
+const EAR = { report: ['onReport', 'report'], frames: ['onFrames', 'frames'], keep: ['onKeep', 'keep'], rests: ['onRest'], settled: ['onSettled', 'settled'] }
 
 function wake() {
   if (worker) return worker

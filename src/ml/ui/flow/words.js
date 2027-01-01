@@ -118,6 +118,9 @@ export const QUEUED = {
   moved: null,
 }
 
+/** The page could not note what it needs to go on with this run on another day (`t.remote.unkept`). */
+export const UNKEPT = 'This run goes on as long as this page stays open. It can’t be taken up again later, because this browser has no room for it or doesn’t allow it.'
+
 /** A run got to its end, but its trained model found no place (`t.remote.notKept`). */
 export const NOT_KEPT = {
   FULL: 'The result is complete, but your list of trained models is full, so this one was not kept. Delete one you no longer need and train again to ask it questions.',

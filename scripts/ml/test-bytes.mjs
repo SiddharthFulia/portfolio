@@ -12,14 +12,14 @@ const ok = (what, yes, more = '') => { if (yes) good += 1; else { bad += 1; cons
 const rest = (ms) => new Promise((go) => { setTimeout(go, ms) }), until = async (f, ms = 30_000) => { for (const t = Date.now(); Date.now() - t < ms; await rest(10)) if (f()) return true; return false }
 
 /* ── A disk that counts ── */
-const disk = { bytes: 0, stores: new Map() }
+const disk = { bytes: 0, stores: new Map(), version: 0, full: false, held: false } // full: nothing fits any more. held: a tab of an older version has it open
 const ask = (act) => { const r = {}; queueMicrotask(() => { r.result = act(); r.onsuccess?.() }); return r }
 const storeOf = (name) => { const all = disk.stores.get(name); return {
-  put(v, key) { const b = serialize(v); disk.bytes += b.length; return ask(() => { all.set(key ?? v.id, b) }) },
+  put(v, key) { if (disk.full) return {}; const b = serialize(v); disk.bytes += b.length; return ask(() => { all.set(key ?? v.id, b) }) },
   get: (key) => ask(() => (all.has(key) ? deserialize(all.get(key)) : undefined)), getAll: () => ask(() => [...all.values()].map((b) => deserialize(b))), delete: (key) => ask(() => { all.delete(key) }),
 } }
-const db = { objectStoreNames: { contains: (n) => disk.stores.has(n) }, createObjectStore: (n) => disk.stores.set(n, new Map()), transaction() { const t = { objectStore: storeOf }; setTimeout(() => t.oncomplete?.(), 1); return t } }
-globalThis.indexedDB = { open() { const r = { result: db }; setTimeout(() => { r.onupgradeneeded?.(); r.onsuccess?.() }, 1); return r } }
+const db = { objectStoreNames: { contains: (n) => disk.stores.has(n) }, createObjectStore: (n) => disk.stores.set(n, new Map()), transaction(names, mode) { const t = { objectStore: storeOf, error: new Error('QuotaExceededError') }; setTimeout(() => (disk.full && mode === 'readwrite' ? t.onabort?.() : t.oncomplete?.()), 1); return t }, close() {} }
+globalThis.indexedDB = { open(name, version) { const r = { result: db }; setTimeout(() => { if (version > disk.version && disk.held) { r.onblocked?.(); return } if (version > disk.version) { disk.version = version; r.onupgradeneeded?.() } r.onsuccess?.() }, 1); return r } }
 
 /* ── A server with a line and a window, as in services/ml/window.js of sid-be, only quicker ── */
 const PARTS = 12, PASSES = 3, SIZE = 40_000, ALL = PARTS * PASSES, LINE = 3600
@@ -64,7 +64,7 @@ globalThis.noFiles = () => ({})
 globalThis.played = {
   handle: ({ type }) => ({ result: Promise.resolve(type === 'open' ? { file: { rows: ALL * 100, parts: PARTS, print: { size: 1, modified: 1, sum: 'a' } }, stats: {}, whole: PARTS * SIZE } : null), ask: async ({ pass, part }) => ({ piece: { bytes: new Uint8Array(SIZE), gzip: true, check: `${pass}${part}`, rows: 100, size: SIZE } }), drop() {}, pause() {}, resume() {}, stop() {} }),
   surveyFile: () => ({ result: Promise.resolve(played.survey), drop() {} }),
-  startStream: (slug, from, options, ears) => { played.run = { from, options, ears }; return { pause() {}, resume() {}, stop() {}, drop() {} } },
+  startStream: (slug, from, options, ears) => { played.run = { from, options, ears }; return { pause() { played.onPause?.(ears) }, resume() {}, stop() {}, drop() {} } },
   printOf: async (file) => file.print, samePrint: (a, b) => (a.sum === b.sum ? 'same' : 'other'),
 }
 const { outputFiles } = await build({
@@ -75,7 +75,7 @@ const { outputFiles } = await build({
     b.onLoad({ filter: /run[\\/]stream\.js$/ }, () => ({ resolveDir: src('ml/ui/run'), contents: `import * as send from ${JSON.stringify(process.env.ML_SEND ?? src('ml/data/send.js'))}; export const sender = async () => send; export const reader = async () => played` }))
   } }],
 })
-const it = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`)
+const load = (n) => import(`data:text/javascript;base64,${Buffer.from(`${outputFiles[0].text}\n// ${n}`).toString('base64')}`), it = await load(0)
 
 /* ── Over the line ── */
 const seen = [], ears = { onRemote: (c) => seen.push(c), onReport() {}, onFrames() {}, onClear() {}, onDone: () => { ears.done = true }, onError: (e) => { ears.error = e } }
@@ -97,15 +97,36 @@ disk.bytes = 0
 let id = null; const here = await it.startHere({ slug: 'x', file: { name: 'f.csv', print: played.survey.print }, params: {}, seed: 1, name: 'n' }, { ...ears, onRemote: (c) => { id ??= c.id } })
 await until(() => played.run && disk.bytes > 20 * MB, 3000); const first = disk.bytes; ok('the look at the file is kept as soon as it is made', first >= 24 * MB && first < 25 * MB, first)
 played.run.ears.onSettled({ marks: new Float64Array(5000) }); await rest(20); const marks = disk.bytes - first; ok('what it settled is kept without the rows', marks < 0.2 * MB, marks)
-let step = 0; const start = disk.bytes, KEEP = 200_000
-for (let i = 1; i <= 30; i++) { for (let k = 0; k < 100; k++) played.run.ears.onFrames([{ phase: 'train', step: ++step, of: 3000, values: { loss: 1 / step, rate: 0.1 } }]); played.run.ears.onKeep({ at: [0, i], model: 'm'.repeat(KEEP) }); await rest(6) }
-const minute = (disk.bytes - start) / 10; ok('every 20 seconds only what changed', minute <= 3 * (KEEP + 200_000), minute)
+let step = 0; const start = disk.bytes, KEEP = 200_000, aside = (i) => ({ held: { X: { $a: 'f32', b: 'r'.repeat(Math.min(i, 4) * 0.75 * MB) } } }) // rows for the scores: they grow in the first pass, here until the fourth time
+for (let i = 1; i <= 30; i++) { for (let k = 0; k < 100; k++) played.run.ears.onFrames([{ phase: 'train', step: ++step, of: 3000, values: { loss: 1 / step, rate: 0.1 } }]); played.run.ears.onKeep({ at: [0, i], model: 'm'.repeat(KEEP), kept: aside(i) }); await rest(6) }
+const rows = 0.75 * MB * (1 + 2 + 3 + 4), minute = (disk.bytes - start - rows) / 10; ok('the rows for the scores are written only while they grow', minute > 0 && disk.bytes - start < rows + 30 * (KEEP + 200_000), disk.bytes - start)
+ ok('every 20 seconds only what changed', minute <= 3 * (KEEP + 200_000), minute)
 console.log(`     disk: ${(first / MB).toFixed(1)} MB once, then ${(minute / MB).toFixed(2)} MB a minute, ${((3 * KEEP) / MB).toFixed(2)} of it the model`)
-const back = await it.keptRun(id); ok('all of it is found again', back.from.survey.sample.X[7] === 42 && back.from.settled.marks.length === 5000 && back.keep.at[1] === 30 && back.curve.length > 100, Object.keys(back.from))
+const back = await it.keptRun(id); ok('all of it is found again', back.from.survey.sample.X[7] === 42 && back.from.settled.marks.length === 5000 && back.keep.at[1] === 30 && back.keep.kept.held.X.b.length === 3 * MB && back.curve.length > 100, Object.keys(back.from))
 const list = await it.keptRuns(); ok('the list does without the rows', list.length === 1 || list.every((e) => !e.from?.survey), list.length)
 const was = disk.bytes, again = await it.startHere({ slug: 'x', where: 'browser', name: 'n' }, { ...ears, onRemote() {} }, back); await again.goOn({ name: 'f.csv', print: back.print }); played.run.ears.onKeep({ at: [1, 0], model: 'm' }); await rest(20)
-ok('going on another day does not write it again', disk.bytes - was < 0.5 * MB, disk.bytes - was); ok('and begins where it was', played.run.options.resume.at[1] === 30 && played.run.from.survey.sample.X[7] === 42)
+ok('going on another day does not write it again', disk.bytes - was < 0.5 * MB, disk.bytes - was); ok('and begins where it was', played.run.options.resume.at[1] === 30 && played.run.options.resume.kept.held.X.b.length === 3 * MB && played.run.from.survey.sample.X[7] === 42)
 await it.keepRun({ ...(await it.keptRun(id)) }); again.stop(); await rest(20); ok('a run that is ended leaves nothing behind', !disk.stores.get('facts').size && ![...disk.stores.get('runs').keys()].includes(id), [...disk.stores.get('facts').keys()])
+
+/* ── A rest is only said when it is written down ── */
+const begin = async (from, mine = it, job = { slug: 'x', large: { id: 'm', rows: 1, seed: 1 }, params: {}, seed: 1, name: 'n' }) => { const l = { said: [], id: null }; l.run = await mine.startHere(job, { ...ears, onRemote: (c) => { l.id ??= c.id; l.said.push(c) } }, from); await rest(30); return l }, newest = (l, key) => l.said.findLast((c) => key in c)?.[key]
+{ const l = await begin(); ok('a run with made rows is there from its beginning', disk.stores.get('runs').has(l.id))
+  played.onPause = (e) => setTimeout(() => { e.onKeep({ at: [0, 9], model: 'x' }); e.onRest() }, 60); const held = l.run.hold(); await rest(30); ok('while the worker ends its piece it does not rest yet', newest(l, 'status') !== 'paused'); await held
+  ok('and then what it has learned is there', newest(l, 'status') === 'paused' && deserialize(disk.stores.get('runs').get(l.id)).keep.at[1] === 9, l.said)
+  await l.run.goOn(); played.onPause = (e) => e.onRest(); await l.run.hold(); ok('also in a phase with nothing new to write', newest(l, 'status') === 'paused'); l.run.stop(); await rest(10) }
+
+/* ── No room, and a store of an older version ── */
+{ const l = await begin(); disk.full = true; played.run.ears.onKeep({ at: [0, 1], model: 'x' }); await rest(20); ok('a full disk is said', newest(l, 'unkept') === true); const n = l.said.length
+  played.run.ears.onKeep({ at: [0, 2], model: 'x' }); await rest(20); ok('once', l.said.length === n); ok('and the run goes on', newest(l, 'status') !== 'over' && !ears.error); played.onPause = (e) => e.onRest(); await l.run.hold(); ok('it can rest', newest(l, 'status') === 'paused'); await l.run.goOn()
+  disk.full = false; played.run.ears.onKeep({ at: [0, 3], model: 'x' }); await rest(20); ok('with room again it is taken back', newest(l, 'unkept') === false && deserialize(disk.stores.get('runs').get(l.id)).keep.at[1] === 3); l.run.stop(); await rest(10) }
+const old = { id: 'here-old', where: 'browser', slug: 'x', name: 'old.csv', print: played.survey.print, from: { recipe: { target: 'a' }, survey: played.survey, settled: { marks: [1] } }, options: { params: {}, seed: 1 }, keep: { at: [0, 5], model: 'x', kept: { held: 1 } }, curve: [{ phase: 'train', step: 1, of: 2, values: { loss: 1 } }], at: Date.now() }
+disk.stores = new Map([['runs', new Map([[old.id, serialize(old)]])]]); disk.version = 1
+{ disk.held = true; const shut = await load(1), t0 = Date.now(), l = await begin(null, shut); ok('a store that an old tab holds does not stop a run', Date.now() - t0 < 500 && newest(l, 'unkept') === true && played.run.ears); ok('asking for a run gives an answer', await Promise.race([shut.keptRun(old.id).then(() => true), rest(500).then(() => false)])); ok('and the list too', Array.isArray(await shut.keptRuns()))
+  disk.held = false; played.run.ears.onKeep({ at: [0, 1], model: 'x' }); await rest(120); ok('once that tab is closed it works', newest(l, 'unkept') === false); l.run.stop(); await rest(10) }
+disk.stores = new Map([['runs', new Map([[old.id, serialize(old)]])]]); disk.version = 1
+{ const fresh = await load(2), kept = await fresh.keptRun(old.id); ok('a run of version 1 is found whole', kept.from.survey.sample.X[7] === 42 && kept.keep.at[1] === 5 && kept.keep.kept.held === 1 && (await fresh.keptRuns()).length === 1)
+  const l = await begin(kept, fresh, { slug: 'x', where: 'browser', name: 'old.csv' }); await l.run.goOn({ name: 'old.csv', print: old.print }); ok('and goes on where it was', played.run.options.resume.at[1] === 5 && played.run.from.survey.sample.X[7] === 42)
+  played.run.ears.onKeep({ at: [0, 6], model: 'y', kept: { held: 1 } }); await rest(20); const now = deserialize(disk.stores.get('runs').get(old.id)); ok('from then on it is kept the new way', !now.from.survey && now.keep.at[1] === 6 && disk.stores.get('facts').size === 3, [...disk.stores.get('facts').keys()]) }
 
 console.log(`${bad ? `${bad} red, ` : ''}${good} checks are green`)
 process.exit(bad ? 1 : 0)

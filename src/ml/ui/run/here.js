@@ -17,6 +17,8 @@ export async function startHere(job, ears, kept = null) {
 
   const tell = (change) => { if (!gone) ears.onRemote(change) }
   const entry = () => { const { file, ...rest } = from; return { id, where: 'browser', slug: job.slug, name: job.file?.name ?? kept?.name ?? null, print: from.survey?.print ?? null, from: rest, options, keep, curve: thin(curve) } }
+  let unkept = false, writing = null, rested = null // rested: whoever pressed Pause waits for this
+  const keepNow = () => { writing = keepRun(entry()).then((ok) => { if (ok !== unkept || over) return; unkept = !ok; tell({ unkept }) }) }
   const learn = (list) => { for (const { phase, step, of, values } of list) if (values) curve.push({ phase, step, of, values }) }
 
   /** The first look at the whole file is asked for by itself, because going on another day needs it. */
@@ -26,18 +28,20 @@ export async function startHere(job, ears, kept = null) {
     const survey = await run.result
     run.drop()
     from = { ...from, survey }
-    if (!over && !gone) keepRun(entry())
+    if (!over && !gone) keepNow()
   }
   function begin() {
     const mine = startStream(job.slug, from, { ...options, resume: keep ?? undefined }, {
       onFrames: (list) => { if (run !== mine || gone) return; learn(list); if (!rests) tell({ status: 'running', why: null }); ears.onFrames(list, { old: false }) },
       onReport: (report) => { if (run === mine && !gone) ears.onReport(report) },
-      onSettled: (settled) => { if (run !== mine || over) return; from = { ...from, settled }; keepRun(entry()) },
-      onKeep: (now) => { if (run !== mine || over) return; keep = now; keepRun(entry()) },
-      onResult: (result) => { if (run !== mine || gone) return; over = true; dropRun(id); tell({ status: 'over' }); ears.onDone(result) },
-      onError: (error) => { if (run !== mine || gone || over) return; over = true; tell({ status: 'over' }); ears.onError(error) },
+      onSettled: (settled) => { if (run !== mine || over) return; from = { ...from, settled }; keepNow() },
+      onKeep: (now) => { if (run !== mine || over) return; keep = now; keepNow() },
+      onRest: () => { if (run === mine) Promise.race([writing, new Promise((go) => { setTimeout(go, 5000) })]).then(() => rested?.()) },
+      onResult: (result) => { if (run !== mine || gone) return; over = true; rested?.(); dropRun(id); tell({ status: 'over' }); ears.onDone(result) },
+      onError: (error) => { if (run !== mine || gone || over) return; over = true; rested?.(); tell({ status: 'over' }); ears.onError(error) },
     })
     run = mine
+    if (!from.file && !keep) keepNow() // a file was kept after the look at it
   }
   tell({ id, where: 'browser', link: 'open', status: kept ? 'paused' : 'reading', why: kept ? 'away' : null })
   if (kept) {
@@ -46,13 +50,21 @@ export async function startHere(job, ears, kept = null) {
   } else look().then(() => { if (!over && !gone) begin() }, (e) => { if (over || gone) return; over = true; tell({ status: 'over' }); ears.onError(e) })
 
   return {
-    stop() { over = true; run?.stop(); dropRun(id); tell({ status: 'over', file: null }) },
+    stop() { over = true; rested?.(); run?.stop(); dropRun(id); tell({ status: 'over', file: null }) },
     /** What it has learned by now is kept already; the worker goes with the page. */
-    end() { gone = true; run?.drop() },
+    end() { gone = true; rested?.(); run?.drop() },
     predict: (X, n, how) => run.predict(X, n, how),
     save: () => run.save(),
-    /** Not before it learns: the look at the file takes seconds, and half of it is of no use later. */
-    async hold() { if (!from.survey && !from.made) return; rests = true; run?.pause(); tell({ status: 'paused', why: 'visitor' }) },
+    /** It rests when what it has learned is written down. Not before it learns: half a look at the file is of no use later. */
+    async hold() {
+      if (!run || over || (!from.survey && !from.made)) return
+      rests = true
+      const still = new Promise((go) => { rested = go })
+      run.pause()
+      await still
+      rested = null
+      if (!over && rests) tell({ status: 'paused', why: 'visitor' })
+    },
     async goOn(file) {
       if (run && !file) { rests = false; run.resume(); tell({ status: 'running', why: null }); return }
       from = (await again(entry(), file)).from

@@ -171,7 +171,7 @@ export function startRemote(job, ears) {
     run.listen(made)
     if (large) {
       const { file, survey, ...rest } = from // the rows that were drawn for pictures are not needed to send it
-      keepRun({ id: made.id, where: job.where, slug: job.slug, name: file?.name ?? null, print: order.file.print, from: { ...rest, survey: survey && { ...survey, sample: null } }, options, told: { recipe: order.recipe, columns: order.columns } })
+      keepRun({ id: made.id, where: job.where, slug: job.slug, name: file?.name ?? null, print: order.file.print, from: { ...rest, survey: survey && { ...survey, sample: null } }, options, told: { recipe: order.recipe, columns: order.columns } }).then((ok) => { if (!ok && !run.left) run.tell({ unkept: true }) })
       await run.feed(from, options)
     }
   })().catch((e) => { if (!run.left) run.fail(e) })
