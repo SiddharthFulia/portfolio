@@ -48,7 +48,7 @@ export default {
     views: { profits: { type: 'row', label: 'profits' } },
     *steps({ profits, k }) {
       const draw = (say, tone = {}, span) => ({ say, vars: { k }, profits: { cells: profits, tone, span: span ?? {} } })
-      yield draw('Six days of a bakery. On day 1 it earned almost nothing.')
+      yield draw('Six days of a bakery. On the second day it earned almost nothing.')
       yield draw('k = 3: at least three days in a row. The single 9 is too short.', { bad: [2] })
       yield draw('Three days: 5 + 1 + 9 = 15, divided by 3 that is 5. No other three are better.', { pair: [0, 1, 2] }, { '5 a day': [0, 2] })
       yield draw('All six days earn the most, 28 together. But that is only 4.67 a day.', { bad: range(0, 6) }, { '4.67 a day': [0, 5] })
@@ -58,14 +58,14 @@ export default {
   hidden: [
     { name: 'A single day', in: { profits: [-3], k: 1 }, breaks: 'Beginning with a best average of 0. The only stretch there is loses 3.', catches: ['Begins with a best average of 0'] },
     { name: 'All days are needed', in: { profits: [4, -1, 6, 2], k: 4 }, breaks: 'A window that stops one day too early. Only the whole list has four days, 11 / 4 = 2.75.', catches: ['Lets in a stretch of k − 1 days'] },
-    { name: 'A weak day in the middle', in: { profits: [1, 5, 5, 0, 5, 5, 1], k: 3 }, breaks: 'Stopping at the best three days, 11 / 3 = 3.67. The five from day 1 to 5 make 4 a day, although one of them earns nothing.', catches: ['Tries only stretches of exactly k days', 'Takes the stretch with the largest sum', 'Adds days only while the average grows'] },
+    { name: 'A weak day in the middle', in: { profits: [1, 5, 5, 0, 5, 5, 1], k: 3 }, breaks: 'Stopping at the best three days, 11 / 3 = 3.67. The five days in the middle make 4 a day, although one of them earns nothing.', catches: ['Tries only stretches of exactly k days', 'Takes the stretch with the largest sum', 'Adds days only while the average grows'] },
     { name: 'Two good days with a gap', in: { profits: [1, 7, 1, 7, 1], k: 2 }, breaks: 'Growing the best two days by neighbours that help. Both neighbours are weak, but behind one of them stands another 7.', catches: ['Adds days only while the average grows'] },
     { name: 'Largest profit and loss', in: { profits: [10000, -10000, 10000], k: 2 }, breaks: 'Two days always cancel out here. Only all three leave something over, 10,000 / 3.', catches: ['Tries only stretches of exactly k days'] },
     { name: 'Largest size, k is small', size: 100000, make: 'random', breaks: 'Trying every stretch from every day, 5 billion of them, although k is small.', catches: ['every-stretch'] },
     { name: 'Largest size, k is a third of it', size: 100000, make: (r, n) => ({ profits: r.ints(n, -10000, 10000), k: Math.floor(n / 3) }), breaks: 'Trying all lengths from k to 2k. That is quick for a small k, here it makes more than a billion sums.', catches: ['every-stretch', 'up-to-twice-k'] },
     { name: 'Largest size, better every day', size: 100000, make: (r, n) => ({ profits: range(0, n).map((i) => Math.floor(i / 5) - 10000), k: n >> 1 }), want: ({ profits, k }) => sumOf(profits, profits.length - k, profits.length) / k, breaks: 'A search that stops before it has seen the end. The last half of the days is the best stretch.', catches: ['every-stretch', 'up-to-twice-k'] },
     { name: 'Largest size, one more or one less', size: 100000, make: 'worst', want: ({ k }) => 1 / k, breaks: 'Ending the halving too early. Profit and loss of 1 take turns, and the best average is as small as 0.00003.', catches: ['every-stretch', 'up-to-twice-k', 'Stops halving too early'] },
-    { name: 'Largest size, all days needed', size: 100000, make: (r, n) => ({ profits: r.ints(n, -10000, 10000), k: n }), want: ({ profits }) => sumOf(profits, 0, profits.length) / profits.length, breaks: 'Starting from days that leave no room for k more. Only one stretch has all 100,000 days, and it begins on day 0.', catches: ['every-stretch', 'up-to-twice-k'] },
+    { name: 'Largest size, all days needed', size: 100000, make: (r, n) => ({ profits: r.ints(n, -10000, 10000), k: n }), want: ({ profits }) => sumOf(profits, 0, profits.length) / profits.length, breaks: 'Starting from days that leave no room for k more. Only one stretch has all 100,000 days, and it begins on the very first day.', catches: ['every-stretch', 'up-to-twice-k'] },
   ],
   random(r, n = r.int(1, 8)) {
     if (n > 8) return { profits: r.ints(n, -10000, 10000), k: r.int(5, Math.min(12, n)) }

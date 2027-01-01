@@ -37,7 +37,7 @@ export default {
   about: 'Sort the sums of all stretches of a list and add up the first k. There are billions of them, so they must be added without being listed.',
 
   task: [
-    'Along a road stand toll stations, and `tolls[i]` is the price at station `i`. A trip passes one or more stations in a row and pays at each of them. So for every first and every last station there is one trip.',
+    'Along a road stand toll stations, and `tolls[i]` is the price at station `i`, counted from 0. A trip passes one or more stations in a row and pays at each of them. So for every first and every last station there is one trip.',
     'Write down what every possible trip costs, the cheapest first. Trips with the same cost are listed one by one. Return what the first `k` of them cost together.',
   ],
   call: {
@@ -68,7 +68,7 @@ export default {
     views: { tolls: { type: 'row', label: 'tolls' }, trips: { type: 'grid', label: 'each trip: row first, column last station', look: 'table' } },
     *steps({ tolls, k }) {
       const n = tolls.length, all = triangle(tolls), none = all.map((row) => row.map(() => '')), base = { ...axes(n), tone: {} }
-      yield { say: 'Five toll stations stand along a road. At station 2 a driver pays 3.', vars: { k }, tolls: { cells: tolls, tone: { now: [2] } }, trips: { ...base, rows: none } }
+      yield { say: 'Five toll stations stand along a road, counted from 0. At station 2 a driver pays 3.', vars: { k }, tolls: { cells: tolls, tone: { now: [2] } }, trips: { ...base, rows: none } }
       yield { say: 'The trip from station 1 to station 3 passes three of them and costs 1 + 3 + 1 = 5.', vars: { k }, tolls: { cells: tolls, tone: { now: [1, 2, 3] }, span: { trip: [1, 3] } }, trips: { ...base, rows: none.map((row, a) => row.map((_, b) => (a === 1 && b === 3 ? 5 : ''))), tone: { now: [[1, 3]] } } }
       yield { say: 'There are 15 trips, from 1 for a single station up to 9 for the whole road.', vars: { k }, tolls: { cells: tolls, tone: {}, span: {} }, trips: { ...base, rows: all } }
       yield { say: 'k = 6: take the six cheapest, 1, 1, 2, 2, 3 and 3. A third trip costs 3 too, but it is number 7 and does not count.', vars: { k }, trips: { ...base, rows: all, tone: { good: [[1, 1], [3, 3], [0, 0], [4, 4], [0, 1], [2, 2]], bad: [[3, 4]] } } }

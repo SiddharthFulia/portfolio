@@ -22,7 +22,7 @@ export default {
   about: 'Choose exactly k orders so that all gains divided by all minutes is as large as possible. The k best single rates are often the wrong ones.',
 
   task: [
-    'A workshop has a list of orders. Order `i` brings `gains[i]` euros and takes `minutes[i]` minutes. Exactly `k` of them will be accepted, no more and no fewer.',
+    'A workshop has a list of orders. Order `i`, counted from 0, brings `gains[i]` euros and takes `minutes[i]` minutes. Exactly `k` of them will be accepted, no more and no fewer.',
     'Return the largest rate the workshop can reach: the gains of these `k` orders together, divided by their minutes together.',
     'The rate may have decimals. An answer counts when it misses the true one by at most 0.000001, or, for rates above 1, by at most a millionth of the rate.',
   ],
@@ -37,7 +37,7 @@ export default {
     valid: ({ gains, minutes, k }) => (gains.length !== minutes.length ? 'Each order needs a gain and its minutes, so both lists must be equally long.' : k > gains.length ? 'There are fewer orders than should be accepted.' : undefined),
   },
   examples: [
-    { in: { gains: [40, 4, 60, 18, 2], minutes: [8, 1, 10, 6, 1], k: 3 }, out: 5.5, why: 'Orders 1, 2 and 4 bring 66 euros in 12 minutes. Order 0 alone has a better rate than order 1 or 4, but with its 8 minutes it pulls the whole down to 104 / 19.' },
+    { in: { gains: [40, 4, 60, 18, 2], minutes: [8, 1, 10, 6, 1], k: 3 }, out: 5.5, why: 'Orders 1, 2 and 4, counted from 0, bring 66 euros in 12 minutes. Order 0 alone has a better rate than order 1 or 4, but with its 8 minutes it pulls the whole down to 104 / 19.' },
     { in: { gains: [9, 1], minutes: [1, 9], k: 2 }, out: 1, why: 'Both have to be taken: 10 euros in 10 minutes. The average of the single rates, 9 and 0.11, has nothing to do with it.' },
     { in: { gains: [30, 20, 50], minutes: [6, 5, 8], k: 1 }, out: 6.25, why: 'With a single order the best rate wins, 50 / 8.' },
   ],
@@ -57,9 +57,9 @@ export default {
       const draw = (say, tone = {}) => ({ say, vars: { k }, orders: table(gains, minutes, null, { tone }) })
       yield draw('Five orders. Above is what each one brings, below how many minutes it takes.')
       yield draw('k = 3: accept exactly three. What counts is all their euros divided by all their minutes.')
-      yield draw('Orders 0, 1 and 2 pay 5, 4 and 6 a minute, the best three rates. Together: 104 in 19 minutes, that is 5.47.', { bad: both([0, 1, 2]) })
-      yield draw('Order 4 pays only 2 a minute. But it takes a single minute, so it hardly does any harm.', { now: both([4]) })
-      yield draw('Orders 1, 2 and 4 bring 66 in 12 minutes, 5.5 a minute. No other three reach that.', { good: both([1, 2, 4]) })
+      yield draw('The first three orders pay 5, 4 and 6 a minute, the best three rates. Together: 104 in 19 minutes, that is 5.47.', { bad: both([0, 1, 2]) })
+      yield draw('The last order pays only 2 a minute. But it takes a single minute, so it hardly does any harm.', { now: both([4]) })
+      yield draw('Orders 1, 2 and 4, counted from 0, bring 66 in 12 minutes, 5.5 a minute. No other three reach that.', { good: both([1, 2, 4]) })
     },
   },
   hidden: [
@@ -537,7 +537,7 @@ function bestRate(gains, minutes, k) {
     },
   ],
   mistakes: [
-    { title: 'Sorting by the single rates', text: 'The minutes decide how much an order weighs in the whole. A long one with a fair rate can do more harm than a short one with a bad rate. In the first sample order 4 has the worst rate of all and belongs to the answer.', wrong: 'Takes the k best single rates', shows: { gains: [40, 4, 60, 18, 2], minutes: [8, 1, 10, 6, 1], k: 3 } },
+    { title: 'Sorting by the single rates', text: 'The minutes decide how much an order weighs in the whole. A long one with a fair rate can do more harm than a short one with a bad rate. In the first sample the last order has the worst rate of all and belongs to the answer.', wrong: 'Takes the k best single rates', shows: { gains: [40, 4, 60, 18, 2], minutes: [8, 1, 10, 6, 1], k: 3 } },
     { title: 'Averaging the rates', text: 'A rate for the whole is one sum divided by another. The average of the single rates counts an order of one minute as much as one of nine.', wrong: 'Averages the k best rates', shows: { gains: [9, 1], minutes: [1, 9], k: 2 } },
     { title: 'Growing the group one order at a time', text: 'The best three need not contain the best pair. Next to one very good order a tiny one does the least harm, but as soon as a third is added, two longer ones are better.', wrong: 'Adds the next best order each time', shows: { gains: [26, 22, 3, 17, 29], minutes: [2, 5, 2, 4, 6], k: 3 } },
     { title: 'Counting only what is above 0', text: 'Skipping negative surpluses answers another question, with at most k orders instead of exactly k. All k have to be added up, also those that pull the sum down.', wrong: 'Leaves out orders that lower the rate', shows: { gains: [50, 3, 20], minutes: [5, 9, 10], k: 3 } },

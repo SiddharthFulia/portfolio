@@ -33,7 +33,7 @@ export default {
   about: 'Each lamp lights its place and some on both sides. Put up k more lamps so that the darkest place of the path gets as bright as possible.',
 
   task: [
-    'A footpath has numbered places, and at place `i` stand `lamps[i]` lamps. Each lamp lights its own place and `reach` places on both sides. A place is as bright as the number of lamps that light it.',
+    'The places of a footpath are numbered from 0, and at place `i` stand `lamps[i]` lamps. Each lamp lights its own place and `reach` places on both sides. A place is as bright as the number of lamps that light it.',
     'You may put up `k` more lamps, each at any place of the path, and several at the same place if you like. Return how bright the darkest place can be in the end.',
   ],
   call: {
@@ -46,7 +46,7 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { lamps: [1, 0, 0, 1, 0, 0], reach: 1, k: 3 }, out: 2, why: 'New lamps on places 1, 4 and 5 give every place 2 or more. For a brightness of 3 everywhere it would take five new lamps.' },
+    { in: { lamps: [1, 0, 0, 1, 0, 0], reach: 1, k: 3 }, out: 2, why: 'New lamps on places 1, 4 and 5, counted from 0, give every place 2 or more. For a brightness of 3 everywhere it would take five new lamps.' },
     { in: { lamps: [0, 2, 0, 0], reach: 0, k: 4 }, out: 1, why: 'Each lamp lights only its own place. Three lamps bring the dark places to 1, and the fourth cannot light all of them once more.' },
     { in: { lamps: [1, 1, 1], reach: 2, k: 2 }, out: 5, why: 'Every lamp lights the whole path, so all five count at every place.' },
   ],
@@ -64,7 +64,7 @@ export default {
     views: { lamps: { type: 'row', label: 'lamps' }, light: { type: 'row', label: 'how many lamps light each place', index: false } },
     *steps({ lamps, reach, k }) {
       const light = lightOf(lamps, reach), none = lamps.map(() => '')
-      yield { say: 'A path with six places. A lamp stands at place 0 and one at place 3.', vars: { reach, k }, lamps: { cells: lamps, tone: { now: [0, 3] } }, light: { cells: none } }
+      yield { say: 'A path with six places, counted from 0. A lamp stands at place 0 and one at place 3.', vars: { reach, k }, lamps: { cells: lamps, tone: { now: [0, 3] } }, light: { cells: none } }
       yield { say: 'reach = 1: the lamp at place 3 lights its own place and one on each side.', vars: { reach, k }, lamps: { cells: lamps, tone: { now: [3] }, span: { light: [2, 4] } }, light: { cells: none.map((_, i) => (i >= 2 && i <= 4 ? 1 : '')), tone: { now: [2, 3, 4] } } }
       yield { say: 'Counted for all places: five have 1, and place 5 lies in the dark. So the darkest place has 0.', vars: { reach, k }, lamps: { cells: lamps, tone: {}, span: {} }, light: { cells: light, tone: { bad: [5] } } }
       yield { say: 'k = 3 new lamps may be put anywhere. All on place 5 would be a waste: the others stay at 1.', vars: { reach, k }, lamps: { cells: [1, 0, 0, 1, 0, 3], tone: { bad: [5] } }, light: { cells: [1, 1, 1, 1, 4, 3], tone: { bad: [0, 1, 2, 3] } } }
@@ -73,7 +73,7 @@ export default {
   },
   hidden: [
     { name: 'A single place', in: { lamps: [0], reach: 0, k: 5 }, breaks: 'A search that ends at the brightest place there is. It has 0 now, and with five new lamps it has 5.', catches: ['Never goes above the brightest place'] },
-    { name: 'No new lamps', in: { lamps: [2, 0, 1, 0, 3], reach: 1, k: 0 }, breaks: 'Looking at the lamps and not at the light. Places 1 and 3 have no lamp, but each is lit by three or more.', catches: ['Takes the lamps of a place for its light'] },
+    { name: 'No new lamps', in: { lamps: [2, 0, 1, 0, 3], reach: 1, k: 0 }, breaks: 'Looking at the lamps and not at the light. The second and the fourth place have no lamp, but each is lit by three or more.', catches: ['Takes the lamps of a place for its light'] },
     { name: 'Reach 0', in: { lamps: [3, 1, 2], reach: 0, k: 3 }, breaks: 'New light that goes on to the next place. With a reach of 0 it ends where it begins.', catches: ['The new light never goes out'] },
     { name: 'A reach longer than the path', in: { lamps: [1, 0, 2], reach: 7, k: 4 }, breaks: 'Reading a lamp seven places away. All lamps light all three places, so the answer is 3 + 4.' },
     { name: 'Dark for a long way', in: { lamps: [0, 0, 0, 0, 0, 0], reach: 1, k: 2 }, breaks: 'Putting the new lamp on the dark place itself. Two lamps do for six places, if each stands in the middle of its three.', catches: ['Puts the lamps on the dark place itself'] },

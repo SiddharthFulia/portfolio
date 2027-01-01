@@ -54,7 +54,7 @@ export default {
       yield draw('Three thermometers, read in six weeks. The top row is the one in the valley.')
       yield draw('From left to right it only gets colder or stays the same. From top to bottom too.', { pair: [...inRow(1, 0, 6), [0, 2], [2, 2]] })
       yield draw('These four readings are exactly 0. They are not below 0 and do not count.', { bad: [[0, 4], [0, 5], [1, 2], [1, 3]] })
-      yield draw('These are below 0: two in row 1 and five in row 2. Row 0 has none.', { good: [...inRow(1, 4, 6), ...inRow(2, 1, 6)] })
+      yield draw('These are below 0: two in the second row and five in the third. The first row has none.', { good: [...inRow(1, 4, 6), ...inRow(2, 1, 6)] })
       yield draw('Together that is 7. Only the number is asked for.', { good: [...inRow(1, 4, 6), ...inRow(2, 1, 6)] })
     },
   },
