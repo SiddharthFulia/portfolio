@@ -166,7 +166,7 @@ export default function Canvas({ view, states, rows, mates, state, width, scale 
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
   // A drawing that is wider than the page follows what the step is about.
-  const over = plan && plan.w * scale > width + 1
+  const over = plan && plan.w * scale > width + 1.5 // fit.js allows 1, and the width here is rounded
   const me = useRef({ box: null, at: [], marked: [], fresh: [] }).current
   useEffect(() => {
     if (!over || !mates) return undefined
