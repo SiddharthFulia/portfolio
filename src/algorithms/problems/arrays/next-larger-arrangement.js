@@ -55,18 +55,19 @@ export default {
       yield draw('Only the cards you have may be used, each once. After the last arrangement comes the first, 1 1 2 3 4.', [1, 1, 2, 3, 4], { kept: range(0, 5) })
     },
   },
-  cases: [
-    { name: 'One card', in: { cards: [5] } },
-    { name: 'All cards equal', in: { cards: [7, 7, 7] } },
-    { name: 'Two cards', in: { cards: [1, 2] } },
-    { name: 'The first card has to go up', in: { cards: [1, 5, 4, 3, 2] } },
-    { name: 'Equal cards behind the one that rises', in: { cards: [2, 3, 3, 2, 2] } },
-    { name: 'An equal pair at the end', in: { cards: [3, 1, 2, 2] } },
-    { name: 'Numbers with one, two and three digits', in: { cards: [9, 100, 10] } },
-    { name: 'The last of 720', in: { cards: [6, 5, 4, 3, 2, 1] } },
-    { name: 'Smallest and largest number', in: { cards: [0, 1000000, 0] } },
+  hidden: [
+    { name: 'One card', in: { cards: [5] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'All cards equal', in: { cards: [7, 7, 7] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Two cards', in: { cards: [1, 2] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The first card has to go up', in: { cards: [1, 5, 4, 3, 2] }, breaks: 'Code that swaps with the right neighbour in place of the smallest larger card.', catches: ['Leaves the end in its falling order', 'Swaps with the right neighbour in place of the smallest larger card'] },
+    { name: 'Equal cards behind the one that rises', in: { cards: [2, 3, 3, 2, 2] }, breaks: 'Code that takes an equal card for a larger one.', catches: ['Leaves the end in its falling order', 'Takes an equal card for a larger one'] },
+    { name: 'An equal pair at the end', in: { cards: [3, 1, 2, 2] }, breaks: 'Code that leaves the end in its falling order.', catches: ['Leaves the end in its falling order'] },
+    { name: 'Numbers with one, two and three digits', in: { cards: [9, 100, 10] }, breaks: 'Code that swaps with the right neighbour in place of the smallest larger card, or that leaves the end in its falling order.', catches: ['Leaves the end in its falling order', 'Swaps with the right neighbour in place of the smallest larger card'] },
+    { name: 'The last of 720', in: { cards: [6, 5, 4, 3, 2, 1] }, breaks: 'Code that stays at the last arrangement.', catches: ['Stays at the last arrangement'] },
+    { name: 'Smallest and largest number', in: { cards: [0, 1000000, 0] }, breaks: 'Code that takes an equal card for a larger one.', catches: ['Takes an equal card for a larger one'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Ways that are right but too slow. “Write all arrangements down in order” runs out of time here.', catches: ['write-all-down', 'Leaves the end in its falling order', 'Swaps with the right neighbour in place of the smallest larger card'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Write all arrangements down in order” runs out of time here.', catches: ['write-all-down', 'Leaves the end in its falling order', 'Swaps with the right neighbour in place of the smallest larger card'], near: ['raise-and-sort: python'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(1, 6)) {
     const cards = r.ints(n, 0, n > 6 ? 1000000 : r.pick([2, 4, 9]))
     // Behind a random place the cards fall already
