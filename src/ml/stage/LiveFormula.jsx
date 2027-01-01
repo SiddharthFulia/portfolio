@@ -6,10 +6,14 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
+import { fitted, onLetters, onRoom } from './fitting.js'
 import { num, told } from './fmt.js'
 import { frameOf, useRead, useSaid } from './read.js'
 import { marked, partsOf, rowsOf, signsOf } from './tex.js'
 import './stage.css'
+
+// The browser asks for a font when it first lays out a letter of it, one lot after the other, and each lot changes every width. So the usual ones are asked for at once.
+for (const f of ['1em KaTeX_Main', 'italic 1em KaTeX_Math', ...[1, 2, 3, 4].map((n) => `1em KaTeX_Size${n}`)]) document.fonts?.load?.(f).catch(() => {})
 
 const made = new Map()
 function html(tex, display) {
@@ -30,52 +34,57 @@ function drawn(tex, signs, loose) {
 const sign = (tex) => { try { return html(tex, false) } catch { return null } }
 const textOf = (v) => (typeof v === 'number' ? num(v, 4) : told(v))
 
+/** The numbers beside a formula. `room`: unseen, it only keeps the height. */
+const Puts = ({ list, put, fresh, room }) => (
+  <dl className="mls-puts" data-ghost={room || undefined} aria-hidden={room || undefined}>
+    {list.map(({ key, tex: t, say }) => <div key={key} data-lit={fresh?.includes(key) || undefined} title={say || undefined}><dt><Sign tex={t} /></dt><dd>{textOf(put[key])}</dd></div>)}
+  </dl>
+)
 const Sign = memo(function Sign({ tex }) { const h = sign(tex); return h ? <span dangerouslySetInnerHTML={{ __html: h }} /> : <span>{tex}</span> })
 
-function LiveFormula({ tex, signs, put, title, ghost = false, off = false }) {
-  const list = useMemo(() => signsOf(put, signs), [put, signs]), keys = list.map((s) => s.key).join('\n')
+function LiveFormula({ tex, signs, put, longest, title, off = false }) {
+  const list = useMemo(() => signsOf(put, signs), [put, signs]), wide = useMemo(() => signsOf(longest, signs), [longest, signs]), keys = list.map((s) => s.key).join('\n')
   const [loose, setLoose] = useState(false), need = useRef(0)
   const inside = useMemo(() => drawn(tex ?? '', list, loose), [tex, keys, signs, loose]) // eslint-disable-line react-hooks/exhaustive-deps
   const box = useRef(null), before = useRef({}), [fresh, setFresh] = useState([])
   useLayoutEffect(() => {
     const was = before.current
     before.current = put ?? {}
-    if (ghost) return
     setFresh(was && Object.keys(was).length ? Object.keys(put ?? {}).filter((k) => was[k] !== put[k]) : [])
-  }, [put, ghost])
+  }, [put])
   useLayoutEffect(() => { for (const e of box.current.querySelectorAll('[data-put]')) e.toggleAttribute('data-lit', fresh.includes(list[e.dataset.put]?.key)) }, [fresh, inside, list])
   // A wide formula becomes a little smaller; one that is much too wide is broken into lines; and what still doesn't fit can be pulled.
   useLayoutEffect(() => {
     const el = box.current
-    const more = () => el.toggleAttribute('data-more', el.scrollWidth - el.clientWidth - el.scrollLeft > 2)
-    const fit = () => {
+    const over = () => el.scrollWidth - el.clientWidth - el.scrollLeft > 2, more = () => el.toggleAttribute('data-more', over())
+    let here = true, was = 0
+    const fit = () => fitted(el, function* () {
+      if (!here) return
       el.style.fontSize = ''
+      yield
       const room = el.clientWidth
+      was = room
       if (!room) return
       if (!loose) need.current = el.scrollWidth
       if (room / need.current < 0.84 !== loose) { setLoose(!loose); return }
       // Twice, because not everything in a formula shrinks with its letters. The last few pixels may go a little below the usual limit.
       let size = 1
-      for (const least of [0.72, 0.68]) { const k = room / el.scrollWidth; if (k >= 0.999) break; size = Math.max(least, size * k * 0.985); el.style.fontSize = `${size}em` }
-      more()
-    }
+      for (const least of [0.72, 0.68]) { const k = room / el.scrollWidth; if (k >= 0.999) break; yield; size = Math.max(least, size * k * 0.985); el.style.fontSize = `${size}em`; yield }
+      const on = over()
+      yield
+      el.toggleAttribute('data-more', on)
+    })
     fit()
     // On a first visit the fonts of the formulas may come after them, and then every width is another one, also that in one line.
-    const fonts = document.fonts, came = () => { if (loose) setLoose(false); else fit() }
-    fonts?.addEventListener?.('loadingdone', came)
-    const see = ghost ? null : new ResizeObserver(fit)
-    see?.observe(el.parentElement); el.addEventListener('scroll', more, { passive: true })
-    return () => { fonts?.removeEventListener?.('loadingdone', came); see?.disconnect(); el.removeEventListener('scroll', more) }
-  }, [inside, ghost, loose])
+    const deaf = onLetters(() => { if (loose) setLoose(false); else fit() }), blind = onRoom(el.parentElement, (width) => { if (Math.abs(width - was) >= 1) fit() })
+    el.addEventListener('scroll', more, { passive: true })
+    return () => { here = false; deaf(); blind(); el.removeEventListener('scroll', more) }
+  }, [inside, loose])
   return (
-    <div className="mls-formula" data-ghost={ghost || off || undefined} aria-hidden={ghost || off || undefined}>
+    <div className="mls-formula" data-ghost={off || undefined} aria-hidden={off || undefined}>
       {title && <p className="mls-formula-name">{title}</p>}
       <div ref={box} className="mls-tex" data-loose={loose || undefined} dangerouslySetInnerHTML={{ __html: inside }} />
-      {list.length > 0 && (
-        <dl className="mls-puts">
-          {list.map(({ key, tex: t, say }) => <div key={key} data-lit={fresh.includes(key) || undefined} title={say || undefined}><dt><Sign tex={t} /></dt><dd>{textOf(put[key])}</dd></div>)}
-        </dl>
-      )}
+      {(list.length > 0 || wide.length > 0) && <div className="mls-puts-room">{wide.length > 0 && <Puts list={wide} put={longest} room />}{list.length > 0 && <Puts list={list} put={put} fresh={fresh} />}</div>}
     </div>
   )
 }
@@ -106,8 +115,7 @@ export function Formulas({ run, math = [] }) {
   if (!all.length) return null
   return (
     <div className="mls-formulas">
-      {room.map(({ eq, put, m }) => <LiveFormula key={eq} tex={m.tex} signs={m.signs} put={put} title={m.title} ghost />)}
-      {all.map(({ eq, put, m }) => <LiveFormula key={`now ${eq}`} tex={m.tex} signs={m.signs} put={last.current[eq] ?? put} title={m.title} off={eq !== now?.id} />)}
+      {all.map(({ eq, put, m }) => <LiveFormula key={eq} tex={m.tex} signs={m.signs} put={last.current[eq] ?? put} longest={put} title={m.title} off={eq !== now?.id} />)}
     </div>
   )
 }

@@ -136,6 +136,9 @@
 .mls-tex .katex-display > .katex { text-align: left; font-size: 1.08em; }
 .mls-tex [data-put] { border-radius: 4px; color: rgb(var(--accent-words-c)); transition: background-color 700ms var(--ease-out); }
 .mls-tex [data-put][data-lit] { background: rgb(var(--accent-c) / 0.22); transition-duration: 60ms; }
+.mls-puts-room { display: grid; }
+.mls-puts-room > * { grid-area: 1 / 1; }
+.mls-puts[data-ghost] { visibility: hidden; }
 .mls-puts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; font-size: 0.875rem; }
 .mls-puts > div { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
 .mls-puts dt { color: rgb(var(--ink-2-c)); }

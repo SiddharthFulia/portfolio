@@ -23,14 +23,24 @@ export function piecesOf(tex) {
 }
 
 const LEAST = 0.8, SMALLEST = 0.7
-/** Gives every piece in `box` the room there is: smaller by up to a fifth, then broken after signs like = and +. A fraction that still is wider becomes a little smaller once more, and what then is left can be swiped. */
-export function fit(box) {
+/** One formula's steps for `fitted` in stage/fitting.js. Gives every piece in `box` the room there is: smaller by up to a fifth, then broken after signs like = and +. A fraction that still is wider becomes a little smaller once more, and what then is left can be swiped. */
+export function* fit(box, tell) {
+  yield
   const s = getComputedStyle(box), room = box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), all = [...box.children]
+  tell(room)
   if (room <= 0) return
+  yield
   for (const e of all) { e.style.removeProperty('--fit'); delete e.dataset.breaks }
+  yield
   const wide = all.map((e) => e.firstElementChild.getBoundingClientRect().width)
+  yield
   all.forEach((e, i) => { const by = room / wide[i]; if (by < 1) { e.style.setProperty('--fit', Math.max(LEAST, Math.floor(by * 200) / 200)); if (by < LEAST) e.dataset.breaks = '' } })
+  yield
   const long = all.filter((e) => 'breaks' in e.dataset).map((e) => [e, e.firstElementChild.scrollWidth])
+  yield
   for (const [e, w] of long) if (w > room + 1) e.style.setProperty('--fit', Math.max(SMALLEST, Math.floor(LEAST * (room / w) * 200) / 200))
-  if (box.scrollWidth > box.clientWidth + 1) box.tabIndex = 0; else box.removeAttribute('tabindex')
+  yield
+  const more = box.scrollWidth > box.clientWidth + 1
+  yield
+  if (more) box.tabIndex = 0; else box.removeAttribute('tabindex')
 }
