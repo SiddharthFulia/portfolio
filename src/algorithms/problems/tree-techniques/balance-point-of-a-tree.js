@@ -75,6 +75,8 @@ export default {
     { name: 'Eight in a row, two fit', in: { roads: [[0, 6], [6, 3], [3, 5], [5, 2], [2, 7], [7, 1], [1, 4]] } },
     { name: 'Two stars joined by a road', in: { roads: [[0, 5], [5, 1], [5, 2], [5, 4], [4, 3], [4, 6], [4, 7]] } },
     { name: 'A star at the end of a long road', in: { roads: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 9], [9, 5], [9, 6], [9, 7], [9, 8], [9, 10]] } },
+    { name: 'A star with one long ray', in: { roads: [[3, 0], [3, 1], [3, 2], [4, 3], [5, 3], [3, 6], [6, 7], [7, 8], [8, 9]] } },
+    { name: 'Six short roads near one end of a row', in: { roads: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [1, 7], [1, 8], [1, 9], [1, 10], [1, 11]] } },
     { name: 'Village 0 is the one', in: { roads: [[0, 1], [0, 2], [0, 3], [1, 4], [2, 5], [3, 6]] } },
     { name: 'One heavy branch at village 0', in: { roads: [[0, 1], [0, 2], [2, 3], [2, 4], [4, 5], [4, 6]] } },
     { name: 'Exactly half behind one road', in: { roads: [[0, 3], [3, 4], [3, 5], [4, 1], [4, 2]] } },
