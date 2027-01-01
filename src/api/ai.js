@@ -911,17 +911,17 @@ export async function adminDbStats() { try { const data = await get(ENDPOINTS.AD
 export async function adminDiskStats() { try { const data = await get(ENDPOINTS.ADMIN_DISK_STATS, {}, { timeout: 20000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 // Starts measuring and answers at once; adminDiskStats has the result when it is done.
 export async function adminDiskMeasure(again) { try { const data = await post(ENDPOINTS.ADMIN_DISK_MEASURE, { again }, { timeout: 15000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
-export async function adminMeshStats() { try { const data = await get(ENDPOINTS.ADMIN_MESH_STATS, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+export async function adminMeshStats() { try { const data = await get(ENDPOINTS.ADMIN_MESH_STATS, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message, status: err.status } } }
 export async function adminLabCopies(weeks) { try { const data = await get(ENDPOINTS.ADMIN_LAB_COPIES, { weeks }, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 // Cloudinary management (§74) — Settings → Cloudinary tab.
-export async function adminCloudinaryUsage() { try { const data = await get(ENDPOINTS.ADMIN_CLOUDINARY_USAGE, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+export async function adminCloudinaryUsage() { try { const data = await get(ENDPOINTS.ADMIN_CLOUDINARY_USAGE, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message, status: err.status } } }
 export async function adminCloudinaryResources({ type = 'video', prefix = 'ai-videos', max = 30, next } = {}) {
   try {
     const params = { type, prefix, max };
     if (next) params.next = next;
     const data = await get(ENDPOINTS.ADMIN_CLOUDINARY_RESOURCES, params, { timeout: 15000 });
     return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
+  } catch (err) { return { data: null, error: err.message, status: err.status }; }
 }
 export async function adminCloudinaryDelete({ publicIds, resourceType = 'video' }) {
   try {
@@ -932,7 +932,7 @@ export async function adminCloudinaryDelete({ publicIds, resourceType = 'video' 
 export async function adminQueueStats({ page = 1, pageSize = 20, q = '', sort = 'messages' } = {}) { try { const data = await get(ENDPOINTS.ADMIN_QUEUES, { page, pageSize, q, sort }, { timeout: 20000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminWorkers() { try { const data = await get(ENDPOINTS.ADMIN_WORKERS, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminPurgeQueue(queue) { try { const data = await post(ENDPOINTS.ADMIN_PURGE_QUEUE, { queue }, { timeout: 15000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
-export async function adminActivity(days = 14) { try { const data = await get(ENDPOINTS.ADMIN_ACTIVITY, { days }, { timeout: 20000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+export async function adminActivity(days = 14) { try { const data = await get(ENDPOINTS.ADMIN_ACTIVITY, { days }, { timeout: 20000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message, status: err.status } } }
 // Settings → Scoreboards tab: what stands on the boards of the games.
 const settled = async (asked) => { try { const data = await asked; return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message, status: err.status } } };
 export const adminScoreboards = () => settled(get(ENDPOINTS.ADMIN_SCOREBOARDS, {}, { timeout: 10000 }));

@@ -28,11 +28,21 @@ const NAME = {
 const nameOf = (table) => NAME[table] ?? table.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 const added = (n) => (n ? `${number(n)} new` : 'Nothing new')
 
-/** Asks again every so often, but never while an answer is still on its way. */
-function useAgain({ busy, again }, every) {
+/** Asks again every so often, counted from the last change of what is asked, and never while an answer is still on its way.
+    Not with a closed vault either: each question would bring up its box again. It goes on once the vault is open. */
+function useAgain({ busy, again, status }, every, what) {
+  const shut = status === 401
   const now = useRef(busy)
   now.current = busy
-  useEffect(() => { const t = setInterval(() => { if (!now.current) again() }, every); return () => clearInterval(t) }, [again, every])
+  useEffect(() => {
+    if (shut) {
+      const opened = () => { if (localStorage.getItem('sid-vault-token')) again() }
+      window.addEventListener('sid-vault-change', opened)
+      return () => window.removeEventListener('sid-vault-change', opened)
+    }
+    const t = setInterval(() => { if (!now.current) again() }, every)
+    return () => clearInterval(t)
+  }, [again, every, what, shut])
 }
 
 /** The server leaves out days without anything. -> { days: [{ day, n, of: [[table, n], …] }], tables: [{ table, days, n, last }] } */
@@ -97,7 +107,7 @@ const part = (bytes = 0) => { const [value, unit] = size(bytes ?? 0).split(' ');
 export default function VisualizeTab({ pollMs, refresh }) {
   const [days, setDays] = useQueryState('days', 14, { parse: Number, allowed: [7, 14, 30] })
   const every = Math.max(VISUALIZE_MIN_MS, pollMs || 0), activity = useAnswer(days, () => adminActivity(days)), meshes = useAnswer('meshes', adminMeshStats)
-  useAgain(activity, every)
+  useAgain(activity, every, days)
   useAgain(meshes, every)
   const { data, error, status, old, again } = activity, all = useMemo(() => byDay(data ?? undefined), [data])
   const total = all.days.reduce((n, d) => n + d.n, 0), busiest = all.tables.reduce((a, t) => (t.n > (a?.n ?? 0) ? t : a), null), now = all.days.at(-1)?.n ?? 0
