@@ -324,7 +324,7 @@ class Plane extends Pane {
       g.lineCap = l.dash ? 'butt' : 'round'
       g.setLineDash(l.dash ? DASH : NONE)
       g.beginPath(); l.poly.trace(g, a, k)
-      const wide = l.wide ?? (l.dash ? 1.75 : 2.5)
+      const wide = l.wide ?? (l.dash ? 1.75 : l.tone === 'quiet' && !l.label ? 1.25 : 2.5) // quiet lines without a name are the background of the others
       g.strokeStyle = theme.css('ground', 0.75); g.lineWidth = wide + 2.5; if (!l.dash) g.stroke()
       g.strokeStyle = theme.css(l.tone); g.lineWidth = wide; g.stroke()
     }
