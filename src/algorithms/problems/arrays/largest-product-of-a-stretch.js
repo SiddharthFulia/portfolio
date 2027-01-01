@@ -55,19 +55,20 @@ export default {
       yield draw('Asked for is only the product, 48.', { good: [0, 1, 2, 3] })
     },
   },
-  cases: [
-    { name: 'Two negative factors', in: { factors: [-3, -7] } },
-    { name: 'Only zeros', in: { factors: [0, 0] } },
-    { name: 'Two losses with a zero between them', in: { factors: [-1, 0, -1] } },
-    { name: 'All negative, an odd number of them', in: { factors: [-2, -5, -3] } },
-    { name: 'The first negative factor has to go', in: { factors: [-2, 3, -4, -5] } },
-    { name: 'The best lies behind a zero', in: { factors: [1, 0, 5, 3, -2] } },
-    { name: 'The best lies before a zero', in: { factors: [-2, 3, 4, 0, 1] } },
-    { name: 'Ones and minus ones', in: { factors: [1, -1, -1, -1, 1] } },
-    { name: 'Largest product', in: { factors: Array(9).fill(10) } },
-    { name: 'Smallest factors', in: { factors: Array(9).fill(-10) } },
+  hidden: [
+    { name: 'Two negative factors', in: { factors: [-3, -7] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Only zeros', in: { factors: [0, 0] }, breaks: 'Code that begins with 1 as the best product.', catches: ['Begins with 1 as the best product'] },
+    { name: 'Two losses with a zero between them', in: { factors: [-1, 0, -1] }, breaks: 'Code that begins with 1 as the best product.', catches: ['Begins with 1 as the best product'] },
+    { name: 'All negative, an odd number of them', in: { factors: [-2, -5, -3] }, breaks: 'Code that multiplies through from the left end only.', catches: ['Carries only the largest product, as with sums', 'Works out the smallest with the largest that is already new', 'Multiplies through from the left end only'] },
+    { name: 'The first negative factor has to go', in: { factors: [-2, 3, -4, -5] }, breaks: 'Code that carries only the largest product, as with sums.', catches: ['Carries only the largest product, as with sums', 'Works out the smallest with the largest that is already new', 'Multiplies through from the left end only'] },
+    { name: 'The best lies behind a zero', in: { factors: [1, 0, 5, 3, -2] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'The best lies before a zero', in: { factors: [-2, 3, 4, 0, 1] }, breaks: 'Code that multiplies through from the left end only.', catches: ['Multiplies through from the left end only'] },
+    { name: 'Ones and minus ones', in: { factors: [1, -1, -1, -1, 1] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'Largest product', in: { factors: Array(9).fill(10) }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Smallest factors', in: { factors: Array(9).fill(-10) }, breaks: 'Code that works out the smallest with the largest that is already new.', catches: ['Carries only the largest product, as with sums', 'Works out the smallest with the largest that is already new'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Multiply on from every start” runs out of time here.', catches: ['every-start', 'Carries only the largest product, as with sums', 'Works out the smallest with the largest that is already new'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Multiply on from every start” runs out of time here.', catches: ['every-start'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 8)) {
     if (n <= 8) return { factors: r.list(n, () => (r.chance(0.12) ? 0 : r.pick([-3, -2, -1, 1, 2, 3]))) }
     let p = 1

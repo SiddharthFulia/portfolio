@@ -45,17 +45,18 @@ export default {
       yield draw('Asked for is only the total: 9. It does not matter where the stretch lies.', { good: [2, 3, 4] }, [2, 4])
     },
   },
-  cases: [
-    { name: 'One number', in: { nums: [6] } },
-    { name: 'One loss', in: { nums: [-4] } },
-    { name: 'All lost', in: { nums: [-7, -2, -9, -2] } },
-    { name: 'Best at the very end', in: { nums: [5, -8, 3, -1, 7] } },
-    { name: 'Best at the very start', in: { nums: [6, 2, -9, 4] } },
-    { name: 'A loss that is just worth it', in: { nums: [5, -4, 5, -6, 5] } },
-    { name: 'Zeros between losses', in: { nums: [-3, 0, -2] } },
-    { name: 'Largest numbers', in: { nums: [10000, 10000, -10000, 10000] } },
+  hidden: [
+    { name: 'One number', in: { nums: [6] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One loss', in: { nums: [-4] }, breaks: 'Code that begins with 0 as the best total.', catches: ['Begins with 0 as the best total'] },
+    { name: 'All lost', in: { nums: [-7, -2, -9, -2] }, breaks: 'Code that begins with 0 as the best total.', catches: ['Begins with 0 as the best total'] },
+    { name: 'Best at the very end', in: { nums: [5, -8, 3, -1, 7] }, breaks: 'Code that begins anew after every loss.', catches: ['Begins anew after every loss', 'Adds up everything that was won, with gaps'] },
+    { name: 'Best at the very start', in: { nums: [6, 2, -9, 4] }, breaks: 'Code that returns the total that is carried at the end.', catches: ['Adds up everything that was won, with gaps', 'Returns the total that is carried at the end'] },
+    { name: 'A loss that is just worth it', in: { nums: [5, -4, 5, -6, 5] }, breaks: 'Code that adds up everything that was won, with gaps.', catches: ['Begins anew after every loss', 'Adds up everything that was won, with gaps', 'Returns the total that is carried at the end'] },
+    { name: 'Zeros between losses', in: { nums: [-3, 0, -2] }, breaks: 'Code that returns the total that is carried at the end.', catches: ['Returns the total that is carried at the end'] },
+    { name: 'Largest numbers', in: { nums: [10000, 10000, -10000, 10000] }, breaks: 'Code that adds up everything that was won, with gaps.', catches: ['Adds up everything that was won, with gaps'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Try every start and every end” runs out of time here.', catches: ['every-start', 'Begins anew after every loss', 'Adds up everything that was won, with gaps', 'Returns the total that is carried at the end'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every start and every end” runs out of time here.', catches: ['every-start', 'Begins anew after every loss', 'Adds up everything that was won, with gaps'] },
   ],
-  large: [1000, 100000],
   random: (r, n = r.int(1, 9)) => ({ nums: r.ints(n, n > 9 ? -10000 : -9, n > 9 ? 10000 : 8) }),
   worst: (n) => ({ nums: Array.from({ length: n }, (_, i) => (i % 3 === 1 ? -10000 : 10000)) }),
 
