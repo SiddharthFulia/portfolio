@@ -18,36 +18,36 @@ function slipHeap() {
 
 export default {
   rank: 19017,
-  title: 'Trade one share a day',
-  also: ['buy low sell high', 'one trade a day with any number of shares', 'no stock left at the end'],
+  title: 'One sack of grain a day',
+  also: ['buy low sell high', 'one trade a day with any number of shares', 'no stock left at the end', 'take back a greedy choice'],
   level: 'hard',
   sections: ['greedy', 'heaps'],
   parts: { 'dp-sequences': 'buy-and-sell-stock' },
   tags: ['dynamic programming', 'greedy', 'heap'],
   topics: ['heaps'],
-  about: 'Each day you buy one share, sell one, or do nothing. You may hold many, but at the end none may be left.',
+  about: 'A miller knows the prices of the coming days. His cart carries one sack a day, to the market or back. How much can he earn?',
 
   task: [
-    'You know the price of a share for each of the coming days, `prices` in this order. Each day you do one of three things: you buy one share for the price of this day, you sell one that you hold, or you do nothing.',
-    'You may hold as many shares as you like, and there is always enough money to buy. You can’t sell a share you don’t have, and after the last day none may be left.',
-    'Return the largest gain: all you get for selling minus all you paid. Without a good trade it is 0.',
+    'A miller’s barn is empty. He knows what a sack of grain will cost on each of the coming market days, `prices` in the order of the days. Whoever buys and whoever sells gets the same price on a day.',
+    'His cart makes one trip a day, with one sack. So he can bring home a sack he has bought, or take one out of the barn and sell it, or leave the cart at home.',
+    'The barn holds any number of sacks, and he can always pay. After the last day it has to be empty again. Return the most he can earn: what the sales bring minus what he paid. If no trade is worth it, that is 0.',
   ],
   call: {
     name: 'largestGain',
-    takes: { prices: { type: 'int[]', label: 'Price on each day', min: 1, max: 1000000000, least: 2, upTo: 200000, most: 7 } },
+    takes: { prices: { type: 'int[]', label: 'Price of a sack on each day', min: 1, max: 1000000000, least: 2, upTo: 200000, most: 7 } },
     gives: 'long',
   },
   examples: [
-    { in: { prices: [9, 1, 2, 8, 3, 5, 7] }, out: 14, why: 'Buy for 1, 2 and 3, sell for 8, 5 and 7. That is 20 minus 6. With one share at a time only 11 is possible.' },
-    { in: { prices: [10, 20, 60] }, out: 50, why: 'Buy for 10 and sell for 60. Buying for 20 as well is no help, because only one share a day can be sold.' },
-    { in: { prices: [70, 40, 20] }, out: 0, why: 'The price only falls. Whatever you buy has to be sold for less, so do nothing.' },
+    { in: { prices: [9, 1, 2, 8, 3, 5, 7] }, out: 14, why: 'Buy for 1, 2 and 3, sell for 8, 5 and 7. That is 20 minus 6. With never more than one sack in the barn only 11 is possible.' },
+    { in: { prices: [10, 20, 60] }, out: 50, why: 'Buy for 10 and sell for 60. Buying for 20 as well is no help, because the cart takes only one sack to the market on the last day.' },
+    { in: { prices: [70, 40, 20] }, out: 0, why: 'The price only falls. Whatever he buys has to be sold for less, so the cart stays at home.' },
   ],
   limits: [
-    { is: '2 to 200,000 days', so: 'You can hold up to 100,000 shares. A table of days and shares has 20 billion entries.' },
+    { is: '2 to 200,000 days', so: 'There can be up to 100,000 sacks in the barn. A table of days and sacks has 20 billion entries.' },
     { is: 'Prices from 1 to 1,000,000,000', so: 'The gain can come close to 100,000 times a billion. That needs 64 bits.' },
   ],
   hints: [
-    'What do you have to know in the evening to go on? Only how many shares you hold. That gives a table, a right one, but too large.',
+    'What do you have to know in the evening to go on? Only how many sacks are in the barn. That gives a table, a right one, but too large.',
     'Go through the days and sell as soon as an earlier, cheaper day is free for buying. Later a better price comes. How could you take the sale back without doing everything again?',
     'Compare three cases for one day: buy, nothing, sell. From each to the next the gain grows by exactly the price of that day. So every day is worth two equal slips, and you choose how many of them you keep.',
   ],
@@ -55,47 +55,47 @@ export default {
     views: { days: { type: 'grid', label: 'B is buy, S is sell' } },
     *steps({ prices }) {
       const n = prices.length, draw = (say, does, tone = {}) => ({ say, days: { rows: [prices, range(0, n).map((i) => does[i] ?? '')], top: range(1, n + 1), left: ['price', 'do'], tone } })
-      yield draw('Seven days with their prices. Each day you buy one share, sell one, or do nothing.', {})
+      yield draw('Seven days with their prices. Each day the cart brings one sack, takes one away, or stays at home.', {})
       yield draw('Buy for 1 on day 2 and sell for 8 on day 4. That brings 7.', { 1: 'B', 3: 'S' }, { pair: [[1, 1], [1, 3]] })
-      yield draw('Two shares at once are fine. But day 4 is good for one sale only, so the second share has to wait.', { 1: 'B', 2: 'B', 3: 'S' }, { pair: [[1, 1], [1, 2], [1, 3]] })
-      yield draw('Selling for 9 on day 1 is not possible, because you have no share yet.', { 0: 'S' }, { bad: [[1, 0]] })
-      yield draw('Buy for 1, 2 and 3, sell for 8, 5 and 7. In the end nothing is left. 20 - 6 = 14.', { 1: 'B', 2: 'B', 3: 'S', 4: 'B', 5: 'S', 6: 'S' }, { good: [[1, 3], [1, 5], [1, 6]], pair: [[1, 1], [1, 2], [1, 4]] })
+      yield draw('Two sacks in the barn are fine. But on day 4 only one can be sold, so the second has to wait.', { 1: 'B', 2: 'B', 3: 'S' }, { pair: [[1, 1], [1, 2], [1, 3]] })
+      yield draw('Selling for 9 on day 1 is not possible, because the barn is still empty.', { 0: 'S' }, { bad: [[1, 0]] })
+      yield draw('Buy for 1, 2 and 3, sell for 8, 5 and 7. In the end the barn is empty. 20 - 6 = 14.', { 1: 'B', 2: 'B', 3: 'S', 4: 'B', 5: 'S', 6: 'S' }, { good: [[1, 3], [1, 5], [1, 6]], pair: [[1, 1], [1, 2], [1, 4]] })
     },
   },
   hidden: [
     { name: 'Two days, price falls', in: { prices: [9, 4] }, breaks: 'Taking the dearest day for selling and the cheapest for buying, whatever their order. You cannot sell before you buy.', catches: ['Ignores the order of the days'] },
     { name: 'Two days, price rises', in: { prices: [4, 9] }, breaks: 'A loop that ends one day early. The only trade is on the last day.' },
-    { name: 'Always the same price', in: { prices: [5, 5, 5, 5, 5] }, breaks: 'Code that leaves a share over on an odd number of days. No trade brings anything here.' },
-    { name: 'A better day to sell', in: { prices: [2, 3, 7] }, breaks: 'Sticking to the first sale. Selling for 3 brings 1, and then no cheap share is left for the 7.', catches: ['Never takes a sale back'] },
-    { name: 'Two cheap days, two dear days', in: { prices: [1, 2, 8, 9] }, breaks: 'Holding one share at a time. Buy on both cheap days and sell on both dear ones, 14 and not 8.', catches: ['Holds one share at a time'] },
-    { name: 'One very dear day', in: { prices: [3, 1, 2, 50] }, breaks: 'Selling everything on the best day. Only one share can be sold for 50, the one that cost 1.', catches: ['Sells all shares in one day'] },
+    { name: 'Always the same price', in: { prices: [5, 5, 5, 5, 5] }, breaks: 'Code that leaves a sack over on an odd number of days. No trade brings anything here.' },
+    { name: 'A better day to sell', in: { prices: [2, 3, 7] }, breaks: 'Sticking to the first sale. Selling for 3 brings 1, and then no cheap sack is left for the 7.', catches: ['Never takes a sale back'] },
+    { name: 'Two cheap days, two dear days', in: { prices: [1, 2, 8, 9] }, breaks: 'Never having more than one sack. Buy on both cheap days and sell on both dear ones, 14 and not 8.', catches: ['Never has more than one sack'] },
+    { name: 'One very dear day', in: { prices: [3, 1, 2, 50] }, breaks: 'Selling everything on the best day. Only one sack can be sold for 50, the one that cost 1.', catches: ['Sells all sacks in one day'] },
     { name: 'Dear days first', in: { prices: [9, 8, 7, 1, 2, 3] }, breaks: 'Pairing cheap and dear days without a look at the dates. After the three dear days only 2 can still be gained.', catches: ['Ignores the order of the days'] },
-    { name: 'A gain beyond 32 bits', in: { prices: [1, 1, 1, 1000000000, 1000000000, 1000000000] }, breaks: 'Adding up in 32 bits. Three shares bring 2,999,999,997, and an `int` ends at 2,147,483,647.', catches: ['Adds up in 32 bits'] },
-    { name: 'Three thousand days', make: (r) => ({ prices: r.ints(3000, 1, 1000) }), breaks: 'Small mistakes with equal prices. Each price comes about three times here.', catches: ['Holds one share at a time', 'Never takes a sale back'] },
-    { name: 'Largest size, by chance', make: 'random', size: 200000, breaks: 'Searching the whole list for the cheapest day, again and again. That needs a heap.', catches: ['days-and-shares'] },
-    { name: 'Largest size, dearer every day', make: () => ({ prices: range(1, 200001) }), want: () => 10000000000, breaks: 'A table for each number of shares. In the best plan you hold 100,000 at once, and the gain is 100,000 times 100,000.', catches: ['days-and-shares'] },
-    { name: 'Largest gain of all', make: () => ({ prices: range(0, 200000).map((i) => (i < 100000 ? 1 : 1000000000)) }), want: () => 99999999900000, breaks: 'Any sum in 32 bits. Here 100,000 shares bring 999,999,999 each.', catches: ['days-and-shares', 'Adds up in 32 bits'] },
+    { name: 'A gain beyond 32 bits', in: { prices: [1, 1, 1, 1000000000, 1000000000, 1000000000] }, breaks: 'Adding up in 32 bits. Three sacks bring 2,999,999,997, and an `int` ends at 2,147,483,647.', catches: ['Adds up in 32 bits'] },
+    { name: 'Three thousand days', make: (r) => ({ prices: r.ints(3000, 1, 1000) }), breaks: 'Small mistakes with equal prices. Each price comes about three times here.', catches: ['Never has more than one sack', 'Never takes a sale back'] },
+    { name: 'Largest size, by chance', make: 'random', size: 200000, breaks: 'Searching the whole list for the cheapest day, again and again. That needs a heap.', catches: ['days-and-sacks'] },
+    { name: 'Largest size, dearer every day', make: () => ({ prices: range(1, 200001) }), want: () => 10000000000, breaks: 'A table for each number of sacks. In the best plan 100,000 are in the barn at once, and the gain is 100,000 times 100,000.', catches: ['days-and-sacks'] },
+    { name: 'Largest gain of all', make: () => ({ prices: range(0, 200000).map((i) => (i < 100000 ? 1 : 1000000000)) }), want: () => 99999999900000, breaks: 'Any sum in 32 bits. Here 100,000 sacks bring 999,999,999 each.', catches: ['days-and-sacks', 'Adds up in 32 bits'] },
   ],
   random: (r, n = null) => ({ prices: n ? r.ints(n, 1, 1000000000) : r.ints(r.int(2, 7), 1, r.pick([4, 9, 30])) }),
   worst: (n) => ({ prices: range(0, n).map((i) => 1 + ((i * 7919) % n)) }),
 
   approaches: [
     {
-      id: 'days-and-shares',
-      name: 'A table of days and shares',
+      id: 'days-and-sacks',
+      name: 'A table of days and sacks',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'More than n / 2 shares can never be sold again in time. So each day has up to n / 2 entries, and for 200,000 days that makes 20 billion.',
+      cost: 'More than n / 2 sacks can never be sold again in time. So each day has up to n / 2 entries, and for 200,000 days that makes 20 billion.',
       idea: [
-        'In the evening only one thing matters for the days to come: how many shares you hold. So keep for each number of shares the best balance you can have with it. It is below zero as long as more was paid than taken in.',
-        'The next day changes this number by at most one. A balance with 2 shares comes from 2 by doing nothing, from 1 by buying, or from 3 by selling. Take the best of the three. After the last day the entry for no share is the answer.',
+        'In the evening only one thing matters for the days to come: how many sacks are in the barn. So keep for each number of sacks the best balance you can have with it. It is below zero as long as more was paid than taken in.',
+        'The next day changes this number by at most one. A balance with 2 sacks comes from 2 by doing nothing, from 1 by buying, or from 3 by selling. Take the best of the three. After the last day the entry for the empty barn is the answer.',
       ],
-      right: 'Two plans with the same number of shares in the evening have the same future, whatever happened before. So only the better balance is worth keeping. The three cases for a day are all there are, and the table tries each of them for each number of shares.',
-      use: 'For a few thousand days, and when the rules get more difficult: a fee, a largest number of shares, two sales a day.',
-      views: { table: { type: 'grid', label: 'best balance, by shares held' } },
+      right: 'Two plans with the same number of sacks in the evening have the same future, whatever happened before. So only the better balance is worth keeping. The three cases for a day are all there are, and the table tries each of them for each number of sacks.',
+      use: 'For a few thousand days, and when the rules get more difficult: a toll for each trip, a small barn, two trips a day.',
+      views: { table: { type: 'grid', label: 'best balance, by sacks in the barn' } },
       *steps({ prices }) {
         const n = prices.length, most = n >> 1, days = [[0, ...Array(most).fill(-Infinity)]], from = []
         const draw = (at, say, vars, tone = {}, arrows = []) => ({ at, say, vars, table: { rows: range(0, most + 1).map((h) => range(0, n + 1).map((d) => (days[d] && days[d][h] > -Infinity ? days[d][h] : ''))), top: ['', ...prices], left: range(0, most + 1), tone, arrows } })
-        yield draw('begin', 'Before the first day you hold no share, and the balance is 0. The columns are the days with their prices.', {}, { now: [[0, 0]] })
+        yield draw('begin', 'Before the first day the barn is empty, and the balance is 0. The columns are the days with their prices.', {}, { now: [[0, 0]] })
         for (let d = 1; d <= n; d++) {
           const old = days[d - 1], price = prices[d - 1], column = [], how = []
           for (let h = 0; h <= most; h++) {
@@ -107,13 +107,13 @@ export default {
           days.push(column); from.push(how)
           const sold = range(0, most + 1).filter((h) => how[h] > h), bought = range(0, most + 1).filter((h) => how[h] < h && column[h] > -Infinity)
           const arrows = range(0, most + 1).filter((h) => column[h] > -Infinity).map((h) => [[how[h], d - 1], [h, d]])
-          const line = sold.length ? `To hold ${spoken(sold.map((h) => (h === 0 ? 'none' : h)))} tonight, selling is best: ${old[sold[0] + 1]} + ${price} = ${column[sold[0]]}.`
-            : bought.length ? `To hold ${spoken(bought)} tonight, buying is best: ${old[bought[0] - 1]} - ${price} = ${column[bought[0]]}.` : 'Nothing gets better today.'
+          const line = sold.length ? `To have ${spoken(sold.map((h) => (h === 0 ? 'none' : h)))} tonight, selling is best: ${old[sold[0] + 1]} + ${price} = ${column[sold[0]]}.`
+            : bought.length ? `To have ${spoken(bought)} tonight, buying is best: ${old[bought[0] - 1]} - ${price} = ${column[bought[0]]}.` : 'Nothing gets better today.'
           yield draw(['rest', ...(bought.length ? ['buy'] : []), ...(sold.length ? ['sell'] : [])], `Day ${d}, price ${price}. ${line}`, { price }, { now: range(0, most + 1).filter((h) => column[h] > -Infinity).map((h) => [h, d]) }, arrows)
         }
         const way = [[0, n]]
         for (let d = n, h = 0; d > 0; d--) { h = from[d - 1][h]; way.unshift([h, d - 1]) }
-        yield draw('end', `No share may be left, so the first row counts: ${days[n][0]}. The way there shows when you buy and sell.`, {}, { good: way }, way.slice(1).map((c, i) => [way[i], c]))
+        yield draw('end', `The barn has to be empty, so the first row counts: ${days[n][0]}. The way there shows when to buy and sell.`, {}, { good: way }, way.slice(1).map((c, i) => [way[i], c]))
         return days[n][0]
       },
       code: {
@@ -209,7 +209,7 @@ long long largestGain(vector<int> prices) {
       cost: 'Each day two prices go into a heap and one comes out. With 200,000 days a step in the heap passes at most 18 levels.',
       idea: [
         'Write the price of a day on two slips. Keep both, and it means: sell. Keep one: do nothing. Keep none: buy. From buying to nothing you save the price, from nothing to selling you get it. So each slip you keep is worth its price, no matter which of the two it is.',
-        'Now the rules. As many purchases as sales means one slip per day on average, so in the end half of all slips stay. And never selling what you don’t have means the same for each day on the way: of the first k days at most k slips may be kept.',
+        'Now the rules. As many purchases as sales means one slip per day on average, so in the end half of all slips stay. And never selling from an empty barn means the same for each day on the way: of the first k days at most k slips may be kept.',
         'So every day two slips come in and one has to go. Throw away the one with the smallest price. If it belongs to an earlier day, this day changes its mind: from selling to nothing, or from nothing to buying.',
       ],
       right: 'After day k at most k slips may be kept, and k + 1 are in hand, so one has to go. Suppose a best plan keeps the smallest one and throws another away later. Exchange the two: the plan gets no worse, and no earlier day has too many slips, because there were never more in hand than allowed. So the smallest can always go. A plan without any slip buys every day and pays all prices. So the gain is the sum of the kept slips minus the sum of all prices. Each day adds its price twice to the first sum and once to the second, and the smallest slip is lost. So it brings its price minus that slip.',
@@ -329,7 +329,7 @@ long long largestGain(vector<int> prices) {
 
   wrong: [
     {
-      name: 'Holds one share at a time',
+      name: 'Never has more than one sack',
       js: `
 function largestGain(prices) {
   let gain = 0;
@@ -373,7 +373,7 @@ function largestGain(prices) {
 `,
     },
     {
-      name: 'Sells all shares in one day',
+      name: 'Sells all sacks in one day',
       js: `
 function largestGain(prices) {
   let highest = 0, gain = 0;
@@ -416,16 +416,16 @@ function largestGain(prices) {
     },
   ],
   mistakes: [
-    { title: 'Adding up every rise', text: 'With one share at a time the sum of all rises is the best you can do. Here you may hold several, and then two cheap days in a row can serve two dear days later on.', wrong: 'Holds one share at a time', shows: { prices: [1, 2, 8, 9] } },
+    { title: 'Adding up every rise', text: 'With never more than one sack the sum of all rises is the best you can do. Here the barn has room for many, and then two cheap days in a row can serve two dear days later on.', wrong: 'Never has more than one sack', shows: { prices: [1, 2, 8, 9] } },
     { title: 'Treating a sale as final', text: 'If a price leaves the heap when you sell and today’s price does not go in, a better day later can’t undo the sale. Today has to stay open: first for doing nothing instead, then for buying.', wrong: 'Never takes a sale back', shows: { prices: [10, 20, 60] } },
-    { title: 'Selling everything on the best day', text: 'Only one share can be sold a day. Whoever plans all purchases against the highest later price sells the same day several times.', wrong: 'Sells all shares in one day', shows: { prices: [10, 20, 60] } },
+    { title: 'Selling everything on the best day', text: 'Only one sack can be sold a day. Whoever plans all purchases against the highest later price sells the same day several times.', wrong: 'Sells all sacks in one day', shows: { prices: [10, 20, 60] } },
     { title: 'Sorting the prices', text: 'The cheap half against the dear half gives a gain that is too large as soon as a dear day comes before the cheap ones. The order of the days is what makes this question difficult.', wrong: 'Ignores the order of the days', shows: { prices: [70, 40, 20] } },
   ],
   questions: [
     { q: 'Why do two slips go in, and not one?', a: 'A day can change its mind twice. It begins with selling, and when a better use turns up it goes to doing nothing, then to buying. Each of these steps costs its price once more. With a single slip a day that sold could never become a day that buys.' },
     { q: 'How do I find out what to do on each day?', a: 'Put the number of the day on the slips as well. In the end count how many slips of each day are still in the heap: two means sell, one means nothing, none means buy.' },
-    { q: 'What if a trade costs a fee?', a: 'Then the steps are no longer equal. From buying to nothing you save the price and the fee, from nothing to selling you get the price without the fee. So one slip carries the price plus the fee and the other the price minus the fee, and the rest stays as it is.' },
-    { q: 'What if I may hold at most three shares?', a: 'Then there is a second rule, a lower bound on the slips that are kept, and throwing away the smallest can break it. The table still works, and with only four rows it is quick.' },
+    { q: 'What if each trip costs a toll?', a: 'Then the steps are no longer equal. From buying to nothing you save the price and the toll, from nothing to selling you get the price without the toll. So one slip carries the price plus the toll and the other the price minus the toll, and the rest stays as it is.' },
+    { q: 'What if the barn has room for three sacks only?', a: 'Then there is a second rule, a lower bound on the slips that are kept, and throwing away the smallest can break it. The table still works, and with only four rows it is quick.' },
     { q: 'Does an odd number of days matter?', a: 'No. There are always as many purchases as sales, so with an odd number at least one day is without a trade. The slips take care of it, since exactly one per day is thrown away.' },
   ],
   related: ['buy-and-sell-as-often-as-you-like', 'at-most-k-trades', 'buy-and-sell-with-a-pause', 'fewest-stops-for-fuel'],
