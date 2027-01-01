@@ -26,6 +26,13 @@ function useEstimate(ms) {
   return left
 }
 
+/** Where a place is free a run stands in the line for a blink only: then nothing is shown that is gone again at once. */
+function useReally(waits, first) {
+  const [really, setReally] = useState(false)
+  useEffect(() => { if (!waits) { setReally(false); return undefined } const t = setTimeout(() => setReally(true), first ? 600 : 0); return () => clearTimeout(t) }, [waits, first])
+  return waits && really
+}
+
 /** Everybody moves one place up when somebody is done: `gone` counts them, so each keeps its dot. */
 function Line({ position, inLine }) {
   const last = useRef(position), gone = useRef(0)
@@ -49,8 +56,10 @@ function Line({ position, inLine }) {
 export default function Waiting({ run: t, onHere, stays = false }) {
   const remote = useRead(t, (x) => x.remote), waits = remote && ['queued', 'feeding'].includes(remote.status) && remote.position > 0
   const left = useEstimate(waits ? remote.estimateMs : null), status = useStatus(Boolean(waits))
+  const really = useReally(Boolean(waits), remote?.position === 1)
   const [moving, setMoving] = useState(false), long = useRef(false) // once said it stays: nothing moves when the wait gets shorter
-  if (!waits) { long.current = false; return null }
+  if (!waits) long.current = false
+  if (!really) return null
   if (left > LONG && onHere) long.current = true
   const { position, inLine, where, why, auto } = remote, other = where === 'gpu' ? 'server' : 'gpu', there = status?.[other], slots = status?.[where]?.slots ?? 0, word = why === 'moved' && auto ? MOVED : QUEUED[why]
   // Whoever left the choice to us is moved without a button.
