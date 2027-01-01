@@ -99,4 +99,4 @@ export default function Mistakes({ f, list, pick, onPick }) {
   )
 }
 /** The list for a run: [the worst rows, how many are wrong]. */
-export const worstRows = (f) => [A.worstOf({ ...f.at, k: f.k, most: 12 }), f.k ? f.c.n - f.c.hits : f.at.n]
+export const worstRows = (f) => [A.worstOf({ ...f.at, k: f.k, most: 12 }), f.k ? f.c.n - f.c.hits : f.tested]

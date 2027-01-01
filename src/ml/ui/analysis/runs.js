@@ -20,7 +20,7 @@ export function runOf(source, { id = null, name = null, at = null, data = null, 
     id: id ?? source.id ?? `${slug}-${result.seed}-${Math.round(result.ms ?? 0)}`, name: name ?? source.name ?? title ?? S.nameOfId(slug), model: slug, title, way: result.way ?? job.way ?? null, params: { ...(result.params ?? job.params) }, seed: result.seed ?? job.seed ?? null,
     where: source.where ?? job.where ?? 'browser', task, kind: f.kind, scores: result.scores ?? { train: {}, test: null }, curves: few(curvesOf(source.curves ?? result.curves ?? source.frames)), ms: result.ms ?? null, at: at ?? source.createdAt ?? null,
     data: { title: table?.title ?? source.data?.title ?? null, n: table?.n ?? source.data?.n ?? null, d: table?.d ?? source.data?.d ?? null, target: table?.target?.name ?? null }, n: result.n ?? null,
-    held: f.held && f.at?.y ? { rows: f.at.rows, truth: f.at.y, predictions: f.at.p } : null,
+    held: f.held && f.at?.y ? { rows: f.at.rows, truth: f.at.y, predictions: f.at.p, n: f.tested } : null, // n: rows that were scored, more than are kept when the file was large
   }
 }
 
@@ -28,6 +28,7 @@ export function runOf(source, { id = null, name = null, at = null, data = null, 
 const told = ({ model, way, params, seed, n }) => JSON.stringify([model, way, Object.entries(params ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)), seed, n])
 const twins = (a, b) => a.seed != null && told(a) === told(b) && equal(a.held?.rows ?? null, b.held?.rows ?? null) && equal(a.held?.predictions ?? null, b.held?.predictions ?? null)
 const MAIN = { class: ['accuracy'], number: ['mae', 'rmse', 'r2'], groups: ['silhouette'], other: [] }
+const countedOf = (held) => held.n ?? held.truth.length
 const equal = (a, b) => a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]))
 const scoreOf = (run, id) => { const s = run.scores?.test ?? (run.kind === 'class' || run.kind === 'number' ? null : run.scores?.train); return s && Number.isFinite(s[id]) ? s[id] : NaN }
 const kindOf = (run) => run.kind ?? ({ classification: 'class', regression: 'number', clustering: 'groups' })[run.task] ?? 'other'
@@ -40,15 +41,15 @@ export function compareRuns(runs, chosen = null, { target = '', scoreNames = SCO
   const kind = kindOf(runs[0] ?? {}), first = runs[0]?.data ?? {}, alike = runs.every((r) => kindOf(r) === kind && ['title', 'n', 'd', 'target'].every((k) => r.data?.[k] === first[k]))
   const ids = [...MAIN[kind], ...Object.keys(runs[0]?.scores?.test ?? runs[0]?.scores?.train ?? {})], id = ids.find((i) => scoreNames[i] && runs.every((r) => Number.isFinite(scoreOf(r, i)))) ?? ids.find((i) => scoreNames[i] && runs.some((r) => Number.isFinite(scoreOf(r, i))))
   const how = scoreNames[id], unit = ['mae', 'rmse'].includes(id), score = id ? { id, label: id === 'mae' ? 'Mean error' : how.label, form: how.form, up: how.better !== 'down' } : null
-  const list = runs.map((run) => { const value = score ? scoreOf(run, id) : NaN, n = run.held?.truth.length ?? 0, exact = id === 'mae' && n && A.residualsOf(run.held.truth, run.held.predictions).exact, range = id === 'accuracy' && n ? A.shareRange(Math.round(value * n), n) : null; return { run, value, text: !Number.isFinite(value) ? 'not measured' : exact ? 'about 0' : unit ? S.value(value, target) : shownScore(value, score.form), low: range?.[0], high: range?.[1], beside: null, rank: 0 } })
+  const list = runs.map((run) => { const value = score ? scoreOf(run, id) : NaN, n = run.held?.n ?? run.held?.truth.length ?? 0, exact = id === 'mae' && n && A.residualsOf(run.held.truth, run.held.predictions).exact, range = id === 'accuracy' && n ? A.shareRange(Math.round(value * n), n) : null; return { run, value, text: !Number.isFinite(value) ? 'not measured' : exact ? 'about 0' : unit ? S.value(value, target) : shownScore(value, score.form), low: range?.[0], high: range?.[1], beside: null, rank: 0 } })
   const ranked = alike && score ? list.filter((e) => Number.isFinite(e.value)).sort((a, b) => (score.up ? b.value - a.value : a.value - b.value)) : []
   ranked.forEach((e, i) => { e.rank = i + 1 })
   const best = ranked.find((e) => e.run.id === chosen && e.value === ranked[0].value) ?? ranked[0] ?? null, next = ranked.find((e) => e !== best) ?? null
   const against = (a, b) => {
     const x = a.run.held, y = b.run.held
     if (!x || !y || (kind !== 'class' && kind !== 'number')) return { same: false, d: null }
-    if (x.rows && equal(x.rows, y.rows)) return { same: true, d: A.duel(x.truth, x.predictions, y.predictions, { classes: kind === 'class', power: 1 }) }
-    return { same: false, d: kind === 'class' ? A.twoShares(Math.round(a.value * x.truth.length), x.truth.length, Math.round(b.value * y.truth.length), y.truth.length) : null }
+    if (x.rows && equal(x.rows, y.rows)) return { same: true, part: countedOf(x) > x.truth.length, d: A.duel(x.truth, x.predictions, y.predictions, { classes: kind === 'class', power: 1 }) }
+    return { same: false, d: kind === 'class' ? A.twoShares(Math.round(a.value * countedOf(x)), countedOf(x), Math.round(b.value * countedOf(y)), countedOf(y)) : null }
   }
   if (best) for (const e of ranked) if (e !== best) e.beside = against(best, e)
   return { kind, score, list, alike, best, next, twice: !!next && best.value === next.value && twins(best.run, next.run), duel: next?.beside?.d ?? null, same: next?.beside?.same ?? true }

@@ -34,7 +34,7 @@ function partsOf({ f, run, data, curve }) {
   const put = (when, key, label, title, part, high) => { if (when) list.push({ key, label, part: title ? <Later title={title} high={high}>{part}</Later> : part() }) }
   if (kind === 'class' && rows) {
     put(true, 'mixups', 'Mix-ups', null, () => <Mixups f={f} />)
-    put(at.rows && f.c.hits < f.c.n, 'mistakes', 'Mistakes', 'The worst mistakes', () => <Wrong f={f} />)
+    put(at.rows && f.near.hits < f.near.n, 'mistakes', 'Mistakes', 'The worst mistakes', () => <Wrong f={f} />)
     put(asks, 'influence', 'What it looks at', 'What it looks at', () => <Influence f={f} run={run} />, 560)
     put(at.P && f.present > 1 && k <= 50, 'limit', 'Limit', 'Where to draw the line', () => <Threshold f={f} />, 760)
     put(at.P, 'trust', 'Trust', 'Can its probabilities be trusted?', () => <Calibration f={f} />)
@@ -56,11 +56,11 @@ function partsOf({ f, run, data, curve }) {
   return list
 }
 
-export default function Analysis({ model, data, run, result, names = null, opening = true }) {
-  const box = useRef(null), f = useMemo(() => (result ? factsOf({ model: model?.model, data, result, names }) : null), [model, data, result, names])
+export default function Analysis({ model, data: table, run, result, names = null, opening = true }) {
+  const box = useRef(null), f = useMemo(() => (result ? factsOf({ model: model?.model, data: table, result, names }) : null), [model, table, result, names])
   const curve = useMemo(() => (result ? mainCurve(run, result, f.kind, model?.model) : null), [run, result, f, model])
   if (!f) return null
-  const parts = partsOf({ f, run, data, curve })
+  const parts = partsOf({ f, run, data: f.data, curve }) // for a large file the rows that were kept, not the table
   return (
     <div className="mla" data-part="analysis" ref={box} key={result.ms}>
       {opening && <Opening f={f} />}

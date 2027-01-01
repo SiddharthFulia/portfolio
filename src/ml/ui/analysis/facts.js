@@ -30,8 +30,9 @@ function part(answers, rows, data, k) {
 }
 
 /** Are the answers of a model that learns without an answer still answers to the column y? Then they give the scores the run has of its own. */
-function agrees(kind, at, sc, data) {
+function agrees(kind, at, sc, data, { stream, scored }) {
   if (!at?.y) return false
+  if (stream?.confusion) return kind === 'class' // only counted for a model that names classes
   const near = (a, b, by) => Math.abs(a - b) <= by, { n, p, y, rows } = at
   if (kind === 'class') {
     if (sc.accuracy === undefined) return false
@@ -41,7 +42,7 @@ function agrees(kind, at, sc, data) {
     return near(share((i) => p[i] === y[i]), sc.accuracy, 1e-6)
   }
   const r = A.residualsOf(y, p), own = ['rmse', 'mae', 'r2'].filter((id) => sc[id] !== undefined)
-  return own.length > 0 && own.every((id) => near(r[id], sc[id], 1e-3 * Math.max(Math.abs(sc[id]), 1e-3)))
+  return own.length > 0 && own.every((id) => near(r[id], sc[id], (scored?.test > n ? 0.1 : 1e-3) * Math.max(Math.abs(sc[id]), 1e-3)))
 }
 
 /** What all scores are called and how they are written, those that models have of their own among them. The one place where their names are read. */
@@ -60,7 +61,13 @@ const WHAT = {
   rand: 'Agreement with the known classes: 0 is chance, 1 the same.',
 }
 
+/**
+ * A run that read more rows than it could keep (core/stream.js) brings a fair sample of them, result.data, to which all its answers belong. Its scores are
+ * counted on all rows it held back, so numbers come from the scores and from stream.confusion, pictures from the sample. part: { shown, of } when these differ.
+ */
 export function factsOf({ model = null, task = null, data = null, result, names = null }) {
+  const { stream } = result
+  if (stream) data = result.data ?? (data && { ...data, X: null, y: null }) // other rows than these would be taken for the truth
   const classes = (names?.classes ?? (Array.isArray(data?.classes) ? data.classes : null))?.map(S.shown) ?? null, sc = result.scores?.test ?? result.scores?.train ?? {}, has = (...ids) => ids.some((id) => sc[id] !== undefined)
   const aim = model?.needs ? aimOf(model, { classes: classes ?? result.classes }) : null
   task = model?.task ?? task
@@ -68,36 +75,40 @@ export function factsOf({ model = null, task = null, data = null, result, names 
   const supposed = aim === 'class' || aim === 'number' ? aim : task === 'clustering' || has('silhouette') ? 'groups' : aim ? 'other' : has('accuracy') ? 'class' : has('r2', 'mae', 'rmse') ? 'number' : { classification: 'class', regression: 'number' }[task] ?? 'other'
   const partsOf = (k) => { const held = part(result.held, result.rows?.test, data, k), seen = part(result.seen, result.rows?.train, data, k); return { held, seen, at: held ?? seen } }, many = classes?.length || result.classes || 0
   // Some models learn without an answer and are still measured against one. Whether theirs are answers to the column of the table shows in the scores: only then do both agree.
-  const kind = aim === 'class' || aim === 'number' || supposed === 'groups' ? supposed : ['class', 'number'].find((e) => agrees(e, partsOf(0).at, sc, data)) ?? (aim || partsOf(0).at?.y ? 'other' : supposed)
+  const kind = aim === 'class' || aim === 'number' || supposed === 'groups' ? supposed : ['class', 'number'].find((e) => agrees(e, partsOf(0).at, sc, data, result)) ?? (aim || partsOf(0).at?.y ? 'other' : supposed)
   const k = kind === 'class' ? many : 0, { held, seen, at } = partsOf(k)
   const columns = names?.columns ?? (data?.columns ?? data?.names ?? []).map(nameOf), target = nameOf(names?.target ?? data?.target ?? 'y', 0)
   const f = {
     kind, task, held: !!held, at, seen, k, columns, target, classes: kind === 'class' ? classes ?? Array.from({ length: k }, (_, i) => `Class ${i + 1}`) : null, truth: classes,
     options: (data?.columns ?? []).map((c) => (c?.kind === 'class' ? c.classes?.map(S.shown) ?? null : null)), model, data, result,
-    rowName: (i) => `row ${((data?.rows?.[at?.rows?.[i]] ?? at?.rows?.[i] ?? i) + 1).toLocaleString('en-US')}`, c: null, guess: null, duel: null, r: null, g: null, head: '', note: '', scores: [],
+    rowName: (i) => `row ${(((data?.numbers ?? data?.rows)?.[at?.rows?.[i]] ?? at?.rows?.[i] ?? i) + 1).toLocaleString('en-US')}`, c: null, near: null, part: null, tested: at?.n ?? 0, guess: null, duel: null, r: null, all: null, g: null, head: '', note: '', scores: [],
   }
+  const counted = held && stream ? result.scored?.test ?? 0 : 0, M = stream?.confusion
+  if (at && counted > at.n) Object.assign(f, { part: { shown: at.n, of: counted }, tested: counted })
+  else if (at && !held && stream && !stream.sampled && result.n?.train > at.n) f.part = { shown: at.n, of: result.n.train }
   const known = scoresOf(model), score = (id, extra = {}) => { const v = extra.value ?? sc[id], how = known[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: how.label, value: v, form: how.form, text: shownScore(v, how.form), say: WHAT[id] ?? '', ...extra }) }
   const trained = result.rows?.train && data?.y ? result.rows.train : null, ctx = { classes: f.classes, columns, target }
 
   if (kind === 'class' && at?.y && k > 1) {
-    f.c = A.confusionOf(at.y, at.p, k)
+    f.near = A.confusionOf(at.y, at.p, k); f.c = f.part && M?.length === k * k ? A.confusionFrom(Float64Array.from(M), k) : f.near
     f.guess = A.guessOf(trained ? data.y : at.y, trained, k)
-    f.duel = A.duel(at.y, at.p, new Float64Array(at.n).fill(f.guess))
+    f.duel = A.duelWithOne(f.c, f.guess)
     Object.assign(f, S.headClasses(f.c, f.duel, f.guess, ctx, { seen: !held }))
     // the class worth a closer look: the rarer one of two, else the one that is hardest to find
-    const there = f.c.each.map((e, i) => ({ ...e, i })).filter((e) => e.rows)
+    const there = f.near.each.map((e, i) => ({ ...e, i })).filter((e) => e.rows)
     f.present = there.length
     f.focus = (k === 2 ? there.sort((a, b) => a.rows - b.rows || b.i - a.i) : there.sort((a, b) => a.recall - b.recall))[0]?.i ?? 0
-    score('accuracy', { value: f.c.accuracy, than: { share: f.duel.b / at.n, text: S.percent(f.duel.b / at.n), name: `always ${S.named(f.classes[f.guess])}` }, range: A.shareRange(f.c.hits, at.n) })
+    score('accuracy', { value: f.c.accuracy, than: { share: f.duel.b / f.c.n, text: S.percent(f.duel.b / f.c.n), name: `always ${S.named(f.classes[f.guess])}` }, range: A.shareRange(f.c.hits, f.c.n) })
     score('f1')
     if (k === 2) score('auc'); else score('logLoss')
   } else if (kind === 'number' && at?.y) {
     const mean = A.guessOf(trained ? data.y : at.y, trained)
     f.guess = mean
     f.r = A.residualsOf(at.y, at.p); f.g = A.residualsOf(at.y, new Float64Array(at.n).fill(mean)); f.duel = A.duel(at.y, at.p, new Float64Array(at.n).fill(mean), { classes: false, power: 1 })
-    Object.assign(f, S.headNumbers(f.r, f.g, f.duel, ctx, { seen: !held }))
-    score('mae', { value: f.r.mae, label: 'Off on average', text: f.r.exact ? 'about 0' : S.value(f.r.mae, target), than: { value: f.g.mae, text: S.value(f.g.mae, target), name: 'always the mean' } })
-    score('rmse', { value: f.r.rmse, text: f.r.exact ? 'about 0' : S.value(f.r.rmse, target), say: WHAT.rmse }); score('r2', { value: f.r.r2 })
+    f.all = f.part ? { ...f.r, n: f.tested, mae: sc.mae ?? f.r.mae, rmse: sc.rmse ?? f.r.rmse, r2: sc.r2 ?? f.r.r2 } : f.r
+    Object.assign(f, S.headNumbers(f.all, f.g, f.duel, ctx, { seen: !held }))
+    score('mae', { value: f.all.mae, label: 'Off on average', text: f.r.exact ? 'about 0' : S.value(f.all.mae, target), than: { value: f.g.mae, text: S.value(f.g.mae, target), name: 'always the mean' } })
+    score('rmse', { value: f.all.rmse, text: f.r.exact ? 'about 0' : S.value(f.all.rmse, target), say: WHAT.rmse }); score('r2', { value: f.all.r2 })
   } else if (kind === 'groups' && at) {
     const sizes = new Map(); let noise = 0
     for (const v of at.p) if (v >= 0) sizes.set(v, (sizes.get(v) ?? 0) + 1); else noise++
@@ -112,7 +123,8 @@ export function factsOf({ model = null, task = null, data = null, result, names 
     if (kind !== 'other' && !at) f.note = 'The single answers of this run were not kept, so only its scores can be shown.'
   }
   if (aim === 'none' && kind !== 'other' && kind !== 'groups') for (const id of Object.keys(sc)) if (f.scores.length < 4 && !f.scores.some((s) => s.id === id)) score(id)
-  f.small = kind === 'class' || kind === 'number' ? (held ? S.small(at.n, { classes: kind === 'class' }) : at ? 'No rows were held back, so these numbers say nothing about new rows.' : '') : ''
+  f.small = kind === 'class' || kind === 'number' ? (held && f.part ? S.partly(f.part, kind) : held ? S.small(at.n, { classes: kind === 'class' }) : at ? 'No rows were held back, so these numbers say nothing about new rows.' : '') : f.part ? S.partly(f.part) : ''
+  if (stream?.sampled && stream.used < stream.rows) f.small = S.join(f.small, S.taken(stream))
   return f
 }
 

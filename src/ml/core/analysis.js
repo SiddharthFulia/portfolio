@@ -138,8 +138,9 @@ export function shareRange(hits, n, z = 1.959963984540054) {
 export function coin(a, b) {
   const n = a + b, m = Math.min(a, b);
   if (!n) return 1;
+  // from the split itself to the more uneven ones, each out of the one before: millions of rows need some thousand terms
   let sum = 0;
-  for (let i = 0; i <= m; i++) sum += Math.exp(lnGamma(n + 1) - lnGamma(i + 1) - lnGamma(n - i + 1) - n * Math.LN2);
+  for (let i = m, t = Math.exp(lnGamma(n + 1) - lnGamma(m + 1) - lnGamma(n - m + 1) - n * Math.LN2); i >= 0 && t > sum * 1e-17; i--) { sum += t; t *= i / (n - i + 1); }
   return Math.min(1, a === b ? 1 : 2 * sum);
 }
 
@@ -150,8 +151,13 @@ export function coin(a, b) {
  * { rows, said, hit, precision, recall, f1 }, NaN where there is nothing to divide by. pairs: the mistakes { real, said, count }, most first.
  */
 export function confusionOf(y, p, k, n = p.length) {
-  const counts = new Float64Array(k * k), share = new Float64Array(k * k).fill(NaN), each = [], pairs = [];
+  const counts = new Float64Array(k * k);
   for (let i = 0; i < n; i++) if (y[i] >= 0 && y[i] < k && p[i] >= 0 && p[i] < k) counts[y[i] * k + p[i]]++;
+  return confusionFrom(counts, k);
+}
+/** The same from a table that is counted already: counts[truth · k + answer]. */
+export function confusionFrom(counts, k) {
+  const share = new Float64Array(k * k).fill(NaN), each = [], pairs = [];
   let total = 0, hits = 0, recall = 0, there = 0;
   for (let c = 0; c < k; c++) {
     let rows = 0, said = 0;
@@ -277,6 +283,11 @@ export function duel(y, a, b, { classes = true, n = y.length, power = 2 } = {}) 
   for (let i = 0; i < n; i++) { const s = Math.abs(y[i] - a[i]) ** power, t = Math.abs(y[i] - b[i]) ** power; u += s; v += t; gain[i] = t - s; }
   const { mean, sd } = moments(gain), se = sd / Math.sqrt(n), reach = studentReach(n - 1) * se, chance = se > 0 ? studentTail(mean / se, n - 1) : mean === 0 ? 1 : 0;
   return { n, a: (u / n) ** (1 / power), b: (v / n) ** (1 / power), less: mean, low: mean - reach, high: mean + reach, chance, sure: n > 2 && chance < 0.05 };
+}
+/** duel() of a model against always saying class g, out of its mix-ups alone: c of confusionOf or confusionFrom. */
+export function duelWithOne(c, g) {
+  const { rows, hit } = c.each[g], onlyA = c.hits - hit, onlyB = rows - hit, chance = coin(onlyA, onlyB);
+  return { n: c.n, a: c.hits, b: rows, onlyA, onlyB, chance, sure: chance < 0.05 };
 }
 /** Two shares counted on different rows: { diff, low, high, sure } (Newcombe, from the two Wilson ranges). */
 export function twoShares(hitsA, nA, hitsB, nB) {

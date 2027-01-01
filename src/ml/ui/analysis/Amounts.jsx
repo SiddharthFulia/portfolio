@@ -23,7 +23,7 @@ export function Against({ f }) {
   }, [y, p, n, list, unit])
   const view = useMemo(() => (list[pick] ? { ...base, mark: [list[pick].real, list[pick].said] } : base), [base, list, pick])
   return (
-    <Chapter title={`${name.charAt(0).toUpperCase()}${name.slice(1)}, answered and real`} say={S.againstReal(f.r, y, p, f.rowName, f)} note={S.explained(f.r.r2, f.target)}>
+    <Chapter title={`${name.charAt(0).toUpperCase()}${name.slice(1)}, answered and real`} say={S.againstReal(f.r, y, p, f.rowName, f)} note={S.explained(f.all.r2, f.target)}>
       <View id="series" view={view} head high="auto" />
       {n > 1 && !f.r.exact && <><h4 className="mla-h4 mla-gap-top">The rows it is farthest off</h4><Mistakes f={f} list={list} pick={pick} onPick={setPick} /></>}
     </Chapter>

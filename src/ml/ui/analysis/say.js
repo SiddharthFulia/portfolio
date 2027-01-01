@@ -39,7 +39,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const verb = (n, one, many) => (n === 1 ? one : many)
 /** x of n as words: all 12, none of the 12, 3 of 12 */
 const of = (x, n) => (x === n ? (n === 1 ? 'the only one' : `all ${big(n)}`) : x === 0 ? `none of the ${big(n)}` : `${big(x)} of ${big(n)}`)
-const join = (...parts) => parts.filter(Boolean).join(' ')
+export const join = (...parts) => parts.filter(Boolean).join(' ')
 
 /* ── How much one may believe ── */
 
@@ -88,6 +88,9 @@ export function headStrays(marked, n) {
   return marked === 0 ? `None of the ${big(n)} rows stands out.` : `${cap(count(marked, 'row'))} of ${big(n)} ${verb(marked, 'stands', 'stand')} out.`
 }
 /** What to expect on other rows. */
+/** A large file: the scores count all rows, the pictures a part. */
+export const partly = ({ shown, of }, kind) => (kind ? `The pictures${kind === 'number' ? ' and the comparison with the mean' : ''} use ${big(shown)} of these ${big(of)} rows, picked by chance.` : `Looked at on ${big(shown)} of the ${big(of)} rows it learned from, picked by chance.`)
+export const taken = ({ used, rows }) => `The model worked with ${big(used)} of the ${big(rows)} rows, picked by chance.`
 export const range = ([low, high], what = 'right') => `On other rows like these, expect between ${percent(low, 0)} and ${percent(high, 0)} ${what}.`
 export const explained = (r2, target) => (!ok(r2) ? '' : r2 <= 0 ? `It explains nothing of why ${column(target)} differs from row to row.` : `It explains ${percent(r2, 0)} of the differences in ${column(target)}.`)
 
@@ -142,10 +145,10 @@ export function calibration(q, luck) {
 
 /* ── Numbers ── */
 
-export function againstReal(r, y, p, rowName, { target }) {
+export function againstReal(r, y, p, rowName, { target, part }) {
   if (r.n === 1) return `The real value is ${value(y[0], target)}, the model says ${value(p[0], target)}.`
   if (r.exact) return `Every point lies on the line: each answer is ${r.mae === 0 ? 'exactly right' : 'right to the last digit shown'}.`
-  return `The nearer a point is to the line, the better the answer. Farthest off is ${rowName(r.far)}: really ${value(y[r.far], target)}, answered ${value(p[r.far], target)}.`
+  return `The nearer a point is to the line, the better the answer. Farthest off${part ? ' of the points here' : ''} is ${rowName(r.far)}: really ${value(y[r.far], target)}, answered ${value(p[r.far], target)}.`
 }
 export function errors(r, { target }) {
   if (r.n < 2) return 'One row has no distribution.'
@@ -173,12 +176,12 @@ export function along(a, name, { target, classes = null }, tests = 1) {
 
 /* ── Mistakes, columns, rows ── */
 
-export function worst(list, { classes, target }, rowName, wrong = list.length) {
+export function worst(list, { classes, target, part }, rowName, wrong = list.length) {
   if (!list.length) return 'There is no mistake to show.'
   const w = list[0]
-  if (!classes) return `${cap(rowName(w.i))} is the worst: really ${value(w.real, target)}, answered ${value(w.said, target)}.`
+  if (!classes) return `${cap(rowName(w.i))} is the worst${part ? ' of the rows here' : ''}: really ${value(w.real, target)}, answered ${value(w.said, target)}.`
   const sure = ok(w.sure) ? `, and was ${percent(w.sure, 0)} sure` : ''
-  return `${wrong === 1 ? 'The only mistake' : ok(w.sure) ? 'The mistake it was surest of' : 'One of the mistakes'}: ${rowName(w.i)} is ${named(classes[w.real])}, the model said ${named(classes[w.said])}${sure}.`
+  return `${wrong === 1 ? 'The only mistake' : ok(w.sure) ? `The mistake it was surest of${part ? ' among the rows here' : ''}` : 'One of the mistakes'}: ${rowName(w.i)} is ${named(classes[w.real])}, the model said ${named(classes[w.said])}${sure}.`
 }
 /** m: importanceOf. kind: 'class' (points of accuracy) or 'number' (how far the answers are off). twins: pairs of columns that say nearly the same. */
 export function importance(m, { columns, target }, kind, twins = []) {
@@ -375,7 +378,7 @@ const alone = (d, a, b) => (d.onlyA + d.onlyB ? `Of the same ${count(d.n)}, ${bi
 export function behind({ beside, value: v }, best, { kind, score }, target) {
   const d = beside?.d, luck = d ? (d.sure ? ', more than luck' : ', can be luck') : ''
   if (v === best.value) return 'equally good'
-  if (d && 'onlyA' in d) return `${big(d.a - d.b)} fewer right${luck}`
+  if (d && 'onlyA' in d && !beside.part) return `${big(d.a - d.b)} fewer right${luck}`
   if (kind === 'class') return `${points(best.value - v)} lower${luck}`
   return score.id === 'mae' ? `${value(v - best.value, target)} more${luck}` : ''
 }

@@ -12,6 +12,7 @@ import { Button } from '../../../components/ui'
 import { saveBlob } from '../../../lib/saveFile'
 import * as A from '../../core/analysis.js'
 import { takeRows } from '../../core/data.js'
+import { endingOf } from '../studio/ending.js'
 import { factsOf } from './facts.js'
 import { asMeasured } from './Groups.jsx'
 import { ground, lost, photoOf, shuffled, twinsOf } from './Influence.jsx'
@@ -22,9 +23,9 @@ import { drawnOf } from './drawn.jsx'
 import { typeface } from './typeface.js'
 import './analysis.css'
 
-export default function Report({ model, data, run, result, names = null, name = '', credit = null, onClose }) {
+export default function Report({ model, data: table, run, result, names = null, name = '', credit = null, onClose }) {
   const sheet = useRef(null), frame = useRef(null), text = useRef(''), ready = useRef(false), id = useId()
-  const f = useMemo(() => factsOf({ model: model?.model, data, result, names }), [model, data, result, names])
+  const f = useMemo(() => factsOf({ model: model?.model, data: table, result, names }), [model, table, result, names]), { data } = f
   const [page, setPage] = useState(''), [busy, setBusy] = useState('Putting the page together'), [failed, setFailed] = useState(false), [turn, setTurn] = useState(0)
 
   useLayoutEffect(() => {
@@ -50,7 +51,7 @@ export default function Report({ model, data, run, result, names = null, name = 
     const go = async () => {
       const [katex, font, drawn, made] = await Promise.all([import('katex').then((m) => m.default, () => null), typeface(), (f.kind !== 'other' && f.at?.y) || f.kind === 'groups' ? null : drawnOf({ page: model?.page, frames: run?.frames, names: f.truth && { classes: f.truth } }).catch(() => null), credit ?? import('../../data/index.js').then((m) => m.creditOf?.(data?.id) ?? '', () => '')]) // a licence that asks for its name gets it, also when a page forgets to hand it on
       const all = {
-        facts: f, model: model?.model, page: model?.page, data, result, run, name, font, drawn, credit: made, from: window.location.host ? `${window.location.host}/ml` : '', curve: mainCurve(run, result, f.kind, model?.model),
+        facts: f, model: model?.model, page: model?.page, data, result, run, name, font, drawn, credit: made, ending: endingOf({ state: run?.state, result }), from: window.location.host ? `${window.location.host}/ml` : '', curve: mainCurve(run, result, f.kind, model?.model),
         date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), tex: katex && ((t, block) => katex.renderToString(t, { throwOnError: false, displayMode: block, strict: 'ignore', output: 'mathml' })),
       }
       if (f.kind === 'groups' && f.at && data?.X && f.groups.groups.length > 1) {

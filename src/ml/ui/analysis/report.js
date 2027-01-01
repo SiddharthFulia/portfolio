@@ -1,12 +1,13 @@
 // One run as a page of its own: black on white, for paper or to be kept as a single file. Everything is text and vector pictures, nothing is
 // fetched and nothing runs in it. Plain strings, so it can be tested without a browser.
 //
-//   reportOf({ facts, model, page, data, run, result, name, date, curve, looks, groups, drawn, credit, tex, font, from }) → the whole document as a string
+//   reportOf({ facts, model, page, data, run, result, name, date, curve, looks, groups, drawn, credit, ending, tex, font, from }) → the whole document as a string
 //     facts    of facts.js        model, page   the two files of the model, page may be missing
 //     curve    mainCurve()        looks   { m, unit, words, photo } what the model looks at, when it has been asked      groups  { s, means } of a grouping
 //     tex      (formula) → MathML, from KaTeX          font   css of an embedded typeface, or ''               from    the address of this site, or ''
 //     drawn    drawnOf(): the model's own picture, for models that don't answer row by row
 //     credit   who made the table and its licence, lines of text with addresses; '' for a table of the visitor
+//     ending   why the run stopped before it was done, endingOf() of ui/studio/ending.js
 //   partOf(…the same) → only what stands in <main>, to put into a page that is already shown
 // html`…` escapes whatever is put into it. Only what another html`…` made goes in as it is.
 import * as A from '../../core/analysis.js'
@@ -127,8 +128,8 @@ const asked = ({ facts: f, data: t, page }) => {
 /** As many names as have room, and how many more there are. */
 const some = (names, room) => { let n = 0, long = 0; while (n < names.length && (n < 2 || long + String(names[n]).length < room)) long += String(names[n++]).length + 2; return n >= names.length - 1 ? names.join(', ') : `${names.slice(0, n).join(', ')} and ${big(names.length - n)} more` }
 function data({ facts: f, data: t, result, credit }) {
-  const n = t?.n ?? (f.at?.n ?? 0), own = S.ownColumns(t?.columns), names = own.length ? own.map((c) => c.name) : f.columns, train = result.n?.train ?? result.rows?.train?.length, test = result.n?.test ?? result.rows?.test?.length, asks = f.kind === 'class' || f.kind === 'number'
-  return html`<section><h2>Data</h2><dl>${fact('Table', t?.title)}${n > 0 && fact('Rows', `${big(n)}${test ? `: ${big(train)} to learn from, ${big(test)} held back` : asks ? ', none held back' : ''}`)}
+  const own = S.ownColumns(t?.columns), names = own.length ? own.map((c) => c.name) : f.columns, train = result.n?.train ?? result.rows?.train?.length, test = result.n?.test ?? result.rows?.test?.length, asks = f.kind === 'class' || f.kind === 'number', n = train + (test ?? 0) || (t?.n ?? f.at?.n ?? 0), from = result.stream?.sampled && result.stream.rows > n ? result.stream.rows : 0
+  return html`<section><h2>Data</h2><dl>${fact('Table', t?.title)}${n > 0 && fact('Rows', `${from ? `${big(from)}, of which ${big(n)} were picked by chance` : big(n)}${test ? `: ${big(train)} to learn from, ${big(test)} held back` : asks ? ', none held back' : ''}`)}
 ${f.kind === 'class' && fact(S.count(f.classes.length, 'class', 'classes'), some(f.classes, 90))}
 ${names.length > 0 && fact(t?.picture ? 'Columns' : S.count(names.length, 'column'), t?.picture ? `${big(names.length)} brightness values of a picture` : some(names, 130))}</dl>${credit && html`<div class="credit">${String(credit).split('\n').filter(Boolean).slice(0, 6).map((l, i) => html`<p>${linked(i ? l : `Source: ${t?.title && l.startsWith(`${t.title}: `) ? l.slice(t.title.length + 2) : l}`)}</p>`)}</div>`}</section>`
 }
@@ -174,7 +175,7 @@ function pictures({ facts: f, curve, looks, groups, drawn }) {
 export function partOf(all) {
   const { facts: f, name, date, from, page, model, run } = all, title = page?.title ?? run?.title ?? S.nameOfId(model?.slug ?? all.result.slug ?? 'model'), main = f.scores[0], { first, rest } = pictures(all), facts = all.data ? data(all) : null, goal = asked(all)
   return html`<div class="first"><header><p class="what">${title}${all.data?.title ? ` on ${all.data.title}` : ''}${date ? `, ${date}` : ''}</p><h1${String(name || title).length > 42 && html` class="long"`}>${name || title}</h1>${goal && html`<p class="goal">${say(goal)}</p>`}</header>
-<section class="answer"><div><p class="head">${say(f.head)}</p>${f.note && html`<p>${say(f.note)}</p>`}${f.small && html`<p class="note">${say(f.small)}</p>`}</div>
+<section class="answer"><div><p class="head">${say(f.head)}</p>${f.note && html`<p>${say(f.note)}</p>`}${f.small && html`<p class="note">${say(f.small)}</p>`}${all.ending && html`<p class="note">${say(`${all.ending} These are the scores of what it had learned by then.`)}</p>`}</div>
 ${main?.than ? html`<div>${bars([{ name: 'This model', value: main.value, text: main.text, low: main.range?.[0], high: main.range?.[1] }, { name: up(main.than.name), value: main.than.share ?? main.than.value, text: main.than.text, tone: '#a9a9ae' }], { most: f.k ? 1 : null, words: f.k ? 'Right answers' : 'Off on average, shorter is better' })}<p class="note">${f.k ? 'The share of right answers.' : 'Off on average: shorter is better.'}${main.range && f.held && ` ${S.range(main.range)}`}</p></div>` : ''}</section>
 <div class="pair">${[first, facts].filter(Boolean)}${!(first && facts) && settings({ ...all, title })}</div>${first && facts && settings({ ...all, title }, true)}${scores(all)}</div>
 <div class="${first && facts ? 'more' : ''}">${rest}${formula(all)}</div>

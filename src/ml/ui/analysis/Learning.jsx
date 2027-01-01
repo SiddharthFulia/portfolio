@@ -24,7 +24,7 @@ export function Curve({ curve, settled = null }) {
 }
 
 /** Can the same model be trained again here, on fewer rows? */
-export const canTrainAgain = (f, run) => !!(f.data?.X && f.held && f.at?.y && f.k !== 1 && f.result.rows?.train?.length >= 20 && f.task !== 'sequence' && run?.job?.slug && (run.job.where ?? 'browser') === 'browser' && f.data.n <= 20000)
+export const canTrainAgain = (f, run) => !!(f.data?.X && f.held && f.at?.y && f.k !== 1 && f.result.rows?.train?.length >= 20 && f.task !== 'sequence' && (!f.result.stream || f.result.stream.sampled) && run?.job?.slug && (run.job.where ?? 'browser') === 'browser' && f.data.n <= 20000)
 
 export function MoreRows({ f, run }) {
   const live = useRef(null), { result, data, k } = f, train = result.rows.train, test = result.rows.test, { slug, params, way, seed } = run.job

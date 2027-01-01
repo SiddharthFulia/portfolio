@@ -64,7 +64,7 @@ export function Threshold({ f }) {
   return (
     <Chapter wide title="Where to draw the line" say={`The model gives a probability, and above a limit it says ${who}. Move the limit: a low one misses less, a high one raises fewer false alarms.`}
       note={k > 2 ? `With ${k} classes the model itself names the one with the highest probability, which can be under 0.5. So the numbers here can differ a little from the table of mix-ups.` : null}
-      aside={k > 2 && <label className="mla-pick"><span>One class against the rest</span><Select aria-label="The class that is looked at" value={cls} onChange={setCls} options={classes.map((c, i) => ({ value: i, label: c, disabled: !f.c.each[i].rows }))} /></label>}>
+      aside={k > 2 && <label className="mla-pick"><span>One class against the rest</span><Select aria-label="The class that is looked at" value={cls} onChange={setCls} options={classes.map((c, i) => ({ value: i, label: c, disabled: !f.near.each[i].rows }))} /></label>}>
       <div className="mla-cut">
         <div className="mla-cut-main">
           <p className="mla-key"><span><i style={{ '--tone': `var(--ml-${line})` }} />Really {name}</span><span><i style={{ '--tone': 'var(--ml-quiet)' }} />All others</span></p>
