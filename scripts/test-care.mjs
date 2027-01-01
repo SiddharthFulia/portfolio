@@ -253,7 +253,7 @@ test('who uses it is said short, whatever a program calls itself', () => {
 test('last used: round, honest, and nothing for a time that makes no sense', () => {
   const now = Date.parse('2027-01-02T00:00:00Z'), says = (lastUsedAt, why = 'So it is.') => U.lastUsed({ lastUsedAt, why }, now)
   assert.equal(says('2026-06-12T00:00:00Z'), 'Last used 7 months ago'); assert.equal(says('2027-01-01T22:00:00Z'), 'Last used 2 hours ago'); assert.equal(says('2027-01-01T23:50:00Z'), 'Last used less than an hour ago'); assert.equal(says('2026-12-20T00:00:00Z'), 'Last used 13 days ago'); assert.equal(says('2023-12-20T00:00:00Z'), 'Last used 3 years ago')
-  for (const odd of [null, undefined, 'x', '1970-01-01T00:00:00Z', '2027-03-01T00:00:00Z']) assert.equal(says(odd), null, String(odd)); assert.equal(U.lastUsed(null), null)
+  for (const odd of [null, undefined, 'x', '1970-01-01T00:00:00Z', '1980-01-01T00:00:00Z', '2027-03-01T00:00:00Z']) assert.equal(says(odd), null, String(odd)); assert.equal(U.lastUsed(null), null)
   assert.equal(says('2026-10-02T00:00:00Z', 'Nobody read them since 2 October 2026.'), null, 'the sentence says it already')
 })
 test('a cleaning as its lines tell it, thing by thing', () => {
@@ -286,12 +286,12 @@ test('the sentences of the card, without a wrong number, a hole or a long dash',
   for (const t of [U.goSays([a, b]), look(GB), look(GB, null), done(DAYS(2))]) assert.doesNotMatch(t, /[\u2013\u2014]|undefined|null|NaN/)
 })
 test('every new thing has a place, a name and a sentence', () => { for (const id of ['docker-unused', 'old-node', 'old-packages', 'crash-dumps', 'old-models']) { assert.ok(R.ROW_OF[id] && R.WHAT[id], id); assert.notEqual(R.withNames({ items: [{ id, label: 'of the server' }] }).items[0].label, 'of the server') } })
-test('back from a locked screen: a silent line is opened anew, without calling the server away, one that speaks is left alone', async () => {
+for (const spoken of [true, false]) test(`back from a locked screen: a silent line is opened anew, without calling the server away, one that speaks is left alone${spoken ? '' : ', also before its first word'}`, async () => {
   const asked = []; let time = 0, end; const said = []
   const f = follow({
-    read: (after, { signal, onOpen, onEvent }) => { asked.push(after); onOpen(); if (asked.length === 1) onEvent({ n: 1 }); else { onEvent({ n: 2, end: 'done' }); return Promise.resolve() } return new Promise((_, no) => { end = no; signal.addEventListener('abort', () => no(Object.assign(new Error(), { code: 'AWAY' }))) }) },
+    read: (after, { signal, onOpen, onEvent }) => { asked.push(after); onOpen(); if (asked.length === 1) { if (spoken) onEvent({ n: 1 }) } else { onEvent({ n: 2, end: 'done' }); return Promise.resolve() } return new Promise((_, no) => { end = no; signal.addEventListener('abort', () => no(Object.assign(new Error(), { code: 'AWAY' }))) }) },
     onLine: (l) => said.push(l.n), onAway: () => said.push('away'), onEnd: () => said.push('end'), now: () => time, pause: (go, ms) => { time += ms; return setImmediate(go) }, unpause: clearImmediate,
   })
-  await turn(); f.now(); await turn(); await turn(); assert.deepEqual(asked, [0], 'it has just spoken'); time += 60_000; f.now(); for (let i = 0; i < 6; i++) await turn()
-  assert.deepEqual(asked, [0, 1]); assert.deepEqual(said, [1, 'end']); assert.ok(end)
+  await turn(); f.now(); await turn(); await turn(); assert.deepEqual(asked, [0], 'it has just spoken'); time += 60_000; const then = time; f.now(); for (let i = 0; i < 6; i++) await turn()
+  assert.deepEqual(asked, spoken ? [0, 1] : [0, 0]); assert.ok(time - then < 1000, 'and that at once'); assert.deepEqual(said, spoken ? [1, 'end'] : ['end']); assert.ok(end)
 })

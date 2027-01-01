@@ -23,7 +23,6 @@ export const markOf = (advice) => (advice && Object.hasOwn(WORDS, advice.verdict
 /** Every row of the measured disk has one. What people saved, what the site runs on and the system itself are needed, or partly
     needed where something in them may go. The others are what the things in them are; if those differ, the most careful one counts. */
 export function rowMark(group, items = []) {
-  if (group.id === 'home') return mark('look')
   const inside = items.map((i) => i.advice).filter((a) => markOf(a)).sort((a, b) => CARE.indexOf(a.verdict) - CARE.indexOf(b.verdict))
   if (['data', 'app', 'system', 'rest'].includes(group.kind) || group.id === 'temp') {
     const goes = items.filter((i) => i.can && worth(i) && markOf(i.advice) && i.advice.verdict !== 'keep')
