@@ -101,6 +101,8 @@ export default {
     { name: 'Eleven courses, four go back', in: { courses: [[12, 48], [12, 48], [7, 48], [3, 48], [13, 48], [12, 48], [10, 48], [7, 48], [10, 48], [6, 48], [5, 48]] } },
     { name: 'Large numbers', in: { courses: [[10000, 1000000], [9999, 10000], [2, 10000]] } },
     { name: 'A longer one comes at the end', in: { courses: [[2, 6], [3, 9], [2, 11], [7, 14], [4, 13], [6, 10]] } },
+    { name: 'The long one leaves no room for the next', in: { courses: [[2, 2], [5, 6], [3, 7], [2, 8]] } },
+    { name: 'Each one is longer than the one before', in: { courses: [[1, 1], [3, 3], [5, 5], [2, 6], [2, 7]] } },
   ],
   large: [1000, 10000],
   random(r, n) {
