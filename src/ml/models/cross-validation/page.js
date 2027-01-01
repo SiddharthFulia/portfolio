@@ -51,7 +51,7 @@ export default {
     nested: { say: 'Eleven degrees times five penalties make 55 models. The best of their scores is 0.18 on average, the chosen model really has 0.21. The nested estimate is 0.24, a little strict, since it learns from fewer rows.', good: 'The only fair number when a choice was made on the same rows.', bad: 'With five outer and five inner folds it is 25 times the work for each candidate. And it judges the procedure, it names no single model.' },
     leak: { say: '1,000 columns of pure chance and classes like the toss of a coin. With 20 columns chosen before the cut, 7 % of the held-out answers are wrong. Chosen inside each round, it is about 52 %, no better than guessing.', good: 'A cheap test for your own work: shuffle the classes, run everything again, and the score has to fall to chance.', bad: 'Nothing warns you. The folds are clean, the code runs, and the score is false.' },
   },
-  cost: { train: 'O(kT)', predict: 'the model alone', memory: 'O(n)', say: 'T is the cost of one training. Ten folds cost ten trainings, nested folds k times the inner folds times the number of candidates. All rounds can run side by side. For linear models the shortcut needs one training in all.' },
+  cost: { train: 'O(kT)', predict: t`\text{the model alone}`, memory: 'O(n)', say: 'T is the cost of one training. Ten folds cost ten trainings, nested folds k times the inner folds times the number of candidates. All rounds can run side by side. For linear models the shortcut needs one training in all.' },
   good: [
     'Every row learns and every row judges, which matters most when there are few rows.',
     'It works with any model, and with any measure that can be taken on the rows held out.',
