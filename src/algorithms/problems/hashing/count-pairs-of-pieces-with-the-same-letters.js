@@ -41,7 +41,7 @@ export default {
   examples: [
     { in: { garland: 'papaya' }, out: 9, why: 'One letter: 1 pair of p and 3 pairs of a. Two letters: pa, ap and pa make 3 pairs, ay and ya make 1. Four letters: apay and paya make 1. With three and with five letters nothing matches.' },
     { in: { garland: 'kiwi' }, out: 2, why: 'The two i, and the frames iw and wi, which share the w.' },
-    { in: { garland: 'plum' }, out: 0, why: 'All letters are different, so no two frames hold the same ones.' },
+    { in: { garland: 'melon' }, out: 0, why: 'All letters are different, so no two frames hold the same ones.' },
   ],
   limits: [
     { is: '1 to 1,000 letters', so: 'There are half a million frames. Looking at every letter of every frame would be 167 million looks, and sorting costs more still.' },
@@ -66,10 +66,10 @@ export default {
   },
   hidden: [
     { name: 'One letter', in: { garland: 'q' }, breaks: 'Code that takes it for granted that there are two frames. Here there is one, and no partner for it.' },
-    { name: 'The same letter all along', in: { garland: 'gggg' }, breaks: 'Adding 1 for each frame that was there before, instead of one for each earlier partner. Four equal letters make 6 pairs.', catches: ['Counts a repeated signature only once', 'Leaves out frames that read the same'] },
-    { name: 'One pair of each size', in: { garland: 'tot' }, breaks: 'Counting every pair from both sides. Only t with t and to with ot match here, so it is 2 and not 4.', catches: ['Counts each pair in both orders'] },
+    { name: 'The same letter all along', in: { garland: 'ggggg' }, breaks: 'Adding 1 for each frame that was there before, instead of one for each earlier partner. Five equal letters make 10 pairs.', catches: ['Counts a repeated signature only once', 'Leaves out frames that read the same'] },
+    { name: 'Two pairs that match', in: { garland: 'lily' }, breaks: 'Counting every pair from both sides. Only l with l and li with il match here, so it is 2 and not 4.', catches: ['Counts each pair in both orders'] },
     { name: 'The same kinds, not equally often', in: { garland: 'mamxama' }, breaks: 'Comparing which letters there are. mam and ama have the same two kinds, in other amounts.', catches: ['Only looks at which letters there are'] },
-    { name: 'Letters that add up', in: { garland: 'adbc' }, breaks: 'Adding up the places in the alphabet. a and d make 5, and so do b and c.', catches: ['Adds up the places in the alphabet'] },
+    { name: 'Letters that add up', in: { garland: 'adkbc' }, breaks: 'Adding up the places in the alphabet. a and d make 5, and so do b and c.', catches: ['Adds up the places in the alphabet'] },
     { name: 'Two and two', in: { garland: 'eett' }, breaks: 'Joining numbers with XOR. Two equal letters cancel out, so ee looks like tt.', catches: ['Joins the random numbers with XOR'] },
     { name: 'Frames that share letters', in: { garland: 'rosr' }, breaks: 'Allowing only frames that lie apart. ros and osr share two letters and match.', catches: ['Only takes frames that lie apart'] },
     { name: 'A letter that comes back at the end', in: { garland: 'zebraz' }, breaks: 'Leaving out the largest size, one less than the whole garland. zebra and ebraz match.' },
@@ -561,8 +561,8 @@ function matchingFrames(garland) {
   ],
   mistakes: [
     { title: 'Adding 1 for each frame that was there before', text: 'The third frame with the same letters has two partners, the fourth has three. So add the number of earlier ones, not 1. Looking only for a repeat gives 2 instead of 3 for three equal letters.', wrong: 'Counts a repeated signature only once', shows: { garland: 'ooo' } },
-    { title: 'Leaving out frames that read the same', text: 'The same letters in the same order are the same letters too. Frames are told apart by their place, not by their text.', wrong: 'Leaves out frames that read the same', shows: { garland: 'did' } },
-    { title: 'Taking the alphabet for the numbers', text: 'With a = 1, b = 2, c = 3 many sums meet by accident: ad and bc both make 5. Only numbers that have nothing to do with each other keep the handfuls apart, and random ones are the easiest to get.', wrong: 'Adds up the places in the alphabet', shows: { garland: 'adbc' } },
+    { title: 'Leaving out frames that read the same', text: 'The same letters in the same order are the same letters too. Frames are told apart by their place, not by their text.', wrong: 'Leaves out frames that read the same', shows: { garland: 'radar' } },
+    { title: 'Taking the alphabet for the numbers', text: 'With a = 1, b = 2, c = 3 many sums meet by accident: ad and bc both make 5. Only numbers that have nothing to do with each other keep the handfuls apart, and random ones are the easiest to get.', wrong: 'Adds up the places in the alphabet', shows: { garland: 'adkbc' } },
     { title: 'Using XOR in place of the sum', text: 'Under XOR two equal letters vanish, so the frame ee has the same value as tt. Here it matters how often a letter hangs there, and a sum remembers that.', wrong: 'Joins the random numbers with XOR', shows: { garland: 'eett' } },
   ],
   questions: [
