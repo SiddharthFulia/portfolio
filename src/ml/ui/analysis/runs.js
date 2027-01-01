@@ -1,0 +1,104 @@
+// Runs beside each other: one run as plain data that can be kept, and what several of them say when they are compared.
+//
+//   runOf(source, { id, name, at, data, task, title }) → a run for <SideBySide>; source: a Training (ui/run/training.js) or a run of the server
+//   compareRuns(runs, best) → { kind, score, list, best, next, duel, same, alike } (see below)
+import * as A from '../../core/analysis.js'
+import { SCORES } from '../../core/metrics.js'
+import { atOnce, curvesOf, factsOf, shownScore } from './facts.js'
+import * as S from './say.js'
+
+const thin = (list, on) => on.map((i) => list[i] ?? null), MOST = 300
+/** A curve has at most MOST places, the first and the last among them. */
+function few({ steps, values }) {
+  const n = steps.length, on = n <= MOST ? steps.map((_, i) => i) : Array.from({ length: MOST }, (_, i) => Math.round((i * (n - 1)) / (MOST - 1)))
+  return { step: thin(steps, on), ...Object.fromEntries(Object.entries(values).map(([id, v]) => [id, thin(v, on)])) }
+}
+
+export function runOf(source, { id = null, name = null, at = null, data = null, task = null, title = null } = {}) {
+  const result = source.result ?? source, job = source.job ?? source, slug = job.slug ?? result.slug ?? source.model, table = data ?? (job.data?.X ? job.data : null), f = factsOf({ task, data: table, result })
+  return {
+    id: id ?? source.id ?? `${slug}-${result.seed}-${Math.round(result.ms ?? 0)}`, name: name ?? source.name ?? title ?? S.nameOfId(slug), model: slug, title, way: result.way ?? job.way ?? null, params: { ...(result.params ?? job.params) }, seed: result.seed ?? job.seed ?? null,
+    where: source.where ?? job.where ?? 'browser', task, kind: f.kind, scores: result.scores ?? { train: {}, test: null }, curves: few(curvesOf(source.curves ?? result.curves ?? source.frames)), ms: result.ms ?? null, at: at ?? source.createdAt ?? null,
+    data: { title: table?.title ?? source.data?.title ?? null, n: table?.n ?? source.data?.n ?? null, d: table?.d ?? source.data?.d ?? null, target: table?.target?.name ?? null }, n: result.n ?? null,
+    held: f.held && f.at?.y ? { rows: f.at.rows, truth: f.at.y, predictions: f.at.p } : null,
+  }
+}
+
+const MAIN = { class: ['accuracy'], number: ['mae', 'rmse', 'r2'], groups: ['silhouette'], other: [] }
+const equal = (a, b) => a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]))
+const scoreOf = (run, id) => { const s = run.scores?.test ?? (run.kind === 'class' || run.kind === 'number' ? null : run.scores?.train); return s && Number.isFinite(s[id]) ? s[id] : NaN }
+const kindOf = (run) => run.kind ?? ({ classification: 'class', regression: 'number', clustering: 'groups' })[run.task] ?? 'other'
+
+/**
+ * list: for each run { run, value, text, low, high, beside (one against the best: duel or twoShares), rank }. score: { id, label, form, up }.
+ * alike: all learned the same thing from the same table. same: the best two were measured on the same rows. best, next: entries of the list or null.
+ */
+export function compareRuns(runs, chosen = null, { target = '', scoreNames = {} } = {}) {
+  const kind = kindOf(runs[0] ?? {}), first = runs[0]?.data ?? {}, alike = runs.every((r) => kindOf(r) === kind && ['title', 'n', 'd', 'target'].every((k) => r.data?.[k] === first[k]))
+  const ids = [...MAIN[kind], ...Object.keys(runs[0]?.scores?.test ?? runs[0]?.scores?.train ?? {})], id = ids.find((i) => (SCORES[i] ?? scoreNames[i]) && runs.every((r) => Number.isFinite(scoreOf(r, i)))) ?? ids.find((i) => SCORES[i] && runs.some((r) => Number.isFinite(scoreOf(r, i))))
+  const how = scoreNames[id] ?? SCORES[id], unit = ['mae', 'rmse'].includes(id), score = id ? { id, label: id === 'mae' ? 'Mean error' : how.label, form: how.form, up: how.better !== 'down' } : null
+  const list = runs.map((run) => { const value = score ? scoreOf(run, id) : NaN, n = run.held?.truth.length ?? 0, exact = id === 'mae' && n && A.residualsOf(run.held.truth, run.held.predictions).exact, range = id === 'accuracy' && n ? A.shareRange(Math.round(value * n), n) : null; return { run, value, text: !Number.isFinite(value) ? 'not measured' : exact ? 'about 0' : unit ? S.value(value, target) : shownScore(value, score.form), low: range?.[0], high: range?.[1], beside: null, rank: 0 } })
+  const ranked = alike && score ? list.filter((e) => Number.isFinite(e.value)).sort((a, b) => (score.up ? b.value - a.value : a.value - b.value)) : []
+  ranked.forEach((e, i) => { e.rank = i + 1 })
+  const best = ranked.find((e) => e.run.id === chosen && e.value === ranked[0].value) ?? ranked[0] ?? null, next = ranked.find((e) => e !== best) ?? null
+  const against = (a, b) => {
+    const x = a.run.held, y = b.run.held
+    if (!x || !y || (kind !== 'class' && kind !== 'number')) return { same: false, d: null }
+    if (x.rows && equal(x.rows, y.rows)) return { same: true, d: A.duel(x.truth, x.predictions, y.predictions, { classes: kind === 'class', power: 1 }) }
+    return { same: false, d: kind === 'class' ? A.twoShares(Math.round(a.value * x.truth.length), x.truth.length, Math.round(b.value * y.truth.length), y.truth.length) : null }
+  }
+  if (best) for (const e of ranked) if (e !== best) e.beside = against(best, e)
+  return { kind, score, list, alike, best, next, duel: next?.beside?.d ?? null, same: next?.beside?.same ?? true }
+}
+
+/** How a setting reads. p: its entry in model.params, or nothing when the model is not at hand. */
+export function settingText(p, v) {
+  if (v === null || v === undefined) return 'as it comes'
+  if (typeof v === 'boolean') return v ? 'on' : 'off'
+  if (p?.kind === 'choice') return String((p.choices ?? []).find((c) => (Array.isArray(c) ? c[0] : c) === v)?.[1] ?? v)
+  if (Array.isArray(v)) return v.join(', ')
+  return typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('en-US') : S.plain(v)) : String(v)
+}
+/**
+ * What is not the same: [{ id, label, cells: [text for each run] }]. models: by slug, { params, ways } for the names of settings, or nothing yet.
+ * Runs of one model show each setting that differs; runs of different models show only what was changed by hand, in one line.
+ */
+export function differences(runs, models = {}) {
+  const rows = [], put = (id, label, cells) => { if (new Set(cells).size > 1) rows.push({ id, label, cells }) }
+  const one = runs.every((r) => r.model === runs[0].model), paramsOf = (r) => (models[r.model]?.params ?? Object.keys(r.params ?? {}).map((id) => ({ id }))).filter((p) => !p.ways || p.ways.includes(r.way)), name = (p) => p.label ?? S.nameOfId(p.id)
+  const title = (r) => r.title ?? S.nameOfId(r.model)
+  if (!runs.every((r) => r.name === title(r))) put('model', 'Model', runs.map(title)) // else the heads say it
+  put('data', 'Table', runs.map((r) => r.data?.title ?? 'a table without a name')); put('rows', 'Rows to learn from', runs.map((r) => (r.n?.train ? r.n.train.toLocaleString('en-US') : '–')))
+  put('way', 'Way', runs.map((r) => models[r.model]?.ways?.find((w) => w.id === r.way)?.label ?? (r.way ? S.nameOfId(r.way) : 'the only one')))
+  if (one) for (const id of new Set(runs.flatMap((r) => paramsOf(r).map((p) => p.id)))) { const p = (models[runs[0].model]?.params ?? []).find((e) => e.id === id) ?? { id }; put(`p-${id}`, name(p), runs.map((r) => (paramsOf(r).some((e) => e.id === id) ? settingText(p, r.params?.[id]) : 'not used'))) }
+  else put('params', 'Settings changed', runs.map((r) => paramsOf(r).filter((p) => 'def' in p && r.params?.[p.id] !== undefined && JSON.stringify(r.params[p.id]) !== JSON.stringify(p.def)).map((p) => `${name(p)} ${settingText(p, r.params[p.id])}`).join(', ') || 'none'))
+  put('ms', 'Training time', runs.map((r) => S.time(r.ms))); put('where', 'Trained', runs.map((r) => ({ browser: 'in this browser', server: 'on the server', gpu: 'on a graphics card' })[r.where] ?? 'elsewhere'))
+  put('seed', 'Seed', runs.map((r) => String(r.seed ?? '–')))
+  return rows
+}
+/** All scores in rows: [{ id, label, cells: [{ text, best }] }], on held-out rows, and how good the main one is on the rows they learned from. */
+export function scoreRows(runs, C, { target = '' } = {}) {
+  const part = (r) => (r.scores?.test && Object.keys(r.scores.test).length ? r.scores.test : C.kind === 'class' || C.kind === 'number' ? {} : r.scores?.train ?? {}), ids = Object.keys(SCORES).filter((id) => runs.some((r) => Number.isFinite(part(r)[id])))
+  const write = (id, v) => (!Number.isFinite(v) ? '–' : id === 'mae' || id === 'rmse' ? S.value(v, target) : shownScore(v, SCORES[id].form))
+  const line = (id, label, values) => { const real = values.filter(Number.isFinite), top = C.alike && real.length > 1 ? (SCORES[id].better === 'up' ? Math.max(...real) : Math.min(...real)) : NaN, all = real.every((v) => v === top); return { id: label === SCORES[id].label ? id : `${id}-seen`, label, cells: values.map((v) => ({ text: write(id, v), best: !all && v === top && label === SCORES[id].label })) } }
+  const order = [...new Set([C.score?.id, ...ids].filter((id) => ids.includes(id)))].slice(0, 5), rows = order.map((id) => line(id, SCORES[id].label, runs.map((r) => part(r)[id])))
+  if (C.score && SCORES[C.score.id] && runs.some((r) => r.scores?.test && Number.isFinite(r.scores?.train?.[C.score.id]))) rows.push(line(C.score.id, `${SCORES[C.score.id].label} on the rows it learned from`, runs.map((r) => r.scores?.train?.[C.score.id])))
+  return rows
+}
+
+/**
+ * The curves of the runs on one picture. Losses are only counted the same way in runs of one model on one table; others are drawn from
+ * their first value, 1, to their lowest, 0. without: the names of those that were worked out at once and so have no curve. */
+export function curvesBeside(runs, tones) {
+  const at = runs.map((r) => atOnce(r.model, r.way)), of = runs.map((r, i) => { if (at[i]) return null; const { step, ...values } = r.curves ?? {}, id = ['loss', 'error', 'inertia'].find((i) => values[i]?.filter(Number.isFinite).length > 1); return id ? { id, x: step, y: values[id] } : null }), have = of.filter(Boolean)
+  if (have.length < 2) return null
+  const drawn = runs.filter((r, i) => of[i]), raw = drawn.every((r) => r.model === drawn[0].model && r.data?.title === drawn[0].data?.title) && have.every((c) => c.id === have[0].id)
+  const lines = of.flatMap((c, i) => {
+    if (!c) return []
+    const x = [], y = []; c.y.forEach((v, j) => { if (Number.isFinite(v)) { x.push(c.x[j]); y.push(v) } })
+    if (raw) return [{ label: runs[i].name, x, y, tone: tones[i] }]
+    const a = y[0], b = Math.min(...y), last = x.at(-1) || 1
+    return a > b ? [{ label: runs[i].name, x: x.map((v) => v / last), y: y.map((v) => (v - b) / (a - b)), tone: tones[i] }] : []
+  })
+  return lines.length > 1 ? { raw, lines, without: runs.filter((r, i) => at[i]).map((r) => r.name) } : null
+}
