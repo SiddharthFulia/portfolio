@@ -101,7 +101,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
   const back = () => setSetup(firstSetup(loaded))
   const take = (id) => { setDrawing(false); setSetup(onSet(loaded, setup, id)) }
   const draw = () => { t.pause(); setDrawing(true); if (!side) box.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }) }
-  const drawn = (now) => { setDrawing(false); if (now) setSetup({ ...setup, drawn: now }) }
+  const drawn = (now) => { setDrawing(false); if (now) { setAsked(null); setSetup({ ...setup, drawn: now }) } } // trains as soon as the new data is there, however long it takes
   const press = () => { if (!drawing) train(); else if (sketch.current) drawn(sketch.current) }
   // What shows a run belongs to the data of this run, also while other data is already chosen.
   const on = (asked && trainedOn) || data, names = useMemo(() => namesOf(loaded, on), [loaded, on]), next = useMemo(() => namesOf(loaded, data), [loaded, data])
