@@ -548,12 +548,15 @@ export default {
       help.assert.deepEqual(await help.words((await organized(page, help, 3, /^Place 3: page 1/)).bytes), ["Page 2", "Page 3", "Page 1"]); help.assert.equal(await page.locator('.pf-sheet[aria-pressed="true"]').count(), 0);
       await button(page, "Undo").click(); help.assert.deepEqual(await help.words((await organized(page, help, 3, /^Place 1: page 1/)).bytes), ["Page 1", "Page 2", "Page 3"]);
     } },
-    // with a finger: held for a moment it lifts the page, a quick stroke only scrolls
+    // with a finger: held for a moment it lifts the page, a quick stroke only scrolls. The result that comes below moves nothing under the finger
     { phone: true, do: async (page, help) => {
-      await put(page, help.file("three.pdf")); await page.waitForFunction(() => document.querySelectorAll(".pf-sheet canvas[data-ready]").length === 3); await sheet(page, 3).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); const c = await page.context().newCDPSession(page), [a, b] = [await sheet(page, 1).boundingBox(), await sheet(page, 2).boundingBox()];
+      await put(page, help.file("three.pdf")); await sheet(page, 3).scrollIntoViewIfNeeded(); const at = () => page.evaluate(() => scrollY), was = await at();
+      await page.waitForFunction(() => document.querySelectorAll(".pf-sheet canvas[data-ready]").length === 3); await page.locator(".tl-results", { hasText: "3 pages" }).waitFor(); await page.waitForTimeout(400); help.assert.equal(await at(), was, "the table stays where it is"); const c = await page.context().newCDPSession(page), [a, b] = [await sheet(page, 1).boundingBox(), await sheet(page, 2).boundingBox()];
       const touch = (type, x, y) => c.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] }), from = [a.x + a.width / 2, a.y + a.height / 2], to = [b.x + b.width * 0.85, b.y + b.height / 2];
-      const stroke = async (hold) => { await touch("touchStart", ...from); await page.waitForTimeout(hold); for (let i = 1; i <= 8; i++) { await touch("touchMove", from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8); await page.waitForTimeout(16); } await touch("touchEnd"); };
-      await stroke(0); await page.waitForTimeout(300); help.assert.match(await sheet(page, 1).getAttribute("aria-label"), /page 1$/);
+      const moved = (i) => touch("touchMove", from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8), steps = [1, 2, 3, 4, 5, 6, 7, 8];
+      const stroke = async (hold) => { await touch("touchStart", ...from); await page.waitForTimeout(hold); for (const i of steps) { await moved(i); await page.waitForTimeout(16); } await touch("touchEnd"); };
+      await Promise.all([touch("touchStart", ...from), ...steps.map(moved), touch("touchEnd")]); // sent at once: on a busy computer a finger that waits for each answer rests long enough to lift the page
+      await page.waitForTimeout(300); help.assert.match(await sheet(page, 1).getAttribute("aria-label"), /page 1$/);
       await stroke(450); help.assert.deepEqual(await help.words((await organized(page, help, 3, /^Place 2: page 1/)).bytes), ["Page 2", "Page 1", "Page 3"]);
     } },
     // pages of two files mixed, the form of the first one still works, and its bookmark-free neighbour comes along

@@ -26,13 +26,15 @@ export default function AmbientBackdrop({ hues = ["var(--accent)", "var(--rose)"
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fallback, huesKey]);
 
+  // The blobs stand at a percentage of the page, so they move when it grows. The browser must not
+  // hold on to one of them: it would scroll along and carry away what somebody is looking at.
   return (
     <div ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden ${className}`}>
       {fallback && BLOB_POSITIONS.slice(0, hues.length).map((pos, i) => (
         <span
           key={i}
           data-blob
-          className="absolute rounded-full ambient-blob"
+          className="absolute rounded-full ambient-blob [overflow-anchor:none]"
           style={{
             ...pos,
             width: pos.size,
