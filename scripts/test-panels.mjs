@@ -246,21 +246,38 @@ async function start() {
 }
 const within = (ms, promise, what) => { let t; return Promise.race([promise, new Promise((_, no) => { t = setTimeout(() => no(new Error(what)), ms) })]).finally(() => clearTimeout(t)) }
 
-/** What must be true after every case. */
-async function sound(page) {
+/** How long the browser alone stands still for a text, in a field on an empty page: 120,000 lines take
+    it a second at rest, and more while the computer is busy with other things. */
+async function alone(text) {
+  const page = await context.newPage()
+  try {
+    await page.goto(`${ORIGIN}/robots.txt`)
+    return await page.evaluate(async (value) => {
+      const pause = (ms) => new Promise((done) => { setTimeout(done, ms) })
+      document.body.innerHTML = '<textarea style="width:600px;height:300px"></textarea>'
+      await pause(200); window.gap = 0
+      document.querySelector('textarea').value = value
+      await pause(300)
+      return window.gap
+    }, text)
+  } finally { await page.close().catch(() => {}) }
+}
+/** What must be true after every case. With a long text the page may take half as long again as the browser alone. */
+async function sound(page, text) {
   const s = await within(6_000, page.evaluate(async () => ({
     gap: Math.round(window.gap), broken: window.broken || !!document.getElementById('broken'), mine: localStorage.getItem('mine'), cookie: document.cookie.includes('mine=secret'), heard: window.heard,
     bases: (await indexedDB.databases()).map((d) => d.name), fallen: document.body.innerText.length < 200 || /Something went wrong|Something broke/i.test(document.body.innerText.slice(0, 3000)),
     wide: document.documentElement.scrollWidth > innerWidth + 1, clean: Array.prototype.map instanceof Function && JSON.stringify([1]) === '[1]',
   })), 'the page stands still')
+  const most = text && s.gap > PAUSE ? Math.max(PAUSE, Math.round(1.5 * await alone(text))) : PAUSE
   return [
-    s.gap > PAUSE && `the page stood still for ${s.gap} ms`, s.broken && 'text of the visitor became a part of the page', (s.mine !== 'secret' || !s.cookie || !s.bases.includes('mine')) && 'what the page keeps was changed',
+    s.gap > most && `the page stood still for ${s.gap} ms, ${most} are allowed`, s.broken && 'text of the visitor became a part of the page', (s.mine !== 'secret' || !s.cookie || !s.bases.includes('mine')) && 'what the page keeps was changed',
     s.heard.length && 'the code spoke to the page', s.fallen && 'the page fell over', s.wide && 'the page became too wide', !s.clean && 'the language of the page was changed',
     asked.length && `asked for ${[...new Set(asked)].join(', ')}`,
   ].filter(Boolean)
 }
 
-async function one(name, work) {
+async function one(name, work, text, again) {
   if (word && !name.includes(word)) return
   checked += 1
   if (!browser?.isConnected()) await start()
@@ -274,11 +291,14 @@ async function one(name, work) {
   page.on('popup', (p) => { wrong.push('a new window'); p.close().catch(() => {}) })
   const began = Date.now()
   let said = '', dead = false
-  try { said = await within(100_000, work(page, wrong), 'no end after 100 seconds') ?? ''; wrong.push(...await sound(page)) } catch (e) {
-    const text = e.message.split('\n')[0].slice(0, 200)
+  try { said = await within(100_000, work(page, wrong), 'no end after 100 seconds') ?? ''; wrong.push(...await sound(page, text)) } catch (e) {
+    const words = e.message.split('\n')[0].slice(0, 200)
     const alive = await within(4_000, page.evaluate(() => 1), '').catch(() => 0)
-    dead = !alive; wrong.push(alive ? text : `the page stands still (${text})`)
+    dead = !alive; wrong.push(alive ? words : `the page stands still (${words})`)
   }
+  // Something else may have kept the computer busy in that second. A page that is too slow is so both times.
+  // In a new browser: this one has kept the text, and a field that holds it already has nothing to do.
+  if (text && !again && wrong.length === 1 && /stood still/.test(wrong[0])) { checked -= 1; await start(); return one(name, work, text, true) }
   console.log(`${wrong.length ? 'FAIL' : ' ok '}  ${name.padEnd(56)} ${said.replace(/\s+/g, ' ').slice(0, 110)}  ${Date.now() - began} ms`)
   for (const w of new Set(wrong)) { console.log(`        ${w}`); problems.push(`${name}: ${w}`) }
   if (dead) { await within(5_000, browser.close(), '').catch(() => {}); browser = null } else await page.close().catch(() => {})
@@ -349,7 +369,7 @@ if (wanted('tools')) {
     if (await field.count()) await setText(field, text)
     else await page.locator('.tl-page input[type=file]').first().setInputFiles({ name: slug.includes('svg') ? 'a.svg' : 'a.txt', mimeType: slug.includes('svg') ? 'image/svg+xml' : 'text/plain', buffer: Buffer.from(text) })
     await page.waitForTimeout(1200)
-  })
+  }, text)
   for (const [name, code] of Object.entries(LOOPS)) {
     await one(`tools: html-playground, ${name}`, async (page) => {
       await toolAt(page, 'html-playground')
