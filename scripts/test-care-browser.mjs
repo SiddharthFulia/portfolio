@@ -3,7 +3,7 @@
 // restarting, and everything that can go wrong in between. Nothing real is touched.
 //
 //   VITE_BE_URL=http://localhost:3171 npm run build && node scripts/test-care-browser.mjs [dist]
-//   ONLY=deploy …     only the parts with that word in their name
+//   ONLY='deploy|home' …   only the parts with such a word in their name
 //   SHOTS=some/folder …   also pictures
 //   PORT=3170         the page; the stand-ins take the three ports after it
 //
@@ -48,7 +48,7 @@ async function open(api, name, { set = {}, tab = 'storage', size = [1366, 768], 
     /** Room for a finger, nothing wider than the page. */
     fits: async (where) => {
       await wait(350) // a question grows while it opens
-      const small = await page.evaluate(() => [...document.querySelectorAll('.cr-lines button, .cr-dock button, .cr-home button, .sv-box button, .sv-box summary, .sv-do button, .ant-modal .cr-ask button, .cr-lines .ant-checkbox-wrapper')].filter((e) => e.offsetParent).map((e) => [e.getBoundingClientRect(), e.innerText || e.ariaLabel]).filter(([r]) => r.height < 43.5 || r.width < 43.5).map(([r, n]) => `${n} ${Math.round(r.width)}x${Math.round(r.height)}`))
+      const small = await page.evaluate(() => [...document.querySelectorAll('.cr-lines button, .cr-dock button, .cr-home button, .cr-full button, .sv-box button, .sv-box summary, .sv-do button, .ant-modal .cr-ask button, .cr-lines .ant-checkbox-wrapper')].filter((e) => e.offsetParent).map((e) => [e.getBoundingClientRect(), e.innerText || e.ariaLabel]).filter(([r]) => r.height < 43.5 || r.width < 43.5).map(([r, n]) => `${n} ${Math.round(r.width)}x${Math.round(r.height)}`))
       t.ok(`${where}: every button has 44 px`, !small.length, small.slice(0, 4).join(', '))
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); t.ok(`${where}: nothing is wider than the page`, over <= 0, `${over} px`)
     },
@@ -186,6 +186,17 @@ const PARTS = {
     await t.page.getByRole('tab', { name: 'Storage' }).click(); await t.head('the other tab shows the same job', /sid-be-consumer/); await t.head('to its end', 'sid-be-consumer is running again')
   },
   async 'not known'(t) { await t.sees('said honestly', 'couldn\'t be found out just now'); await t.sees('nobody', 'Nobody is playing with others right now.'); await t.button('Deploy the newest version').click(); t.ok('only what is known', await t.dialog.locator('.cr-ask-list > li').count() === 1); await t.page.keyboard.press('Escape'); await t.shut(); await t.set({ nameless: true }); await t.button('Refresh').click(); await t.sees('not even its own version', 'Which version runs couldn\'t be found out just now.'); await t.button('Deploy the newest version').click(); t.ok('and still a question', /Deploy the newest version\?/.test(await t.dialog.innerText())) },
+  async 'a slow server'(t) {
+    await t.sees('it says that it takes long', 'The server is still looking.'); await t.pic('server'); await t.sees('and waits for it', 'changes not deployed yet', 30_000); await t.page.getByRole('tab', { name: 'Storage' }).click(); await t.button('See what lies there').click(); await t.page.getByLabel('Vault password').fill('test'); await t.button('Show', true).click(); await t.sees('what it does is said', 'Measuring what lies there. The first time this can take up to two minutes.'); await t.button('Measure again').evaluate((e) => e.scrollIntoView()); await t.pic('home')
+    t.ok('and no word of a silent server', await t.page.getByText('doesn\'t answer').count() === 0); await t.sees('the names', 'old-portfolio', 30_000)
+  },
+  async 'a cut off answer'(t) {
+    await t.sees('sizes', 'can go right now'); await t.button('See what lies there').click(); await t.page.getByLabel('Vault password').fill('test'); await t.button('Show', true).click(); await t.sees('meanwhile it is measuring', 'Measuring what lies there.'); await wait(3500); t.ok('the cut is no news', await t.page.getByText(/doesn't answer/).count() === 0); await t.sees('the second try brings the names', 'old-portfolio')
+    await t.button('Hide the names').click(); await t.page.reload(); await t.set({ fails: true }); await t.button('See what lies there').click(); await t.page.getByLabel('Vault password').fill('test'); await t.button('Show', true).click(); await t.sees('a failure with status 200 is one', 'The server could not be asked just now. Try again in a minute.'); await t.button('Try again').click(); await t.sees('and the next try', 'old-portfolio')
+  },
+  async 'nearly full'(t) {
+    await t.sees('said in one line', 'Only 1.8 GB are free. Clean something before it is full: on a full disk a restart may not come back.'); await t.fits('that'); await t.pic('line'); t.ok('and nothing is locked for it', await t.button('Restart all').isEnabled()); await t.button('Go to Storage').click(); await t.sees('it leads to where it can be cleaned', 'can go right now'); await t.sees('and stands there, too', /^Only 1\.8 GB are free/)
+  },
   async 'by keys'(t) {
     await t.sees('sizes', 'can go right now'); const on = () => t.page.evaluate(() => { const e = document.activeElement; return e.ariaLabel || e.closest('label')?.innerText || e.innerText || e.type || '' })
     const to = async (name, most = 90) => { for (let i = 0; i < most; i++) { if (name.test(await on())) return true; await t.page.keyboard.press('Tab') } return false }
@@ -206,11 +217,12 @@ const HOW = {
   'clean one': { set: { speed: 1 } }, 'clean several': { set: { speed: 0.6 } }, 'GitHub deploys': { tab: 'server' }, 'too many tabs': { set: { speed: 1 } },
   'home folder': { set: { speed: 8 } }, 'without root': { set: { noRoot: true } }, 'not measured': { set: { measured: false } }, 'nothing to clean': { set: { empty: true } }, 'older server': { set: { old: true } }, 'not Linux': { set: { notLinux: true }, tab: 'server' },
   'no connection': { tab: 'server' }, 'vault closed': { tab: 'server' }, deploy: { tab: 'server', set: { away: 20_000 } }, 'deploy and reload': { tab: 'server', set: { away: 5000 } }, 'deploy that goes back': { tab: 'server', set: { fail: 'deploy' }, theme: 'light' }, 'away for too long': { tab: 'server', set: { away: 9000 } },
+  'a cut off answer': { set: { cut: true } }, 'a slow server': { tab: 'server', set: { slowly: 18_000 } }, 'nearly full': { tab: 'server', set: { left: 1.8 * 1024 ** 3 } },
   'restart one': { tab: 'server', set: { down: 'sid-be-editor' } }, 'not known': { tab: 'server', set: { behind: null, playing: 0 } }, 'by keys': { reducedMotion: 'reduce' },
 }
 for (const [w, h, theme] of [[320, 640, 'light'], [390, 844, 'dark'], [768, 1024, 'light'], [1366, 768, 'light'], [1920, 1080, 'dark']]) { PARTS[`at ${w}`] = way; HOW[`at ${w}`] = { size: [w, h], theme } }
 
-const todo = Object.keys(PARTS).filter((name) => !ONLY || name.includes(ONLY)).sort((a, b) => (b === 'deploy') - (a === 'deploy')), started = Date.now()
+const todo = Object.keys(PARTS).filter((name) => !ONLY || new RegExp(ONLY).test(name)).sort((a, b) => (b === 'deploy') - (a === 'deploy')), started = Date.now()
 async function lane(api) {
   const server = await standIn(api)
   for (let name; (name = todo.shift());) {

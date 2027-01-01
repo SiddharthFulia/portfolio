@@ -10,7 +10,9 @@
 //   speed 20         jobs run that many times faster       away 20000   ms off the net
 //   old, notLinux, noRoot, measured, behind, playing, fail: 'clean' | 'deploy' | 'restart',
 //   dies (the job ends without an end), lose (the answer to a new job never arrives), deaf 9 (that many orders get no answer
-//   and begin nothing), nameless (its version isn't known), github (a deploy of GitHub is at work), full (too many are listening)
+//   and begin nothing), nameless (its version isn't known), github (a deploy of GitHub is at work), full (too many are listening),
+//   left 1900000000 (so many bytes are free), slowly 20000 (so long it looks before it says how things are or what lies in the home folder),
+//   cut (the next look at the home folder ends as a 504), fails (it ends as a failure with status 200)
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 
@@ -148,12 +150,16 @@ export async function standIn(port = 3171) {
     if (at === 'POST /api/admin/disk-stats/measure') { measure(slow(6000)); return good({ supported: true, error: null, ...s.measure }) }
     const care = path.startsWith('/api/admin/care') && path.slice('/api/admin/care'.length)
     if (care === false || s.set.old) return say(404, { status: false, message: 'Not found' })
+    // Something on the way cuts the first long answer off, or the server fails after it has begun to send.
+    if (care === '/home' && s.set.cut) { s.set.cut = false; await new Promise((go) => setTimeout(go, 3000)); res.writeHead(504, open); return res.end() }
+    if (care === '/home' && s.set.fails) { s.set.fails = false; res.writeHead(200, { ...open, 'Content-Type': 'application/json' }); res.write(' '); await new Promise((go) => setTimeout(go, 1500)); return res.end(' {"error":"The server could not be asked just now. Try again in a minute.","code":"FAILED"}') }
+    if (s.set.slowly && req.method === 'GET' && (care === '' || care === '/home')) await new Promise((go) => setTimeout(go, s.set.slowly))
     const until = s.keys.get(req.headers['x-care-key']), key = until > Date.now() ? until : null
     if (at.startsWith('GET') && care === '') {
-      if (s.set.notLinux) return good({ supported: false, why: 'This server runs on Windows. Cleaning, deploying and restarting work on the Linux server only.', root: false, busy: null, version: null, processes: [], playing: 0, bootsByItself: null, items: [], open: null })
+      if (s.set.notLinux) return good({ supported: false, disk: null, why: 'This server runs on Windows. Cleaning, deploying and restarting work on the Linux server only.', root: false, busy: null, version: null, processes: [], playing: 0, bootsByItself: null, items: [], open: null })
       const up = new Date(s.began).toISOString()
       return good({
-        supported: true, root: !s.set.noRoot, busy: s.jobs.find((j) => !j.end) ?? (s.set.github ? GITHUB : null), version: s.set.nameless ? null : { ...s.version, newest: s.set.behind == null ? null : { ...(s.set.behind ? COMMIT.next : s.version), behind: s.set.behind } },
+        supported: true, disk: { freeBytes: s.set.left ?? picture().freeBytes, sizeBytes: 96.7 * GB }, root: !s.set.noRoot, busy: s.jobs.find((j) => !j.end) ?? (s.set.github ? GITHUB : null), version: s.set.nameless ? null : { ...s.version, newest: s.set.behind == null ? null : { ...(s.set.behind ? COMMIT.next : s.version), behind: s.set.behind } },
         processes: NAMES.map((name, i) => ({ name, status: s.set.down === name ? 'errored' : 'online', since: i === 3 ? ago(60 * 24 * 21) : up, restarts: [41, 38, 12, 3][i], memory: s.set.down === name ? 0 : [286, 143, 97, 412][i] * MB, cpu: [3.2, 0.4, 0, 0.1][i] })),
         playing: s.set.playing, bootsByItself: true, items: items(), open: key ? new Date(key).toISOString() : null,
       })
