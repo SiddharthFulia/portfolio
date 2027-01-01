@@ -12,6 +12,7 @@ import { setOf } from '../../data/index.js'
 import { useRead, useTraining } from '../run/training.js'
 import { MODELS } from '../../list.js'
 import { rowsFor } from './advice.js'
+import { Chosen, useKept } from './Compare'
 import { many, plural } from './facts.js'
 import { jobAgain, jobOf, jobOfFile, keepForm, keyOf, savedModel } from './job.js'
 import Models from './Models'
@@ -94,7 +95,7 @@ function Save({ plan }) {
   </>
 }
 
-function DataPart({ plan, box, foot }) {
+function DataPart({ plan, box, foot, onLeave }) {
   const [look, setLook] = useState(false), [other, setOther] = useState(false), { table, source, progress, facts } = plan, notes = table.notes ?? [], set = source.kind === 'sample' ? setOf(source.id) : null
   let data = null, trouble = null
   if (look) try { data = plan.numbers().data } catch (e) { trouble = e }
@@ -110,7 +111,7 @@ function DataPart({ plan, box, foot }) {
         <Button className="!min-h-[44px]" aria-expanded={look} onClick={() => setLook(!look)}>{look ? 'Hide the pictures' : 'Show as pictures'}</Button>
         {source.from && table.format === 'csv' && <Button className="!min-h-[44px]" aria-expanded={other} onClick={() => setOther(!other)}>Read it differently</Button>}
         {table.whole !== false && source.kind !== 'sample' && source.kind !== 'dataset' && <Save plan={plan} />}
-        <Button className="!min-h-[44px]" onClick={plan.leave}>Another table</Button>
+        <Button className="!min-h-[44px]" onClick={onLeave}>Another table</Button>
       </div>
       {other && source.from && <ReadAgain plan={plan} />}
       {trouble && <Trouble of={{ title: 'These columns don’t work yet', message: trouble.message }} quiet />}
@@ -136,18 +137,22 @@ export default function Studio() {
   const [address, putAddress] = useAddress(), wanted = address.get('run'), [held, setHeld] = useState(!!wanted)
   const plan = usePlan({ set: address.get('set'), model: address.get('model'), held }), { stage, facts, open, model, entry, slug, put, read } = plan
   const live = useRef(null), t = useTraining(live), [state, remoteId] = useRead(t, (r) => [r.state, r.remote?.id]), [job, setJob] = useState(null), [trouble, setTrouble] = useState(null), [busyOpen, setBusyOpen] = useState(!!wanted)
+  const beside = useKept(t, job), compared = useMemo(() => (address.get('compare') ?? '').split(',').filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 6), [address])
   const panel = useRef(null), go = useRef(null), training = useRef(null), [near, setNear] = useState(true), [inside, setInside] = useState(false)
 
+  /** What was trained leaves the page. A run that goes on somewhere else goes on there. */
+  const clear = useCallback(() => { if (t.state === 'running' && t.remote?.id) t.end(); else t.stop(); setJob(null); setHeld(false); setTrouble(null); putAddress({ run: null, compare: null }) }, [t, putAddress])
+  const leave = useCallback(() => { clear(); plan.leave(); window.scrollTo({ top: 0 }) }, [clear, plan.leave]) // eslint-disable-line react-hooks/exhaustive-deps
   /** Whatever somebody brings: a table, or a model that was downloaded here. */
   const bringIn = useCallback(async (from) => {
     setTrouble(null)
     try {
       const saved = await savedModel(from)
-      if (!saved) { setJob(null); read(from); return }
+      if (!saved) { clear(); read(from); return }
       const now = await jobOfFile(saved)
-      plan.leave(); setJob(now)
+      clear(); plan.leave(); setJob(now)
     } catch (e) { setTrouble(e) }
-  }, [read, plan.leave]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [read, plan.leave, clear]) // eslint-disable-line react-hooks/exhaustive-deps
   const dragging = useAnywhere(bringIn)
 
   // ── A run of another day ──
@@ -163,10 +168,10 @@ export default function Studio() {
   }, [t, plan.bring, plan.leave, putAddress]) // eslint-disable-line react-hooks/exhaustive-deps
   const first = useRef(wanted)
   useEffect(() => { const id = first.current; first.current = null; if (id) openRun(id) }, [openRun])
-  const openTable = async (x) => { setTrouble(null); try { const { openDataset } = await flow(); setJob(null); plan.bring(await openDataset(x.id)) } catch (e) { setTrouble(e) } }
+  const openTable = async (x) => { setTrouble(null); try { const { openDataset } = await flow(); clear(); plan.bring(await openDataset(x.id)) } catch (e) { setTrouble(e) } }
 
   // the address keeps what a link can bring back
-  useEffect(() => { if (stage !== 'reading' && !busyOpen && !first.current) putAddress({ set: plan.source?.kind === 'sample' ? plan.source.id : null, model: plan.chosen ? plan.slug : address.get('model') && stage === 'empty' ? address.get('model') : null }) }, [stage, busyOpen, plan.source, plan.chosen, plan.slug]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (stage !== 'reading' && !busyOpen && !first.current) putAddress({ set: plan.source?.kind === 'sample' ? plan.source.id : null, model: plan.chosen ? plan.slug : null }) }, [stage, busyOpen, plan.source, plan.chosen, plan.slug]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (remoteId && job && !job.again) { putAddress({ run: remoteId }); keepForm(remoteId, job) } }, [remoteId, job]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const train = async (more = {}) => {
@@ -190,15 +195,14 @@ export default function Studio() {
   if (job?.again && model && came.current?.job !== job) came.current = { job, key } // a run found again: the plan as it came with it
   const changed = job && key !== (job.again ? came.current?.key : job.key), alone = job && stage === 'empty'
   const busy = state === 'running' && job?.source.kind !== 'model', can = stage === 'ready' && model && facts.used.length > 0 && (!facts.asks || facts.answer)
-  const close = () => { t.stop(); setJob(null); setHeld(false); putAddress({ run: null }) }
 
   const before = useRef(stage)
+  // a part that is opened by hand comes into view when it would begin below the fold
+  useEffect(() => { const el = panel.current; if (open && el && before.current === 'ready' && el.getBoundingClientRect().top > window.innerHeight * 0.6) glide(el, 'nearest') }, [open])
   useEffect(() => { // a table that was chosen far down the page: back to the sentence
     if (stage === 'ready' && before.current !== 'ready' && !job && go.current?.getBoundingClientRect().top < 0) window.scrollTo({ top: 0 })
     before.current = stage
   }, [stage, job])
-  // a part that opens is brought into view when it would begin below the fold
-  useEffect(() => { const el = panel.current; if (open && el && el.getBoundingClientRect().top > window.innerHeight * 0.6) glide(el, 'nearest') }, [open])
   useEffect(() => { // is the button in the sentence in view?
     if (!go.current) { setNear(true); return undefined }
     const io = new IntersectionObserver((l) => setNear(l.at(-1).isIntersecting), { rootMargin: '-70px 0px 0px' })
@@ -229,7 +233,7 @@ export default function Studio() {
             <div ref={go} className="mlst-go-box">{button()}{plan.most && facts.n > plan.most && <p className="ml-small">It takes {many(plan.most)} of the rows. <Button variant="bare" className="ml-link" onClick={() => put({ most: null })}>Take all again</Button></p>}</div>
           </header>
           {says}
-          {open === 'data' && <DataPart plan={plan} box={panel} foot={button(near ? 'secondary' : 'primary')} />}
+          {open === 'data' && <DataPart plan={plan} onLeave={leave} box={panel} foot={button(near ? 'secondary' : 'primary')} />}
           {open && open !== 'data' && (
             <Sheet key={open} plan={plan} name={open} box={panel} foot={button(near ? 'secondary' : 'primary')}>
               {open === 'question' && <Question plan={plan} />}
@@ -244,22 +248,22 @@ export default function Studio() {
           <header className="mlst-head">
             <h1 className="text-title">{job.name}</h1>
             <p className="ml-lead">{job.source.kind === 'model' ? <>{job.entry.title}, trained before{job.full.target ? <> to predict <b>{job.full.target.name}</b></> : ''} from {plural(job.fields.length, 'column')}. It runs in this browser.</> : 'The table of this run is not here, so you see what the run itself has kept.'}</p>
-            <div className="mlst-row"><Button icon={<ArrowLeft size={17} />} className="!min-h-[44px]" onClick={close}>Start with a table</Button></div>
+            <div className="mlst-row"><Button icon={<ArrowLeft size={17} />} className="!min-h-[44px]" onClick={leave}>Start with a table</Button></div>
           </header>
-        ) : (
+        ) : compared.length > 1 && stage === 'empty' ? <Chosen ids={compared} onIds={(ids) => putAddress({ compare: ids.join(',') })} onOpen={openRun} onBack={leave} /> : (
           <>
             <Head slug={address.get('model')} />
             {says}
             {plan.trouble && <Soon high={0}><Trouble of={plan.trouble} quiet /></Soon>}
             <Soon high={0}><Going onOpen={openRun} /></Soon>
-            <Start plan={{ ...plan, read: bringIn }} dragging={dragging} saved={<Work onRun={openRun} onTable={openTable} />} />
+            <Start plan={{ ...plan, read: bringIn }} dragging={dragging} saved={<Work onRun={openRun} onTable={openTable} onCompare={(ids) => { putAddress({ compare: ids.join(','), set: null, run: null }); window.scrollTo({ top: 0 }) }} />} />
           </>
         )}
 
       <div ref={training} className="mlst-after" hidden={!job} data-alone={alone || undefined}>
         <div ref={live}>{job && job.source.kind !== 'model' && <Running run={t} job={job} on={on} />}</div>
         {job?.source.kind === 'model' && <Use run={job.run} job={job} result={job.run.result} />}
-        {job && job.source.kind !== 'model' && (state === 'done' || state === 'stopped') && <Result run={t} job={job} />}
+        {job && job.source.kind !== 'model' && (state === 'done' || state === 'stopped') && <Result run={t} job={job} beside={beside} onOther={stage === 'ready' ? () => { put({ open: 'model' }); window.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }) } : null} />}
         {job && state === 'done' && <SupportLine kind="model" ready />}
       </div>
 

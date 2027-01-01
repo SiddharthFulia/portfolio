@@ -55,7 +55,7 @@ export async function jobAgain(t, { openDataset }) {
   if (!entry || !loaded) throw fail('This run can’t be shown', 'Its model is not here any more.')
   let plan = null, table = null, full = form?.recipe ?? null, data = null, rows = of?.rows ?? null
   const task = form?.task ?? (entry.needs?.y === 'either' ? (of?.classes ? 'classification' : 'regression') : entry.task === 'pictures' ? 'classification' : entry.task)
-  const set = of?.kind === 'set' ? setOf(of.id) : null, chosen = { slug, chosen: true, way, settings: { slug, values: params }, where: where ?? 'browser', seed: seed ?? 1, open: null }
+  const set = of?.kind === 'set' ? setOf(of.id) : null, chosen = { slug, chosen: 'run', way, settings: { slug, values: params }, where: where ?? 'browser', seed: seed ?? 1, open: null }
   try {
     if (set) {
       const from = of.from ?? {}, options = set.made ? { rows: of.rows, seed: from.seed, noise: from.noise } : undefined

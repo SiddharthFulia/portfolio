@@ -5,6 +5,7 @@ import { Button } from '../../../components/ui'
 import { still } from '../../../components/redesign/motion'
 import { useRead } from '../run/training.js'
 import { fieldsOf } from './facts.js'
+import { Beside } from './Compare'
 import { Analysis, analysis, NotKept, Report, Soon } from './others'
 import Take from './Take'
 import Try from './Try'
@@ -12,7 +13,8 @@ import Try from './Try'
 /** The model at work. Needs the recipe that turns a row of the table into numbers. */
 export function Use({ run, job, result }) {
   const { slug, model, table, data, task, entry, source, large } = job, full = result.recipe ?? job.full
-  const fields = useMemo(() => (table && full && full !== job.full ? fieldsOf(table, full) : job.fields), [table, full, job])
+  // of a large file the page has the beginning only, and the run knows the ranges of all of it
+  const fields = useMemo(() => (table && full && full !== job.full ? fieldsOf(table, full).map((f) => { const c = result.columns?.find((x) => x.name === f.name); return c && Number.isFinite(c.min) && Number.isFinite(c.max) ? { ...f, min: c.min, max: c.max } : f }) : job.fields), [table, full, job, result])
   if (!full || !fields || !model.predict || model.task === 'reduction') return null
   const classes = full.target?.classes ?? data?.classes ?? null, whole = !!table && !!data && data.n === table.n
   return (
@@ -30,7 +32,9 @@ export function Use({ run, job, result }) {
   )
 }
 
-export default function Result({ run, job }) {
+const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' })
+/** `beside`: { runs, drop } of this visit.   `onOther`: for somebody who wants to try another model on the same table. */
+export default function Result({ run, job, beside, onOther }) {
   const result = useRead(run, (t) => t.result), [report, setReport] = useState(false), [can, setCan] = useState(false)
   const { slug, model, page, data, full, entry, source } = job, names = useMemo(() => ({ classes: data?.classes ?? full?.target?.classes, target: full?.target?.name, columns: job.names }), [data, full, job.names])
   useEffect(() => { analysis().then((m) => setCan(!!m.Report), () => {}) }, [])
@@ -40,10 +44,13 @@ export default function Result({ run, job }) {
     <>
       <section className="ml-part mlst-analysis" aria-labelledby="mlst-good">
         <header className="mlst-titled"><h2 id="mlst-good" className="text-h2">How good <span className="serif-accent text-grad">is it?</span></h2>
-          <div className="mlst-row">{model.predict && model.task !== 'reduction' && full && <Button className="!min-h-[44px]" onClick={() => document.getElementById('mlst-try')?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' })}>Try it with your values</Button>}
+          <div className="mlst-row">{model.predict && model.task !== 'reduction' && full && <Button className="!min-h-[44px]" onClick={() => jump('mlst-try')}>Try it with your values</Button>}
+            {beside.runs.length > 1 && <Button className="!min-h-[44px]" onClick={() => jump('mlst-beside')}>Beside your other runs</Button>}
+            {onOther && <Button className="!min-h-[44px]" onClick={onOther}>Try another model</Button>}
             {can && <Button icon={<FileText size={17} />} className="!min-h-[44px]" onClick={() => setReport(true)}>Report</Button>}</div></header>
         <Soon high={320}><Analysis {...of} /></Soon>
       </section>
+      {beside.runs.length > 1 && <Beside runs={beside.runs} onDrop={beside.drop} />}
       <Soon high={0}><NotKept run={run} /></Soon>
       <Use run={run} job={job} result={result} />
       {report && <Soon><Report {...of} name={`${source.name}, ${entry.title}`} onClose={() => setReport(false)} /></Soon>}
