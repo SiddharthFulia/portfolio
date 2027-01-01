@@ -6,12 +6,14 @@
 //   node scripts/test-queues-browser.mjs http://localhost:3170     a dev server that runs already
 //   ONLY='key|sheet' …  only the parts with such a word in their name     SHOTS=some/folder …  also pictures
 //   PORT=3170  the page; the stand-in takes the port after it
+//   BUILT=http://localhost:4199   the address of the API in that build, if it is another one than that port
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { standIn } from './queues/stand-in.mjs'
 
 const PORT = Number(process.env.PORT || 3170), FROM = process.argv[2] || 'dist', SHOTS = process.env.SHOTS, ONLY = process.env.ONLY && new RegExp(process.env.ONLY)
+const { BUILT } = process.env, API = `http://localhost:${PORT + 1}`
 const SITE = FROM.startsWith('http') ? FROM : `http://localhost:${PORT}`, LINK = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 const host = FROM.startsWith('http') ? null : spawn(process.execPath, [fileURLToPath(new URL('./host.mjs', import.meta.url)), FROM, String(PORT)], { stdio: 'ignore' })
@@ -24,6 +26,7 @@ async function open(name, path, { size = [1366, 860], theme = 'dark', token = 's
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: theme, reducedMotion: still ? 'reduce' : 'no-preference' })
   await context.addInitScript(([t, k]) => { localStorage.setItem('sid-theme', t); if (k && !localStorage.getItem('put')) { localStorage.setItem('put', '1'); localStorage.setItem('sid-vault-token', k) } }, [theme, token])
   await context.route((u) => u.hostname !== 'localhost', (r) => r.abort())
+  if (BUILT && BUILT !== API) await context.route(`${BUILT}/**`, (r) => r.continue({ url: r.request().url().replace(BUILT, API) }))
   const errors = [], tab = async () => {
     const page = await context.newPage()
     page.on('pageerror', (e) => errors.push(e.message))
@@ -53,7 +56,7 @@ async function open(name, path, { size = [1366, 860], theme = 'dark', token = 's
 }
 
 /* ── An order is made once ── */
-const field = (on) => on.getByRole('textbox', { name: 'YouTube link' }), download = async (t, on = t.page, url = LINK) => { await field(on).fill(url); await t.button(/^Download MP4/, on).click() }
+const field = (on) => on.getByRole('textbox', { name: 'YouTube link' }), download = async (t, on = t.page, url = LINK) => { await field(on).fill(url); await t.button(/Download MP4/, on).click() }
 const made = () => s.jobs.size, keys = () => new Set(s.orders.map((o) => o.key)).size
 const rows = (on) => on.locator('.yt-row').count()
 
@@ -64,7 +67,7 @@ const PARTS = {
     await download(t); await t.until('the same once more is another order', async () => made() === 2); t.ok('under another key', keys() === 2)
   }],
   'key, pressed twice': ['/yt-dl', { how: { slow: 700 } }, async (t) => {
-    await field(t.page).fill(LINK); await t.button(/^Download MP4/).dblclick(); await t.page.keyboard.press('Enter')
+    await field(t.page).fill(LINK); await t.button(/Download MP4/).dblclick(); await t.page.keyboard.press('Enter')
     await t.until('the download stands in the list', async () => await rows(t.page) === 1); await wait(900); t.ok('one job', made() === 1, `${made()} jobs`)
   }],
   'key, cut before the server had it': ['/yt-dl', { how: { cut: 'before' } }, async (t) => {
@@ -85,7 +88,7 @@ const PARTS = {
   }],
   'key, a server from before': ['/yt-dl', { how: { keeps: false, cut: 'after' } }, async (t) => {
     await download(t); await t.until('the page says that no answer came', async () => !!(await t.page.locator('#yt-link-note').innerText()).trim(), 20_000)
-    t.ok('nothing is sent twice by itself', s.orders.length === 1); await t.button(/^Download MP4/).click(); await t.until('a press is a press', async () => s.orders.length === 2); t.ok('under a new key', keys() === 2)
+    t.ok('nothing is sent twice by itself', s.orders.length === 1); await t.button(/Download MP4/).click(); await t.until('a press is a press', async () => s.orders.length === 2); t.ok('under a new key', keys() === 2)
   }],
   'key, a picture': ['/ai/image?tab=t2i', { how: { cut: 'after' } }, async (t) => {
     await t.page.locator('#image-prompt').fill('a lighthouse in a storm'); await t.page.locator('.st-go').filter({ visible: true }).first().dblclick(); await t.until('it goes out again under its key', async () => s.orders.length === 2)
