@@ -7,7 +7,7 @@
 const KINDS = { f64: Float64Array, f32: Float32Array, u8: Uint8Array }
 
 /** X as the kind the head names; an array that already is one stays as it is. */
-export const asKind = (type, list) => (list instanceof KINDS[type] ? list : KINDS[type].from(list))
+export const asKind = (type, list) => (list instanceof KINDS[type] ? list : new KINDS[type](list))
 
 export function pack(head, X, y) {
   const text = new TextEncoder().encode(JSON.stringify(head)), at = (8 + text.length + 7) & ~7
