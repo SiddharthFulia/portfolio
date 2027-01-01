@@ -100,13 +100,13 @@ const VIEWS = {
   },
   matrix(v, at, no) {
     shape({ rows: whole(1, 2000), cols: whole(1, 2000), values: nums(), tone: (t, a, n) => { if (!['two-sided', 'one-sided'].includes(t)) n(`${a} is ${show(t)}, it must be 'two-sided' or 'one-sided'`); } },
-      { ...title, rowNames: list(text), colNames: list(text), lit: list(nums(2)), numbers: flag })(v, at, no);
+      { ...title, rowNames: list(text), colNames: list(text), lit: list(nums(2)), numbers: flag, axes })(v, at, no);
     grid(v, at, no, v.cols, v.rows);
     if (v.rowNames && v.rowNames.length !== v.rows) no(`${at}.rowNames has ${v.rowNames.length} names for ${v.rows} rows`);
     if (v.colNames && v.colNames.length !== v.cols) no(`${at}.colNames has ${v.colNames.length} names for ${v.cols} columns`);
     if (Array.isArray(v.lit)) for (const [r, c] of v.lit) if (r >= v.rows || c >= v.cols || r < 0 || c < 0) { no(`${at}.lit names [${r}, ${c}], outside of ${v.rows} × ${v.cols}`); break; }
   },
-  bars: shape({ items: list(shape({ label: text, value: num }, { tone, low: num, high: num }), { min: 1, max: 200 }) }, { ...title, limit: num }),
+  bars: shape({ items: list(shape({ label: text, value: num }, { tone, low: num, high: num }), { min: 1, max: 200 }) }, { ...title, limit: num, line: shape({ value: num }, { label: text }) }),
   pictures(v, at, no) {
     shape({ ...size, count: whole(1, 400), values: nums() }, { ...title, captions: list(text), lit: list(whole(0)), cols: whole(1, 100) })(v, at, no);
     grid(v, at, no, v.w, v.h, v.count);
@@ -122,9 +122,9 @@ const VIEWS = {
     if (Array.isArray(v.links)) for (const [a, i, b, j] of v.links) if (!v.rows?.[a]?.items?.[i] || !v.rows?.[b]?.items?.[j]) { no(`${at}.links names word ${i} of row ${a} and ${j} of row ${b}, one of them does not exist`); break; }
   },
   series(v, at, no) {
-    shape({ x: nums(), lines: list(shape({ label: text, y: nums() }, { tone, dash: flag }), { min: 1 }) }, { ...title, band: shape({ low: nums(), high: nums() }, { tone }), at: num, axes })(v, at, no);
+    shape({ lines: list(shape({ label: text, y: nums() }, { tone, dash: flag, dots: flag, x: nums() }), { min: 1 }) }, { ...title, x: nums(), range, span: range, diagonal: flag, mark: nums(2), band: shape({ low: nums(), high: nums() }, { tone }), at: num, axes })(v, at, no);
     const n = v.x?.length;
-    v.lines?.forEach?.((l, i) => { if (l.y?.length > n) no(`${at}.lines[${i}].y has ${l.y.length} numbers, x has ${n}`); });
+    v.lines?.forEach?.((l, i) => { const own = l.x?.length ?? n; if (own === undefined) no(`${at} needs x, or an x in every line`); else if (l.y?.length > own) no(`${at}.lines[${i}].y has ${l.y.length} numbers, x has ${own}`); });
     if (v.band && (v.band.low?.length !== n || v.band.high?.length !== n)) no(`${at}.band must have ${n} numbers each in low and high`);
   },
   graph(v, at, no) {
@@ -152,6 +152,8 @@ export function checkView(key, view, at = `views.${key}`) {
 }
 
 const BAD = /\bNaN\b|undefined|\[object |Infinity/;
+// “from 1.73 to 1.73” in a sentence. One plain word like “from round to round” is a figure of speech and may stay.
+const sameTwice = (text) => { for (const m of text.matchAll(/\bfrom (.{1,60}?) to \1(?!\w|[.,/]\d|-\d)/g)) if (!/^[a-z]+$/.test(m[1])) return m[0]; return null; };
 /**
  * One frame. context: { look, before: the merged views so far, phases: ids of page.js, math: ids, step: that of the frame before, of }.
  * Gives { wrong, views }: what is wrong, and the merged views to pass on as `before`.
@@ -176,6 +178,8 @@ export function checkFrame(frame, { look = true, before = {}, phases = null, mat
     if (frame.say.length > 160) no(`${at}: say has ${frame.say.length} letters, at most 160`);
     if (BAD.test(frame.say)) no(`${at}: say shows ${show(frame.say)}`);
     for (const m of wordsWrong(frame.say)) no(`${at}: say ${m}`);
+    const twice = sameTwice(frame.say);
+    if (twice) no(`${at}: say goes “${twice}”, twice the same. Write \`The loss ${'${sayPair(old, now)}'}.\` with sayPair() of fit.js: ${show(frame.say)}`);
     if (/[1-9]\d*\.\d{6,}|\b0\.0*[1-9]\d{5,}/.test(frame.say)) no(`${at}: say has a number with too many digits, use say() of fit.js: ${show(frame.say)}`);
   }
   if (frame.eq && math && !math.includes(frame.eq)) no(`${at}: eq “${frame.eq}” is not the id of a formula in page.js (there: ${math.join(', ')})`);
@@ -210,7 +214,7 @@ export function checkModel(model, slug = model?.slug) {
     where: list((v, a) => { if (!['browser', 'server', 'gpu'].includes(v)) no(`${a} is ${show(v)}`); }, { min: 1 }),
     cost: func, train: func, predict: func, save: func, load: func,
     grads: (v, a) => { if (typeof v !== 'function' && !/^none: .{10,}/.test(v)) no(`${a} must be a function, or a text “none: why nothing here follows a gradient”`); },
-  }, { needs: (v, a) => shape({ y: (y, p) => { if (!['number', 'class', 'either', 'none'].includes(y)) no(`${p} is ${show(y)}, it must be 'number', 'class', 'either' or 'none'`); }, rows: range, features: (f, p) => { nums(2)(f, p, no); if (isList(f) && f[0] > f[1]) no(`${p} must go from low to high`); } })(v, a, no), proba: func, score: func, space: func,
+  }, { needs: (v, a) => shape({ y: (y, p) => { if (!['number', 'class', 'either', 'none'].includes(y)) no(`${p} is ${show(y)}, it must be 'number', 'class', 'either' or 'none'`); }, rows: range, features: (f, p) => { nums(2)(f, p, no); if (isList(f) && f[0] > f[1]) no(`${p} must go from low to high`); } }, { low: (x, p) => { num(x, p, no); if (v.y !== 'number') no(`${p} is the least answer a model of numbers can take, and needs.y is ${show(v.y)}`); } })(v, a, no), proba: func, score: func, space: func,
     worlds: list((w, a) => { if (!isPlain(w)) no(`${a} must be an object`); else for (const k of ['id', 'title', 'about', 'kind']) text(w[k], `${a}.${k}`, no); }, { min: 1 }), make: shape({ box: func, draw: func }), play: func, decided: func, more: func, whole: flag,
     seconds: (v, a) => { num(v, a, no); if (!(v > 4 && v <= 60)) no(`${a} is ${show(v)}: how long a watched run may take, above 4 and at most 60`); },
     ask: list(shape({ id: text, title: text, say: text, fields: list(isPlainRule), answer: func }, { button: text }), { min: 1, max: 4 }),

@@ -60,6 +60,7 @@ export function problemWith(model, data) {
   const k = classCount(data);
   for (let i = 0; i < n; i++) {
     if (!Number.isFinite(y[i])) return `Row ${i + 1} has no answer to learn from.`;
+    if (aim === 'number' && y[i] < needs.low) return `Row ${i + 1} has the answer ${Number(y[i].toPrecision(6))}. This model takes only numbers from ${needs.low} upwards.`;
     if (aim === 'class' && (y[i] < 0 || y[i] !== Math.floor(y[i]) || y[i] >= k)) return `Row ${i + 1} has the class ${y[i]}, and there are ${k} classes.`;
   }
   if (aim === 'class' && k < 2) return 'This model needs at least two classes.';

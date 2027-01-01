@@ -95,11 +95,12 @@ async function one(slug, only, showAll) {
   const finite = (v, where) => { const bad = flat(v).findIndex((x) => !Number.isFinite(x)); if (bad >= 0) no(`${where} has a value that is not a finite number (place ${bad})`); return bad < 0; };
   const usable = main && model.needs ? problemWith(model, main) : null;
   if (usable) no(`the data set ${home} of page.stage does not fit the model: ${usable}`);
-  const ready = (main && !usable) || model.needs === null;
+  const ready = (main && !usable) || model.needs === null, left = ready ? [] : ['frames', 'grads', 'seed', 'ends', 'save', 'stop', 'strange', 'cost', 'large'].filter(want);
+  if (left.length) no(`not run, because there is no data set to train on (page.js names it in stage.set): ${left.join(', ')}`);
 
   await part('page', async () => {
     for (const w of check.checkModel(model, slug)) no(w);
-    if (model.stream && existsSync(at('src/ml/core/stream.js'))) { const { checkStream } = await load('src/ml/core/stream.js'); for (const w of checkStream?.(model) ?? []) no(w); }
+    if (model.stream && existsSync(at('src/ml/core/stream.js'))) { const { checkStream } = await load('src/ml/core/stream.js'); for (const w of (await checkStream?.(model)) ?? []) no(w); }
     const source = readFileSync(at(`src/ml/models/${slug}/model.js`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/([^:])\/\/ .*$/gm, '$1');
     for (const [rule, why] of [[/Math\.random/, 'Math.random: take rng'], [/\bDate\b|performance\./, 'a clock: run.js watches the time'], [/\b(document|window|fetch|localStorage|process|require)\b\s*[.(]/, 'something that not every place has']]) if (rule.test(source)) no(`model.js uses ${why}`);
     for (const [, from] of source.matchAll(/(?:from|import)\s*\(?['"]([^'"]+)['"]/g)) if (!/^\.\.\/\.\.\/core\/[\w/-]+\.js$|^\.\.\/_[\w-]+\/[\w/-]+\.js$|^\.\/[\w-]+\.js$/.test(from)) no(`model.js imports ${from}: allowed is only ../../core/….js (with .js at the end)`);
@@ -300,15 +301,16 @@ async function one(slug, only, showAll) {
     }
   });
 
+  const least = model.needs?.low, answer = (s) => (least === undefined ? s : least + Math.min(1000, Math.round(Math.exp(0.15 * s)))); // needs.low: counts from there upwards
   await part('strange', async () => {
     if (!model.needs || !ready) return;
     const aim = aimOf(model, main), k = main.classes?.length ?? 0, low = Math.max(model.needs.rows[0], 2), wide = Math.min(500, model.needs.features[1]), rng = makeRng(9);
     const d = Math.min(Math.max(2, model.needs.features[0]), model.needs.features[1]), most = model.needs.rows[1];
-    const make = (n, cols, value, y) => ({ X: Float64Array.from({ length: n * cols }, (_, i) => value(Math.floor(i / cols), i % cols)), y: aim === 'none' ? null : Float64Array.from({ length: n }, (_, i) => (y ? y(i) : aim === 'class' ? i % k : rng.normal())), n, d: cols, classes: aim === 'class' ? main.classes : null, columns: null });
+    const make = (n, cols, value, y) => ({ X: Float64Array.from({ length: n * cols }, (_, i) => value(Math.floor(i / cols), i % cols)), y: aim === 'none' ? null : Float64Array.from({ length: n }, (_, i) => (y ? y(i) : aim === 'class' ? i % k : answer(rng.normal()))), n, d: cols, classes: aim === 'class' ? main.classes : null, columns: null });
     const n = Math.min(Math.max(low, 30), most), few = Math.max(low, aim === 'class' ? 2 : 2), kinds = {
       'all rows equal': make(n, d, () => 1.5), 'a column without spread': make(n, d, (i, j) => (j ? rng.normal() : 4)), [`only ${few} rows`]: make(few, d, () => rng.normal()),
       [`${n} rows with ${wide} columns`]: make(n, wide, () => rng.normal()), 'two columns that are the same': make(n, d, (i) => Math.sin(i * 12.9)), 'numbers around a million': make(n, d, () => 1e6 * (1 + 0.1 * rng.normal())), 'numbers around a millionth': make(n, d, () => 1e-6 * rng.normal()),
-      ...(aim === 'number' ? { 'the same answer in every row': make(n, d, () => rng.normal(), () => 3) } : aim === 'class' ? { 'one class in all rows': make(n, d, () => rng.normal(), () => 0), 'a class with a single row': make(n, d, () => rng.normal(), (i) => (i ? 0 : 1)) } : {}),
+      ...(aim === 'number' ? { 'the same answer in every row': make(n, d, () => rng.normal(), () => (least ?? 0) + 3) } : aim === 'class' ? { 'one class in all rows': make(n, d, () => rng.normal(), () => 0), 'a class with a single row': make(n, d, () => rng.normal(), (i) => (i ? 0 : 1)) } : {}),
     };
     if (main.picture || main.shape) { delete kinds[`${n} rows with ${wide} columns`]; if (d !== main.d) return; }
     for (const name in kinds) for (const way of ways) for (const share of [0, 0.2]) {
@@ -325,7 +327,7 @@ async function one(slug, only, showAll) {
   // made rows for the two checks of size: a few groups, and a weighted sum of the columns as the answer
   const bulk = (n, d) => {
     const rng = makeRng(11), aim = aimOf(model, main), k = main?.classes?.length ?? 0, X = new Float64Array(n * d), y = aim === 'none' ? null : new Float64Array(n);
-    for (let i = 0; i < n; i++) { const g = rng.int(4); let s = 0; for (let j = 0; j < d; j++) { const v = rng.normal() + 2.5 * (((g >> (j & 1)) & 1) - 0.5) * 2; X[i * d + j] = v; s += (j % 3 ? 0.5 : -1) * v; } if (y) y[i] = aim === 'class' ? Math.min(k - 1, Math.max(0, Math.floor((s / (d ** 0.5 * 4) + 0.5) * k))) : s + rng.normal(); }
+    for (let i = 0; i < n; i++) { const g = rng.int(4); let s = 0; for (let j = 0; j < d; j++) { const v = rng.normal() + 2.5 * (((g >> (j & 1)) & 1) - 0.5) * 2; X[i * d + j] = v; s += (j % 3 ? 0.5 : -1) * v; } if (y) y[i] = aim === 'class' ? Math.min(k - 1, Math.max(0, Math.floor((s / (d ** 0.5 * 4) + 0.5) * k))) : answer(s + rng.normal()); }
     return { X, y, n, d, classes: aim === 'class' ? main.classes : null, columns: null };
   };
   const odd = !model.needs || main?.picture || main?.shape || ['sequence', 'recommend', 'generation', 'pictures', 'control'].includes(model.task);
@@ -404,11 +406,17 @@ async function core() {
     ok(far(L.matMul(U, Float64Array.from(Vt, (v, i) => v * s[Math.floor(i / n)]), m, k, n), A) < 1e-12 && far(L.gram(U, m, k), L.eye(k)) < 1e-12, `svd ${m} × ${n}`);
     ok(far(L.matMul(q.Q, q.R, m, q.k, n), A) < 1e-12 && far(L.gram(q.Q, m, q.k), L.eye(q.k)) < 1e-12, `qr ${m} × ${n}`);
   }
+  ok(Math.abs(L.logDet([Math.cos(0.785), -Math.sin(0.785), Math.sin(0.785), Math.cos(0.785)], 2)) < 1e-15, 'logDet of a turn is 0');
+  for (const [m, n, r0] of [[20, 9, 3], [9, 20, 3], [60, 30, 30 - 1], [5, 5, 0]]) {        // fewer directions than columns
+    const A = L.matMul(rnd(m * Math.max(1, r0)), Float64Array.from(rnd(Math.max(1, r0) * n), (v) => (r0 ? v : 0)), m, Math.max(1, r0), n), { U, s, Vt, k } = L.svd(A, m, n);
+    ok(far(L.matMul(U, Float64Array.from(Vt, (v, i) => v * s[Math.floor(i / n)]), m, k, n), A) < 1e-12 && far(L.gram(U, m, k), L.eye(k)) < 1e-12 && far(L.matMul(Vt, L.transpose(Vt, k, n), k, n, k), L.eye(k)) < 1e-12 && s.filter((v) => v > 1e-12 * (s[0] || 1)).length === r0, `svd ${m} × ${n} of rank ${r0}`);
+  }
   for (const n of [1, 2, 5, 40]) {
     const A = L.gram(rnd(3 * n * n), 3 * n, n), v = rnd(n), { values, vectors } = L.eigSym(A, n);
     ok(far(L.matMul(L.transpose(vectors, n, n), Float64Array.from(vectors, (x, i) => x * values[Math.floor(i / n)]), n, n, n), A) < 1e-11 * (1 + values[0]), `eigSym ${n}`);
     ok(far(L.matVec(A, L.solveSpd(A, v, n), n, n), v) < 1e-9 && far(L.matVec(A, L.solve(A, v, n), n, n), v) < 1e-9 && far(L.matMul(A, L.inverse(A, n), n, n, n), L.eye(n)) < 1e-9, `solve ${n}`);
     ok(Math.abs(L.logDet(A, n) - values.reduce((t, x) => t + Math.log(x), 0)) < 1e-9, `logDet ${n}`);
+    { const B = rnd(n * n), { s } = L.svd(B, n, n), want = s.reduce((t, x) => t + Math.log(x), 0); ok(Math.abs(L.logDet(B, n) - want) < 1e-9 * (1 + Math.abs(want)), `logDet ${n}, not symmetric: ${L.logDet(B, n)}, not ${want}`); }
   }
   ok(L.cholesky(Float64Array.of(1, 2, 2, 1), 2) === null, 'cholesky accepts a matrix that is not positive definite');
   { const A = rnd(150), y = rnd(50); for (let i = 0; i < 50; i++) A[i * 3 + 1] = 2 * A[i * 3]; const s = L.lstsq(A, y, 50, 3); ok(s.rank === 2 && Math.abs(s.x[1] - 2 * s.x[0]) < 1e-12, 'lstsq with dependent columns is not the shortest answer'); }
@@ -430,6 +438,31 @@ async function core() {
   for (const columns of [['width', 'height'], [{ name: 'width', kind: 'number' }, { name: 'height', kind: 'number' }]]) {
     const data = { X: Float64Array.of(1, NaN), n: 1, d: 2, columns, target: { name: 'price', kind: 'number' }, y: Float64Array.of(1), classes: null }, { columns: c, target } = R.inputOf(data);
     ok(c.join() === 'width,height' && target === 'price' && R.problemWith({ needs: { y: 'number', rows: [1, 9], features: [1, 9] } }, data) === 'Row 1 has no number in column height.', 'run.js does not read the names of columns');
+  }
+  { // the worker's side, with a port made here: a run, rows, a question to the trained model, and the same from what was saved
+    const { serve } = await load('src/ml/core/worker.js'), line = (await load('src/ml/models/linear-regression/model.js')).default, heard = [], ears = [];
+    const model = { ...line, ask: [{ id: 'at', title: 'At', say: 'At.', fields: [{ id: 'x', label: 'x', kind: 'number', min: 0, max: 9, step: 0.1, def: 2, say: 'x' }], * answer(s, { x }, { params }) { yield { text: `${params.scale}` }; yield { text: F.say(line.predict(s, Float64Array.of(x), 1)[0]) }; } }] };
+    const port = { postMessage(m) { heard.push(structuredClone(m)); for (const ear of ears) ear(); } }, wait = (find) => new Promise((done, stop) => { const t = setTimeout(() => stop(new Error(`the worker does not answer: ${JSON.stringify(heard.at(-1))?.slice(0, 200)}`)), 20000), look = () => { const m = heard.find(find); if (m) { clearTimeout(t); done(m); } }; ears.push(look); look(); });
+    serve(port, async () => model);
+    const X = Float64Array.from({ length: 20 }, (_, i) => i / 2), y = X.map((v) => 3 * v + 1), to = (data) => port.onmessage({ data });
+    to({ type: 'start', id: 'a', slug: 'x', options: { data: { X, y, n: 20, d: 1, columns: ['x'], target: 'y' }, way: 'exact', look: true } });
+    const { result } = await wait((m) => m.type === 'result' && m.id === 'a');
+    to({ type: 'call', id: 'a', ask: 1, part: 'question', args: ['at', { x: 4 }, 1] }); to({ type: 'save', id: 'a', ask: 2 }); to({ type: 'call', id: 'a', ask: 3, part: 'question', args: ['no', {}, 1] });
+    const one = await wait((m) => m.ask === 1), { saved } = await wait((m) => m.ask === 2), none = await wait((m) => m.ask === 3);
+    to({ type: 'load', id: 'b', slug: 'x', saved: JSON.parse(JSON.stringify(saved)), params: result.params }); await wait((m) => m.type === 'result' && m.id === 'b'); to({ type: 'call', id: 'b', ask: 4, part: 'question', args: ['at', { x: 4 }, 1] });
+    const again = await wait((m) => m.ask === 4);
+    ok(heard.some((m) => m.type === 'frames') && one.answer?.length === 2 && one.answer[1].text === '13' && JSON.stringify(one.answer) === JSON.stringify(again.answer) && none.type === 'error', `worker: ${JSON.stringify([one, again, none])}`);
+  }
+  { // the least answer a model can take
+    const R = await load('src/ml/core/run.js'), m = { needs: { y: 'number', low: 0, rows: [2, 9], features: [1, 9] } }, of = (...y) => R.problemWith(m, { X: Float64Array.of(1, 2), y: Float64Array.from(y), n: 2, d: 1 });
+    ok(of(0, 2) === null && of(3, -1) === 'Row 2 has the answer -1. This model takes only numbers from 0 upwards.', `needs.low: ${of(0, 2)} | ${of(3, -1)}`);
+  }
+  { // an old and a new number in one sentence
+    const told = (text) => C.checkFrame({ phase: 'a', step: 0, of: 1, values: {}, say: text }).wrong;
+    for (const [a, b, want] of [[0.5, 0.25, 'goes from 0.5 to 0.25'], [1.7301, 1.7312, 'goes from 1.73 to 1.731'], [1.73012, 1.73021, 'goes from 1.7301 to 1.7302'], [1.730001, 1.730002, 'hardly moves any more, it is 1.73'], [2, 2, 'stays at 2'], [0, 1e-7, 'goes from 0 to 1e-7'], [1234.1, 1234.3, 'goes from 1234.1 to 1234.3'], [-1, 1, 'goes from -1 to 1']]) ok(F.sayPair(a, b) === want, `sayPair(${a}, ${b}) says “${F.sayPair(a, b)}”, not “${want}”`);
+    for (let i = 0; i < 400; i++) { const a = r.normal() * 10 ** r.int(9) / 1e4, b = a * (1 + r.normal() * 10 ** -r.int(9)), w = told(`The loss ${F.sayPair(a, b)}.`); ok(!w.length, `check.js refuses sayPair(${a}, ${b}): ${w[0]}`); }
+    for (const text of ['It goes from 1.73 to 1.73.', 'Loss from 3 % to 3 % now.', 'It falls from (1, 2) to (1, 2), slowly.', 'From here: a from 1 to 2, b from 3 to 3.']) ok(told(text).length === 1, `check.js lets “${text}” pass`);
+    for (const text of ['It goes from 1.7 to 1.73.', 'It goes from 1 to 1e-5.', 'It goes from 2 to 20.', 'It shakes from round to round.', 'It goes from 1 to 1,200.']) ok(!told(text).length, `check.js refuses “${text}”: ${told(text)[0]}`);
   }
   for (const v of [0.000123456, 0.000658, 0.0123456, 1.23456789, 98.7654321, 123456.789, 7.7e-9]) ok(!C.checkFrame({ phase: 'a', step: 0, of: 1, values: {}, say: `It is ${F.say(v)}.` }).wrong.length, `check.js refuses the number ${F.say(v)} that say() makes`);
   for (const t of ['0.00012345678', '1.2345678', '0.1234567']) ok(C.checkFrame({ phase: 'a', step: 0, of: 1, values: {}, say: `It is ${t}.` }).wrong.length === 1, `check.js lets ${t} pass`);

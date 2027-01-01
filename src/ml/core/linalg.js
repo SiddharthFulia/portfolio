@@ -196,10 +196,10 @@ export function gather(n, old = null) {
         at += now; seen += now;
       }
     },
-    solve: ({ tol = 1e-12 } = {}) => solveTriangle(W, n, tol),
+    solve: ({ tol = 1e-12 } = {}) => solveTriangle(W, n, tol, Math.min(n, seen)),
   };
 }
-function solveTriangle(W, n, tol) {
+function solveTriangle(W, n, tol, m) {                     // m: with fewer rows than columns only m rows of the triangle say something
   const c = n + 1, R = new Float64Array(n * n), q = new Float64Array(n);
   for (let i = 0; i < n; i++) { for (let j = i; j < n; j++) R[i * n + j] = W[i * c + j]; q[i] = W[i * c + n]; }
   const rest = W[n * c + n] * W[n * c + n];
@@ -214,11 +214,13 @@ function solveTriangle(W, n, tol) {
     }
     return { x, rank: n, rss: rest };
   }
-  const { U, s, Vt } = svd(R, n, n), x = new Float64Array(n);
+  const x = new Float64Array(n);
+  if (!m) return { x, rank: 0, rss: rest };
+  const { U, s, Vt } = svd(R.subarray(0, m * n), m, n);
   let rank = 0, missed = 0;
-  for (let k = 0; k < n; k++) {
+  for (let k = 0; k < m; k++) {
     let u = 0;
-    for (let i = 0; i < n; i++) u += U[i * n + k] * q[i];
+    for (let i = 0; i < m; i++) u += U[i * m + k] * q[i];
     if (s[k] > tol * s[0]) { rank++; axpy(u / s[k], Vt.subarray(k * n, k * n + n), x); } else missed += u * u;
   }
   return { x, rank, rss: rest + missed };
@@ -353,7 +355,7 @@ export function svd(A, m, n) {
   }
   const { Q, R } = qr(A, m, n);
   const J = eye(n), sizes = new Float64Array(n);
-  const tiny = norm(R) * 1e-300;
+  const none = (3e-16 * norm(R)) ** 2;                     // squared length of a row that is only rounding: it is not turned any more
   for (let sweep = 0; sweep < 40; sweep++) {
     let turned = false;
     for (let p = 0; p < n - 1; p++) {
@@ -366,9 +368,9 @@ export function svd(A, m, n) {
             let t = R[a + i]; R[a + i] = R[b + i]; R[b + i] = -t;
             t = J[a + i]; J[a + i] = J[b + i]; J[b + i] = -t;
           }
-          const t = x; x = y; y = t; z = -z; turned = true;
+          const t = x; x = y; y = t; z = -z; if (x > none) turned = true;
         }
-        if (Math.abs(z) <= 1e-15 * Math.sqrt(x) * Math.sqrt(y) || Math.abs(z) <= tiny) continue;
+        if (y <= none || Math.abs(z) <= 1e-15 * Math.sqrt(x) * Math.sqrt(y)) continue;
         turned = true;
         const g = (y - x) / (2 * z), t = Math.sign(g || 1) / (Math.abs(g) + Math.sqrt(1 + g * g));
         const c = 1 / Math.sqrt(1 + t * t), s = c * t;
@@ -385,11 +387,23 @@ export function svd(A, m, n) {
   const s = new Float64Array(n), Vt = new Float64Array(n * n), T = new Float64Array(n * n);
   order.forEach((from, k) => {
     s[k] = sizes[from];
-    if (s[k] > 0) for (let i = 0; i < n; i++) R[from * n + i] /= s[k];
+    if (s[k] * s[k] > none) for (let i = 0; i < n; i++) R[from * n + i] /= s[k];
+    else fill(R, from * n, Vt, k, n);
     const sign = turn(R, from * n, Vt, k * n, n);
     for (let i = 0; i < n; i++) T[i * n + k] = sign * J[from * n + i];
   });
   return { U: matMul(Q, T, m, n, n), s, Vt, k: n };
+}
+
+// A direction at right angles to the first k rows of V, for a row of which nothing but rounding is left.
+function fill(to, at, V, k, n) {
+  const v = new Float64Array(n);
+  let best = 0, least = Infinity;                          // the axis that the rows so far use least
+  for (let j = 0; j < n; j++) { let u = 0; for (let r = 0; r < k; r++) u += V[r * n + j] * V[r * n + j]; if (u < least) { least = u; best = j; } }
+  v[best] = 1;
+  for (let twice = 0; twice < 2; twice++) for (let r = 0; r < k; r++) { const row = V.subarray(r * n, r * n + n); axpy(-dot(row, v, n), row, v); }
+  const len = norm(v);
+  for (let j = 0; j < n; j++) to[at + j] = v[j] / len;
 }
 
 // LU with row exchanges, in place. Gives { order, sign } or null when singular.
@@ -434,9 +448,11 @@ export function inverse(A, n) {
   }
   return out;
 }
-/** log |det A|, through Cholesky where it can be. −Infinity when A is singular. */
+/** log |det A| of any square A: through Cholesky when A is symmetric and positive, else LU. −Infinity when A is singular. */
 export function logDet(A, n) {
-  const L = cholesky(A, n);
+  let even = true;                                         // cholesky reads one triangle only, so it has to be asked first
+  for (let i = 1; i < n && even; i++) for (let j = 0; j < i; j++) if (A[i * n + j] !== A[j * n + i]) { even = false; break; }
+  const L = even ? cholesky(A, n) : null;
   let s = 0;
   if (L) { for (let i = 0; i < n; i++) s += Math.log(L[i * n + i]); return 2 * s; }
   const W = Float64Array.from(A);

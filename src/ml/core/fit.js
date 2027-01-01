@@ -121,3 +121,13 @@ export function say(v, digits = 3) {
   if (a >= 10 ** digits) return String(Math.round(v));
   return String(Number(v.toPrecision(digits)));
 }
+/**
+ * An old and a new number for a sentence, with the verb: `The loss ${sayPair(0.5, 0.25)}.` → “The loss goes from 0.5 to 0.25.”
+ * It takes as many digits as are needed to see the difference, up to 5. Beyond that: “hardly moves any more, it is 1.73”. Equal: “stays at 1.73”.
+ * show(number, digits) writes a number in your own way, for example with a unit.
+ */
+export function sayPair(a, b, { verb = 'goes', show = say, most = 5 } = {}) {
+  if (Object.is(a, b) || a === b) return `stays at ${show(b, 3)}`;
+  for (let k = 3; k <= most; k++) { const old = show(a, k), now = show(b, k); if (old !== now) return `${verb} from ${old} to ${now}`; }
+  return `hardly moves any more, it is ${show(b, 3)}`;
+}

@@ -42,13 +42,14 @@ function handle(begin, hear) {
     make: (Z, m) => question({ type: 'call', part: 'make', args: [Z, m] }).then((r) => r.answer),
     more: (m, seed = 1) => question({ type: 'call', part: 'more', args: [m, seed] }).then((r) => r.answer),
     decided: (...args) => question({ type: 'call', part: 'decided', args }).then((r) => r.answer),
+    ask: (q, values = {}, seed = 1) => question({ type: 'call', part: 'question', args: [q, values, seed] }).then((r) => r.answer),
     drop: () => { worker?.postMessage({ type: 'drop', id }); ears.delete(id); },
   };
 }
 /** startRun(slug, options, { onFrames, onResult, onError }) → { result, stop, predict, save, drop, kill }. options: those of runModel without functions. */
 export const startRun = (slug, options = {}, hear = {}) => handle({ type: 'start', slug, options }, hear);
-/** A trained model from what save() gave: the same form, predict and save work at once. */
-export const wakeModel = (slug, saved) => handle({ type: 'load', slug, saved }, {});
+/** A trained model from what save() gave, with the params of its run: the same form, predict, save, ask work at once. */
+export const wakeModel = (slug, saved, params = {}) => handle({ type: 'load', slug, saved, params }, {});
 /** Cross-validation in the worker: options of crossValidate in tune.js; onTry hears every fold. */
 export const startCross = (slug, options, hear = {}) => handle({ type: 'cross', slug, options }, hear);
 /** The search for settings in the worker: options of search in tune.js; onTry hears every try. */

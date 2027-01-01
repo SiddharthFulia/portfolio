@@ -35,6 +35,7 @@ def run(piece):
     try:
         with warnings.catch_warnings(record=True) as heard, contextlib.redirect_stdout(out):
             warnings.simplefilter('always')
+            warnings.filterwarnings('ignore', message='The pynvml package is deprecated')      # torch itself says this at import, not the page's code
             exec(compile(piece['code'], f"{piece['name']}.py", 'exec'), space)
         if 'answer' not in space:
             return {'name': piece['name'], 'error': 'the code leaves no variable called answer'}
