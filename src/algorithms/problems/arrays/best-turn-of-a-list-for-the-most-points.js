@@ -32,7 +32,7 @@ export default {
     gives: 'int',
   },
   examples: [
-    { in: { waits: [2, 3, 2, 5, 4, 0] }, out: 4, why: 'If child 4 begins, the children read in the order 4, 5, 0, 1, 2, 3. Child 4 hears nobody before it, but wanted 4. The other five are content. With any other start there are four at most.' },
+    { in: { waits: [4, 2, 5, 0, 2, 3] }, out: 2, why: 'If child 2 begins, the children read in the order 2, 3, 4, 5, 0, 1. Child 2 hears nobody before it, but wanted 5. The other five are content. With any other start there are four at most.' },
     { in: { waits: [3, 0, 3, 0] }, out: 1, why: 'With child 1 or child 3 at the beginning three children are content, with the other two only two. The smaller number counts.' },
     { in: { waits: [1, 5, 0] }, out: 1, why: 'Child 1 wants to hear 5 others, and there are only 2. So it may as well begin: then child 2 and child 0 are content. Child 2 as the first one gives two points as well.' },
   ],
@@ -50,11 +50,11 @@ export default {
     *steps({ waits }) {
       const n = waits.length, draw = (say, start, tone = {}) => ({ say, order: { cells: turned(waits, start), ids: ids(n, start), tone } })
       yield draw('Six children and how many others each of them wants to hear first. Here child 0 begins.', 0)
-      yield draw('The small numbers say how many have read before. The third child wants 2 and hears 2: content.', 0, { good: [2] })
-      yield draw('The child before it wants to hear 3 others and hears only one. It gets no point.', 0, { good: [2], bad: [1] })
+      yield draw('The small numbers say how many have read before. The fifth child wants 2 and hears 4: content.', 0, { good: [4] })
+      yield draw('The third child wants to hear 5 others and hears only two. It gets no point.', 0, { good: [4], bad: [2] })
       yield draw('With child 0 at the beginning three children are content.', 0, { good: content(waits) })
-      yield draw('Now child 1 begins, and child 0 reads last. That makes two points.', 1, { good: content(turned(waits, 1)) })
-      yield draw('With child 4 at the beginning there are five. No other start gives as many, so return 4.', 4, { good: content(turned(waits, 4)) })
+      yield draw('Now child 1 begins, and child 0 reads last. That makes four points.', 1, { good: content(turned(waits, 1)) })
+      yield draw('With child 2 at the beginning there are five. No other start gives as many, so return 2.', 2, { good: content(turned(waits, 2)) })
     },
   },
   hidden: [
