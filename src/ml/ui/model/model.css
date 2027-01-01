@@ -70,7 +70,7 @@
 .mlm-fold[aria-expanded='true'] svg { rotate: 180deg; }
 .mlm-foot { position: sticky; bottom: 12px; z-index: 2; margin-top: -18px; padding-top: 18px; background: linear-gradient(transparent, rgb(var(--bg-c)) 18px); box-shadow: 0 12px 0 rgb(var(--bg-c)); }
 .mlm-controls[data-trying] > .mlm-foot { position: static; }
-.mlm-stale { position: absolute; inset: 0 0 72px; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.mlm-stale { position: absolute; z-index: 3; display: grid; place-items: center; pointer-events: none; }
 .mlm-stale:empty { display: none; }
 .mlm-stale span { max-width: calc(100% - 32px); padding: 9px 18px; border-radius: 99px; font-size: 0.9375rem; font-weight: 500; text-align: center; background: rgb(var(--surface-2-c)); box-shadow: inset 0 0 0 1px var(--line-strong), 0 12px 32px -12px rgb(0 0 0 / 0.5); }
 .mlm-go, .mlm-short-go { display: flex; gap: 8px; }
@@ -210,8 +210,16 @@ details.mlm-part summary h2 { font-size: 1.375rem; line-height: 1.25; }
 .mlm-math-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; margin-top: 14px; }
 .mlm-math-body > .mlm-formula { flex: 1 1 auto; min-width: 62%; max-width: 100%; }
 .mlm-math-body > .mlm-signs { flex: 1 1 max(38% - 33px, 264px); margin-block: auto; }
-.mlm-formula.ml-tex[data-block] { display: grid; align-items: center; padding: 22px 24px; border-radius: 18px; background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line); }
-.mlm-formula.ml-tex .katex { font-size: clamp(1.1em, 1em + 0.35vw, 1.35em); }
+.mlm-lines.ml-tex[data-block] { --size: 1.12em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px 2.6em; }
+.mlm-lines .ml-tex { max-width: none; }
+.mlm-lines.ml-tex .katex { font-size: calc(var(--size) * var(--fit, 1)); white-space: nowrap; }
+.mlm-piece { flex: none; max-width: 100%; }
+.mlm-piece[data-close] { margin-right: -1.3em; }
+.mlm-piece[data-breaks] { flex: 0 1 100%; min-width: 0; margin-right: 0; }
+.mlm-piece[data-breaks] .ml-tex { max-width: 100%; }
+.mlm-piece[data-breaks] .katex { white-space: normal; }
+.mlm-piece[data-breaks] .base { margin-block: 0.22em; }
+.mlm-formula.ml-tex[data-block] { --size: clamp(1.1em, 1em + 0.35vw, 1.35em); padding: 22px 24px; border-radius: 18px; background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line); }
 .mlm-signs { display: grid; align-content: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 7px 32px; }
 .mlm-signs > div { display: grid; grid-template-columns: minmax(40px, max-content) minmax(0, 1fr); gap: 12px; align-items: baseline; }
 .mlm-signs dt { color: rgb(var(--ink-1-c)); }

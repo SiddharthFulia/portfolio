@@ -13,6 +13,7 @@ import { shown } from '../parts/Param'
 import Tex from '../parts/Tex'
 import { readable } from '../../core/fit.js'
 import { useRead } from '../run/training'
+import Formula from './Formula'
 import { cell } from './rows'
 import Said, { Paragraphs, plain } from './Said'
 
@@ -65,7 +66,7 @@ export function Maths({ page, firsts, onShow }) {
         <article key={m.id} id={`math-${m.id}`} tabIndex={-1} aria-label={m.title}>
           <div className="mlm-math-top"><h3 className="text-h3">{m.title}</h3>{firsts.eq.has(m.id) && <ToRun onClick={() => onShow(firsts.eq.get(m.id))}><span>See it at work<span className="sr-only">: {m.title}</span></span></ToRun>}</div>
           <p><Said>{m.say}</Said></p>
-          <div className="mlm-math-body"><Tex block className="mlm-formula">{m.tex}</Tex><Signs of={m.signs} /></div>
+          <div className="mlm-math-body"><Formula className="mlm-formula">{m.tex}</Formula><Signs of={m.signs} /></div>
         </article>
       ))}
     </div>
@@ -77,7 +78,7 @@ export function Derive({ page }) {
   const all = page.derive, [n, setN] = useState(1), over = n >= all.length
   return (
     <div className="mlm-derive">
-      <ol aria-live="polite">{all.slice(0, n).map((s, i) => <li key={i} data-new={(n > 1 && i === n - 1) || undefined}><Tex block>{s.tex}</Tex><p><Said>{s.say}</Said></p></li>)}</ol>
+      <ol aria-live="polite">{all.slice(0, n).map((s, i) => <li key={i} data-new={(n > 1 && i === n - 1) || undefined}><Formula>{s.tex}</Formula><p><Said>{s.say}</Said></p></li>)}</ol>
       <div className="mlm-derive-go">
         {over
           ? <Button size="large" icon={<RotateCcw size={17} />} onClick={() => setN(1)}>Start over</Button>

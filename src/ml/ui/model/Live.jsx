@@ -8,10 +8,10 @@ import { Mark } from '../../stage/marks.jsx'
 import { readable } from '../../core/fit.js'
 import Said, { plain } from './Said'
 import { shown } from '../parts/Param'
-import Tex from '../parts/Tex'
 import { useRead } from '../run/training'
 import { Curves } from './Compare'
 import { valueOf } from './curves'
+import Formula from './Formula'
 import { cell } from './rows'
 import { Signs } from './Texts'
 import { useNear, usePlaysIn } from './useWayRuns'
@@ -40,7 +40,7 @@ export function Flow({ page, model, t, ways, names }) {
   const { flow } = page
   return (
     <div className="mlm-flow" data-field={flow.view ? '' : undefined}>
-      {flow.tex && <Tex block className="mlm-formula">{flow.tex}</Tex>}
+      {flow.tex && <Formula className="mlm-formula">{flow.tex}</Formula>}
       <div>
         <p className="mlm-flow-say"><Said>{flow.say}</Said></p>
         <Signs of={flow.signs} />
