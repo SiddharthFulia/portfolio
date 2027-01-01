@@ -28,8 +28,7 @@ export default {
   },
   examples: [
     { in: { squares: 7 }, out: 63, why: 'After a first throw of 1, 2, 3, 4, 5 or 6 there are 32, 16, 8, 4, 2 and 1 ways to go on. That makes 63. No single throw takes you home.' },
-    { in: { squares: 3 }, out: 4, why: 'The throws can be 1 1 1, 1 2, 2 1 or just 3.' },
-    { in: { squares: 2 }, out: 2, why: 'Two throws of 1, or one throw of 2. A 3 or more would lead past home.' },
+    { in: { squares: 4 }, out: 8, why: 'The throws can be 1 1 1 1, 1 1 2, 1 2 1, 2 1 1, 2 2, 1 3, 3 1 or just 4. A 5 or a 6 would lead past home.' },
   ],
   limits: [
     { is: '0 to 200,000 squares', so: 'For 33 squares there are more than 3 billion ways already. They can’t be made one by one.' },
@@ -405,8 +404,8 @@ function waysHome(squares) {
   ],
   mistakes: [
     { title: 'Seeing 1, 2, 4, 8, 16, 32 and doubling on', text: 'The pattern holds as long as one throw can do it all. From 7 squares on a single throw is no longer enough, and then the oldest number drops out of the sum.', wrong: 'Doubles it for each square', shows: { squares: 7 } },
-    { title: 'Counting groups instead of rows', text: 'With the loop over the throws on the outside, 1 2 and 2 1 are counted once. That is the count for paying an amount with coins. Here the order matters, so the distance belongs on the outside.', wrong: 'Counts each group of throws once', shows: { squares: 3 } },
-    { title: 'Letting a 6 finish every distance', text: 'In some games you may go past home. Here you have to land on it. So with 2 squares to go only a 1 or a 2 is of any use.', wrong: 'Counts throws that go past home', shows: { squares: 3 } },
+    { title: 'Counting groups instead of rows', text: 'With the loop over the throws on the outside, 1 2 and 2 1 are counted once. That is the count for paying an amount with coins. Here the order matters, so the distance belongs on the outside.', wrong: 'Counts each group of throws once', shows: { squares: 4 } },
+    { title: 'Letting a 6 finish every distance', text: 'In some games you may go past home. Here you have to land on it. So with 2 squares to go only a 1 or a 2 is of any use.', wrong: 'Counts throws that go past home', shows: { squares: 4 } },
     { title: 'Beginning with a 0', text: 'For 0 squares the count is 1, the empty row of throws. Whoever writes a 0 there gets 0 for everything, or needs special cases for the first six distances.', wrong: 'Says 0 ways when already home', shows: { squares: 0 } },
     { title: 'Subtracting without a look at the sign', text: 'In JavaScript, Java and C++ the remainder of a negative number is negative. Add the divisor before you divide. Python gives a remainder from 0 upwards by itself.' },
   ],
