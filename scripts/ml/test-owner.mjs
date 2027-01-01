@@ -106,6 +106,14 @@ same('sums', own.sumsOf(mine({ runs: 1, models: 2 })), [[1, 'run'], [2, 'trained
 ok('room', !/taken/.test(own.roomWords(mine({ bytes: 1e6 }))) && /Delete what you don't need/.test(own.roomWords(mine({ bytes: 40e6 }))), own.roomWords(mine({ bytes: 40e6 })))
 same('all of mine is gone', [own.goneWords({ bytes: 0 }), own.goneWords({ bytes: 3 * 1024 ** 2 })], ['Everything is deleted.', 'Everything is deleted. You have 3 MB more room.'])
 
+/* ── How near the server is to its limits ── */
+const streams = (more) => { const w = say.watchWords({ open: 0, tabs: 0, most: 192, mostTabs: 96, turnedAway: 0, ...more }); all.push(w.open, ...(w.away ? [w.away] : [])); return w }
+same('nobody watches', streams(), { open: '0 of 192 live connections were open when this was counted. Pages that only watch had 0 of the 96 they may have.', away: '' })
+same('one does', streams({ open: 1, tabs: 1 }).open, '1 of 192 live connections was open when this was counted. Pages that only watch had 1 of the 96 they may have.')
+same('one page was sent away', streams({ open: 192, tabs: 96, turnedAway: 1 }).away, 'Too many at once: a page was asked to come back later once since the server started.')
+same('many were', streams({ turnedAway: 1234 }).away, 'Too many at once: a page was asked to come back later 1,234 times since the server started.')
+for (const [n, words] of [[1, 'One limit on this server is not the usual:'], [3, '3 limits on this server are not the usual:']]) { const s = say.settingsWords(n); all.push(s); same(`${n} set by hand`, s, words) }
+
 /* ── No sentence has a hole, a long dash or a wrong number ── */
 for (const s of all) ok('a clean sentence', s && !/[—–]|undefined|null|NaN|\b1 (runs|tables|models|people)\b| {2}|\.\./.test(s), s)
 

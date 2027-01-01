@@ -59,6 +59,14 @@ export function todayWords({ done, failed, stopped, ms }) {
   return parts.length ? `Today ${listed(parts)}, ${time(ms)} of work.` : 'No run has ended here today.'
 }
 
+/** The open connections that keep pages up to date: how many, and how often a page was sent away because there were too many. */
+export const watchWords = ({ open, tabs, most, mostTabs, turnedAway }) => ({
+  open: `${number(open)} of ${number(most)} live connections ${open === 1 ? 'was' : 'were'} open when this was counted. Pages that only watch had ${number(tabs)} of the ${number(mostTabs)} they may have.`,
+  away: turnedAway > 0 ? `Too many at once: a page was asked to come back later ${turnedAway === 1 ? 'once' : `${number(turnedAway)} times`} since the server started.` : '',
+})
+/** Limits that the server was given by hand. The numbers stand as they are, because only the name says what they count. */
+export const settingsWords = (n) => `${n === 1 ? 'One limit on this server is' : `${number(n)} limits on this server are`} not the usual:`
+
 /* ── What goes ── */
 
 const whose = (p) => (p.kind === 'guest' ? 'a guest' : p.name)

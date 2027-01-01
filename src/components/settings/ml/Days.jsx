@@ -12,7 +12,7 @@ import { longDay, peak, spent, spentParts } from '../house/say'
 import { NoAnswer, Nothing, Stale } from '../house/States'
 import useAnswer from '../house/useAnswer'
 import { daysOf } from './byDay.js'
-import { count, number, size, titleOf } from './say'
+import { count, number, settingsWords, size, titleOf, watchWords } from './say'
 
 const SPANS = [7, 30, 90].map((n) => ({ key: n, label: `${n} days` })), MODELS = 6
 const MEASURES = {
@@ -25,6 +25,19 @@ function Chart({ days, by, busy }) {
   const m = MEASURES[by], best = peak(days, by)
   if (!best.most) return <Nothing head={`${m.none} in these ${days.length} days`} />
   return <DayChart days={days} field={by} time={m.time} say={(n) => (n ? m.say(n) : m.none)} label={`${m.name}, by day`} busy={busy} rest={{ value: m.say(best.most), words: `${best.day ? `on ${longDay(best.day)}` : 'in one day'}, the most in ${days.length} days` }} />
+}
+
+/** How near the server is to its limits. A server from before doesn't say it, and then nothing stands here. */
+function Limits({ watching, settings }) {
+  const words = watching && watchWords(watching)
+  if (!words && !settings?.length) return null
+  return (
+    <div className="mlo-most mlo-limits">
+      {words && <p>{words.open}</p>}
+      {words?.away && <p className="mlo-away">{words.away}</p>}
+      {settings?.length > 0 && <><p id="mlo-limits">{settingsWords(settings.length)}</p><dl aria-labelledby="mlo-limits">{settings.map((s) => <div key={s.name}><dt>{s.name}</dt><dd><b>{String(s.value)}</b> instead of {String(s.standard)}</dd></div>)}</dl></>}
+    </div>
+  )
 }
 
 export default function Days({ turn, onModel }) {
@@ -57,6 +70,7 @@ export default function Days({ turn, onModel }) {
               <ul aria-label="Most trained">{models.slice(0, MODELS).map((m) => <li key={m.model}><Button variant="bare" title={`Show the runs of ${titleOf(m.model)}`} onClick={() => onModel(m.model)}>{titleOf(m.model)} <b>{number(m.runs)}</b></Button></li>)}</ul>
             </div>
           )}
+          <Limits watching={data.watching} settings={data.settings} />
         </>
       )}
       {data && <Stale error={error} />}

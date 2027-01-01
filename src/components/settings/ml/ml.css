@@ -46,6 +46,13 @@ summary.mlo-line::-webkit-details-marker { display: none; }
 .mlo-most b { font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--accent-words-c)); }
 @media (hover: hover) { .mlo-most button:hover { border-color: rgb(var(--accent-c) / 0.6); } }
 
+.mlo-limits p + p { margin-top: 6px; }
+.mlo-most .mlo-away { color: color-mix(in srgb, var(--rose) 55%, rgb(var(--ink-1-c))); }
+.mlo-limits dl { display: grid; gap: 4px; margin-top: 8px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.mlo-limits dl > div { display: flex; flex-wrap: wrap; column-gap: 14px; }
+.mlo-limits dt { overflow-wrap: anywhere; color: rgb(var(--ink-1-c)); }
+.mlo-limits dd { font-variant-numeric: tabular-nums; }
+
 /* ── The lists ── */
 .hs-two:has(.mlo-head) { scroll-margin-top: 92px; }
 .mlo-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
