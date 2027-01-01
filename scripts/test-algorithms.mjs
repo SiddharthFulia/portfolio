@@ -7,6 +7,7 @@
 //   LANES=4 …      fewer programs at once, when others need this machine too
 //   --show         prints the steps of the first example, and which tests find each wrong answer
 //   --catches      prints the wrong answers that each hidden test finds, to paste into `catches`
+//   --find         rolls 600 small inputs and prints for each wrong answer the shortest it fails on, first those that no other fails on
 //   --slips        puts small slips into the best solution and names those that no hidden test notices
 //   --loud         with the tasks made up for this script, one of them prints and fails all the time
 //
@@ -118,6 +119,17 @@ function checkWrong(p, tests, bad) {
     return undefined
   })
   if (flags.has('--catches')) { console.log(`\n${p.slug}, which wrong answers each hidden test finds`); for (const [t, all] of named) if (t.group === 'hidden' && !rolled(t)) console.log(`  ${t.name}: ${all.size ? `['${[...all].join("', '")}']` : 'none'}`) }
+  if (flags.has('--find')) {
+    now(`${p.slug}, small inputs for each wrong answer`)
+    const r = dice(77), rolls = [...new Map(Array.from({ length: 600 }, () => p.random(r)).map((x) => [JSON.stringify(x), x])).values()]
+    const right = runJs(p, best, rolls), fails = p.wrong.map((w) => runJs(p, w.js, rolls, { ms: 300 }).map((g, i) => g.error || !sameAnswer(p, g.out, right[i].out, rolls[i])))
+    console.log(`\n${p.slug}, short inputs for each wrong answer`)
+    p.wrong.forEach((w, n) => {
+      const hits = rolls.map((x, i) => ({ x, i, alone: fails.every((f, m) => m === n || !f[i]) })).filter(({ i }) => fails[n][i]).sort((a, b) => b.alone - a.alone || JSON.stringify(a.x).length - JSON.stringify(b.x).length)
+      console.log(`  ${w.name}: fails on ${hits.length} of ${rolls.length}`)
+      for (const { x, i, alone } of hits.slice(0, 4)) console.log(`      ${JSON.stringify(x)}  right is ${spell(right[i].out)}${alone ? ', only this one fails' : ''}`)
+    })
+  }
   if (flags.has('--slips')) {
     now(`${p.slug}, slips in the best solution`)
     const { tried, unseen } = slips(p, tests, wants)
