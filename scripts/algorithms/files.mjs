@@ -31,11 +31,15 @@ const PARTS = fileURLToPath(new URL('../../src/algorithms/parts/', import.meta.u
 /** What parts/<id>.js says, null when there is no such file. */
 export const partList = async (id) => (existsSync(`${PARTS}${id}.js`) ? (await import(pathToFileURL(`${PARTS}${id}.js`).href)).default : null)
 const levelAt = (p) => LEVELS.findIndex((l) => l.id === p.level)
-/** A problem that no part names stands at the end under "More", and scripts/check-parts.mjs says so.
-    One of another topic that belongs here too (`sections`) may be named in a part; the others stand together at the very end. */
+/** A problem stands in the part that names it, or in the one it names itself (`parts: { arrays: 'prefix-sums' }`).
+    In a part the easy ones come first, and those of one level in the order of the list, then by rank.
+    One without a part stands at the end under "More", and scripts/check-parts.mjs says so. One of another
+    topic that belongs here too (`sections`) and has no part here stands with its like at the very end. */
 export async function partsOf(id, all) {
   const left = new Map(all.filter((p) => sectionsOf(p).includes(id)).map((p) => [p.slug, p]))
-  const parts = (await partList(id) ?? []).map((part) => ({ ...part, problems: part.problems.flatMap((slug) => { const p = left.get(slug); left.delete(slug); return p ?? [] }) }))
+  const take = (slugs) => slugs.flatMap((slug) => { const p = left.get(slug); left.delete(slug); return p ?? [] })
+  const parts = (await partList(id) ?? []).map((part) => ({ ...part, problems: take(part.problems) }))
+  for (const part of parts) part.problems = [...part.problems, ...take([...left.values()].filter((p) => p.parts?.[id] === part.id).map((p) => p.slug))].sort((a, b) => levelAt(a) - levelAt(b))
   const rest = [...left.values()], own = rest.filter((p) => p.section === id), guests = rest.filter((p) => p.section !== id)
   if (own.length) parts.push({ id: 'more', title: parts.length ? 'More' : 'All problems', about: '', problems: own })
   if (guests.length) parts.push({ id: 'also', title: 'From other topics', about: 'At home in another topic, and a good exercise for this one too.', problems: guests.sort((a, b) => levelAt(a) - levelAt(b) || a.rank - b.rank) })

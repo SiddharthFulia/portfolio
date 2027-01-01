@@ -12,7 +12,7 @@ const TAKEN = new Set(`and as assert async await break class continue def del el
   arguments case catch const debugger delete do enum eval export extends false function instanceof let new null super switch this throw true typeof var void
   abstract boolean byte char double final float goto implements int interface long native package private protected public short static strictfp synchronized throws transient volatile
   auto bool explicit extern friend inline mutable namespace operator register signed sizeof struct template typedef typeid typename union unsigned using virtual xor`.split(/\s+/))
-const FIELDS = ['rank', 'title', 'known', 'also', 'means', 'level', 'sections', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'time', 'memory', 'hints', 'hidden', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
+const FIELDS = ['rank', 'title', 'known', 'also', 'means', 'level', 'sections', 'parts', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'time', 'memory', 'hints', 'hidden', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
 const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'random', 'approaches', 'wrong', 'mistakes', 'questions']
 const HIDDEN = ['name', 'in', 'size', 'make', 'want', 'breaks', 'catches']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
@@ -68,6 +68,10 @@ export function checkText(p, slugs) {
     for (const id of [p.sections].flat()) if (!SECTION_BY_ID[id]) bad(`sections: there is no topic "${id}"`)
     if (p.sections.includes(p.section)) bad('sections: its own folder is its home and need not stand there')
     if (new Set(p.sections).size !== p.sections.length) bad('sections: a topic stands there twice')
+  }
+  if (p.parts) for (const [id, part] of Object.entries(p.parts)) {
+    if (id !== p.section && !p.sections?.includes(id)) bad(`parts: it does not belong to the topic "${id}". Name that in sections`)
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(part)) bad(`parts: "${part}" is no part`)
   }
   for (const [f, least, most, of] of [['time', 500, 5000, 'ms, for C++'], ['memory', 64, 512, 'MB']]) if (p[f] !== undefined && !(Number.isInteger(p[f]) && p[f] >= least && p[f] <= most)) bad(`${f} is ${p[f]}, ${least} to ${most} (${of}) are possible`)
   for (const t of p.tags) if (!TECHNIQUES.includes(t)) bad(`tag "${t}" is not in TECHNIQUES of sections.js`)
