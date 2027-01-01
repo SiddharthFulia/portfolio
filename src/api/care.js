@@ -78,16 +78,21 @@ export async function openCare(password) {
     return ask()
   })).key
 }
-export const newJob = ({ kind, ids, again }) => wanted('POST', '/jobs', { kind, ids, ...(again && { again: true }) }, BEGIN).then((d) => d.job)
+export const newJob = ({ kind, ids, again, mode }) => wanted('POST', '/jobs', { kind, ids, ...(again && { again: true }), ...(mode && { mode }) }, BEGIN).then((d) => d.job)
+/** A normal restart that still waits for its work stops waiting. It stays the same job. */
+export const forceJob = (id) => wanted('POST', `/jobs/${encodeURIComponent(id)}/force`, {}, BEGIN)
+/** The PC with the graphics card, and an order for it: { do, program, mode }. */
+export const getPc = () => once('GET', '/pc')
+export const pressPc = (order) => wanted('POST', '/pc', order).then((d) => d.job)
 
-/** One connection to the lines of a job. Ends when the server or the line ends it: care/follow.js goes on from there. */
-export async function readJob(id, after, { signal, onOpen, onEvent }) {
+/** One connection to a stream. Ends when the server or the line ends it: whoever asked for it goes on from there. */
+async function listen(path, { signal, onOpen, onEvent }) {
   const ends = new AbortController(), end = () => ends.abort()
   let quiet = setTimeout(end, PATIENCE)
   signal.addEventListener('abort', end)
   try {
     let res
-    try { res = await fetch(`${BASE}/jobs/${encodeURIComponent(id)}/events?after=${after}`, { cache: 'no-store', signal: ends.signal, headers: headers({ Accept: 'text/event-stream' }) }) } catch { throw silent() }
+    try { res = await fetch(BASE + path, { cache: 'no-store', signal: ends.signal, headers: headers({ Accept: 'text/event-stream' }) }) } catch { throw silent() }
     if (!res.ok) throw await refusal(res)
     onOpen()
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parse = createFrameParser()
@@ -99,3 +104,7 @@ export async function readJob(id, after, { signal, onOpen, onEvent }) {
     }
   } finally { clearTimeout(quiet); signal.removeEventListener('abort', end) }
 }
+/** The lines of a job, from the one after `after` on (care/follow.js). */
+export const readJob = (id, after, how) => listen(`/jobs/${encodeURIComponent(id)}/events?after=${after}`, how)
+/** What is at work right now: the whole first, then what changes (care/workStore.js). */
+export const readWork = (how) => listen('/work/live', how)

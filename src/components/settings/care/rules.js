@@ -46,6 +46,9 @@ const RESTARTS = {
 }
 
 const STATUS = { online: 'Running', launching: 'Starting', 'waiting restart': 'Starting again', stopping: 'Stopping', stopped: 'Stopped', errored: 'Crashed', 'one-launch-status': 'Starting' }
+/** true: runs. 'now': on its way, as between two starts after a fall, where PM2 tries again by itself. false: it takes somebody to look. */
+const ON_ITS_WAY = ['launching', 'waiting restart', 'stopping', 'one-launch-status']
+export const wellOf = (s) => (s === 'online' ? true : ON_ITS_WAY.includes(s) ? 'now' : false)
 export const statusOf = (s) => STATUS[s] ?? (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : 'Not known')
 
 /* ── Numbers ── */
@@ -113,13 +116,13 @@ export const cleanOrder = (items) => ({
 const inText = (label) => (/^[A-Z][a-z]/.test(label) && !/^(Ollama|Python|Node|Ubuntu|YouTube)/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label)
 
 const named = (v) => ({ name: v.title || 'No title', note: [v.id?.slice(0, 7), day(v.at)].filter(Boolean).join(', ') })
-export function deployOrder(version, playing, again = false) {
+export function deployOrder(version, playing, again = false, atWork = 0) {
   const newest = version?.newest, list = version ? [{ key: 'now', value: 'Runs now', ...named(version) }] : []
   if (!again && newest) list.push({ key: 'new', value: newest.behind ? `${count(newest.behind, 'change', 'changes')} newer` : 'Newest', ...named(newest) })
   return {
     kind: 'deploy', ids: [], ...(again && { again: true }), look: 'primary', word: 'deploy', list,
     title: again ? 'Install and restart this version again?' : 'Deploy the newest version?',
-    after: [`The server gets no requests for a few seconds while it restarts.`, people(playing), `If the ${again ? 'server' : 'new version'} doesn't answer afterwards, it goes back to ${again ? 'how it was' : 'the one that runs now'}.`].filter(Boolean).join(' '),
+    after: ['The server gets no requests for a few seconds while it restarts.', atWork > 0 && `${count(atWork, 'thing is', 'things are')} at work right now. What can\'t finish within 2 minutes is taken up again afterwards.`, people(playing), `If the ${again ? 'server' : 'new version'} doesn't answer afterwards, it goes back to ${again ? 'how it was' : 'the one that runs now'}.`].filter(Boolean).join(' '),
     ok: again ? 'Install and restart' : 'Deploy',
   }
 }
@@ -146,12 +149,13 @@ export const emptyOrder = (trash) => ({
 /* ── Jobs ── */
 const nameOf = (id, items) => NAME[id] ?? items?.find((i) => i.id === id)?.label
 /** Does this job do just what was asked for? */
-export const sameOrder = (job, order) => !!job.id && job.kind === order.kind && [...(job.ids ?? [])].sort().join() === [...(order.ids ?? [])].sort().join()
+const modeOf = (x) => x.mode ?? 'normal'
+export const sameOrder = (job, order) => !!job.id && job.kind === order.kind && modeOf(job) === modeOf(order) && [...(job.ids ?? [])].sort().join() === [...(order.ids ?? [])].sort().join()
 export function jobTitle(job, items) {
   const ids = job.ids ?? [], names = ids.map((id) => nameOf(id, items) ?? id.replace(/-/g, ' '))
   switch (job.kind) {
     case 'clean': return names.length === 1 ? `Cleaning ${inText(names[0])}` : names.length ? `Cleaning ${names.length} things` : 'Cleaning the disk'
-    case 'restart': return ids[0] === 'all' || !ids.length ? 'Restarting everything' : `Restarting ${ids.join(', ')}`
+    case 'restart': return `${job.mode === 'force' ? 'Forcing a restart of' : 'Restarting'} ${ids[0] === 'all' || !ids.length ? 'everything' : ids.join(', ')}`
     case 'deploy': return 'Deploying the newest version'
     case 'trash': return 'Moving to the trash'
     case 'untrash': return 'Putting back'
@@ -184,12 +188,16 @@ export function jobEnd(job, items) {
   const sad = { clean: 'The cleaning didn\'t finish', 'empty-trash': 'The trash isn\'t empty', restart: 'The restart didn\'t work', deploy: 'The deploy didn\'t work', trash: 'It wasn\'t moved', untrash: 'It wasn\'t put back' }[job.kind] ?? 'That didn\'t work'
   return got ? `${sad}, ${got}` : sad
 }
+const PC = { comfyui: 'ComfyUI', pictures: 'Pictures and videos', sound: 'Sound', downloads: 'Downloads', sentinel: 'Live video', learning: 'Machine learning', all: 'all programs' }
+const PC_DID = { start: 'Start', stop: 'Stop', restart: 'Restart' }
+const pcDid = ({ do: verb, ids = [], mode }) => { const what = PC[ids[0]] ?? 'a program'; return verb ? `${PC_DID[verb] ?? 'Change'} ${what} on the PC${mode === 'force' && verb !== 'start' ? ', at once' : ''}` : `Graphics PC: ${what}` }
 /** What a job did, for the list of the last ones: 'Cleaned pip cache and npm cache'. */
 export function jobDid(job, items) {
   const names = (job.ids ?? []).map((id) => inText(nameOf(id, items) ?? id.replace(/-/g, ' ')))
   switch (job.kind) {
     case 'clean': return `Clean ${inARow(names) || 'the disk'}`
-    case 'restart': return job.ids?.[0] === 'all' || !job.ids?.length ? 'Restart everything' : `Restart ${inARow(job.ids)}`
+    case 'restart': return `${job.mode === 'force' ? 'Force restart' : 'Restart'} ${job.ids?.[0] === 'all' || !job.ids?.length ? 'everything' : inARow(job.ids)}`
+    case 'pc': return pcDid(job)
     case 'deploy': return 'Deploy'
     case 'trash': return 'Move to the trash'
     case 'untrash': return 'Put back from the trash'

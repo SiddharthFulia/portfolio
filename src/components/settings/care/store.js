@@ -3,7 +3,7 @@
 // them is on show. The job goes on being followed when the tab changes, and after a reload:
 // its id waits in the session, the password and its key never do.
 import { useSyncExternalStore } from 'react'
-import { CareError, getCare, getJobs, hasKey, newJob, openCare, readJob } from '../../../api/care'
+import { CareError, forceJob, getCare, getJobs, hasKey, newJob, openCare, readJob } from '../../../api/care'
 import { follow } from './follow'
 import { sameOrder, withNames } from './rules'
 
@@ -86,7 +86,7 @@ export { hasKey }
 /** Starts a job. Throws a CareError when it doesn't begin. `password`: when the key is missing or over. */
 export async function begin(order, password) {
   if (password !== undefined) await openCare(password)
-  const before = now.jobs?.[0]?.id
+  const newest = (jobs) => jobs?.find((j) => j.kind === order.kind), before = newest(now.jobs)?.id
   try { watch(await newJob(order)) } catch (e) {
     const other = e.code === 'BUSY' ? e.data?.job : null
     if (other?.id) watch(other); else if (other) { set({ care: { ...now.care, busy: other } }); tick() }
@@ -97,12 +97,18 @@ export async function begin(order, password) {
     // still be about to begin, and the next looks find it.
     setTimeout(look, SOON)
     try {
-      const [care, jobs] = await Promise.all([getCare().then(withNames), getJobs()]), newest = jobs[0]
+      const [care, jobs] = await Promise.all([getCare().then(withNames), getJobs()]), job = newest(jobs)
       set({ care, jobs, error: null })
-      if (newest && newest.id !== before && newest.kind === order.kind) { watch({ ...newest, end: null }); return }
+      if (job && job.id !== before) { watch({ ...job, end: null }); return }
     } catch { /* no answer to this either */ }
     throw new CareError('UNSURE', '')
   }
+}
+/** Stops the waiting of a normal restart. Its answer may get lost, because the server goes at once: then the job itself shows how it goes on. */
+export async function force(order, password) {
+  if (password !== undefined) await openCare(password)
+  try { await forceJob(order.force) } catch (e) { if (e.code !== 'AWAY') throw e; following?.now(); return }
+  if (now.job?.id === order.force) set({ job: { ...now.job, mode: 'force' } })
 }
 /** Takes a job that is over, or can't be followed, off the page. */
 export function put() { following?.stop(); following = null; remember(null); set({ job: null, lines: [], away: null, held: null, gone: null }) }
