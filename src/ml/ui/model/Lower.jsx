@@ -1,0 +1,55 @@
+// Everything below the first screen, in its order and only what the model's page has.
+// It is a file of its own in the build and comes after the picture.
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { still } from '../../../components/redesign/motion'
+import useMedia from '../../../hooks/useMedia'
+import { Flow, WaysOf } from './Live'
+import Part from './Part'
+import { CodeOf, Cost, Derive, Fits, Idea, Maths, Mistakes, Related, Sources, Steps, useFirsts } from './Texts'
+import Toc from './Toc'
+import { useWayRuns } from './useWayRuns'
+import { namesOf } from './Desk'
+import { MODELS } from '../../list.js'
+
+export default function Lower({ loaded, t, data, setup, setSetup, toStage }) {
+  const { page, model } = loaded, fold = useMedia('(max-width: 767px)'), { hash } = useLocation()
+  const ways = useWayRuns(loaded, data, setup), names = useMemo(() => namesOf(loaded, data), [loaded, data]), firsts = useFirsts(t)
+  const [open, setOpen] = useState(() => new Set(['idea']))
+  const onShow = (i) => { t.pause(); t.seek(i); toStage() }
+
+  const parts = [
+    { id: 'idea', name: 'The idea', title: 'The idea', has: page.idea?.length, of: () => <Idea page={page} /> },
+    { id: 'phases', name: 'Phases', title: 'What happens in each phase', has: page.phases?.length, of: () => <Steps page={page} way={setup.way} firsts={firsts} onShow={onShow} /> },
+    { id: 'math', name: 'The math', title: 'The math', has: page.math?.length, of: () => <Maths page={page} firsts={firsts} onShow={onShow} /> },
+    { id: 'derivation', name: 'Derivation', title: 'How the formula is found', has: page.derive?.length, of: () => <Derive page={page} /> },
+    { id: 'flow', name: 'Differential equation', title: page.flow?.tex ? 'As a differential equation' : 'Is there a differential equation?', has: page.flow, of: () => <Flow page={page} model={model} t={t} ways={ways} names={names} /> },
+    { id: 'ways', name: 'Ways to train', title: 'Ways to train', has: model.ways.length > 1, of: () => <WaysOf page={page} model={model} ways={ways} names={names} setup={setup} onTake={(way) => { setSetup((s) => ({ ...s, way, other: null })); toStage() }} /> },
+    { id: 'cost', name: 'Cost', title: 'What it costs', has: page.cost, of: () => <Cost page={page} t={t} /> },
+    { id: 'fits', name: 'When it fits', title: 'When it fits', has: page.good?.length || page.bad?.length, of: () => <Fits page={page} /> },
+    { id: 'mistakes', name: 'Mistakes', title: 'Common mistakes', has: page.mistakes?.length, of: () => <Mistakes page={page} /> },
+    { id: 'code', name: 'Code', title: 'The code', has: page.code, of: () => <CodeOf page={page} model={model} /> },
+    { id: 'related', name: 'Related models', title: 'Related models', has: page.related?.some((s) => MODELS.some((m) => m.slug === s)), of: () => <Related page={page} /> },
+    { id: 'sources', name: 'Sources', title: 'Sources', has: page.sources?.length, of: () => <Sources page={page} /> },
+  ].filter((p) => p.has)
+
+  const go = useCallback((id, how = still() ? 'auto' : 'smooth') => {
+    const part = document.getElementById(id)?.closest('.mlm-part')
+    if (!part) return
+    setOpen((o) => new Set(o).add(part.id))
+    requestAnimationFrame(() => { const el = document.getElementById(id); el.scrollIntoView({ behavior: how, block: 'start' }); el.focus({ preventScroll: true }) })
+  }, [])
+  // A link to a part opens it, also one inside the page.
+  useEffect(() => { if (hash.length > 1) go(decodeURIComponent(hash.slice(1)), 'auto') }, [hash, go])
+  const press = (e) => { const a = e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented) return; e.preventDefault(); walk(a.getAttribute('href').slice(1)) }
+  const walk = (id) => { window.history.replaceState(window.history.state, '', `#${id}`); go(id) }
+
+  return (
+    <div className="mlm-lower" onClick={press}>
+      <Toc parts={parts} onGo={walk} />
+      <div className="mlm-parts">
+        {parts.map((p) => <Part key={p.id} id={p.id} title={p.title} fold={fold} open={open.has(p.id)} onToggle={(on) => setOpen((o) => { if (o.has(p.id) === on) return o; const n = new Set(o); if (on) n.add(p.id); else n.delete(p.id); return n })}>{p.of()}</Part>)}
+      </div>
+    </div>
+  )
+}

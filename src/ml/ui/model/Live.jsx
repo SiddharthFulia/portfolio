@@ -1,0 +1,81 @@
+// The parts of a model's page that show a run as well: the differential equation with its
+// field, and the ways to train beside each other.
+import { useRef } from 'react'
+import { Play, RotateCcw } from 'lucide-react'
+import { Button } from '../../../components/ui'
+import { View } from '../../stage'
+import { Mark } from '../../stage/marks.jsx'
+import Rich from '../parts/Rich'
+import { shown } from '../parts/Param'
+import Tex from '../parts/Tex'
+import { useRead } from '../run/training'
+import { Curves, valueOf } from './Compare'
+import { Signs } from './Texts'
+import { useNear, usePlaysIn } from './useWayRuns'
+
+const nothing = { subscribe: () => () => {}, frames: [], count: 0, at: 0, state: 'idle', places: [] }
+const hasView = (run, id) => !!run.frames[0]?.views?.[id]
+
+function Field({ page, t, ways, names, ours }) {
+  const id = page.flow.view, box = useRef(null), { runs, all, want } = ways
+  const own = useRead(t, (r) => (r.count ? hasView(r, id) : null))
+  useRead(t, (r) => [r.count, r.at]); useRead(all ?? nothing, (r) => [r.count, r.at])
+  const i = own ? -1 : runs.findIndex((r) => hasView(r, id))
+  useNear(box, () => { if (!own) want() })
+  usePlaysIn(box, own ? null : all)
+  const run = own ? t : runs[i], at = own ? t.at : all?.places[i] ?? 0
+  const way = own ? null : ours[i]?.label
+  return (
+    <figure ref={box} className="mlm-field">
+      <div>{run && run.count > 0 && <View id={id} frames={run.frames} at={Math.min(at, run.count - 1)} names={names} />}</div>
+      {run && run.count > 0 && <figcaption className="ml-small">{way ? `Drawn from a run with ${way.charAt(0).toLowerCase()}${way.slice(1)} on the same data.` : 'Drawn from the run above, and it moves with it.'}</figcaption>}
+    </figure>
+  )
+}
+
+export function Flow({ page, model, t, ways, names }) {
+  const { flow } = page
+  return (
+    <div className="mlm-flow" data-field={flow.view ? '' : undefined}>
+      {flow.tex && <Tex block className="mlm-formula">{flow.tex}</Tex>}
+      <div>
+        <p className="mlm-flow-say"><Rich>{flow.say}</Rich></p>
+        <Signs of={flow.signs} />
+      </div>
+      {flow.view && <Field page={page} t={t} ways={ways} names={names} ours={model.ways} />}
+    </div>
+  )
+}
+
+function Way({ way, text, run, all, i, now, view, names, loss, onTake }) {
+  const at = useRead(all ?? nothing, (x) => x.places[i] ?? 0), [count, result] = useRead(run, (r) => [r.count, r.result])
+  return (
+    <article className="mlm-way" aria-label={way.label}>
+      <div className="mlm-way-view">{count > 0 && <View id={view.id ?? view} small frames={run.frames} at={Math.min(at, count - 1)} names={names} />}</div>
+      <h3 className="text-h3"><Mark i={i} /> {way.label}</h3>
+      <p>{text?.say ?? way.say}</p>
+      {text && <dl><div><dt>Good</dt><dd><Rich>{text.good}</Rich></dd></div><div><dt>Bad</dt><dd><Rich>{text.bad}</Rich></dd></div></dl>}
+      <p className="mlm-way-here ml-num">{result ? `${result.steps.toLocaleString('en-US')} ${result.steps === 1 ? 'round' : 'rounds'}${Number.isFinite(result.values?.[loss]) ? `, ${loss} ${shown(+result.values[loss].toPrecision(3))}` : ''}` : '\u00a0'}</p>
+      <Button className="!min-h-[44px]" disabled={now} icon={<Play size={16} aria-hidden />} onClick={onTake}>{now ? 'On the stage now' : 'Train this way'}</Button>
+    </article>
+  )
+}
+
+export function WaysOf({ page, model, ways, names, setup, onTake }) {
+  const box = useRef(null), { runs, all, want } = ways
+  useNear(box, want); usePlaysIn(box, all)
+  useRead(all ?? nothing, (x) => x.count > 0)
+  const loss = valueOf(runs) ?? 'loss', playing = useRead(all ?? nothing, (x) => !!x.playing), over = useRead(all ?? nothing, (x) => x.count > 0 && x.at >= x.count - 1)
+  return (
+    <div ref={box} className="mlm-wayset">
+      <p className="ml-lead">Each way has trained on the same data, with the same settings and the same random numbers as the run above.</p>
+      <div className="ml-panel mlm-way-curves">
+        <div className="mlm-way-plot">{all && <Curves runs={runs} all={all} labels={model.ways.map((w) => w.label)} />}</div>
+        <Button className="!min-h-[44px]" icon={<RotateCcw size={16} aria-hidden />} disabled={!all || (playing && !over)} onClick={() => { all.seek(0); all.play() }}>Play again</Button>
+      </div>
+      <div className="mlm-way-row" data-many={model.ways.length > 4 || undefined} style={{ '--n': model.ways.length }}>
+        {model.ways.map((w, i) => <Way key={w.id} i={i} way={w} text={page.ways?.[w.id]} run={runs[i]} all={all} now={setup.way === w.id} view={page.stage.views[0]} names={names} loss={loss} onTake={() => onTake(w.id)} />)}
+      </div>
+    </div>
+  )
+}
