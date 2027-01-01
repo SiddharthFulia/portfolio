@@ -64,7 +64,7 @@ export default {
     { name: 'A single lot', in: { prices: [7] }, breaks: 'Code that looks at the lot before or after without asking whether there is one. The only way is to buy this lot.' },
     { name: 'Dearer every time', in: { prices: [1, 2, 3, 4, 5] }, breaks: 'Losing the first or the last lot on the way back. All five belong to the only way.' },
     { name: 'Always the same price', in: { prices: [5, 5, 5, 5] }, breaks: 'Searching for the first larger price and not for the first that is at least as large. You can buy just one of these.', catches: ['Lets the price stay the same'] },
-    { name: 'A dead end with the same rank', in: { prices: [10, 50, 20, 30] }, breaks: 'Counting 50 as a rival of 20. Both can be second, but nothing follows after 50, so 20 is in every way.', catches: ['Counts dead ends as rivals', 'Forgets to look for dead ends'] },
+    { name: 'A dead end with the same rank', in: { prices: [10, 60, 20, 30, 40] }, breaks: 'Counting 60 as a rival of 20. Both can be second, but nothing follows after 60, so 20 is in every way.', catches: ['Counts dead ends as rivals', 'Forgets to look for dead ends'] },
     { name: 'Two ways without a common lot', in: { prices: [50, 60, 10, 20] }, breaks: 'Finding one way and calling its lots the ones you need. Here 50, 60 and 10, 20 are equally good.', catches: ['Marks the first way it finds'] },
     { name: 'The same price before and after', in: { prices: [20, 10, 20, 30] }, breaks: 'Going by the price and not by the place. The first 20 is in no way, the second one is in the only way.', catches: ['Counts dead ends as rivals', 'Lets the price stay the same'] },
     { name: 'Lowest and highest price', in: { prices: [1, 1000000000, 1, 999999999, 1000000000] }, breaks: 'A border such as 999,999,999 for “no lot yet”. Here real prices lie at both ends of the range.', catches: ['Marks the first way it finds'] },
@@ -719,7 +719,7 @@ function markLots(prices) {
   ],
   mistakes: [
     { title: 'Finding one way and marking it', text: 'The usual code for the longest rising selection gives you one of them. Its lots belong to this way, but nothing says that there is no other one.', wrong: 'Marks the first way it finds', shows: { prices: [80, 50, 20] } },
-    { title: 'Counting lots that lead nowhere', text: 'Two lots can have the same rank although only one of them is ever used. Whoever counts both writes an S where an A belongs. So first sort out the lots that are in no best way.', wrong: 'Counts dead ends as rivals', shows: { prices: [10, 50, 20, 30] } },
+    { title: 'Counting lots that lead nowhere', text: 'Two lots can have the same rank although only one of them is ever used. Whoever counts both writes an S where an A belongs. So first sort out the lots that are in no best way.', wrong: 'Counts dead ends as rivals', shows: { prices: [10, 60, 20, 30, 40] } },
     { title: 'Counting the ways', text: 'Ways up to a lot times ways from it on, compared with all ways: that is a right formula, but the numbers get far too long. Working with remainders helps with the size, but then two different counts can look equal.' },
     { title: 'Mixing up “at least” and “more”', text: 'The binary search has to stop at the first price that is at least as high as the new one. If it goes past equal prices, a lot may follow another one that costs the same.', wrong: 'Lets the price stay the same', shows: { prices: [40, 40, 60] } },
   ],
