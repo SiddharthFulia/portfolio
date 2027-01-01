@@ -432,7 +432,6 @@ class Solution {
 `,
         cpp: `
 #include <queue>
-#include <unordered_map>
 #include <vector>
 using namespace std;
 
@@ -443,7 +442,7 @@ int mostRepairs(int helpers, int devices, const vector<vector<int>>& skills) {
   vector<int> ownerOf(devices, -1), deviceOf(helpers, -1);
   int pairs = 0;
   for (int start = 0; start < helpers; start++) {   //@ begin
-    unordered_map<int, int> wants;
+    vector<int> wants(devices, -1);
     queue<int> line;
     line.push(start);
     int free = -1;
@@ -451,7 +450,7 @@ int mostRepairs(int helpers, int devices, const vector<vector<int>>& skills) {
       int helper = line.front();               //@ look
       line.pop();
       for (int device : can[helper]) {         //@ look
-        if (wants.count(device)) continue;
+        if (wants[device] >= 0) continue;
         wants[device] = helper;
         if (ownerOf[device] < 0) {             //@ look
           free = device;
