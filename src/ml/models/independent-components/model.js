@@ -73,7 +73,8 @@ function climbOf(T, U, flat, n, k, kinds) {
   }
   return D;
 }
-const SIZES = { 1: 0.5 * Math.log(2 * Math.PI) + Math.log(0.6966594236594), '-1': 0.5 * Math.log(2 * Math.PI) + 0.5 };
+// what makes each density sum to 1: the mean of 1 / cosh u over a bell curve is 0.74126, that of cosh u is √e
+const SIZES = { 1: 0.5 * Math.log(2 * Math.PI) + Math.log(0.7412642740973169), '-1': 0.5 * Math.log(2 * Math.PI) + 0.5 };
 /** −log likelihood of one row, on average: Σ (u²/2 + κ·ln cosh u + what makes each density sum to 1) − ln|det W|. */
 function surprise(Z, n, k, W, kinds) {
   let s = 0;
@@ -212,18 +213,22 @@ function* train(given) {
   W = straighten(W, k, k, false);
   const none = { away: 0 };
   let over = yield look
-    ? { phase: 'start', step, of, eq: 'mix', put: { n, d }, values: none, say: total ? `${n} rows of ${d} columns. Each column is taken for a mix of ${k} ${k === 1 ? 'signal' : 'signals'}${d > k ? ' and what is left over' : ''}.` : 'All rows are equal, so there is no signal to find.', views: paint.first() }
+    ? { phase: 'start', step, of, eq: 'mix', put: { k, A: `${k} × ${d}` }, values: none, say: total ? `${n} rows of ${d} columns. Each column is taken for a mix of ${k} ${k === 1 ? 'signal' : 'signals'}${d > k ? ' and what is left over' : ''}.` : 'All rows are equal, so there is no signal to find.', views: paint.first() }
     : { phase: 'start', step, of, values: none };
   if (over) return finish(W, H, S, d);
+  if (!total) {                                           // equal rows: whatever a round said about them would be wrong
+    yield look ? { phase: 'order', step: of, of, eq: 'mix', put: { k }, values: none, say: 'Every row is the same, so each signal has the value 0 in all of them.' } : { phase: 'order', step: of, of, values: none };
+    return finish(W, H, S, d);
+  }
 
   /* white: no column says anything about another one, and all have width 1 */
   const Z = matMul(B, flip(H.white, k, d), n, d, k);
   if (look) {
     const a = show2(input), share = total ? H.values.slice(0, k).reduce((s, v) => s + Math.max(0, v), 0) / total : 1, P = matMul(B, flip(H.turn.slice(0, k * d), k, d), n, d, k);
-    over = yield { phase: 'white', step: ++step, of, eq: 'white', put: { n }, values: none, say: `The middle of the rows is taken away. The covariance of ${short(columns[a[0]])} and ${short(columns[a[1]])} is ${say(C[a[0] * d + a[1]])}.`, views: paint.points(shown(B, n, d, a), 2, 'The rows, centred', { x: `${short(columns[a[0]])}, centred`, y: d > 1 ? `${short(columns[a[1]])}, centred` : 'all on one line' }) };
-    if (!over) over = yield { phase: 'white', step: ++step, of, eq: 'white', put: { lambda_1: say(Math.max(0, H.values[0])), ...(d > 1 ? { lambda_2: say(Math.max(0, H.values[1])) } : {}) }, values: none, say: `The rows are turned to their principal directions${k < d ? `, and ${k} of ${d} are kept with ${percent(share)} of the variance` : ''}. Now every covariance is 0.`, views: paint.points(P, k, 'The rows, turned', { x: 'principal direction 1', y: k > 1 ? 'principal direction 2' : 'all on one line' }) };
+    over = yield { phase: 'white', step: ++step, of, eq: 'white', put: { n }, values: none, say: `The middle of the rows is taken away${params.scale ? ', and every column gets the width 1' : ''}. Now the covariance of ${short(columns[a[0]])} and ${short(columns[a[1]])} is ${say(C[a[0] * d + a[1]])}.`, views: paint.points(shown(B, n, d, a), 2, params.scale ? 'The rows, centred and on one scale' : 'The rows, centred', { x: `${short(columns[a[0]])}, centred`, y: d > 1 ? `${short(columns[a[1]])}, centred` : 'all on one line' }) };
+    if (!over) over = yield { phase: 'white', step: ++step, of, eq: 'white', put: { '\\Lambda': `diag(${Array.from(H.values.subarray(0, Math.min(k, 3)), (v) => say(Math.max(0, v))).join('; ')}${k > 3 ? '; …' : ''})` }, values: none, say: `The rows are turned to their principal directions${k < d ? `, and ${k} of ${d} are kept with ${percent(share)} of the variance` : ''}. Now every covariance is 0.`, views: paint.points(P, k, 'The rows, turned', { x: 'principal direction 1', y: k > 1 ? 'principal direction 2' : 'all on one line' }) };
     paint.white(Z, k);
-    if (!over) { const { views } = paint.state(W, H, true); over = yield { phase: 'white', step: ++step, of, eq: 'white', put: { lambda_1: say(Math.max(0, H.values[0])) }, values: none, say: k > 1 ? 'Each direction is divided by its deviation. Now the cloud is as wide on every side, and only a turn is missing.' : 'The only direction is divided by its deviation. There is nothing to turn.', views: { ...views, ...(way === 'natural' ? paint.flow(W, new Float64Array(k).fill(-1)) : {}) } }; }
+    if (!over) { const { views } = paint.state(W, H, true); over = yield { phase: 'white', step: ++step, of, eq: 'white', put: { n, '\\Lambda': `diag(${Array.from(H.values.subarray(0, Math.min(k, 3)), (v) => say(Math.max(0, v))).join('; ')}${k > 3 ? '; …' : ''})` }, values: none, say: k > 1 ? 'Each direction is divided by its deviation. Now the cloud is as wide on every side, and only a turn is missing.' : 'The only direction is divided by its deviation. There is nothing to turn.', views: { ...views, ...(way === 'natural' ? paint.flow(W, new Float64Array(k).fill(-1)) : {}) } }; }
   } else over = yield { phase: 'white', step: step += 3, of, values: none };
   if (over) return finish(W, H, S, d);
 
@@ -233,7 +238,7 @@ function* train(given) {
   const { mean } = gapOf(state.turn, Z, n, k), values = { ...done.values, away: mean };
   if (look) {
     const { views, tails: t } = paint.state(state.turn, H), Y = matMul(Z, flip(state.turn, k, k), n, k, k);
-    yield { phase: 'order', step: Math.min(of, done.step + 1), of, eq: 'order', put: { '\\text{signal 1}': percent(state.share[0]) }, values, say: `Order and sign are free. Here signal 1 is the one that adds most to the table, ${percent(state.share[0])} of the variance. Its tails measure ${say(t[0])}, a bell curve has 0.`, views: { ...views, plane: { title: 'The map of the rows', points: shownAll(paint, Y, k), lines: null, axes: { x: 'signal 1', y: k > 1 ? 'signal 2' : 'all on one line' } }, ...(paint.pictures ? { pictures: paint.sheet(state) } : {}) } };
+    yield { phase: 'order', step: Math.min(of, done.step + 1), of, eq: 'share', put: { c: 1, q_c: percent(state.share[0]) }, values, say: `Order and sign are free. Here signal 1 is the one that adds most to the table, ${percent(state.share[0])} of the variance. Its tails measure ${say(t[0])}, a bell curve has 0.`, views: { ...views, plane: { title: 'The map of the rows', points: shownAll(paint, Y, k), lines: null, axes: { x: 'signal 1', y: k > 1 ? 'signal 2' : 'all on one line' } }, ...(paint.pictures ? { pictures: paint.sheet(state) } : {}) } };
   } else yield { phase: 'order', step: Math.min(of, done.step + 1), of, values };
   return state;
 }
@@ -260,7 +265,7 @@ function* together({ Z, n, k, W, H, params, look, paint, step, of }) {
     if (!look) { over = yield { phase: 'turn', step, of, values }; if (last) break; continue; }
     const now = paint.state(W, H);
     if (now.match !== null) values.match = now.match;
-    over = yield { phase: 'turn', step, of, eq: 'fast', put: { t: round, '\\text{moved}': say(moved) }, values, say: `Round ${round}: ${last && moved < 1e-13 ? 'the directions stand still' : `the directions moved by ${say(moved)}`}. ${now.match !== null ? `The signals agree with the true ones to ${say(now.match)}.` : `They are ${say(values.away)} away from a bell curve.`}`, views: now.views };
+    over = yield { phase: 'turn', step, of, eq: 'fast', put: { t: round - 1, c: 1, "\\mathbb{E}[g'(w_c^\\top z)]": say(slope[0] / n) }, values, say: `Round ${round}: ${last && moved < 1e-13 ? 'the directions stand still' : `the directions moved by ${say(moved)}`}. ${now.match !== null ? `The signals agree with the true ones to ${say(now.match)}.` : `They are ${say(values.away)} away from a bell curve.`}`, views: now.views };
     if (last) break;
   }
   return { W, step, over, values };
@@ -290,7 +295,7 @@ function* single({ Z, n, k, W: start, H, params, look, paint, step, of }) {
       if (c + 1 < k) straighten(W, k, k, false);           // only for the picture: the others stand at right angles and wait
       const now = paint.state(W, H);
       if (now.match !== null) values.match = now.match;
-      over = yield { phase: 'turn', step, of, eq: 'single', put: { c: c + 1, t: round }, values, say: `Signal ${c + 1}, round ${round}: ${last && moved < 1e-13 ? 'it stands still' : `it moved by ${say(moved)}`}. ${now.match !== null ? `The signals agree with the true ones to ${say(now.match)}.` : `Its tails are ${say(now.tails[c])}, a bell curve has 0.`}`, views: now.views };
+      over = yield { phase: 'turn', step, of, eq: 'single', put: { c: c + 1 }, values, say: `Signal ${c + 1}, round ${round}: ${c && c === k - 1 ? 'only one direction is left at right angles to the others' : last && moved < 1e-13 ? 'it stands still' : `it moved by ${say(moved)}`}. ${now.match !== null ? `The signals agree with the true ones to ${say(now.match)}.` : `Its tails are ${say(now.tails[c])}, a bell curve has 0.`}`, views: now.views };
       if (last) break;
     }
   }
@@ -299,29 +304,38 @@ function* single({ Z, n, k, W: start, H, params, look, paint, step, of }) {
 
 /* Uphill on the likelihood with the natural gradient: W ← W + η·(I − E[φ(u)uᵀ])·W. */
 function* climb({ Z, n, k, W: start, H, params, look, paint, step, of }) {
-  let W = Float64Array.from(start), over = false, values = { away: 0 }, work = 0, first = null;
+  let W = Float64Array.from(start), over = false, values = { away: 0 }, work = 0, before = null;
   const kinds = new Float64Array(k), keep = look ? thin(params.climbs, 130) : null;
+  // the cheapest weights so far: with steps that are too long a run leaves a good place again. They are only weighed where the slope rises afterwards
+  let best = { loss: Infinity, W };
+  const weigh = (V, sorts) => { const loss = surprise(Z, n, k, V, sorts); if (loss < best.loss) best = { loss, W: V }; return loss; };
+  const slopeAt = (V) => { const T = new Float64Array(k * k), U = new Float64Array(k * k), flat = new Float64Array(k); addClimb(Z, n, k, V, T, U, flat); return climbOf(T, U, flat, n, k, kinds); };
   for (let round = 1; round <= params.climbs && !over; round++) {
-    const T = new Float64Array(k * k), U = new Float64Array(k * k), flat = new Float64Array(k), old = W;
-    addClimb(Z, n, k, W, T, U, flat);
-    const D = climbOf(T, U, flat, n, k, kinds), slope = norm(D);
+    const old = W, D = slopeAt(W);
+    let slope = norm(D);
+    if (before && slope > before.slope) weigh(before.W, before.kinds);
+    before = { W, slope, kinds: Float64Array.from(kinds) };
     W = matMul(D, W, k, k, k);
     for (let i = 0; i < k * k; i++) W[i] = old[i] + params.rate * W[i];
     step++; work += n * k * (4 * k + 20);
     const lost = !W.every(Number.isFinite) || norm(W) > 1e6 || !(logDet(W, k) > -30 * k), last = lost || slope < 1e-11 || round === params.climbs;
     if (lost) W = old;
-    if (look ? !keep(round) && !last : work < 3e7 && !last) continue;
+    // once only the last digits move there is nothing new to see: then every 25th round is enough
+    if (look ? (!keep(round) || (slope < 1e-6 && round % 25)) && !last : work < 3e7 && !last) continue;
     work = 0;
-    const loss = surprise(Z, n, k, W, kinds);
-    first ??= loss;
+    let loss = surprise(Z, n, k, W, kinds), back = lost;
+    if (last) {                                           // what comes back is the best, and this frame shows it
+      weigh(W, kinds);
+      if (lost || loss > best.loss + 1e-9) { back = true; W = best.W; slope = norm(slopeAt(W)); loss = surprise(Z, n, k, W, kinds); }
+    }
     values = { loss, slope, away: gapOf(W, Z, n, k).mean };
     if (!look) { over = yield { phase: 'climb', step, of, values }; if (last) break; continue; }
     const now = paint.state(W, H);
     if (now.match !== null) values.match = now.match;
     const sort = k === 2 ? (kinds[0] === kinds[1] ? `Both signals count as ${kinds[0] > 0 ? 'long-tailed' : 'flat'}.` : `Signal ${kinds[0] > 0 ? 1 : 2} counts as long-tailed, the other as flat.`) : `${Array.from(kinds).filter((v) => v > 0).length} of ${k} count as long-tailed.`;
     over = yield {
-      phase: 'climb', step, of, eq: 'natural', put: { eta: params.rate, t: round }, values,
-      say: lost ? 'The steps are too long and the weights run away. The last good ones are kept, take a smaller rate.' : `Round ${round}: one row costs ${say(loss, 4)} nats, the slope is ${say(slope)}. ${now.match !== null ? `The signals agree with the true ones to ${say(now.match)}.` : sort}`,
+      phase: 'climb', step, of, eq: 'natural', put: { eta: params.rate, t: round - 1 }, values,
+      say: back ? `The steps are too long: ${lost ? 'the weights run away' : 'the run jumps to and fro'}. The best weights so far are kept, one row costs ${say(loss, 4)} nats with them. Take a smaller rate.` : `Round ${round}: one row costs ${say(loss, 4)} nats, the slope is ${say(slope)}. ${now.match !== null ? `The signals agree with the true ones to ${say(now.match)}.` : sort}${last && slope > 1e-3 ? ' It is not at rest yet.' : ''}`,
       views: { ...now.views, ...paint.flow(W, kinds) },
     };
     if (last) break;
@@ -375,8 +389,8 @@ const stream = {
     if (look) {
       const m = Math.min(n, 600), Y = matMul(Z.subarray(0, m * k), flip(state.W, k, k), m, k, k), x = Float32Array.from({ length: m }, (_, i) => Y[i * k]), y = Float32Array.from({ length: m }, (_, i) => (k > 1 ? Y[i * k + 1] : 0)), t = n ? tails(matMul(Z, flip(state.W, k, k), n, k, k), n, k) : new Float64Array(k);
       Object.assign(out, {
-        eq: way === 'natural' ? 'natural' : way === 'single' ? 'single' : 'fast', put: { t: pass },
-        say: way === 'natural' ? `${state.steps} small steps uphill. ${n ? `One row of this piece costs ${say(out.values.loss, 4)} nats.` : ''}`.trim() : state.still ? `The directions stand still since pass ${state.turns + 1}. Nothing changes any more.` : `Pass ${pass + 1}: all rows vote for one step. The last step moved the directions by ${say(state.moved)}.`,
+        eq: way === 'natural' ? 'natural' : way === 'single' ? 'single' : 'fast', put: way === 'natural' ? { eta: say(params.rate / (1 + state.steps / state.calm)) } : way === 'single' ? { c: state.c + 1 } : { t: state.turns },
+        say: way === 'natural' ? `${state.steps} small steps uphill, the rate falls a little with each. ${n ? `One row of this piece costs ${say(out.values.loss, 4)} nats.` : ''}`.trim() : state.still ? `The directions stand still since pass ${state.turns + 1}. Nothing changes any more.` : `Pass ${pass + 1}: all rows vote for one step. ${state.turns ? `The last step moved the directions by ${say(state.moved)}.` : 'It is the first one.'}`,
         views: { 'plane:map': { title: `The map of ${m} rows of this piece`, points: { x, y }, axes: { x: 'signal 1', y: k > 1 ? 'signal 2' : 'all on one line' } }, bars: { title: 'Tails of each signal, 0 is a bell curve', items: Array.from({ length: Math.min(k, 16) }, (_, c) => ({ label: `signal ${c + 1}`, value: t[c], tone: TONES[c % 8] })) } },
       });
     }

@@ -62,7 +62,7 @@ def summit(name, X, kinds, near=1e-5, **params):
     l, V = np.linalg.eigh(C)
     white = V.T / np.sqrt(l)[:, None]
     Z = (X - X.mean(0)) @ white.T
-    size = {1: np.log(0.6966594236594), -1: 0.5}
+    size = {1: np.log(0.7412642740973169), -1: 0.5}
 
     def loss(w):
         W = w.reshape(d, d)

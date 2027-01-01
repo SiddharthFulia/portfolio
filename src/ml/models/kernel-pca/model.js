@@ -120,6 +120,7 @@ const stateOf = (params, S, found) => ({ kernel: params.kernel, gamma: params.ga
 // what a run gives that is stopped before there are directions: every row stands at 0
 const nothing = (params, S, k, R, m) => stateOf(params, S, { k, R, m, A: new Float64Array(k * m), b: new Float64Array(k), variance: new Float64Array(k), total: 0, g: new Float64Array(m), size: 0 });
 const lossOf = (L, k, total) => { let s = 0; for (let c = 0; c < k; c++) s += Math.max(0, L[c] ?? 0); return { loss: Math.max(0, total - s), kept: total ? Math.min(1, s / total) : 1 }; };
+const NONE = 'To this kernel all rows are alike. Nothing is left after centring, so there is no direction to find, and every row gets the place 0.';
 const NAMES = { bell: 'the bell kernel', tent: 'the tent kernel', power: 'the polynomial kernel', line: 'the linear kernel' };
 
 /* All pairs: the kernel matrix, centred, and its eigenvectors, all at once or a few by turning. */
@@ -129,7 +130,7 @@ function* pairs({ X, y, n, d, columns, classes, show, params, way, rng, look }, 
   const paint = look ? painter({ X, y, n, d, columns, classes, show, params }, S, { R, m, teachers }) : null;
   const own = ownSum(params, R, m, d) / m, before = { loss: own, kept: 0 };
   let step = 0, over = yield look ? {
-    phase: 'start', step, of, eq: 'kernel', put: { n: m }, values: before,
+    phase: 'start', step, of, eq: 'kernel', put: { K: `${m} × ${m}` }, values: before,
     say: m < n ? `${m} of ${n} rows are drawn by chance, and the map is made of them. All ${n} rows would need a matrix of ${say(n * n)} numbers.` : `${n} rows, and ${NAMES[params.kernel]} to say how alike two of them are. The matrix will have ${n * n} numbers.`,
     views: { plane: paint.plane(), 'plane:map': paint.start(), matrix: paint.matrix(new Float64Array(m * m), 'The kernel matrix'), bars: paint.bars(new Float64Array(k), 0, k), ...(m <= MOST.eigen ? { flow: null } : {}) },
   } : { phase: 'start', step, of, values: before };
@@ -155,15 +156,16 @@ function* pairs({ X, y, n, d, columns, classes, show, params, way, rng, look }, 
   let total = 0;
   for (let i = 0; i < m; i++) total += K[i * m + i] / m;
   if (!(total > 1e-13 * own)) { K.fill(0); total = 0; }
-  const pack = (V, L) => stateOf(params, S, { k, R, m, ...mapOf(V, L, k, m, means), variance: Float64Array.from({ length: k }, (_, c) => Math.max(0, L[c] ?? 0) / m), total, g: new Float64Array(m).fill(1 / m), size: all });
+  const pack = (V, L) => stateOf(params, S, { k, R, m, ...mapOf(V, L, k, m, means), variance: Float64Array.from({ length: k }, (_, c) => (L[c] > 1e-12 * L[0] ? L[c] / m : 0)), total, g: new Float64Array(m).fill(1 / m), size: all });
   const first = { loss: total, kept: total ? 0 : 1 };
+  if (!total) { yield look ? { phase: 'map', step: of, of, eq: 'map', values: first, say: NONE, views: { matrix: paint.matrix(K, 'The centred kernel matrix') } } : { phase: 'map', step: of, of, values: first }; return pack(new Float64Array(k * m), new Float64Array(k)); }
   if (look) {
     for (let i = 0; i < m * m; i++) raw[i] -= means[i % m];
     step++;
-    over = yield { phase: 'centre', step, of, eq: 'centre', put: { '\\text{mean of row 1}': say(means[0]) }, values: before, say: `From every column its mean is taken away. Row ${teachers[0] + 1} is ${say(means[0])} alike to all rows on average.`, views: { matrix: paint.matrix(raw, 'Without the means of the columns') } };
+    over = yield { phase: 'centre', step, of, eq: 'centre', put: { '\\frac{1}{n} \\sum_{l} K_{lj}': say(means[0]) }, values: before, say: `From every column its mean is taken away. Row ${teachers[0] + 1} is ${say(means[0])} alike to all rows on average.`, views: { matrix: paint.matrix(raw, 'Without the means of the columns') } };
     if (!over) {
       step++;
-      over = yield { phase: 'centre', step, of, eq: 'centre', put: { '\\text{mean of all}': say(all) }, values: first, say: total ? `The means of the rows go too, and the mean of all, ${say(all)}, comes back. The variance of all directions together is ${say(total)}.` : 'All rows are alike, nothing is left after centring, and there is no direction to find.', views: { matrix: paint.matrix(K, 'The centred kernel matrix') } };
+      over = yield { phase: 'centre', step, of, eq: 'centre', put: { '\\frac{1}{n^2} \\sum_{l, m} K_{lm}': say(all) }, values: first, say: `The means of the rows go too, and the mean of all, ${say(all)}, comes back. The variance of all directions together is ${say(total)}.`, views: { matrix: paint.matrix(K, 'The centred kernel matrix') } };
     }
   } else over = yield { phase: 'centre', step: step += 2, of, values: first };
 
@@ -173,7 +175,7 @@ function* pairs({ X, y, n, d, columns, classes, show, params, way, rng, look }, 
   for (let i = 0; i < V.length; i++) V[i] = chance.normal();
   straighten(V, wide, m, false);
   const E = way === 'eigen' ? eigSym(K, m) : look && m <= MOST.eigen ? eigSym(K, m) : null, shares = (L) => Float64Array.from(L, (v) => v / m);
-  if (look && E && !over) { E.values.forEach((v, i) => { E.values[i] = v / m; }); over = yield { phase: 'centre', step, of, eq: 'centre', values: first, say: `A direction is a list of ${m} weights, one for each row. The search begins at a random one.`, views: { flow: paint.flow(E, V.subarray(0, m), true) } }; E.values.forEach((v, i) => { E.values[i] = v * m; }); }
+  if (look && E && !over) { E.values.forEach((v, i) => { E.values[i] = v / m; }); over = yield { phase: 'centre', step, of, eq: 'centre', values: first, say: `A direction is a list of ${m} weights, one for each row. ${way === 'turn' ? 'The search begins at a random one.' : 'The picture shows where a random one would be pulled to.'}`, views: { flow: paint.flow(E, V.subarray(0, m), true) } }; E.values.forEach((v, i) => { E.values[i] = v * m; }); }
 
   if (way === 'eigen') {
     V = E.vectors.slice(0, k * m); L = E.values.slice(0, k);
@@ -181,9 +183,9 @@ function* pairs({ X, y, n, d, columns, classes, show, params, way, rng, look }, 
     const now = pack(V, L), values = lossOf(now.variance, k, total);
     if (over) return now;
     over = yield look
-      ? { phase: 'solve', step, of, eq: 'eigen', put: { 'n \\lambda_1': say(L[0]), n: m }, values, say: `The matrix stretches direction 1 by ${say(Math.max(0, L[0]))}${k > 1 ? ` and direction 2 by ${say(Math.max(0, L[1]))}` : ''}. Divided by ${m} rows this is their variance.`, views: { plane: paint.height(now, paint.high), 'plane:map': paint.map(now, k), bars: paint.bars(shares(E.values.subarray(0, 12)), total, k), flow: paint.flow(E, V.subarray(0, m)) } }
+      ? { phase: 'solve', step, of, eq: 'eigen', put: { c: 1, 'n \\lambda_c': say(Math.max(0, L[0])) }, values, say: `The matrix stretches direction 1 by ${say(Math.max(0, L[0]))}${k > 1 ? ` and direction 2 by ${say(L[1] > 1e-12 * L[0] ? L[1] : 0)}` : ''}. Divided by ${m} rows this is their variance.`, views: { plane: paint.height(now, paint.high), 'plane:map': paint.map(now, k), bars: paint.bars(shares(E.values.subarray(0, 12)), total, k), flow: paint.flow(E, V.subarray(0, m)) } }
       : { phase: 'solve', step, of, values };
-    return look && !over ? yield* showMap(now, paint, { step, of, values, total, look }) : now;
+    return look && !over ? yield* showMap(now, paint, { step, of, values, total, sample: m < n ? [m, n] : null }) : now;
   }
 
   /* turn: a block of directions, times K̃, straight again, and inside the block the best mix */
@@ -209,25 +211,26 @@ function* pairs({ X, y, n, d, columns, classes, show, params, way, rng, look }, 
       const now = pack(V, L);
       if (last) V = old;
       over = yield {
-        phase: 'turn', step, of, eq: 'turn', put: { t: round, 'n \\lambda_1': say(Math.max(0, L[0])) }, values,
-        say: off < 1e-11 ? `After ${round} rounds the ${k === 1 ? 'direction stands' : `${k} directions stand`} still. Together they keep ${percent(values.kept)} of the variance.` : `Round ${round}: times the matrix, then straight again. Kept ${percent(values.kept)}, and a turn still changes them by ${say(off)}.`,
+        phase: 'turn', step, of, eq: 'turn', put: { t: round - 1, '\\Theta': `diag(${Array.from(L.subarray(0, Math.min(k, 3)), (v) => say(v > 1e-12 * L[0] ? v : 0)).join('; ')}${wide > Math.min(k, 3) ? '; …' : ''})` }, values,
+        say: off < 1e-11 ? `After ${round} ${round === 1 ? 'round' : 'rounds'} the ${k === 1 ? 'direction stands' : `${k} directions stand`} still. Together they keep ${percent(values.kept)} of the variance.` : `Round ${round}: times the matrix, then straight again. Kept ${percent(values.kept)}. The distance from true eigenvectors is ${say(off)}.`,
         views: { plane: paint.height(now, paint.high), 'plane:map': paint.map(now, k), bars: paint.bars(shares(L), total, k), ...(E ? { flow: paint.flow(E, V.subarray(0, m)) } : {}) },
       };
     }
     if (last) break;
   }
   const now = pack(V, L);
-  return look && !over ? yield* showMap(now, paint, { step, of, values, total, look }) : now;
+  return look && !over ? yield* showMap(now, paint, { step, of, values, total, sample: m < n ? [m, n] : null }) : now;
 }
 
 /** The directions one by one: each is a height over the plane, and a place on the map. */
-function* showMap(state, paint, { step, of, values, total }) {
-  const { k, variance } = state;
+function* showMap(state, paint, { step, of, values, total, sample = null }) {
+  const { k, variance, kernel } = state;
   for (let c = 0; c < k; c++) {
-    const share = total ? variance[c] / total : 0, left = lossOf(variance, c + 1, total).loss;
+    const share = total ? variance[c] / total : 0, { loss: left, kept } = lossOf(variance, c + 1, total);
     if (yield {
       phase: 'map', step: Math.min(of, step + 1 + c), of, eq: 'map', put: { c: c + 1, lambda_c: say(variance[c]) }, values: { ...values, left },
-      say: c < k - 1 ? `Direction ${c + 1} holds ${percent(share)} of the variance in the space of the kernel. Its height bends with the rows.` : `${k} ${k === 1 ? 'direction keeps' : 'directions keep'} ${percent(lossOf(variance, k, total).kept)} of the variance. Any new row finds its place through its similarities.`,
+      say: c === k - 1 ? `${k} ${k === 1 ? 'direction keeps' : 'directions keep'} ${percent(kept)} of the variance${sample ? ` of the ${sample[0]} drawn rows. All ${sample[1]} rows are placed on their map.` : '. Any new row finds its place through its likeness to these rows.'}`
+        : c ? `Direction ${c + 1} holds ${percent(share)} of the variance, ${percent(kept)} together with those before.` : `Direction 1 holds ${percent(share)} of the variance in the space of the kernel. ${kernel === 'line' ? 'With the linear kernel its height is a flat slope.' : 'Its height over the plane bends with the rows.'}`,
       views: { plane: paint.height(state, c), 'plane:map': paint.map(state, c + 1), bars: paint.bars(variance, total, c + 1) },
     }) break;
   }
@@ -242,12 +245,12 @@ function* landmarks({ X, y, n, d, columns, classes, show, params, rng, look }, S
   const paint = look ? painter({ X, y, n, d, columns, classes, show, params }, S, { R, m, teachers }) : null, before = { loss: ownSum(params, R, m, d) / m, kept: 0 };
   const sums = sumsOf(m);
   let step = 0, over = yield look ? {
-    phase: 'start', step, of, eq: 'kernel', put: { n }, values: before, say: `${n} rows, and ${NAMES[params.kernel]} to say how alike two of them are. A matrix of all pairs would have ${say(n * n)} numbers.`,
+    phase: 'start', step, of, eq: 'kernel', put: { K: `${n} × ${n}` }, values: before, say: `${n} rows, and ${NAMES[params.kernel]} to say how alike two of them are. A matrix of all pairs would have ${say(n * n)} numbers.`,
     views: { plane: paint.plane(), 'plane:map': paint.start(), matrix: paint.matrix(new Float64Array(m * m), 'The landmarks among themselves'), bars: paint.bars(new Float64Array(k), 0, k) },
   } : { phase: 'start', step, of, values: before };
   const inner = similar(params, R, m, R, m, d);
   if (look && !over) over = yield {
-    phase: 'pick', step: ++step, of, eq: 'landmarks', put: { r: m, n }, values: before, say: `${m} rows are drawn by chance as landmarks. Every row is only compared with these, that is ${say(n * m)} numbers.`,
+    phase: 'pick', step: ++step, of, eq: 'landmarks', put: { r: m }, values: before, say: `${m} rows are drawn by chance as landmarks. Every row is only compared with these, that is ${say(n * m)} numbers.`,
     views: { plane: { marks: Array.from({ length: Math.min(m, 200) }, (_, j) => ({ x: X[teachers[j] * d + show[0]], y: d === 1 ? 0 : X[teachers[j] * d + show[1]], tone: 'main' })) }, matrix: paint.matrix(inner, 'The landmarks among themselves') },
   }; else step = 1;
   for (let from = 0; from < n && !over; from += size) {
@@ -262,18 +265,19 @@ function* landmarks({ X, y, n, d, columns, classes, show, params, rng, look }, S
     if (!look) { over = yield { phase: 'compare', step, of, values: before }; continue; }
     let at = 0;
     for (let j = 0; j < m; j++) if (K[j] > K[at]) at = j;
-    over = yield { phase: 'compare', step, of, eq: 'landmarks', put: { i: from + 1, 'k_r(x)': say(K[at]) }, values: before, say: `Rows ${from + 1} to ${from + rows} are compared with the landmarks. Row ${from + 1} is most like row ${teachers[at] + 1}, with ${say(K[at])}.`, views: { plane: paint.like(at) } };
+    over = yield { phase: 'compare', step, of, eq: 'landmarks', put: { r: m, 'k_r(x)': `(${Array.from(K.subarray(0, Math.min(m, 3)), (v) => say(v)).join('; ')}${m > 3 ? '; …' : ''})` }, values: before, say: `${rows > 1 ? `Rows ${from + 1} to ${from + rows} are` : `Row ${from + 1} is`} compared with the landmarks. Row ${from + 1} is ${teachers[at] === from ? 'a landmark itself.' : `most like row ${teachers[at] + 1}, with ${say(K[at])}.`}`, views: { plane: paint.like(at) } };
   }
   const now = stateOf(params, S, { k, R, m, ...fromLandmarks(inner, m, k, sums) }), values = lossOf(now.variance, k, now.total);
   if (over) return now;
+  if (!now.total) { yield look ? { phase: 'map', step: of, of, eq: 'map', values, say: NONE } : { phase: 'map', step: of, of, values }; return now; }
   step++;
   over = yield look
-    ? { phase: 'centre', step, of, eq: 'centre', put: { '\\text{mean of all}': say(now.size) }, values: { loss: now.total, kept: now.total ? 0 : 1 }, say: `The mean similarity to each landmark is taken away. The variance of all directions together is ${say(now.total)}.`, views: { plane: { marks: null, field: null } } }
+    ? { phase: 'centre', step, of, eq: 'centre', put: { '\\frac{1}{n^2} \\sum_{l, m} K_{lm}': say(now.size) }, values: { loss: now.total, kept: now.total ? 0 : 1 }, say: `The mean likeness to each landmark is taken away. The variance of all directions together is ${say(now.total)}.`, views: { plane: { marks: null, field: null } } }
     : { phase: 'centre', step, of, values: { loss: now.total, kept: now.total ? 0 : 1 } };
   if (over) return now;
   step++;
   over = yield look
-    ? { phase: 'solve', step, of, eq: 'landmarks', put: { r: m, lambda_1: say(now.variance[0]) }, values, say: `Instead of ${n} × ${n} a matrix of ${m} × ${m} is solved. Direction 1 has the variance ${say(now.variance[0])}${k > 1 ? `, direction 2 ${say(now.variance[1])}` : ''}.`, views: { plane: paint.height(now, paint.high), 'plane:map': paint.map(now, k), bars: paint.bars(now.variance, now.total, k) } }
+    ? { phase: 'solve', step, of, eq: 'landmarks', put: { r: m }, values, say: `${m < n ? `Instead of ${n} × ${n} a` : 'A'} matrix of ${m} × ${m} is solved. Direction 1 has the variance ${say(now.variance[0])}${k > 1 ? `, direction 2 ${say(now.variance[1])}` : ''}.`, views: { plane: paint.height(now, paint.high), 'plane:map': paint.map(now, k), bars: paint.bars(now.variance, now.total, k) } }
     : { phase: 'solve', step, of, values };
   return look && !over ? yield* showMap(now, paint, { step, of, values, total: now.total }) : now;
 }
@@ -330,7 +334,7 @@ const stream = {
     const S = { mean: Float64Array.from(stats.mean), scale: params.scale ? Float64Array.from(stats.scale) : new Float64Array(d).fill(1) };
     return { way, params, d, S, n: 0, m: 0, most: way === 'landmarks' ? params.landmarks : MOST[way], R: null, sums: null };
   },
-  first: ({ params, way, most }, { rows, look }) => ({ phase: 'start', values: { rows: 0 }, ...(look ? { eq: 'kernel', say: way === 'landmarks' ? `${rows} rows, and ${NAMES[params.kernel]}. The first piece gives ${most} landmarks.` : `A matrix of all pairs is made of at most ${most} rows. They are drawn from all ${rows}, each with the same chance.` } : {}) }),
+  first: ({ params, way, most }, { rows, look }) => ({ phase: 'start', values: { rows: 0 }, ...(look ? { eq: 'kernel', say: way === 'landmarks' ? `${rows} rows, and ${NAMES[params.kernel]}. The first piece gives ${most} landmarks.` : `A matrix of all pairs is made of at most ${most} rows. ${rows > most ? `They are drawn from all ${rows}, each with the same chance.` : `All ${rows} rows fit in.`}` } : {}) }),
   piece(state, { X, n }, { rng, look }) {
     const { d, S, params, way, most } = state, Z = apply(X.subarray(0, n * d), n, d, S);
     if (way === 'landmarks') {
@@ -346,7 +350,7 @@ const stream = {
     }
     state.n += n;
     const out = { phase: 'compare', values: { rows: state.n } };
-    if (look) Object.assign(out, { eq: way === 'landmarks' ? 'landmarks' : 'kernel', put: { n: state.n, r: state.m }, say: way === 'landmarks' ? `${state.n} rows are compared with ${state.m} landmarks. Only sums of ${state.m} × ${state.m} numbers stay.` : `${state.n} rows seen, ${state.m} of them are kept by chance.` });
+    if (look) Object.assign(out, { eq: way === 'landmarks' ? 'landmarks' : 'kernel', put: way === 'landmarks' ? { r: state.m } : { K: `${state.m} × ${state.m}` }, say: way === 'landmarks' ? `${state.n} rows are compared with ${state.m} landmarks. Only sums of ${state.m} × ${state.m} numbers stay.` : `${state.n} rows seen, ${state.m < state.n ? `${state.m} of them are kept by chance` : 'all of them are kept'}.` });
     return out;
   },
   end({ way, params, d, S, R, m, sums }) {
@@ -392,6 +396,7 @@ export default {
       return { ops: 20 * n * d + n * m * (3 * d + 30 + 1.2 * m) + 60 * m ** 3 + draw * (2800 * m * (3 * d + 30) + 30 * 2800 * m * 3 + 1e7) + 1e5, bytes: 8 * (8 * m * m + 2 * m * d + 16384 * (d + 2)) + 2e7 + draw * (2800 * (4 * m + 16 * d) + 1e7) };
     }
     const m = Math.min(n, MOST[way]), wide = Math.min(m, params.k + EXTRA);
+    // counted with all rounds: a very sharp kernel really needs them
     const solve = way === 'eigen' ? 12 * m ** 3 : params.rounds * wide * m * (1.5 * m + 12 * wide) + draw * (m <= MOST.eigen ? 12 * m ** 3 : 0);
     return { ops: 20 * n * d + m * m * (3 * d + 40) + solve + draw * (2800 * m * (3 * d + 30) + 100 * 2800 * m * 4 + 1e7) + 1e5, bytes: 8 * m * m * (way === 'eigen' ? 4 : draw ? 4 : 1.5) + 8 * m * (d + 6 * wide) + 2e6 + draw * (2800 * (4 * m + 16 * d) + 1.2e7) };
   },
