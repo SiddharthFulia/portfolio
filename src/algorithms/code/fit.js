@@ -6,13 +6,22 @@ import { given } from './langs/shared.js'
 import { builder, program } from './programs.js'
 import { ROOM, canMark } from './room.js'
 import { inputOf } from './tests.js'
+import { problemWith } from './values.js'
 
 const FEW = 40
-// Another size is another input, and not each one keeps the rules of the task: some look for the next one that does.
+// Another size is another input, and not each one keeps the rules of the task: half of 41 is no whole number, 20 of 12
+// entries are not there. Then the sizes near it are tried, first below and then above, and without any the test is left out.
+const TRIES = 60
 function smaller({ call }, t, least = FEW, share = 0.6) {
-  let size = Math.max(least, Math.floor(t.size * share)), input = t.make(size)
-  while (size > least && call.valid?.(input)) input = t.make(--size)
-  return { ...t, size, input, want: undefined, name: t.name.replace(/size .*/, `size ${size.toLocaleString('en-US')}`) }
+  const from = Math.max(least, Math.floor(t.size * share)), below = Math.min(TRIES, from - least + 1)
+  for (let i = 0; i < 2 * TRIES; i++) {
+    const size = i < below ? from - i : from + i - below + 1
+    if (size >= t.size) break
+    let input
+    try { input = t.make(size) } catch { continue }
+    if (!problemWith(call, input, false)) return { ...t, size, input, want: undefined, name: t.name.replace(/size .*/, `size ${size.toLocaleString('en-US')}`) }
+  }
+  return []
 }
 
 // The program holds all its tests. A regular
@@ -33,7 +42,7 @@ export function fitTests(lang, problem, code, tests) {
   for (let round = 0; round < 150; round++) {
     if (fits(list)) return list
     const top = longest(list.filter((t) => t.size > least(t))), out = longest(list.filter((t) => t.group !== 'sample' && t.group !== 'own')) ?? list.at(-1)
-    if (top) list = list.map((t) => (t === top ? smaller(problem, t, least(t)) : t))
+    if (top) list = list.flatMap((t) => (t === top ? smaller(problem, t, least(t)) : t))
     else if (list.length > problem.examples.length) list = list.filter((t) => t !== out)
     else return null
   }
@@ -49,7 +58,7 @@ export function fitAnswers(problem, tests) {
   const long = tests.map((t) => JSON.stringify(t.want ?? null).length), room = ROOM.all - ROOM.prints - ROOM.error - ROOM.end - 5
   if (long.reduce((sum, n) => sum + Math.max(ROOM.least, Math.ceil(n * 1.2) + 5), 0) <= room) return null
   const can = (t) => t.size > SHOWN.least, free = tests.map((_, i) => i).filter((i) => tests[i].group !== 'sample' && tests[i].group !== 'own')
-  if (free.some((i) => can(tests[i]) && long[i] > SHOWN.long)) return tests.map((t, i) => (can(t) && long[i] > SHOWN.long ? smaller(problem, t, SHOWN.least, Math.max(0.05, Math.min(0.8, SHOWN.long / long[i]))) : t))
+  if (free.some((i) => can(tests[i]) && long[i] > SHOWN.long)) return tests.flatMap((t, i) => (can(t) && long[i] > SHOWN.long ? smaller(problem, t, SHOWN.least, Math.max(0.05, Math.min(0.8, SHOWN.long / long[i]))) : t))
   if (!free.length) return null
   const top = free.reduce((a, i) => (long[i] > long[a] ? i : a))
   return tests.filter((_, i) => i !== top)

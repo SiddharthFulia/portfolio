@@ -108,6 +108,7 @@ export function problemWith(call, input, drawn = true) {
     const numbers = [value?.cells ?? value].flat(3).filter((x) => typeof x === 'number')
     const plain = typeOf(field.type).base in NUMBER && !typeOf(field.type).depth
     const [from, to] = [field.min ?? -1e9, field.max ?? 1e9]
+    if (['int', 'long', 'list', 'tree', 'ring'].includes(typeOf(field.type).base) && numbers.some((x) => !Number.isInteger(x))) return `${name}: only whole numbers.`
     if (numbers.some((x) => x < from || x > to)) return `${name}: only numbers from ${count(from)} to ${count(to)}.`
     if (drawn && plain && field.most !== undefined && value > field.most) return `${name}: the diagram shows up to ${field.most}.`
     if (drawn && numbers.some((x) => Math.abs(x) > DRAWN)) return `${name}: the diagram shows numbers up to four digits.`
