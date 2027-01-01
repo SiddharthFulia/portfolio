@@ -100,10 +100,10 @@ export default {
     { name: 'Up to the last millisecond', in: { functions: 2, calls: [1, 2, -2, -1], times: [0, 1, 999999999, 1000000000] }, breaks: 'Going through the time one millisecond after the other. There are a billion of them, but only four lines.', catches: ['Counts the waiting too', 'Gives the time to the function of the next line'] },
     {
       name: 'Largest size, 100,000 calls deep', size: 200000, make: (r, n) => nest(n, 1000, 5000),
-      want: () => range(1, 1001).map((f) => (f < 1000 ? 1000000 : 995000)),
+      want: ({ calls }) => { const deep = calls.length / 2; return range(0, 1000).map((f) => 10000 * Math.max(0, Math.ceil((deep - f) / 1000)) - (f === (deep - 1) % 1000 ? 5000 : 0)) },
       breaks: 'Following each call from its beginning to its end. The outer ones go through nearly the whole log.', catches: ['each-call-alone', 'Keeps one start time for each function'],
     },
-    { name: 'Largest size, one call after the other', size: 200000, make: (r, n) => { const flat = log(r, n - 2, 1000, 4999, (i) => (i % 2 ? 0 : 1)), end = flat.times.at(-1); return { functions: 1000, calls: [1000, ...flat.calls, -1000], times: [0, ...flat.times, end + 1] } }, breaks: 'Adding the waiting to the function that calls. Function 1,000 calls all the others and does next to nothing itself.', catches: ['Counts the waiting too', 'Gives the time to the function of the next line'] },
+    { name: 'Largest size, one call after the other', size: 200000, make: (r, n) => { const flat = log(r, 2 * (n >> 1) - 2, 1000, 4999, (i) => (i % 2 ? 0 : 1)), end = flat.times.at(-1); return { functions: 1000, calls: [1000, ...flat.calls, -1000], times: [0, ...flat.times, end + 1] } }, breaks: 'Adding the waiting to the function that calls. Function 1,000 calls all the others and does next to nothing itself.', catches: ['Counts the waiting too', 'Gives the time to the function of the next line'] },
     { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Every mistake with calls inside calls. Tens of thousands are open at the same time, many of the same function.', catches: ['each-call-alone', 'Keeps one start time for each function', 'Gives the time to the function of the next line'] },
   ],
   random: (r, n = 2 * r.int(1, 4)) => log(r, n - (n % 2), n > 8 ? 1000 : r.int(1, 3), n > 8 ? 4999 : 4, (i) => (n <= 8 ? 0.55 : i < n / 2 ? 0.7 : 0.3)),
