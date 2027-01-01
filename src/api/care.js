@@ -1,0 +1,101 @@
+// Looking after the server from the settings (/api/admin/care): cleaning its disk, deploying,
+// restarting. Only the owner gets here, with the login of the vault. Whatever changes
+// something also needs a key, for which the password is asked once more. The key lives in
+// this file as long as the page is open, and nowhere else.
+//
+// Every refusal is a CareError { code, status, message, data, retryAfterMs }. Not through
+// request.js: that one drops these, and opens the vault's window by itself, also for a
+// question the page only asks in the background.
+import { requireVaultUnlock } from '../contexts/VaultContext'
+import { createFrameParser } from '../components/swarm/lib/sse'
+
+const API = `${import.meta.env.VITE_BE_URL || 'http://localhost:4001'}/api`, BASE = `${API}/admin/care`
+const PATIENCE = 15_000, BEGIN = 35_000, SILENCE = 45_000 // for an answer, for a job to begin (the server takes up to 30 s), and between two signs of life in a stream
+const TOKEN = 'sid-vault-token'
+
+export class CareError extends Error {
+  constructor(code, message, more = {}) { super(message); Object.assign(this, { name: 'CareError', code, status: 0, data: null, retryAfterMs: null, ...more }) }
+}
+
+let key = null
+export const hasKey = () => key !== null
+const dropKey = () => { key = null }
+
+const headers = (more) => {
+  let token = null
+  try { token = localStorage.getItem(TOKEN) } catch { /* switched off */ }
+  return { ...(token && { Authorization: `Bearer ${token}` }), ...(key && { 'X-Care-Key': key }), ...more }
+}
+/** The window of the vault. → true once it is open again. */
+export async function openVault() {
+  try { localStorage.removeItem(TOKEN); window.dispatchEvent(new Event('sid-vault-change')) } catch { /* switched off */ }
+  return requireVaultUnlock()
+}
+
+const silent = () => (navigator.onLine === false ? new CareError('OFFLINE', 'This device is offline.') : new CareError('AWAY', 'The server does not answer right now.'))
+async function refusal(res) {
+  let body = null
+  try { body = await res.json() } catch { /* a page of the web server, not an answer of ours */ }
+  const code = body?.code ?? (res.status === 401 ? 'VAULT' : res.status === 404 ? 'OLD' : res.status >= 502 && res.status <= 504 ? 'AWAY' : 'UNKNOWN')
+  if (code === 'CARE_KEY') dropKey()
+  return new CareError(code === 'VAULT_REQUIRED' ? 'VAULT' : code, body?.message ?? '', { status: res.status, data: body?.data ?? null, retryAfterMs: body?.retryAfterMs ?? null })
+}
+
+async function once(method, path, body, patience = PATIENCE) {
+  let res
+  try {
+    res = await fetch(BASE + path, { method, cache: 'no-store', signal: AbortSignal.timeout(patience), headers: headers(body && { 'Content-Type': 'application/json' }), body: body && JSON.stringify(body) })
+    if (res.ok) return (await res.json()).data
+  } catch { throw silent() }
+  throw await refusal(res)
+}
+/** For what the owner does: a vault that closed meanwhile is opened first. */
+async function wanted(method, path, body, patience) {
+  try { return await once(method, path, body, patience) } catch (e) {
+    if (e.code !== 'VAULT' || !(await openVault())) throw e
+    return once(method, path, body, patience)
+  }
+}
+
+export async function getCare() {
+  const sent = key, care = await once('GET', '')
+  if (sent && sent === key && care.open === null) dropKey() // its time is over, or the server was restarted
+  return care
+}
+export const getJobs = () => once('GET', '/jobs').then((d) => (Array.isArray(d) ? d : d.jobs ?? d.items ?? []))
+export const getHome = () => wanted('GET', '/home')
+/** The second key. Was the vault closed meanwhile, the same password opens that too: nobody types it twice. */
+export async function openCare(password) {
+  // Too many tries of the password are something else than too many requests.
+  const ask = () => once('POST', '/open', { password }).catch((e) => { if (e.code === 'TOO_MANY') e.code = 'TRIES'; throw e })
+  key = (await ask().catch(async (e) => {
+    if (e.code !== 'VAULT') throw e
+    let res
+    try { res = await fetch(`${API}/auth/vault-login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }), signal: AbortSignal.timeout(PATIENCE) }) } catch { throw silent() }
+    const body = await res.json().catch(() => null)
+    if (!body?.data?.token) throw new CareError(res.status === 429 ? 'TRIES' : res.status >= 500 ? 'AWAY' : 'WRONG_PASSWORD', '', { status: res.status, retryAfterMs: body?.retryAfterMs ?? null })
+    try { localStorage.setItem(TOKEN, body.data.token); window.dispatchEvent(new Event('sid-vault-change')) } catch { /* switched off */ }
+    return ask()
+  })).key
+}
+export const newJob = ({ kind, ids, again }) => wanted('POST', '/jobs', { kind, ids, ...(again && { again: true }) }, BEGIN).then((d) => d.job)
+
+/** One connection to the lines of a job. Ends when the server or the line ends it: care/follow.js goes on from there. */
+export async function readJob(id, after, { signal, onOpen, onEvent }) {
+  const ends = new AbortController(), end = () => ends.abort()
+  let quiet = setTimeout(end, PATIENCE)
+  signal.addEventListener('abort', end)
+  try {
+    let res
+    try { res = await fetch(`${BASE}/jobs/${encodeURIComponent(id)}/events?after=${after}`, { cache: 'no-store', signal: ends.signal, headers: headers({ Accept: 'text/event-stream' }) }) } catch { throw silent() }
+    if (!res.ok) throw await refusal(res)
+    onOpen()
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parse = createFrameParser()
+    for (;;) {
+      clearTimeout(quiet); quiet = setTimeout(end, SILENCE)
+      const { value, done } = await reader.read()
+      if (done) return
+      parse(value).forEach(onEvent)
+    }
+  } finally { clearTimeout(quiet); signal.removeEventListener('abort', end) }
+}
