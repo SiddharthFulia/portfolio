@@ -28,7 +28,7 @@ export default {
   about: 'A miller knows the prices of the coming days. His cart carries one sack a day, to the market or back. How much can he earn?',
 
   task: [
-    'A miller’s barn is empty. He knows what a sack of grain will cost on each of the coming market days, `prices` in the order of the days. Whoever buys and whoever sells gets the same price on a day.',
+    'A miller’s barn is empty. He knows what a sack of grain will cost on each of the coming market days, `prices` in the order of the days. On each day this price is the same for buying and for selling.',
     'His cart makes one trip a day, with one sack. So he can bring home a sack he has bought, or take one out of the barn and sell it, or leave the cart at home.',
     'The barn holds any number of sacks, and he can always pay. After the last day it has to be empty again. Return the most he can earn: what the sales bring minus what he paid. If no trade is worth it, that is 0.',
   ],
@@ -107,8 +107,8 @@ export default {
           days.push(column); from.push(how)
           const sold = range(0, most + 1).filter((h) => how[h] > h), bought = range(0, most + 1).filter((h) => how[h] < h && column[h] > -Infinity)
           const arrows = range(0, most + 1).filter((h) => column[h] > -Infinity).map((h) => [[how[h], d - 1], [h, d]])
-          const line = sold.length ? `To have ${spoken(sold.map((h) => (h === 0 ? 'none' : h)))} tonight, selling is best: ${old[sold[0] + 1]} + ${price} = ${column[sold[0]]}.`
-            : bought.length ? `To have ${spoken(bought)} tonight, buying is best: ${old[bought[0] - 1]} - ${price} = ${column[bought[0]]}.` : 'Nothing gets better today.'
+          const line = sold.length ? `To have ${spoken(sold.map((h) => (h === 0 ? 'none' : h)))} in the barn tonight, selling is best: ${old[sold[0] + 1]} + ${price} = ${column[sold[0]]}.`
+            : bought.length ? `To have ${spoken(bought)} in the barn tonight, buying is best: ${old[bought[0] - 1]} - ${price} = ${column[bought[0]]}.` : 'Nothing gets better today.'
           yield draw(['rest', ...(bought.length ? ['buy'] : []), ...(sold.length ? ['sell'] : [])], `Day ${d}, price ${price}. ${line}`, { price }, { now: range(0, most + 1).filter((h) => column[h] > -Infinity).map((h) => [h, d]) }, arrows)
         }
         const way = [[0, n]]
