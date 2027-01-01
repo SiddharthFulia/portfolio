@@ -27,10 +27,11 @@ class Bars {
     if (Number.isFinite(view?.line?.value)) { lo = Math.min(lo, view.line.value); hi = Math.max(hi, view.line.value) }
     if (!(hi > lo)) hi = lo + 1
     this.lo = lo; this.hi = hi
+    const tiny = Math.max(-lo, hi) * 1e-9 // beside a bar of 50,000 a value of 3·10⁻¹¹ is only what the calculation rounds
     const at = (v) => ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * 100, zero = at(0)
     list.style.setProperty('--zero', `${zero}%`)
     items.forEach((q, i) => {
-      const r = rows[i], v = Number.isFinite(q.value) ? q.value : 0, a = at(v), text = num(q.value)
+      const r = rows[i], v = Number.isFinite(q.value) ? q.value : 0, a = at(v), text = num(Math.abs(q.value) < tiny ? 0 : q.value)
       if (r.label !== q.label) { r.label = q.label; r.name.textContent = r.name.title = label(q.label) }
       if (r.text !== text) r.value.textContent = r.text = text
       r.fill.style.setProperty('--tone', `var(--ml-${q.tone ?? (lo < 0 ? (v < 0 ? 'cool' : 'warm') : 'main')})`)
@@ -48,7 +49,11 @@ class Bars {
     this.#crowd()
   }
   // Many bars in a low box stand closer together.
-  #crowd() { if (this.h && this.rows.length) this.list.style.setProperty('--line', `${Math.max(this.env.small ? 6 : 22, Math.min(34, Math.floor(this.h / this.rows.length)))}px`) }
+  #crowd() {
+    if (!this.h || !this.rows.length) return
+    const line = Math.max(this.env.small ? 6 : 22, Math.min(34, Math.floor(this.h / this.rows.length)))
+    this.list.style.setProperty('--line', `${line}px`); this.list.toggleAttribute('data-two', line >= 32) // room for a long name in two lines
+  }
   at(px, py) {
     const b = this.box.getBoundingClientRect(), y = b.top + py
     const i = this.rows.findIndex(({ line }) => { const r = line.getBoundingClientRect(); return y >= r.top && y < r.bottom })
@@ -65,7 +70,7 @@ export default {
   name: 'Values',
   make: (box, env, host) => new Bars(box, env, host),
   own: true,       // as high as its lines
-  high: (w, room, view) => Math.min(TOP, Math.max(1, view?.items?.length ?? 1)) * 30 + 4,
+  high: (w, room, view) => Math.min(TOP, Math.max(1, view?.items?.length ?? 1)) * (w < 420 ? 33 : 30) + 4,
   words: (view) => { const q = view?.items ?? []; return q.length ? `${plural(q.length, 'bar')}. ${q.slice(0, 12).map((b) => `${b.label ?? 'No name'}: ${num(b.value)}`).join('. ')}.` : 'No bars yet.' },
   table: (view) => { const q = view?.items ?? [], span = q.some((b) => Number.isFinite(b.low)); return { head: ['Name', 'Value', ...(span ? ['From', 'To'] : [])], count: q.length, row: (i) => [String(q[i].label ?? ''), num(q[i].value, 4), ...(span ? [num(q[i].low), num(q[i].high)] : [])] } },
 }
