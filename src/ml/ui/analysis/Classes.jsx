@@ -99,7 +99,7 @@ export function Calibration({ f }) {
   const { at, k } = f
   const { q, luck, view } = useMemo(() => {
     const { p, right } = A.certainty(at.y, at.P, k), how = { bins: Math.min(10, Math.max(3, Math.floor(p.length / 25))), by: 'rows' }, q = A.calibrationOf(right, p, how), luck = q.n >= 30 ? A.calibrationLuck(p, q.error, how) : 1, lo = Math.floor((1 / k) * 10) / 10, x = q.bins.map((b) => b.mean)
-    return { q, luck, view: { title: 'Promise and truth', x, lines: [{ label: 'How often it was right', y: q.bins.map((b) => b.share), tone: 'main' }, { label: 'Perfectly honest', x: [lo, 1], y: [lo, 1], tone: 'quiet', dash: true }], band: { low: q.bins.map((b) => b.low), high: q.bins.map((b) => b.high), tone: 'main' }, span: [lo, 1.02], range: [0, 1.03], axes: { x: 'How sure it was', y: 'Right' } } }
+    return { q, luck, view: { title: 'Promise and truth', x, lines: [{ label: 'How often it was right', y: q.bins.map((b) => b.share), tone: 'main' }, { label: 'One step', y: q.bins.map((b) => b.share), tone: 'main', dots: true, mute: true }, { label: 'Perfectly honest', x: [lo, 1], y: [lo, 1], tone: 'quiet', dash: true }], band: { low: q.bins.map((b) => b.low), high: q.bins.map((b) => b.high), tone: 'main' }, span: [lo, 1.02], range: [0, 1.03], axes: { x: 'How sure it was', y: 'Right' } } }
   }, [at, k])
   return <Chapter title="Can its probabilities be trusted?" say={S.calibration(q, luck)} note="On the dashed line 80% sure means right in 80 of 100 cases. The band shows where the truth can lie with so few rows in each step."><View id="series" view={view} head high="auto" /></Chapter>
 }
