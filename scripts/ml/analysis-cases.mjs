@@ -123,6 +123,6 @@ export default ({ A, is, yes, loadSet }) => ({
 
     const single = await open('isolation-forest', table([...Array.from({ length: 39 }, () => [bell()]), [12]], ['column 4']), 'anomaly'), { strange } = await openOf(single.f, single.run); is('one column has no mix of values', strange.list.filter((e) => /mix of values/.test(e.text)).length, 0); is('a name that ends in a digit has a colon', strange.list[0].text, 'column 4: 12')
     const twins = await open('isolation-forest', table([...Array.from({ length: 38 }, () => [bell(), bell()]), [20, 20], [20, 20]], ['a', 'b']), 'anomaly'); yes('two rows that are the same share the first place', /^Row 39 and row 40 are the most unusual, both with/.test((await openOf(twins.f, twins.run)).strange.say))
-    const known = await open('isolation-forest', table(Array.from({ length: 40 }, () => [bell(), bell()]), ['a', 'b'], { y: Float64Array.from({ length: 40 }, (_, i) => +(i === 7)), classes: ['no', 'yes'], target: 'odd' }), 'anomaly'); yes('the report says what the two sides are', (await page(known)).includes('Above is the one row that is yes, below the 39 others.'))
+    const known = await open('isolation-forest', table(Array.from({ length: 40 }, () => [bell(), bell()]), ['a', 'b'], { y: Float64Array.from({ length: 40 }, (_, i) => +(i === 7)), classes: ['no', 'yes'], target: 'odd' }), 'anomaly'); yes('the report says what the two sides are', (await page(known)).includes('The upper bar is the one row that is yes, the lower ones the 39 others.'))
   },
 })
