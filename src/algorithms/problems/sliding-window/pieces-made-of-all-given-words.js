@@ -70,6 +70,7 @@ export default {
     { name: 'Only at the very end', in: { chant: 'nnnnonup', words: ['up', 'on'] } },
     { name: 'Words of one letter', in: { chant: 'abcbacab', words: ['a', 'b', 'c'] } },
     { name: 'Words of thirty letters', in: { chant: `${'ab'.repeat(15)}${'c'.repeat(30)}${'ab'.repeat(15)}`, words: ['c'.repeat(30), 'ab'.repeat(15)] } },
+    { name: 'The text is shorter than the words', in: { chant: 'a', words: ['ab'] } },
   ],
   large: [1000, 10000],
   random(r, n = r.int(1, 10)) {
