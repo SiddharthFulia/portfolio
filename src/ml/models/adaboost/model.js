@@ -197,9 +197,11 @@ export default {
   ],
   where: ['browser', 'server'],
   cost({ n, d, params: { rounds, depth, hold }, way, classes, look }) {
-    const bins = n > 20000, few = Math.min(n, 2 ** depth), again = way === 'draw' ? 1.5 : 1, table = n * d * (bins ? 120 : 30 + 9 * Math.log2(n + 2));
-    const tree = n * d * depth * (bins ? 14 + classes : 34 + 2 * classes) + n * (60 + 12 * depth + 14 * classes) + few * d * (bins ? 1500 + 250 * classes : 200) + 6e4;
-    return { ops: 2e7 + 1.5 * (table + tree * rounds * again + (look ? 2e7 + rounds * 3072 * 40 * classes + Math.min(rounds, 80) * 1.2e6 : 0)), bytes: 4e6 + Math.min(4e7, rounds * n * 110) + n * d * ((hold ? 8 : 0) + (bins ? 4 : 24)) + n * (80 + 20 * classes) + rounds * (4000 + few * 2 * (90 + 16 * classes)) + (look ? 1.2e7 : 0) };
+    const bins = n > 20000, few = Math.min(n, 2 ** depth), drawn = way === 'draw', table = n * d * (bins ? 120 : 30 + 9 * Math.log2(n + 2));
+    // a drawn sample leaves out at least a third of the rows, so its tree is cheaper further down. Now and then a sample is drawn again. 4e7: the engine gets going
+    const tree = bins ? n * d * (7 + 2 * depth) + n * (25 + 4 * classes + 4 * depth) + few * d * (600 + 300 * classes) : drawn ? n * d * (7 + 5 * depth + 0.4 * classes) + n * (25 + 6 * classes + 3 * depth) + few * d * 100 : n * d * (1 + 11 * depth + 0.4 * classes) + n * (50 + 6 * classes + 8 * depth) + few * d * 100;
+    const round = drawn ? 1.15 * (tree + 5 * n * Math.log2(n + 2)) + 8e4 : tree + 5e4;
+    return { ops: 4e7 + 1.7 * round * rounds + 1.5 * (table + (look ? 2e7 + rounds * 3072 * 40 * classes + Math.min(rounds, 80) * 1.2e6 : 0)), bytes: 4e6 + Math.min(4e7, rounds * n * 110) + n * d * ((hold ? 8 : 0) + (bins ? 4 : 24)) + n * (80 + 20 * classes) + rounds * (4000 + few * 2 * (90 + 16 * classes)) + (look ? 1.2e7 : 0) };
   },
   /** The exponential loss by every score f of every row. Its slope is the weight of the row. */
   grads: ({ y, n, classes: K }) => [{
