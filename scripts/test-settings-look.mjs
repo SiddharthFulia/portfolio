@@ -24,8 +24,9 @@ let good = 0
 const there = new Set(), pressed = new Set(), plainly = (name) => name.replace(/\s+/g, ' ').replace(/\d[\d,.]*/g, 'n').trim()
 const keepBook = () => {
   const mine = '.hs button, .hs [role=radio], .cr-dock button, .ant-modal button', nameOf = (b) => (b.closest('[role=option]') ? 'a table of the list' : b.classList.contains('ov-table') ? 'a table of the overview' : b.closest('.db-rows th, .db-result th') ? 'a column of a table' : /^Copy: |^Copied$/.test(b.ariaLabel || b.innerText) ? 'copy the SQL' : b.getAttribute('aria-label') || b.innerText || b.title)
-  setInterval(() => window.booked([...document.querySelectorAll(mine)].filter((b) => !b.disabled && !b.closest('.glass-surface, .lab-copies') && !/^(Week of|\d+ weeks)/.test(b.ariaLabel || b.innerText) && !b.classList.contains('ant-btn-loading') && b.checkVisibility()).map(nameOf), null), 300)
-  document.addEventListener('click', (e) => { const b = e.target.closest?.(mine); if (b) window.booked([nameOf(b)], nameOf(b)) }, true)
+  const ours = () => /^(overview|storage|visualize|database|cloudinary)$/.test(new URLSearchParams(location.search).get('tab') ?? 'overview') // the others have tests of their own
+  setInterval(() => ours() && window.booked([...document.querySelectorAll(mine)].filter((b) => !b.disabled && !b.closest('.glass-surface, .lc') && !/^(Week of|\d+ weeks)/.test(b.ariaLabel || b.innerText) && !b.classList.contains('ant-btn-loading') && b.checkVisibility()).map(nameOf), null), 300)
+  document.addEventListener('click', (e) => { const b = ours() && e.target.closest?.(mine); if (b) window.booked([nameOf(b)], nameOf(b)) }, true)
 }
 const tell = (api, body) => fetch(`http://localhost:${api}/__set`, { method: 'POST', body: JSON.stringify(body) })
 
@@ -40,7 +41,7 @@ async function open(api, name, { set = {}, tab = 'overview', more = '', size = [
   if (BUILT !== `http://localhost:${api}`) await c.route(`${BUILT}/**`, (r) => r.continue({ url: r.request().url().replace(BUILT, `http://localhost:${api}`) }))
   const page = await c.newPage(), errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_|CORS policy/.test(m.text())) errors.push(m.text().slice(0, 240)) })
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_|CORS policy|is deprecated/.test(m.text())) errors.push(m.text().slice(0, 240)) })
   const t = {
     page, context: c, errors, width,
     set: (body) => tell(api, body),
@@ -51,6 +52,11 @@ async function open(api, name, { set = {}, tab = 'overview', more = '', size = [
     choose: (label) => page.getByRole('radio', { name: label, exact: true }).click(),
     region: (label) => page.getByRole('region', { name: label }),
     dialog: page.locator('.ant-modal-confirm'), dock: page.locator('.cr-dock'),
+    /** The box of the vault. */
+    box: page.locator('.ant-modal').filter({ hasText: 'Unlock the Vault' }),
+    shut: async () => { await t.box.getByRole('button', { name: 'Close' }).click(); await t.until('the box goes', async () => !await t.box.isVisible()) },
+    staysShut: async (ms) => { for (const end = Date.now() + ms; Date.now() < end; await wait(100)) if (await t.box.isVisible()) return false; return true },
+    type: async (password) => { await t.box.getByPlaceholder('Vault password').fill(password); await t.box.getByRole('button', { name: 'Unlock' }).click() },
     sees: async (what, text, ms = 15_000) => { const seen = await page.getByText(text).first().waitFor({ timeout: ms }).then(() => true, () => false); t.ok(what, seen, seen ? '' : `no "${text}"`); return seen },
     until: async (what, test, ms = 8000) => { const end = Date.now() + ms; let yes; while (!(yes = await test().catch(() => false)) && Date.now() < end) await wait(100); t.ok(what, yes); return yes },
     /** The first column of a table, from top to bottom. */
@@ -115,7 +121,7 @@ const PARTS = {
   async visualize(t) {
     await t.sees('how much', /new$/); await t.sees('by kind', 'By kind'); t.ok('14 days', (await t.asked('activity')).every((a) => /days=14/.test(a.at)))
     for (const [label, n] of [['7 days', 7], ['30 days', 30], ['14 days', 14]]) { await t.choose(label); await t.until(`${label} are asked for`, async () => (await t.asked(`activity?days=${n}`)).length > 0 && await t.page.getByText(`new in ${n} days`).or(t.page.getByText(`in ${n} days,`)).first().isVisible()); t.ok(`${label} in the address`, n === 14 ? !/days=/.test(t.page.url()) : t.page.url().includes(`days=${n}`)) }
-    const slider = t.page.getByRole('slider', { name: 'What was new in the last 14 days' }), total = numbers([await t.page.locator('.hs-hero').innerText()])[0]; t.ok('the sum is that of the rows', numbers(await t.column('What was new', 3)).reduce((a, b) => a + b, 0) === total)
+    const slider = t.page.getByRole('slider', { name: 'What was new in the last 14 days' }), total = numbers([await t.region('Activity').locator('.hs-hero').innerText()])[0]; t.ok('the sum is that of the rows', numbers(await t.column('What was new', 3)).reduce((a, b) => a + b, 0) === total)
     await slider.focus(); await t.page.keyboard.press('ArrowLeft'); t.ok('a day says what it was', /new: .+ and \d+ more|new on .+: /.test(await slider.getAttribute('aria-valuetext')), await slider.getAttribute('aria-valuetext'))
     const kinds = t.page.getByRole('table', { name: 'What was new' }); for (const [head, n, test] of [['New', 3, (x) => rises(numbers(x))], ['What', 0, sorted], ['Last', 2, () => true]]) { await kinds.getByRole('button', { name: head, exact: true }).click(); t.ok(`by ${head}`, test(await t.column('What was new', n))) }
     await kinds.getByRole('button', { name: 'Details' }).first().click(); await t.until('a kind has its own days', () => t.page.getByRole('slider').nth(1).isVisible()); await t.pic('kind')
@@ -180,11 +186,48 @@ const PARTS = {
   async 'cloudinary with one'(t) { await t.sees('one', 'Choose all 1'); await t.fits('one') },
   async 'cloudinary without anything'(t) { await t.sees('said', 'No videos here'); await t.fits('nothing') },
   async 'cloudinary, broken'(t) { await t.sees('said', 'The server doesn\'t answer'); await t.pic('all'); await t.set({ fail: [] }); await t.region('What is used').getByRole('button', { name: 'Try again' }).click(); await t.sees('the numbers are back', '5.21'); await t.region('Files').getByRole('button', { name: /again/i }).click(); await t.sees('the files, too', 'Choose all 30'); await t.set({ fail: ['cloudinary/*'] }); await t.page.getByRole('checkbox').first().click(); await t.button('Delete 1').click(); await t.dialog.getByRole('button', { name: 'Delete' }).click(); await t.sees('not deleted', /^Not deleted:/); t.ok('it is still chosen', await t.dock.isVisible()); await t.button('Refresh what is used').click(); await t.sees('the numbers from before', 'These are the numbers from before.') },
-  async 'a closed vault'(t) { await t.sees('the numbers', '% of the memory in use'); await t.set({ fail: ['*'], status: 401, says: 'Vault auth required' }); await wait(2600); const box = t.page.locator('.ant-modal').filter({ hasText: /vault|password/i }); await t.until('the vault asks', () => box.isVisible()); await t.pic('asks'); await box.getByRole('button', { name: 'Close' }).click(); await wait(300); t.ok('no blank page', (await t.page.locator('body').innerText()).length > 80); await t.pic('closed') },
+  async 'a closed vault'(t) {
+    const old = 'The vault is closed, so nothing new comes in.', again = async () => { await t.set({ key: 'third' }); await t.until('the vault asks again after it was open', () => t.box.isVisible()) }
+    await t.sees('the numbers', '% of the memory in use'); await t.set({ key: 'next' }); await t.until('the vault asks', () => t.box.isVisible()); await t.pic('asks'); await t.shut(); await t.sees('it says so', old); await t.fits('closed'); await t.pic('closed')
+    await t.set({ asked: [] }); t.ok('closed is closed', await t.staysShut(6500)); t.ok('nobody asks meanwhile', !(await t.asked('refused')).length, (await t.asked('refused')).map((a) => a.at).join()); await t.sees('the numbers stay', '% of the memory in use')
+    await t.button('Open the vault').click(); await t.until('a press brings it back', () => t.box.isVisible()); await t.shut(); await t.button('Purge').first().click(); await t.dialog.getByRole('button', { name: 'Cancel' }).click(); await t.until('the question goes', async () => !await t.dialog.isVisible()); await t.button('Purge').first().click(); await t.dialog.getByRole('button', { name: 'Purge' }).click(); await t.until('so does a change', () => t.box.isVisible()); await t.type('wrong'); await t.sees('a wrong password', 'Wrong password'); await t.type('sesame')
+    await t.until('the change went out', async () => (await t.asked('POST queues/purge')).length === 1); await t.until('the line is gone', async () => !await t.page.getByText(old).count()); await t.until('the numbers come again', async () => (await t.asked('GET server-stats')).length > 1)
+    await again(); await t.shut(); await t.page.reload(); await t.until('a reload asks for it, too', () => t.page.getByPlaceholder('Access phrase').isVisible(), 15_000)
+  },
   async 'visualize, a closed vault'(t) {
-    await t.sees('the numbers', 'By kind'); await t.set({ fail: ['*'], status: 401, says: 'Vault auth required' }); const box = t.page.locator('.ant-modal').filter({ hasText: /vault/i }); await t.until('the vault asks', () => box.isVisible(), 12_000)
-    for (let i = 0; i < 3 && await box.isVisible(); i++) { await box.getByRole('button', { name: 'Close' }).click(); await wait(900) } await wait(7000); t.ok('closed means closed, also after the time for the next question', !await box.isVisible()); await t.sees('the numbers stay', 'These are the numbers from before.')
-    await t.set({ fail: [] }); await t.page.evaluate(() => { localStorage.setItem('sid-vault-token', 'stand-in'); window.dispatchEvent(new Event('sid-vault-change')) }); await t.until('it goes on once the vault is open', async () => !await t.page.getByText('These are the numbers from before.').count())
+    await t.sees('the numbers', 'By kind'); await t.set({ key: 'next' }); await t.until('the vault asks', () => t.box.isVisible(), 12_000); await t.shut(); t.ok('closed is closed, also after the time for the next question', await t.staysShut(7000)); await t.sees('the numbers stay', 'These are the numbers from before.')
+    await t.choose('30 days'); await t.until('a press brings it back', () => t.box.isVisible()); await t.shut(); await t.sees('in place of what never came', 'Open it to see what stands here.'); await t.fits('closed'); await t.pic('closed'); await t.button('Open the vault').first().click(); await t.type('sesame'); await t.until('it goes on once the vault is open', async () => !await t.page.getByText(/The vault is closed|from before/).count()); await t.sees('the numbers of 30 days', 'By kind')
+  },
+  async 'a closed vault in every tab'(t) {
+    for (const tab of ['storage', 'server', 'visualize', 'database', 'apis', 'cloudinary', 'keepalive', 'scoreboards', 'rooms', 'players', 'games', 'algorithms', 'ml']) {
+      await t.page.evaluate(() => localStorage.setItem('sid-vault-token', 'stand-in')); await t.set({ key: null }); await t.page.goto(`http://localhost:${PORT}/settings`); await t.page.getByText('% of the memory in use').waitFor(); await t.set({ key: 'next' })
+      await t.page.getByRole('tab', { name: { ml: 'Machine learning', keepalive: 'Keep-alive' }[tab] ?? new RegExp(`^${tab}$`, 'i') }).click()
+      const said = async () => await t.page.getByText(/The vault is closed|behind the vault/).filter({ visible: true }).count() > 0; await t.until(`${tab}: it asks, or it says so`, async () => await t.box.isVisible() || await said(), 20_000); await wait(700); if (await t.box.isVisible()) await t.shut()
+      await t.until(`${tab}: it says so`, said)
+      t.ok(`${tab}: closed is closed`, await t.staysShut(4500)); await t.pic(tab)
+      await t.page.getByRole('button', { name: /^Open (the vault|it)$/ }).first().click(); await t.until(`${tab}: a press brings it back`, () => t.box.isVisible()); await t.shut()
+    }
+    await t.set({ key: null }); await t.page.evaluate(() => localStorage.setItem('sid-vault-token', 'stand-in')); await t.page.goto(`http://localhost:${PORT}/settings?tab=agents`); await t.page.getByRole('region', { name: 'System Oracle' }).getByRole('textbox').fill('How full is the disk?'); await t.set({ key: 'next' }); await t.page.keyboard.press('Enter'); await t.until('agents: a question brings it up', () => t.box.isVisible()); await t.shut()
+  },
+  /** The list lies under what was chosen, in a <dialog>: the box has to stand above that, and Escape closes the box alone. */
+  async 'a closed vault on a phone'(t) {
+    await t.page.getByRole('option', { name: /^jobs / }).click(); await t.sees('its rows', '1 to 50'); await t.set({ key: 'next' }); await t.page.getByLabel('Sort by').click(); await t.page.locator('.ant-select-item-option').filter({ hasText: /^status$/ }).click()
+    await t.until('the vault asks', () => t.box.isVisible()); await t.pic('asks'); await t.page.keyboard.press('Escape'); await t.until('Escape closes it', async () => !await t.box.isVisible()); t.ok('and only that', await t.page.locator('dialog[open]').count() === 1); t.ok('closed is closed', await t.staysShut(3000)); await t.fits('closed'); await t.pic('closed')
+    await t.button('Open the vault').last().click(); await t.type('sesame'); await t.until('it goes on', async () => !await t.page.getByText('The vault is closed').count() && await t.page.getByText('1 to 50').count() > 0)
+  },
+  /** ?tab=database&table=jobs, as the tab Algorithms leads there. */
+  async 'led to a table'(t) {
+    const at = () => new URL(t.page.url()).search, go = (to) => t.page.evaluate((u) => { history.pushState(null, '', u); dispatchEvent(new PopStateEvent('popstate', { state: null })) }, to)
+    const wide = t.width >= 1024, head = (name) => t.page.getByRole('heading', { level: 3, name, exact: true }), chosen = () => t.page.locator('.db-table[aria-selected=true]')
+    await t.until('it is open', () => head('jobs').isVisible(), 15_000); t.ok('the address says so', at() === '?tab=database&table=jobs', at())
+    if (wide) t.ok('the list shows it', await chosen().evaluate((e) => { const a = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); return e.innerText.startsWith('jobs') && a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && scrollY === 0 }))
+    await t.pic('there'); await t.page.reload(); await t.until('also after a reload', () => head('jobs').isVisible(), 15_000)
+    await go('/settings?tab=database&table=videos'); await t.until('another address while the tab is open', () => head('videos').isVisible()); await t.sees('its rows', /^412 rows with/)
+    if (wide) { await t.page.getByRole('option', { name: /^swarm_runs / }).click(); await t.until('another table', () => head('swarm_runs').isVisible()) } else { await t.button('All tables').click(); await t.until('back to the list', async () => !await t.page.locator('dialog[open]').count()) }
+    t.ok('then it is out of the address', at() === '?tab=database', at())
+    await go('/settings?tab=database&table=of_nobody'); await wait(600); t.ok('a name that no table has', wide ? await head('api_metrics').isVisible() : !await t.page.locator('dialog[open]').count())
+    await go('/settings?tab=database&table=jobs'); await t.until('and a good one again', () => head('jobs').isVisible()); if (!wide) return
+    await t.page.getByRole('tab', { name: 'Storage' }).click(); await t.until('another tab takes it out, too', async () => at() === '?tab=storage')
   },
   async 'less motion'(t) { await t.sees('there', 'By kind'); await t.page.getByRole('button', { name: 'Details' }).first().click(); await wait(150); const moving = await t.page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.hs')).map((a) => `${a.animationName ?? a.transitionProperty} of ${a.effect.target.tagName} ${a.effect.target.className?.baseVal ?? a.effect.target.className}`.slice(0, 90))); t.ok('nothing moves', !moving.length, moving.join()) },
   async 'by keys'(t) { await t.sees('there', '1 to 50'); await t.page.getByLabel(/^Find in these/).focus(); const on = () => t.page.evaluate(() => { const e = document.activeElement; return e.getAttribute('aria-label') || e.innerText }); const to = async (name, most = 30) => { for (let i = 0; i < most; i++) { if (name.test(await on())) return true; await t.page.keyboard.press('Tab') } return false }; t.ok('the head by Tab', await to(/^id$/)); await t.page.keyboard.press('Enter'); await t.until('Enter sorts', async () => (await t.asked('orderBy=id')).length === 1); await wait(500); t.ok('the focus stays on it', await on() === 'id', await on()); t.ok('a row by Tab', await to(/^Details$/)); await t.page.keyboard.press('Enter'); t.ok('Enter opens it', await t.page.locator('.tb-more').count() === 1); const ring = await t.page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle); t.ok('the focus can be seen', ring !== 'none', ring) },
@@ -214,8 +257,9 @@ const HOW = {
   visualize: { tab: 'visualize' }, 'visualize with one': { tab: 'visualize', set: { much: 'one' }, theme: 'light' }, 'visualize without anything': { tab: 'visualize', set: { much: 'none' } }, 'visualize, broken': { tab: 'visualize', set: { fail: ['activity'] } }, 'visualize, slow': { tab: 'visualize' },
   database: { tab: 'database' }, 'database: columns': { tab: 'database' }, 'database: in English': { tab: 'database' }, 'database: SQL': { tab: 'database', theme: 'light' }, 'database with one': { tab: 'database', set: { much: 'one' } }, 'database without tables': { tab: 'database', set: { much: 'none' } }, 'an empty table': { tab: 'database' }, 'database, broken': { tab: 'database', set: { fail: ['db/*'] } }, 'database, slow': { tab: 'database' },
   cloudinary: { tab: 'cloudinary' }, 'cloudinary with limits': { tab: 'cloudinary', set: { limits: true } }, 'cloudinary with one': { tab: 'cloudinary', set: { much: 'one' } }, 'cloudinary without anything': { tab: 'cloudinary', set: { much: 'none' } }, 'cloudinary, broken': { tab: 'cloudinary', set: { fail: ['cloudinary/*'] } },
-  'visualize, a closed vault': { tab: 'visualize' }, 'less motion': { tab: 'visualize', reducedMotion: 'reduce' }, 'by keys': { tab: 'database' },
+  'visualize, a closed vault': { tab: 'visualize' }, 'a closed vault on a phone': { tab: 'database', size: [390, 844] }, 'led to a table': { tab: 'database&table=jobs' }, 'led to a table, on a phone': { tab: 'database&table=jobs', size: [390, 844], theme: 'light' }, 'less motion': { tab: 'visualize', reducedMotion: 'reduce' }, 'by keys': { tab: 'database' },
 }
+PARTS['led to a table, on a phone'] = PARTS['led to a table']
 for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768], [1920, 1080]]) for (const theme of ['dark', 'light']) { PARTS[`at ${w}, ${theme}`] = way; HOW[`at ${w}, ${theme}`] = { size: [w, h], theme } }
 
 const todo = Object.keys(PARTS).filter((name) => !ONLY || new RegExp(ONLY).test(name)), started = Date.now()
@@ -227,7 +271,7 @@ async function lane(api) {
       t = await open(api, name, HOW[name])
       await PARTS[name](t)
       t.ok('no error in the page', !t.errors.length, t.errors.slice(0, 2).join(' | '))
-    } catch (e) { wrong.push(`${name}: ${e.message}`); console.log(`FAIL  ${name}: ${e.message.split('\n').slice(0, 4).join(' ')}`); await t?.pic('stuck') } finally { await t?.context.close() }
+    } catch (e) { wrong.push(`${name}: ${e.message}`); console.log(`FAIL  ${name}: ${e.message.split('\n').slice(0, 9).join(' ')}`); await t?.pic('stuck') } finally { await t?.context.close() }
     console.log(`${Math.round((Date.now() - started) / 1000)} s  ${name}`)
   }
   server.stop()

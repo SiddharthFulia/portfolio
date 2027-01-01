@@ -11,6 +11,7 @@
 //   silent: ['workers', …]           these never answer
 //   slow: 800                        ms before every answer
 //   workers: 1 to 6                  programs of the PC
+//   key: 'next'                      only this vault token counts from now on; the password 'sesame' gives it
 //   fresh: true                      everything as at the beginning
 // GET /__asked    what was asked for, newest last
 import http from 'node:http'
@@ -134,6 +135,8 @@ export async function standIn(port = 3301) {
     if (url.pathname === '/__set') { if (body.fresh) { const was = s.asked; s = { ...fresh(), asked: body.keep ? was : [] } } Object.assign(s, body); return good({}) }
     if (url.pathname === '/__asked') return good(s.asked)
     if (url.pathname.startsWith('/picture/')) return res.writeHead(200, { ...head, 'Content-Type': 'image/svg+xml' }).end(PICTURE(parseInt(url.pathname.slice(9), 10)))
+    if (url.pathname === '/api/auth/vault-login') return body.password === 'sesame' ? good({ token: s.key ?? 'stand-in' }) : say(401, { status: false, message: 'Wrong password' })
+    if (s.key && url.pathname.startsWith('/api/') && url.pathname !== '/api/gpu-worker/status' && req.headers.authorization !== `Bearer ${s.key}`) { s.asked.push({ at: `refused ${req.method} ${url.pathname}`, body, time: Date.now() }); return say(401, { status: false, code: 'VAULT_REQUIRED', message: 'Vault auth required' }) }
     const what = url.pathname.replace('/api/admin/', '')
     if (!url.pathname.startsWith('/api/admin/')) return url.pathname.startsWith('/api/') ? good(url.pathname === '/api/gpu-worker/status' ? { online: false } : {}) : say(404, {})
     s.asked.push({ at: `${req.method} ${what}${url.search}`, body, time: Date.now() })
