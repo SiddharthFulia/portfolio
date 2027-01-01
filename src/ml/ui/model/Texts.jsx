@@ -60,10 +60,10 @@ export function Steps({ page, way, firsts, onShow }) {
 
 export const Signs = ({ of }) => (of?.length ? <dl className="mlm-signs">{of.map(([sign, means]) => <div key={sign}><dt><Tex>{sign}</Tex></dt><dd><Said>{means}</Said></dd></div>)}</dl> : null)
 
-export function Maths({ page, firsts, onShow }) {
+export function Maths({ page, upTo, firsts, onShow }) {
   return (
     <div className="mlm-math">
-      {page.math.map((m) => (
+      {page.math.slice(0, upTo).map((m) => (
         <article key={m.id} id={`math-${m.id}`} tabIndex={-1} aria-label={m.title}>
           <div className="mlm-math-top"><h3 className="text-h3">{m.title}</h3>{firsts.eq.has(m.id) && <ToRun onClick={() => onShow(firsts.eq.get(m.id))}><span>See it at work<span className="sr-only">: {m.title}</span></span></ToRun>}</div>
           <p><Said>{m.say}</Said></p>

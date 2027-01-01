@@ -8,10 +8,10 @@ import './live.css'
 
 const Play = lazy(() => import('./Play')), Make = lazy(() => import('./Make')), Pad = lazy(() => import('./Pad')), Message = lazy(() => import('./Message')), Ask = lazy(() => import('./Ask'))
 
-/** Which boxes a model has on this data. */
+/** Which boxes a model has on this data, or will have while the data is still on its way: a part that came in late would push down what stands below it. */
 export function boxesOf(model, data) {
   const sorts = model.task === 'classification' && !!model.proba
-  return [model.play && 'play', model.make && data?.n && 'make', sorts && data?.picture && 'pad', sorts && data?.texts && 'message', ...(model.ask ?? []).map((q) => `ask ${q.id}`)].filter(Boolean)
+  return [model.play && 'play', model.make && (!data || data.n) && 'make', sorts && data?.picture && 'pad', sorts && data?.texts && 'message', ...(model.ask ?? []).map((q) => `ask ${q.id}`)].filter(Boolean)
 }
 const BOX = { play: Play, make: Make, pad: Pad, message: Message }
 
