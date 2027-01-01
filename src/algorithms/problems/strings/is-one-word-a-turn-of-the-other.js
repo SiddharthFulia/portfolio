@@ -67,6 +67,8 @@ export default {
     { name: 'Falling back more than once', in: { word: 'aabab', other: 'aaaba' } },
     { name: 'A seven letter ring, nearly the same', in: { word: 'aaabaab', other: 'aaabaaa' } },
     { name: 'Nearly the same ring', in: { word: 'aabbab', other: 'aababb' } },
+    { name: 'The first letter is there three times', in: { word: 'banana', other: 'anaban' } },
+    { name: 'Begins with the second e', in: { word: 'level', other: 'ellev' } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(1, 5)) {
