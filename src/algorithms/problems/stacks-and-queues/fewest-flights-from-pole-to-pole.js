@@ -121,13 +121,14 @@ def fewest_flights(heights):
     n = len(heights)
     fewest = list(range(n))                      #@ begin
     for i in range(n):
-        low, high = float('inf'), 0
+        here, low, high = heights[i], float('inf'), 0
         for j in range(i + 1, n):
-            if low > max(heights[i], heights[j]) or high < min(heights[i], heights[j]):   #@ try
+            there = heights[j]                   #@ try
+            if here < low > there or here > high < there:   #@ try
                 fewest[j] = min(fewest[j], fewest[i] + 1)   #@ land
-            low = min(low, heights[j])           #@ between
-            high = max(high, heights[j])         #@ between
-            if low <= heights[i] <= high:        #@ between
+            low = there if there < low else low   #@ between
+            high = there if there > high else high   #@ between
+            if low <= here <= high:              #@ between
                 break                            #@ stop
     return fewest[n - 1]                         #@ done
 `,
@@ -651,7 +652,7 @@ function fewestFlights(heights) {
     { title: 'Forgetting the flights below the tops', text: 'They follow the same rule upside down, so one stack is only half of the work. The second one has the comparison turned round.', wrong: 'Only flies over lower poles', shows: { heights: [3, 8, 5, 9, 4] } },
   ],
   questions: [
-    { q: 'Does it ever help to fly back?', a: 'If it were allowed, yes. With the heights 7, 3, 2, 2, 9, 8, 8, 4 the swallow needs four flights forward, but only three if it may turn back once: over to the 9, back to the 3, and from there below the 9 and both 8 to the 4. The way level by level can do that, the walk with two stacks cannot.' },
+    { q: 'Does it ever help to fly back?', a: 'If it were allowed, yes. With the heights 7, 3, 2, 2, 9, 8, 8, 4 the swallow needs four flights forward, but only three if it may turn back once: over to the 9, back to the 2 beside it, and from there below the 9 and both 8 to the 4. The way level by level can do that, the walk with two stacks cannot.' },
     { q: 'How many flights are possible in such a row?', a: 'Fewer than four for each pole. Each flight is the nearest pole of one kind for one of its two ends, and there are only four such questions: in front or behind, not lower or not higher. That is why the number of flights grows with n and not with its square.' },
     { q: 'How do I get the way itself and not only its length?', a: 'Note for each pole from which one its best flight came. At the end go back from the last pole along these notes and turn the list round.' },
     { q: 'What changes if poles of the same height are not in the way?', a: 'Then a pole of the same height does not end the search. It is taken off the stack like a lower one, and the search goes on behind it. It is the older of the two that leaves, because the newer one hides it.' },
