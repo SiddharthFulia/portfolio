@@ -58,7 +58,7 @@ export default {
   hidden: [
     { name: 'One free day', in: { days: [1] }, breaks: 'Waiting for a taken day before anything is counted. The row ends with a free day.', catches: ['Loses the free days at the end'] },
     { name: 'One taken day', in: { days: [0] }, breaks: 'Beginning to count with 1. No booking is possible here.' },
-    { name: 'A taken day between', in: { days: [1, 0, 1] }, breaks: 'Going on with the old count behind a taken day. The two free days do not touch.', catches: ['Does not begin again after a taken day'] },
+    { name: 'A taken day between', in: { days: [1, 1, 0, 1] }, breaks: 'Going on with the old count behind a taken day. The third free day does not touch the other two.', catches: ['Does not begin again after a taken day'] },
     { name: 'Free at the end', in: { days: [0, 1, 1] }, breaks: 'Adding a run of free days only when a taken day ends it. The last run is ended by nothing.', catches: ['Loses the free days at the end', 'Counts the free days', 'Counts the runs'] },
     { name: 'Only single days', in: { days: [1, 0, 1, 0, 1, 0] }, breaks: 'Asking for two different days. A booking may begin and end on the same day, and here all three do.', catches: ['Wants two different days', 'Does not begin again after a taken day'] },
     { name: 'Five in a row', in: { days: [0, 1, 1, 1, 1, 1, 0] }, breaks: 'Counting only what begins on the first free day. Besides those five there are ten more.', catches: ['Counts the free days', 'Counts the runs'] },
@@ -398,7 +398,7 @@ function possibleBookings(days) {
   mistakes: [
     { title: 'Counting runs or days', text: 'Four free days in a row are one run and four days, but ten bookings. Each pair of a first and a last day counts for itself.', wrong: 'Counts the free days', shows: { days: [0, 1, 1, 1, 1, 1, 0] } },
     { title: 'Losing the last run', text: 'If a run is added only when a taken day comes, the free days at the end of the row are never added. Add the last run behind the loop, or add on every day.', wrong: 'Loses the free days at the end', shows: { days: [0, 1, 1] } },
-    { title: 'Going on over a gap', text: 'On a taken day the count has to fall to 0. Just skipping the day joins two runs that do not touch.', wrong: 'Does not begin again after a taken day', shows: { days: [1, 0, 1] } },
+    { title: 'Going on over a gap', text: 'On a taken day the count has to fall to 0. Just skipping the day joins two runs that do not touch.', wrong: 'Does not begin again after a taken day', shows: { days: [1, 1, 0, 1] } },
     { title: 'Forgetting bookings of one day', text: 'Add the run **after** it has grown, not before. The booking that begins and ends today belongs to it.', wrong: 'Wants two different days', shows: { days: [1, 0, 1, 0, 1, 0] } },
   ],
   questions: [
