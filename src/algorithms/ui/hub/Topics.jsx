@@ -37,7 +37,8 @@ const Topic = memo(function Topic({ s, done }) {
 const side = ([ax, ay], [bx, by], [px, py]) => (bx - ax) * (py - ay) - (by - ay) * (px - ax)
 const heads = (from, to, box) => { const a = [box.left, box.top - 40], b = [box.left, box.bottom + 40]; return to[0] > from[0] && side(from, a, to) >= 0 && side(from, b, to) <= 0 }
 
-export default memo(function Topics({ done }) {
+/** done: { topic: how many are solved }, levels: { topic: [easy, medium, hard, very hard] } */
+export default memo(function Topics({ done, levels }) {
   const roomy = useMedia('(min-width: 1180px) and (hover: hover)'), two = useMedia('(min-width: 640px)'), three = useMedia('(min-width: 800px)')
   const [shown, setShown] = useState(FIRST), [played, setPlayed] = useState(false)
   const from = useRef(null), later = useRef(0), waiting = useRef(null), look = useRef(null)
@@ -74,7 +75,7 @@ export default memo(function Topics({ done }) {
           </div>
         ))}
       </div>
-      {roomy && <div ref={look} className="tp-hub-beside"><Suspense fallback={null}><Preview s={shown} done={done[shown.id] ?? 0} play={played} /></Suspense></div>}
+      {roomy && <div ref={look} className="tp-hub-beside"><Suspense fallback={null}><Preview s={shown} levels={levels[shown.id]} play={played} /></Suspense></div>}
     </div>
   )
 })

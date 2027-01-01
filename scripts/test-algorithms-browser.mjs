@@ -393,26 +393,25 @@ if (!names.length) {
   await hub.goto(`${BASE}/algorithms?kind=trees#lessons`); await hub.waitForSelector('#lessons [data-stay]')
   const lessons = await hub.locator('#lessons [data-stay]').count()
   say(lessons > 0 && lessons === +(/, (\d+) lessons?$/.exec(await hub.locator('#lessons [aria-selected="true"], #lessons [aria-checked="true"]').getAttribute('aria-label')) ?? [])[1], `an old address leads to the ${lessons} lessons on trees`)
-  await hub.goto(`${BASE}/algorithms#problems`); await hub.waitForSelector('.alg-found')
-  await hub.getByRole('radio', { name: /^Hard/ }).first().click(); await hub.waitForSelector('.alg-found')
-  // Rows are drawn as somebody scrolls to them.
-  const found = hub.locator('.alg-found .alg-problem'), wanted = all.filter((x) => x.level === 'hard').length
-  for (let i = 0; i < 40 && await found.count() < wanted; i++) { await found.last().scrollIntoViewIfNeeded(); await hub.waitForTimeout(200) }
-  const hard = await found.count(), others = (await found.allTextContents()).filter((t) => !/hard/i.test(t)).length
+  await hub.goto(`${BASE}/algorithms#problems`); await hub.waitForSelector('.as-list .tp-line')
+  await hub.locator('.as-levels button', { hasText: /^Hard/ }).click(); await hub.waitForFunction(() => /level=hard/.test(location.search))
+  // The problems stand on pages of 25.
+  const found = hub.locator('.as-list .tp-line'), number = async () => Number((await hub.locator('.as-total b').textContent()).replace(/\D/g, '')), wanted = all.filter((x) => x.level === 'hard').length
+  await hub.waitForTimeout(300)
+  const hard = await number(), others = (await found.allTextContents()).filter((t) => !/hard/i.test(t)).length
   say(hard === wanted && !others, `the filter leaves ${hard} hard ones${others ? `, ${others} of them not hard` : ''}`)
   // The way back from a problem leads to the same list, and so does the address.
   await hub.getByLabel('Search topics, lessons and problems').fill('tree'); await hub.waitForTimeout(900)
-  const left = await hub.locator('.alg-found .alg-problem').count(), where = hub.url()
-  await hub.locator('.alg-found .alg-problem a, a.alg-problem').first().click(); await hub.waitForSelector('.alg-editor')
-  await hub.goBack(); await hub.waitForSelector('.alg-found')
-  await hub.waitForFunction((n) => document.querySelectorAll('.alg-found .alg-problem').length === n, left, { timeout: 5000 }).catch(() => {}) // rows further down are drawn a moment later
-  say(left > 0 && left < hard && hub.url() === where && /level=hard/.test(where) && /q=tree/.test(where) && await hub.locator('.alg-found .alg-problem').count() === left, `search and level are in the address (${where.split('?')[1]}): ${left} problems, and as many after the way back`)
+  const left = await number(), where = hub.url()
+  await hub.locator('.as-list .tp-line a').first().click(); await hub.waitForSelector('.alg-editor')
+  await hub.goBack(); await hub.waitForSelector('.as-list .tp-line')
+  say(left > 0 && left < hard && hub.url() === where && /level=hard/.test(where) && /q=tree/.test(where) && await number() === left, `search and level are in the address (${where.split('?')[1]}): ${left} problems, and as many after the way back`)
   // Somebody who opens a hit while the address still waits for the end of the typing gets there, and Back finds the search.
   const thrown = []
   for (const wait of [0, 150, 300, 450]) {
     await hub.goto(`${BASE}/algorithms`); await hub.getByLabel('Search topics, lessons and problems').fill('tree')
-    await hub.waitForFunction(() => /tree/i.test(document.querySelector('.alg-found .alg-problem')?.textContent || '')); await hub.waitForTimeout(wait)
-    await hub.locator('.alg-found .alg-problem a, .alg-found a.alg-problem').first().click(); await hub.waitForTimeout(1500)
+    await hub.waitForFunction(() => /tree/i.test(document.querySelector('.as-list .tp-line')?.textContent || '')); await hub.waitForTimeout(wait)
+    await hub.locator('.as-list .tp-line a').first().click(); await hub.waitForTimeout(1500)
     const opened = !new URL(hub.url()).pathname.endsWith('/algorithms'); if (opened) { await hub.goBack(); await hub.waitForTimeout(400) }
     if (!opened || !/q=tree/.test(hub.url())) thrown.push(`${wait} ms: ${opened ? 'Back forgot the search' : 'led back to the list'}`)
   }

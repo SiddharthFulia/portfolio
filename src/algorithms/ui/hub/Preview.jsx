@@ -1,21 +1,22 @@
-// What a topic holds: its drawing, how many problems of each level, its parts and its
-// lessons. The drawing goes through its steps once for each topic that is looked at.
+// What a topic holds: its drawing, how many problems of each level and how many of them
+// are solved, its parts and its lessons. The drawing goes through its steps once for each topic that is looked at.
 import { Link } from 'react-router-dom'
-import { BY_LEVEL, BY_SECTION } from 'virtual:algorithms/counts'
+import { BY_LEVEL } from 'virtual:algorithms/counts'
 import { TOPICS_BY_SLUG } from '../../../components/algorithms/topics'
 import { pathOf, sectionPath } from '../../entry.js'
 import { LEVELS } from '../../sections.js'
+import { Stair } from '../Practice'
 import SectionPicture from '../SectionPicture'
 import { namedParts, partPath } from './find.js'
 
-export default function Preview({ s, done, play }) {
-  const parts = namedParts(s.id), n = BY_SECTION[s.id]
+export default function Preview({ s, levels, play }) {
+  const parts = namedParts(s.id)
   return (
     <div className="tp-hub-look" style={{ '--hue': s.hue }}>
       <Link to={sectionPath(s.id)} className="alg-picture" tabIndex={-1} aria-hidden><SectionPicture key={s.id} id={s.id} play={play} /></Link>
       <div key={s.id} className="tp-hub-look-text">
         <p className="tp-hub-look-title">{s.name}</p>
-        <p className="tp-hub-look-levels">{done > 0 && <span className="tp-hub-look-done">{done} of {n} solved</span>}{LEVELS.map((l, i) => BY_LEVEL[s.id][i] > 0 && <span key={l.id} style={{ '--hue': l.hue }}>{BY_LEVEL[s.id][i]} {l.id}</span>)}</p>
+        <ul className="tp-hub-look-levels">{LEVELS.map((l, i) => BY_LEVEL[s.id][i] > 0 && <li key={l.id}><Link to={`${sectionPath(s.id)}?level=${l.path}`}><Stair id={l.id} /><span>{l.name}</span><span>{levels?.[i] > 0 && <b>{levels[i]}/</b>}{BY_LEVEL[s.id][i]}<span className="sr-only">{levels?.[i] > 0 ? ' solved' : ''}</span></span></Link></li>)}</ul>
         {parts.length ? (
           <ul className="tp-hub-look-parts">{parts.map((p) => <li key={p.id}><Link to={partPath(s.id, p.id)}>{p.title}<span>{p.count}</span></Link></li>)}</ul>
         ) : <p className="tp-hub-look-about">{s.about}</p>}
