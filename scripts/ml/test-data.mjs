@@ -1,5 +1,5 @@
 // node scripts/ml/test-data.mjs      the data sets and the import of own tables (src/ml/data)
-// Every set against its description, against numpy (scripts/ml/data/sets.py) and scikit-learn; about 90 files, many of them nasty;
+// Every set against its description, against numpy (scripts/ml/data/sets.py) and scikit-learn; over 100 files, many of them nasty, and the sample files;
 // thousands of damaged files, none of which may end in anything but a table or a sentence a person understands.
 // ML_PYTHON: a Python with numpy and scikit-learn. Without one the comparison with numpy is left out, and the test says so.
 import { createHash } from 'node:crypto'
@@ -13,6 +13,7 @@ import * as I from '../../src/ml/data/import.js'
 import { loadSet, setOf, sets } from '../../src/ml/data/index.js'
 import { LIMITS } from '../../src/ml/data/limits.js'
 import { makePart } from '../../src/ml/data/made.js'
+import { samples } from '../../src/ml/data/samples.js'
 import { SETS, makeSet, prepare as onServer } from '../../src/ml/data/server.js'
 import { countsOf, vocabularyOf, wordsOf } from '../../src/ml/data/words.js'
 
@@ -50,7 +51,7 @@ const TASKS = ['regression', 'classification', 'clustering', 'reduction', 'anoma
 ok('ids are different and plain', new Set(sets.map((s) => s.id)).size === sets.length && sets.every((s) => /^[a-z][a-z0-9-]+$/.test(s.id)))
 for (const s of sets) {
   ok(`${s.id}: title, text, task, source and licence`, s.title && s.about.length > 30 && s.about.length <= 130 && !/[\u2013\u2014]/.test(s.about) && [s.task, ...s.also].every((t) => TASKS.includes(t)) && s.source?.name && s.licence?.name && setOf(s.id) === s)
-  if (!s.made) ok(`${s.id}: a licence that allows it, with its address`, s.id === 'messages' || (/^(CC0 1\.0|CC BY 4\.0|MIT|Public domain)$/.test(s.licence.name) && /^https:/.test(s.licence.url) && /^https:/.test(s.source.url)))
+  if (!s.made) ok(`${s.id}: a licence that allows it, with its address`, ['messages', 'sentences'].includes(s.id) || (s.id === 'co2' && /^https:\/\/gml\.noaa\.gov\//.test(s.licence.url) && /^https:\/\/gml\.noaa\.gov\//.test(s.source.url)) || (/^(CC0 1\.0|CC BY 4\.0|MIT|Public domain)$/.test(s.licence.name) && /^https:/.test(s.licence.url) && /^https:/.test(s.source.url)))
   if (s.only) { const e = await s.load().catch((x) => x); ok(`${s.id}: says where it is`, e.friendly === true && e.message.length > 30); continue }
   for (const options of s.made ? [{}, { seed: 77, rows: s.large ? 100000 : Math.min(1000, s.rowsTo), noise: 0.5 }] : [{}]) {
     const d = await s.load(options)
@@ -85,6 +86,9 @@ for (const s of sets) {
   const unknown = await loadSet('nope').catch((x) => x); ok('an unknown set is an error', unknown instanceof Error)
   const mail = await loadSet('messages'); ok('messages: counts of their own words', same(mail.names, vocabularyOf(mail.texts)) && hash(countsOf(mail.texts, mail.names)) === hash(mail.X) && mail.texts.every((t) => !/https?:|www\.|@|\d{5,}(?!0)/.test(t.replace('1000000', ''))))
   is('words', wordsOf('I\u2019m here: \'free\' TEA, 2 caf\u00e9s_now!'), ['i\'m', 'here', 'free', 'tea', '2', 'caf\u00e9s', 'now'])
+  const plain = await loadSet('sentences'), signs = plain.text.split('\n').flatMap((l) => [...l.split(' '), '.'])
+  ok('sentences: 2,400 of them, in small letters, and X and y are their words', plain.text.split('\n').length === 2400 && /^[a-z \n]+$/.test(plain.text) && plain.X.every((v, i) => plain.classes[v] === signs[i]) && plain.y.every((v, i) => plain.classes[v] === signs[i + 1]) && signs.length === plain.n + 1)
+  const air = await loadSet('co2'); ok('co2: 51 years, month after month, rising from about 330 to about 427', air.n === 51 * 12 && air.X.every((v, i) => v === i) && air.y[0] === 330.73 && air.y[611] > 420 && air.y[611] < 432)
   const poems = await loadSet('sonnets'); ok('sonnets: 154 poems, and the letters are the text', poems.text.trim().split('\n\n').length === 154 && poems.X.every((v, i) => poems.classes[v] === poems.text[i].toLowerCase()) && poems.y.every((v, i) => poems.classes[v] === poems.text[i + 1].toLowerCase()) && !/gutenberg/i.test(poems.text))
 }
 
@@ -299,6 +303,50 @@ part('from the table to the numbers')
   try { I.prepare({ ...same1, columns: same1.columns.map((c) => ({ ...c })), values: same1.values.map((v, i) => (i % same1.slots === 1 ? 0 : v)) }, { target: 'k' }) } catch (x) { e = x } ok('only one class', e?.friendly && /same answer/.test(e.message), e?.message)
   for (const [n, d, place, fits] of [[1000, 10, 'server', true], [200001, 1, 'server', false], [200000, 9, 'server', true], [200000, 20, 'server', false], [1000000, 10, 'browser', true], [1000000, 30, 'browser', false], [10, 1001, 'gpu', false]]) ok(`${n} × ${d} ${place}`, (I.tooBigFor(place, { n, d }) === null) === fits)
   for (const hostile of [{ n: -1, columns: [], values: [] }, { n: 2, columns: [{ name: 'a', kind: 'number' }], values: new Float64Array(3) }, { n: 1.5, columns: [], values: new Float64Array(0) }, { n: 3, columns: [{ name: 'a', kind: 'class', classes: null }, { name: 'b', kind: 'x' }], values: new Float64Array(6).fill(1e300) }]) { let x = null; try { onServer(hostile, { target: 'b' }) } catch (y) { x = y } ok('the server refuses a table that lies', x?.friendly === true, x?.stack) }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+part('the sample files, and a table with more columns')
+{
+  const KINDS = {
+    penguins: ['class class number number number number class number', [0, 0, 2, 2, 2, 2, 11, 0], [], 9],
+    cafe: ['date class number number number number', [0, 0, 4, 0, 0, 0], [/1 line above the table/, /decimal sign is a comma/], 11],
+    customers: ['id date class constant class number number number class class', [0, 0, 0, 0, 0, 0, 0, 18, 49, 0], [], 17],
+    machines: ['class number number number class class', [0, 0, 8, 6, 0, 0], [], 16],
+    garden: ['text class number number number number', [0, 0, 1, 0, 1, 2], [/comes twice/, /fewer than 6/, /more than 6/, /cloudy/, /beyond/], 6],
+  }
+  is('five sample files', samples.map((s) => s.id), Object.keys(KINDS))
+  for (const s of samples) {
+    const f = await s.load(), t = await I.readTable(f), [kinds, gaps, notes, d] = KINDS[s.id], again = await s.load()
+    ok(`${s.id}: a file of its name with texts for the page`, f.name === s.file && f.size > 1000 && f.size < 61440 && s.title && s.about && s.troubles.length > 2 && !/[\u2013\u2014]/.test(JSON.stringify(s)) && (s.id === 'penguins') === !!s.licence)
+    is(`${s.id}: rows, kinds and gaps`, [t.n, kindsOf(t), t.columns.map((c) => c.missing)], [s.rows, kinds, gaps])
+    ok(`${s.id}: the notes name its troubles`, t.notes.length === notes.length && notes.every((w) => t.notes.some((n) => w.test(n))), t.notes.join(' | '))
+    is(`${s.id}: the guess is the column to learn`, I.guessTarget(t)?.name, s.target)
+    const p = I.prepare(t, { target: s.target, missing: 'mean' }); ok(`${s.id}: ready to learn from`, p.data.d === d && p.data.n >= s.rows - 2 && p.data.X.every(Number.isFinite), `${p.data.n} × ${p.data.d}`)
+    ok(`${s.id}: the same file each time`, await f.text() === await again.text())
+    // back out with two columns behind it, and in again
+    const blob = await I.withColumns(t, [{ name: 'answer', values: Float64Array.from({ length: t.n }, (_, i) => i + 0.5) }, { name: 'said', values: Array.from({ length: t.n }, (_, i) => [null, 'yes; no, "maybe"', 'two words'][i % 3]) }]), back = await I.readTable(blob)
+    ok(`${s.id}: written with more columns and read again`, back.n === t.n && back.d === t.d + 2 && same(back.columns.slice(0, t.d).map((c) => c.name), t.columns.map((c) => c.name)) && column(back, 'answer').every((v, i) => v === i + 0.5) && same(back.columns.at(-1).classes, ['two words', 'yes; no, "maybe"'])
+      && same(back.columns.slice(0, t.d).map((c) => [c.kind, c.missing, c.min, c.max, c.mean]), t.columns.map((c) => [c.kind, c.missing, c.min, c.max, c.mean])), JSON.stringify([kindsOf(back), back.n, back.d, (await blob.text()).slice(0, 300)]))
+  }
+  // texts after row 2,000 of a large file are not held in memory, but they come back from the file
+  const long = ['who;what;much', ...Array.from({ length: 60000 }, (_, i) => `name ${i * 7919 % 60000} of the whole long list of everybody who came;${i % 3 ? 'a' : 'b'};${i},5`)].join('\n'), t = await I.readTable(new File([long], 'long.csv'))
+  let told = 0
+  const lines = (await (await I.withColumns(t, [{ name: 'p', values: new Float64Array(t.n).fill(0.25) }], { onProgress: () => { told++ } })).text()).split('\n')
+  ok('a long file comes back whole', t.bytes > 3e6 && lines.length === 60002 && lines[0] === 'who;what;much;p' && lines[59001] === `${long.split('\n')[59001]};0,25` && told > 1, `${t.bytes} ${lines.length} ${lines[0]} | ${lines[59001]} | ${told}`)
+  const odd = await (await I.withColumns(await I.readTable('a,b\n=1+1,1\n+91 98765 43210,2\n-5,3\n+cmd|x,4\n@SUM(A1),5\n'), [{ name: 'c', values: ['=2', -1, NaN, undefined, 'ok'] }])).text()
+  is('no formula leaves the house, numbers and telephones stay', odd, 'a,b,c\n\'=1+1,1,\'=2\n+91 98765 43210,2,-1\n-5,3,\n"\'+cmd|x",4,\n\'@SUM(A1),5,ok\n')
+  const wine = await I.withColumns(I.tableOf(await loadSet('iris')), [{ name: 'said', values: new Array(150).fill('setosa') }]); ok('a sample set can be written the same way', (await wine.text()).split('\n')[1] === '5.1,3.5,1.4,0.2,setosa,setosa')
+  const stop = new AbortController(); stop.abort(); const e = await I.withColumns(t, [], { signal: stop.signal }).catch((x) => x); ok('writing can be stopped', e.code === 'stopped')
+  for (const [head, rows, name, as] of [
+    ['age,income,city,children,bought', (i) => `${20 + i},${1000 * (i % 7)},${'PQR'[i % 3]},${i % 4},${i % 2 ? 'yes' : 'no'}`, 'bought', 'class'],
+    ['age,price,note', (i) => `${i % 9},${100 + 3 * i},${i % 5}.5`, 'price', 'number'],
+    ['kind,a,b', (i) => `${'xyz'[i % 3]},${i * 1.5},${i * i}.5`, 'kind', 'class'],
+    ['town,size,rain,height', (i) => `${'xyz'[i % 3]},${i * 1.5},${i * i}.5,${(i * 37) % 11}.5`, 'town', 'class'],
+    ['day,town,size,height', (i) => `2024-01-${10 + (i % 20)},${'xyz'[i % 3]},${i * 1.5},${(i * 37) % 11}.5`, 'height', 'number'],
+    ['a,b,target', (i) => `${i * 1.5},${i * i}.5,${i % 2}`, 'target', 'class'],
+    ['churn,a,city', (i) => `${i % 2},${i * i}.5,${'xyz'[i % 3]}`, 'churn', 'class'],
+  ]) { const g = I.guessTarget(await I.readTable(`${head}\n${many(40, rows)}\n`)); is(`the answer in ${head}`, [g.name, g.as], [name, as]) }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

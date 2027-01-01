@@ -98,8 +98,8 @@ const WHY = {
   empty: 'No value at all.',
 }
 
-// From the counts to the columns of the table.
-function columnsFrom(names, raw, profiles, n, kinds, notes) {
+// From the counts to the columns of the table. pieces.js calls it with its own counts, so large files get the same words.
+export function columnsFrom(names, raw, profiles, n, kinds, notes) {
   let slots = 0
   const columns = profiles.map((p, at) => {
     const s = p.end(raw ? raw[at] ?? '' : names[at], n), forced = kinds?.[at], kind = KINDS.includes(forced) ? forced : s.kind
@@ -217,28 +217,27 @@ function fromJson(text) {
   return { names: ['value'], rows: value, cell: (r) => write(r), width: 1 }
 }
 
-export async function read(blob, { name = blob.name || 'Pasted table', onPiece, onProgress, signal, header, separator, decimal, kinds } = {}) {
+// Looks at the beginning of the file: what is it, how is it cut, what are the columns called. source(onRow) then goes through its rows.
+async function open(blob, { name, onRead, signal, header, separator, decimal, encoding: known }) {
   const bytes = blob.size
   if (!bytes) throw friendly('There is nothing in here. Choose a file with a table, or paste one.', 'EMPTY')
   if (bytes > LIMITS.fileBytes) throw friendly(`This file has ${Math.ceil(bytes / 1048576)} MB. Up to ${LIMITS.fileBytes / 1048576} MB can be read at once.`, 'FILE')
   const stopped = () => { if (signal?.aborted) throw Object.assign(new Error('Reading was stopped.'), { friendly: true, code: 'stopped' }) }
   const head = new Uint8Array(await blob.slice(0, HEAD).arrayBuffer()), small = bytes <= HEAD
-  let encoding = encodingOf(head, name, small)
-  const decode = (fatal) => new TextDecoder(encoding, { fatal: fatal && encoding === 'utf-8' })
+  const file = { encoding: known ?? encodingOf(head, name, small) }
+  const decode = (fatal) => new TextDecoder(file.encoding, { fatal: fatal && file.encoding === 'utf-8' })
   const start = decode(false).decode(head, { stream: !small })
   if (!start.trim()) throw friendly('There is nothing in here but empty lines.', 'EMPTY')
   if (/^\s*<(?:!doctype|html|\?xml|table|svg)/i.test(start)) throw friendly('This is a web page or XML, not a table. Mark the table on the page, copy it and paste it here.', 'NOT_A_TABLE')
 
   const notes = []
-  let done = 0, seen = 0
-  const tell = () => onProgress?.({ read: Math.min(bytes, Math.round(done / 2)), bytes, rows: seen })
   async function* pieces() {
     const decoder = decode(true)
     for (let at = 0; at < bytes; at += PIECE) {
       stopped()
       const part = await blob.slice(at, at + PIECE).arrayBuffer()
       yield decoder.decode(part, { stream: at + PIECE < bytes })
-      done += part.byteLength; tell()
+      onRead(part.byteLength)
     }
   }
 
@@ -259,7 +258,7 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
           if (onRow(cells, json.width) === false) return
           if (i % 20000 === 19999) { stopped(); await null }
         }
-        done += bytes; tell()
+        onRead(bytes)
       }
     } catch (e) { if (named || e.reason !== 'JSON' || start.trimStart()[0] === '{') throw e }
   }
@@ -273,6 +272,47 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
   const names = namesOf(how.names, width)
 
   const most = Math.min(LIMITS.places.browser.rows, Math.floor(LIMITS.places.browser.cells / width))
+  return Object.assign(file, { bytes, small, start, format, how, source, names, width, most, notes })
+}
+
+// All rows once more, as the texts that stand in the file: onRow(cells, i) for each row that read() took, in the same order.
+export async function eachRow(blob, onRow, { onProgress, ...options } = {}) {
+  let done = 0, n = 0
+  const file = await open(blob, { ...options, onRead: (b) => { done += b; onProgress?.({ read: Math.min(blob.size, done), bytes: blob.size, rows: n }) } }), { width, most } = file
+  await file.source((cells, got) => {
+    if (n >= most) return false
+    onRow(Array.from({ length: width }, (_, j) => (j < got ? cells[j] : '')), n++)
+    return true
+  })
+  return n
+}
+
+// Words that begin like a formula get an apostrophe, so that no table program runs them. Numbers and telephone numbers stay as they are.
+export const word = (v, separator = ',') => {
+  const t = /^[=@\t\r]/.test(v) || (/^[+-]/.test(v) && !/^[+-][\d\s().,%€$£/-]*(?:e[+-]?\d+)?$/i.test(v)) ? `'${v}` : v
+  return t.includes(separator) || (separator === ',' ? /[";\n\r\t|]|^\s|\s$|^$/ : /["\n\r]|^\s|\s$|^$/).test(t) ? `"${t.replaceAll('"', '""')}"` : t
+}
+
+// The visitor's table with columns behind it: every cell as it stood in the file, and added[k].values[i] for row i. Gives a Blob.
+// Separator and decimal sign are those of the file, so that the program it came from opens it the same way.
+export async function write(blob, { table, added, ...options }) {
+  const by = [',', ';', '\t', '|'].includes(table.separator) ? table.separator : table.decimal === ',' ? ';' : ','
+  const line = (list) => list.map((v) => (v === '' ? '' : word(v, by))).join(by)
+  const text = (v) => (v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v)) ? '' : typeof v === 'number' ? String(v).replace('.', table.decimal) : String(v))
+  const parts = []
+  let lines = [line([...table.names, ...added.map((a) => String(a.name))])]
+  const flush = () => { parts.push(`${lines.join('\n')}\n`); lines = [] }
+  await eachRow(blob, (cells, i) => { if (i >= table.n) return; lines.push(line([...cells, ...added.map((a) => text(a.values[i]))])); if (lines.length === 5000) flush() }, options)
+  if (lines.length) flush()
+  if (parts.some((p) => /[^\x00-\x7f]/.test(p))) parts.unshift('\ufeff')        // tells Excel that the letters are UTF-8
+  return new Blob(parts, { type: by === '\t' ? 'text/tab-separated-values' : 'text/csv' })
+}
+
+export async function read(blob, { name = blob.name || 'Pasted table', onPiece, onProgress, signal, header, separator, decimal, kinds } = {}) {
+  let done = 0, seen = 0
+  const tell = () => onProgress?.({ read: Math.min(blob.size, Math.round(done / 2)), bytes: blob.size, rows: seen })
+  const file = await open(blob, { name, signal, header, separator, decimal, onRead: (b) => { done += b; tell() } })
+  const { bytes, small, start, format, how, source, names, width, most, notes } = file
   const build = async (each, { whole }) => {
     const profiles = Array.from({ length: width }, () => makeProfile(how.decimal)), own = []
     let n = 0, short = 0, long = 0, where = 0, cut = false
@@ -294,7 +334,7 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
     if (!columns.some((c) => c.use)) own.push('No column holds numbers or classes that a model could learn from.')
     return { n, whole: whole && !cut, notes: own, columns, slots, ...filler.end() }
   }
-  const finish = (made) => ({ name: String(name).slice(0, 120), d: width, bytes, read: made.whole ? bytes : Math.min(bytes, HEAD), format, separator: how.separator, decimal: how.decimal, encoding, header: how.header, ...made, notes: [...notes, ...made.notes] })
+  const finish = (made) => ({ name: String(name).slice(0, 120), d: width, bytes, read: made.whole ? bytes : Math.min(bytes, HEAD), format, separator: how.separator, decimal: how.decimal, encoding: file.encoding, header: how.header, ...made, notes: [...notes, ...made.notes] })
 
   if (format === 'csv') {
     if (how.skip) notes.push(`${count(how.skip, 'line')} above the table ${how.skip === 1 ? 'is' : 'are'} left out.`)
@@ -312,11 +352,11 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
   }
   let made
   try { made = await build(source, { whole: true }) } catch (e) {
-    if (!(e instanceof TypeError) || encoding !== 'utf-8') throw e
-    encoding = 'windows-1252'; done = 0                                    // a byte further on was not UTF-8 after all
+    if (!(e instanceof TypeError) || file.encoding !== 'utf-8') throw e
+    file.encoding = 'windows-1252'; done = 0                                    // a byte further on was not UTF-8 after all
     made = await build(source, { whole: true })
   }
-  if (encoding === 'windows-1252') notes.push('The text is not written in UTF-8. It was read as Windows-1252, the usual one of older programs.')
+  if (file.encoding === 'windows-1252') notes.push('The text is not written in UTF-8. It was read as Windows-1252, the usual one of older programs.')
   done = bytes * 2; tell()
   return finish(made)
 }

@@ -3,12 +3,13 @@
 //   readTable(source, { onPiece, onProgress, signal, name, header, separator, decimal }) -> Promise<table>      source: File, Blob or text
 //   changeKind(table, at, kind) -> Promise<table>          reads again, with this column as 'number' 'class' 'date' 'text' 'id'
 //   cells(table, from, to) -> rows of texts                for a picture of the table
+//   withColumns(table, [{ name, values }], { onProgress, signal }) -> Promise<Blob>      the file as it was, with these columns behind it
 //   guessTarget(table) -> { at, name, as, task, why } | null
 //   prepare(table, wish), wishOf, rowOf, columnsOf         see recipe.js
 //   tableOf(data), toCsv(table or data), forServer(table, wish)
 import { dateText, namesOf } from './cells.js'
 import { friendly } from './limits.js'
-import { KINDS, read } from './reading.js'
+import { KINDS, read, word, write } from './reading.js'
 
 export { LIMITS, tooBigFor } from './limits.js'
 export { columnsOf, fillRow, prepare, rowOf, wishOf } from './recipe.js'
@@ -21,7 +22,13 @@ export async function readTable(source, { onPiece, onProgress, signal, name, hea
   const blob = typeof source === 'string' ? new Blob([source]) : source
   if (!(blob instanceof Blob)) throw friendly('Choose a file or paste a table.', 'EMPTY')
   const asked = { name: name ?? blob.name ?? 'Pasted table', header, separator, decimal, kinds }
-  if (typeof Worker === 'undefined') return keep(await read(blob, { ...asked, signal, onProgress, onPiece: onPiece && ((t) => onPiece(keep(t, blob, asked))) }), blob, asked)
+  const piece = onPiece && ((t) => onPiece(keep(t, blob, asked)))
+  return keep(await work({ blob, options: asked }, { signal, onProgress, onPiece: piece }), blob, asked)
+}
+
+// One job in a worker of its own, which ends with it. Without workers (Node, tests) it is done right here.
+function work({ blob, options, job = 'read' }, { signal, onProgress, onPiece }) {
+  if (typeof Worker === 'undefined') return (job === 'write' ? write : read)(blob, { ...options, signal, onProgress, onPiece })
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./import.worker.js', import.meta.url), { type: 'module' })
     const end = (then, value) => { worker.terminate(); signal?.removeEventListener('abort', stop); then(value) }
@@ -30,13 +37,21 @@ export async function readTable(source, { onPiece, onProgress, signal, name, hea
     signal?.addEventListener('abort', stop)
     worker.onmessage = ({ data }) => {
       if (data.type === 'progress') onProgress?.(data.state)
-      else if (data.type === 'piece') onPiece?.(keep(data.table, blob, asked))
-      else if (data.type === 'table') end(resolve, keep(data.table, blob, asked))
+      else if (data.type === 'piece') onPiece?.(data.table)
+      else if (data.type === 'done') end(resolve, data.value)
       else end(reject, Object.assign(new Error(data.friendly ? data.message : 'This file could not be read. Is it a table as CSV, TSV or JSON?'), { friendly: true, code: data.code || 'input', reason: data.reason, cause: data.message }))
     }
     worker.onerror = (e) => end(reject, Object.assign(new Error('This file could not be read. There may not be enough memory for it on this device.'), { friendly: true, code: 'input', cause: e.message }))
-    worker.postMessage({ blob, options: asked })
+    worker.postMessage({ blob, options, job })
   })
+}
+
+// For "download the answers": the visitor gets his own table back, also the texts that no model learned from.
+export function withColumns(table, added, { onProgress, signal } = {}) {
+  const list = added.map(({ name, values }) => ({ name, values: Array.isArray(values) || ArrayBuffer.isView(values) ? values : Array.from(values) })), { asked, source } = table
+  const about = { n: table.n, names: table.columns.map((c) => c.name), separator: source ? table.separator : ',', decimal: source ? table.decimal : '.' }
+  const { header, separator, decimal } = asked ?? {}, options = source ? { name: table.name, header, separator, decimal, encoding: table.encoding } : { header: true, separator: ',' }
+  return work({ blob: source ?? new Blob([toCsv(table)]), options: { ...options, table: about, added: list }, job: 'write' }, { onProgress, signal })
 }
 
 export function changeKind(table, at, kind) {
@@ -56,17 +71,21 @@ export function cells(table, from = 0, to = from + 50) {
   return out
 }
 
-const ANSWER = /^(?:y|target|label|labels|class|classes|outcome|result|answer|category|kind|type|species|diagnosis|survived|churn|left|default|fraud|spam|quality|grade|price|cost|rent|sales|revenue|score|rating|strength|mpg|medv|salary|income)$/i
+// Names that are an answer wherever they stand, and names that often are one. Before the second kind comes a last column with a few classes:
+// in age, income, city, bought it is "bought" that is asked for.
+const ANSWER = /^(?:y|target|label|labels|class|classes|outcome|answer|diagnosis|survived|churn|churned|left|default|fraud|spam|bought|purchased|clicked|approved|passed|won|win|winner|failed|cancelled|converted|subscribed)$/i
+const MAYBE = /^(?:result|category|kind|type|species|quality|grade|price|cost|rent|sales|revenue|score|rating|strength|mpg|medv|salary|income|takings|profit|demand|yield)$/i
 export function guessTarget(table) {
   const able = table.columns.filter((c) => c.use && (c.kind === 'number' || c.kind === 'class') && !(c.kind === 'class' && c.classes.length < 2))
   if (able.length < 2) return null
-  const named = able.filter((c) => ANSWER.test(c.name.trim())), last = able[able.length - 1]
-  const few = able.filter((c) => c.kind === 'class' && c.classes.length <= 20)
-  const edge = few.find((c) => c === last) ?? few.find((c) => c === able[0])
-  const c = named[named.length - 1] ?? edge ?? last
-  const as = c.kind === 'class' || (named.length && /^(?:y|target|label|labels|class|classes|outcome|survived|churn|left|default|fraud|spam|diagnosis)$/i.test(c.name.trim()) && c.count !== null && c.count <= 10 && Number.isInteger(c.min) && Number.isInteger(c.max) && Number.isInteger(c.mean * 0) && c.note) ? 'class' : 'number'
+  const sure = able.filter((c) => ANSWER.test(c.name.trim())).at(-1), last = able[able.length - 1]
+  const few = (most) => (c) => c.kind === 'class' && c.classes.length <= most
+  const maybe = sure || few(10)(last) ? null : able.filter((c) => MAYBE.test(c.name.trim())).at(-1), named = sure ?? maybe
+  const first = table.columns[0], front = few(20)(first) && able[0] === first && able.every((x) => x === first || x.kind === 'number')       // as in the file of the wines
+  const c = named ?? (!few(20)(last) && front ? first : last)
+  const as = c.kind === 'class' || (c === sure && c.count !== null && c.count <= 10 && Number.isInteger(c.min) && Number.isInteger(c.max) && c.note) ? 'class' : 'number'
   const what = as === 'class' ? `has ${c.count} different values` : 'holds numbers'
-  const why = named.length ? `Its name sounds like an answer, and it ${what}.` : c === last ? `It is the last column, where the answer often stands, and it ${what}.` : `It is the first column and ${what}.`
+  const why = named ? `Its name sounds like an answer, and it ${what}.` : c === last ? `It is the last column, where the answer often stands, and it ${what}.` : `It is the first column and ${what}.`
   return { at: c.at, name: c.name, as, task: as === 'class' ? 'classification' : 'regression', why }
 }
 
@@ -86,8 +105,6 @@ export function tableOf(data) {
   return { name: data.title || data.id || 'Table', n, d: slots, whole: true, bytes: 0, read: 0, format: 'made', separator: null, decimal: '.', encoding: null, header: true, notes: [], columns, slots, values, texts: {} }
 }
 
-// Names and words that begin like a formula get an apostrophe, so that no table program runs them.
-const word = (v) => { const t = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[",;\n\r\t|]|^\s|\s$|^$/.test(t) ? `"${t.replaceAll('"', '""')}"` : t }
 export function toCsv(from) {
   const table = from.slots === undefined ? tableOf(from) : from
   const lines = [table.columns.map((c) => word(c.name)).join(',')]
