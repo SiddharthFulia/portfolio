@@ -30,6 +30,12 @@ const costOf = (model, job, n) => {
     return { ops: c?.ops || 0, bytes: c?.bytes || 0 }
   } catch { return { ops: 0, bytes: 0 } }
 }
+/** How often a run reads its file when nobody chose it: [least, most, usual] of the model, as in core/stream.js. */
+const passesOf = (model, job) => {
+  const given = Object.fromEntries((model.params ?? []).map((p) => [p.id, p.def])), say = model.stream.passes
+  const [least, , usual] = (typeof say === 'function' ? say({ params: { ...given, ...job.params }, way: job.way ?? model.ways?.[0]?.id }) : say) ?? [1]
+  return job.params?.passes ?? usual ?? least
+}
 const held = (job, n) => n * ((job.columns || 1) + 1) * 8
 
 /** The most rows for which `fits` is true, in numbers people like: 40,000 and not 41,383. */
@@ -53,7 +59,7 @@ export function placeFor(id, job, model, status, speed) {
   const most = plain ? null : mostRows(fits, top), large = Boolean(job.file || job.large)
   // A model that can't learn in pieces gets a fair sample of a large file, as many rows as it can take.
   const sample = large && !streams && n > most ? most : null, used = sample ?? n, cost = costOf(model, job, used)
-  const passes = streams ? job.params?.passes ?? model.stream.passes?.[0] ?? 1 : 1
+  const passes = streams ? passesOf(model, job) : 1
   const out = {
     id, can: true, code: null, say: null, fit: null, sample, streams,
     need: { rows: plain ? null : used, bytes: streams ? PIECE * 0.6 : cost.bytes + held(job, used), ms: cost.ops ? cost.ops / speed : null, passes },
@@ -87,6 +93,9 @@ export function placeFor(id, job, model, status, speed) {
           : `It would take longer than the ${time(limit?.ms ?? 0)} a run may have.`
     return most >= Math.max(least, 1) ? not('TOO_BIG', most === top ? why : `${why} ${count(most)} rows would fit.`, { rows: most }) : not('TOO_BIG', `${why} Smaller settings would help.`)
   }
+  const left = status?.you?.pieceBytesLeft, heavy = streams ? n * ((job.columns || 1) + 1) * 4 * passes : 0 // as the server counts it
+  // The rows of a file are a guess until it was read to its end: near the limit the server decides, which counts exactly.
+  if (id !== 'browser' && Number.isFinite(left) && heavy > left * 1.1) return not('PIECES_USED', `${job.file ? 'This file' : 'These rows'} would be ${passes > 1 ? `sent ${passes} times, about ${size(heavy)} in all` : `about ${size(heavy)} to send`}. You have ${size(left)} left for today. In this browser nothing has to be sent.`)
   const here = id === 'browser', fair = sample ? `Learns from a fair sample of ${many(sample)} rows out of ${many(n)}.` : ''
   if (streams) out.say = here ? 'Reads the file piece by piece. It stays on this device.' : 'The file is sent there piece by piece for this run. The file itself is not kept.'
   else if (sent) out.say = `${fair} ${here ? 'The rows stay on this device.' : `${sample ? 'These rows' : 'The rows'}, the names of the columns and the name of the table are sent there for this run.`}`.trim()
