@@ -1,26 +1,39 @@
-// What a visitor has solved and where they were, in their own browser only.
+// What a visitor has solved and where they were. It lies in their own browser, so it is
+// there at once; an account takes it along (lib/player/saves.js). What the server knows
+// besides (mine/store.js) is laid over it while the page is open.
 import { useSyncExternalStore } from 'react'
 
 const KEY = 'algo-progress', DRAFT = 'algo-draft:', MOST_DRAFTS = 40
-const EMPTY = { solved: {}, last: null, lang: null, work: false }
+const EMPTY = { solved: {}, last: null, lang: null, work: false, told: 0 }
 const read = () => {
   try {
     const x = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return x && typeof x === 'object' ? { solved: x.solved && typeof x.solved === 'object' ? x.solved : {}, last: typeof x.last?.slug === 'string' ? x.last : null, lang: typeof x.lang === 'string' ? x.lang : null, work: x.work === true } : EMPTY
+    return x && typeof x === 'object' ? { solved: x.solved && typeof x.solved === 'object' ? x.solved : {}, last: typeof x.last?.slug === 'string' ? x.last : null, lang: typeof x.lang === 'string' ? x.lang : null, work: x.work === true, told: Number(x.told) || 0 } : EMPTY
   } catch { return EMPTY }
 }
 let now = typeof localStorage === 'undefined' ? EMPTY : read()
+let besides = {}, shown = now // solved according to the server, and both together
 const heard = new Set()
-const tell = () => heard.forEach((f) => f())
+const tell = () => { shown = Object.keys(besides).length ? { ...now, solved: { ...besides, ...now.solved } } : now; heard.forEach((f) => f()) }
 const write = (change) => { now = { ...read(), ...change }; try { localStorage.setItem(KEY, JSON.stringify(now)) } catch { /* full or forbidden: it lasts for this visit */ } tell() }
-const onStorage = (e) => { if (e.key === KEY) { now = read(); tell() } }
+// Another tab wrote it, or the account brought it from another device.
+const onStorage = (e) => { if (e.key === KEY || e.detail?.includes?.(KEY)) { now = read(); tell() } }
+const SIGNS = ['storage', 'sid-progress']
 const listen = (f) => {
-  if (!heard.size) window.addEventListener('storage', onStorage)
+  if (!heard.size) SIGNS.forEach((s) => window.addEventListener(s, onStorage))
   heard.add(f)
-  return () => { heard.delete(f); if (!heard.size) window.removeEventListener('storage', onStorage) }
+  return () => { heard.delete(f); if (!heard.size) SIGNS.forEach((s) => window.removeEventListener(s, onStorage)) }
 }
 
-export const useProgress = () => useSyncExternalStore(listen, () => now, () => EMPTY)
+export const useProgress = () => useSyncExternalStore(listen, () => shown, () => EMPTY)
+/** { slug: when } of the server. What is only there isn't written into the browser. */
+export const alsoSolved = (solved) => { besides = solved; tell() }
+/** Solved here and not told the server yet: [{ slug, at }]. What it was told once is never
+    told again, or something deleted on another device would come back. */
+export const untold = () => { const { solved, told } = read(); return Object.entries(solved).filter(([, at]) => at > told).map(([slug, at]) => ({ slug, at })) }
+export const toldAll = (at = Date.now()) => write({ told: at })
+/** No solved marks any more, here. */
+export const forgetSolved = () => { besides = {}; write({ solved: {}, told: Date.now() }) }
 export const markSolved = (slug) => write({ solved: { ...read().solved, [slug]: Date.now() } })
 export const markOpened = ({ slug, title }) => write({ last: { slug, title } })
 export const chooseLang = (lang) => write({ lang })

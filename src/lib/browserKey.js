@@ -26,5 +26,11 @@ export function keyStays(part = WORK) {
   try { return localStorage.getItem(slot(part)) === browserKey(part) } catch { return false }
 }
 
+/** Has this browser made a key before? Whoever has none has nothing on the server, so there is nothing to ask for. */
+export function hasKey(part = WORK) {
+  if (held[part]) return true
+  try { return GOOD.test(localStorage.getItem(slot(part)) ?? '') } catch { return false }
+}
+
 /** The headers of a request to this path: the key where the server asks for it, else none. */
 export const keyFor = (path) => (KNOWN_BY_IT.test(path) ? { 'X-Client-Key': browserKey() } : {})
