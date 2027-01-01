@@ -9,4 +9,6 @@ const WHY = {
   other: () => `It ended before it was done. ${LESS}`,
 }
 
-export const endingOf = ({ state, result }) => (state !== 'stopped' ? null : result?.words ?? (WHY[result?.stopped ?? 'user'] ?? WHY.other)(result?.ms)) // words: what the model itself says about it
+/** A server that had to end a run at once sends nothing that it has learned. */
+export const isBare = (result) => !!result && result.steps === undefined
+export const endingOf = ({ state, result }) => (state !== 'stopped' ? null : isBare(result) ? 'You stopped it before there was a result. Train again when you like.' : result?.words ?? (WHY[result?.stopped ?? 'user'] ?? WHY.other)(result?.ms)) // words: what the model itself says about it

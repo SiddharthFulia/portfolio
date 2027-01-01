@@ -11,7 +11,7 @@ const VIEWS = ['plane', 'values']
 const TEXT = { running: 'It is learning', done: 'It has learned', stopped: 'Stopped early', failed: 'It did not finish' }
 export default function Running({ run, job, on }) {
   const [state, error, trouble, remote, count, ending] = useRead(run, (t) => [t.state, t.error, t.trouble, t.remote, t.count, endingOf(t)]), { page, entry, data, task, way, show, rows, names, large } = job, d = job.fields?.length ?? job.d
-  const status = remote?.status ?? (job.large && job.where === 'browser' ? 'reading' : null), waits = state === 'running' && ['queued', 'sending', 'reading', 'paused'].includes(status), text = waits ? { paused: 'It rests', reading: 'First it looks through the file', sending: 'The rows are on their way' }[status] ?? 'It begins soon' : TEXT[state]
+  const status = remote?.status ?? (job.large ? 'reading' : job.where === 'browser' ? null : 'sending'), waits = state === 'running' && ['queued', 'sending', 'reading', 'paused'].includes(status), text = waits ? { paused: 'It rests', reading: 'First it looks through the file', sending: 'The rows are on their way' }[status] ?? 'It begins soon' : TEXT[state]
   const drawn = count > 0 && (!waits || run.frames.some((f) => f.views)) // of a run that rests since another day only the curves are kept
   const size = [rows && `${large?.about ? 'about ' : ''}${plural(rows, 'row')}`, d && plural(d, 'column')].filter(Boolean).join(' and ')
   const card = job.where === 'gpu' && [remote?.memory > 0 && `${sizeOf(remote.memory)} of its memory`, remote?.temperature > 0 && `${Math.round(remote.temperature)} °C`]

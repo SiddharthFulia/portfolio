@@ -5,7 +5,7 @@ import { Button } from '../../../components/ui'
 import { still } from '../../../components/redesign/motion'
 import { creditOf, setOf } from '../../data/index.js'
 import { useRead } from '../run/training.js'
-import { endingOf } from './ending.js'
+import { endingOf, isBare } from './ending.js'
 import { fieldsOf } from './facts.js'
 import { Beside } from './Compare'
 import { Analysis, analysis, NotKept, Report, Soon } from './others'
@@ -42,7 +42,7 @@ export default function Result({ run, job, beside, onOther }) {
   const { slug, model, page, full, entry, source } = job, data = result?.data ?? job.data
   const names = useMemo(() => ({ classes: data?.classes ?? full?.target?.classes, target: full?.target?.name, columns: job.names }), [data, full, job.names])
   useEffect(() => { analysis().then((m) => setCan(!!m.Report), () => {}) }, [])
-  if (!result) return null
+  if (!result || (ending && isBare(result))) return null
   const of = { model: { slug, model, page }, data, run, result, names }
   return (
     <>
