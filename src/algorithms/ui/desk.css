@@ -76,6 +76,8 @@
 [data-view='desk'] .alg-body { flex: 1; min-height: 0; padding: 20px 22px 28px; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-gutter: stable; }
 [data-view='desk'] .alg-body:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 0 0 20px 20px; }
 [data-view='desk'] .alg-body[data-still] { padding: 0; overflow: hidden; scrollbar-gutter: auto; }
+/* A bar that sticks stops at the padding of this half, and the drawing would show below it */
+[data-view='desk'] .alg-body:not([data-still]) .alg-below > .alg-controls { bottom: -28px; }
 [data-view='desk'] .alg-part { margin-top: 0; }
 [data-view='desk'] .alg-part + .alg-part { margin-top: 44px; }
 [data-view='desk'] .alg-body h2 { font-size: 1.25rem; line-height: 1.3; }

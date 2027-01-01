@@ -117,6 +117,17 @@ if (due('desk')) {
   say(await page.getByRole('heading', { name: 'Common mistakes' }).isVisible() && await page.getByRole('heading', { name: 'Why it is right' }).first().isVisible(), 'why it works, mistakes and questions have a place of their own')
   for (const [w, want] of [[1024, 'desk'], [1000, 'desk'], [999, 'read'], [1920, 'desk']]) { await page.setViewportSize({ width: w, height: 768 }); await page.waitForTimeout(150); say(await page.view() === want && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} px: ${want}`)
     if (want === 'desk') { const short = await page.locator('.alg-parts button > span').evaluateAll((l) => l.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)); say(!short.length, `${w} px: no name of a tab is cut ${short.join(', ')}`) } }
+  // The question again: while the buttons of its picture stick, they stand on the lower edge, and nothing of the drawing shows below them
+  for (const [w, h] of [[1366, 768], [1920, 1080]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.getByRole('tab', { name: 'Question', exact: true }).click(); await page.waitForTimeout(200)
+    const [stuck, gap] = await page.evaluate(async () => {
+      const body = document.querySelector('.alg-body'), stage = body.querySelector('.alg-question .alg-stage'), bar = stage.querySelector('.alg-controls'), low = (e) => e.getBoundingClientRect().bottom, frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      body.scrollTop = body.scrollHeight; await frame(); const legend = low(stage) - low(bar); let n = 0, most = 0
+      for (let y = 0; y < body.scrollHeight - body.clientHeight; y += 20) { body.scrollTop = y; await frame(); if (stage.getBoundingClientRect().top < low(body) - 140 && low(stage) - legend > low(body) + 1) { n++; most = Math.max(most, Math.abs(low(body) - low(bar))) } }
+      body.scrollTop = 0; return [n, Math.round(most)]
+    })
+    say(stuck > 3 && gap <= 1, `${w} by ${h}: the buttons of the picture stick to the lower edge in ${stuck} positions, ${gap} px of the drawing show below them`)
+  }
   await page.end('desk')
 }
 
