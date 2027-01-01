@@ -9,8 +9,8 @@
 .tb :is(th, td).tb-turn { width: 44px; padding: 0 calc(var(--tb-edge) - 14px) 0 0; }
 .tb [data-num] { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.tb th { height: 42px; border-bottom: 1px solid var(--line-strong); font-size: 0.8125rem; color: rgb(var(--ink-2-c)); white-space: nowrap; }
-.tb th button { display: inline-flex; align-items: center; gap: 5px; min-height: 42px; margin-inline: -6px; padding-inline: 6px; border-radius: 8px; color: inherit; }
+.tb th { height: 44px; border-bottom: 1px solid var(--line-strong); font-size: 0.8125rem; color: rgb(var(--ink-2-c)); white-space: nowrap; }
+.tb th button { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; margin-inline: -6px; padding-inline: 6px; border-radius: 8px; color: inherit; }
 .tb th[data-num] button { flex-direction: row-reverse; }
 .tb th svg { flex: none; opacity: 0; transition: opacity 0.15s; }
 .tb th button[data-way] { font-weight: 500; color: rgb(var(--ink-1-c)); }

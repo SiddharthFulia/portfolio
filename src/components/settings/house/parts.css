@@ -4,6 +4,7 @@
 .pt-box { display: flex; flex-direction: column; overflow: clip; padding-bottom: 10px; }
 .pt-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; min-height: 44px; padding: max(18px, var(--hs-pad) - 10px) var(--hs-pad) 12px; }
 .pt-top > :first-child { flex: 1 1 11rem; min-width: 0; }
+.pt-top:has(> .pt-do > .ant-btn-icon-only:only-child) { flex-wrap: nowrap; }
 .pt-top h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .pt-top p { margin-top: 2px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 .pt-do, .pt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -48,9 +49,9 @@
 .pt-pages { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .hs .pt-pages .ant-btn.ant-btn { width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
 .pt-pages label { display: flex; align-items: center; gap: 8px; margin-inline: 8px; white-space: nowrap; }
-.pt-pages .ant-input-number { width: 4.25rem; min-height: 40px; }
+.pt-pages .ant-input-number { width: 4.25rem; min-height: 44px; }
 .pt-pages .ant-input-number input { text-align: center; }
-.pt-page-size .ant-select { min-width: 5.5rem; min-height: 40px; }
+.pt-page-size .ant-select { min-width: 5.5rem; min-height: 44px; }
 
 @media (prefers-reduced-motion: no-preference) { .pt-meter i { transition: transform 0.5s var(--ease-out); } }
 @media (forced-colors: active) { .pt-meter i { background: Highlight; } }
