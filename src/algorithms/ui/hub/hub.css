@@ -107,7 +107,7 @@
   .tp-hub-top > h1 { font-size: 1.85rem; }
   .tp-hub-top > p { margin-top: 0.3rem; font-size: 1rem; }
   .tp-hub-bar { margin-top: 0.7rem; }
-  .tp-hub-search.ant-input-affix-wrapper { min-height: 48px; }
+  .tp-hub-search.ant-input-affix-wrapper { flex-basis: 200px; min-height: 48px; }
   .tp-hub-view { margin-top: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .tp-hub-look-text { animation: none; } }

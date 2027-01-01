@@ -78,6 +78,7 @@ export default function Algorithms() {
   const { last } = useProgress(), { phase, stars, pressed } = useMine(), { done, levels } = useSolved()
   const starred = Object.keys({ ...stars, ...pressed }).filter((slug) => pressed[slug] ?? true).length
   const phone = useMedia('(max-width: 639px)') // all five names in one line, the numbers stand in the views
+  const low = useMedia('(max-height: 480px)') // a phone on its side: the names and the search share one line
   // On a server that keeps nothing there is nothing to show in two of the views.
   const views = useMemo(() => VIEWS.filter((v) => phase !== 'old' || !['starred', 'history'].includes(v.key) || v.key === view).map((v) => (v.key === 'starred' && starred ? { ...v, count: starred } : v)), [phase, view, starred])
   const near = (e) => { const i = [...e.currentTarget.querySelectorAll('[role="tab"]')].indexOf(e.target.closest?.('[role="tab"]')); load[views[i]?.key]?.() }
@@ -98,7 +99,7 @@ export default function Algorithms() {
             prefix={<SearchOutlined className="text-ink-3" />} suffix={typed ? null : <kbd className="tp-hub-slash" aria-hidden>/</kbd>} className="tp-hub-search"
           />
           <div className="tp-hub-views" onPointerOver={near} onFocus={near}>
-            <CategoryRail kind="tabs" label="What to show" options={views} bare={phone} cell={phone ? 44 : undefined} value={query ? null : view} onChange={show} marks={false} panelId="algorithms-view" />
+            <CategoryRail kind="tabs" label="What to show" options={views} bare={phone || low} cell={phone ? 44 : undefined} value={query ? null : view} onChange={show} marks={false} panelId="algorithms-view" />
           </div>
           {last && !query && view === 'topics' && <Link to={pathOf(last.slug)} className="tp-hub-last"><span>Go on with<b>{last.title}</b></span><ArrowRight size={18} aria-hidden /></Link>}
         </div>
