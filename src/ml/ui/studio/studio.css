@@ -134,7 +134,7 @@
 .mlst-settings > * { max-width: 100%; }
 .mlst-settings > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
 .mlst-settings > header .ml-link { display: inline-flex; align-items: center; gap: 3px; min-height: 44px; }
-.mlst-params .ant-select { height: auto; min-height: 44px; } .mlst-params .ant-select-content { white-space: normal; line-height: 1.35; } /* a long choice takes two lines on a phone */
+.mlst-params .ant-select { height: auto; min-height: 44px; } .mlst-params .ant-select .ant-select-content { height: auto; white-space: normal; overflow: visible; line-height: 1.35; } /* a long choice takes two lines on a phone */
 .mlst-ways { display: grid; gap: 8px; justify-items: start; } .mlst-ways .ml-param-name { font-size: 0.9375rem; font-weight: 500; }
 .mlst-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 20px clamp(24px, 3vw, 48px); width: 100%; }
 
