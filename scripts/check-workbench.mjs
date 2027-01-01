@@ -57,6 +57,7 @@ const LEFT_OUT = {
   ...Object.fromEntries(Object.entries(ALIASES).map(([from, to]) => [from, `second address of ${to}`])),
   '/': 'home page: the logo in the header',
   '/algorithms/problems': 'goes to /algorithms, where the sections are',
+  '/algorithms/highest-point-of-a-hike': 'old address, goes to /algorithms/highest-level-of-a-lake',
   '/coffee': 'goes to the panel for Ko-fi on /contact',
   '/arcade/:slug': 'old address, goes to the same game in /codex',
   '/ai/video/cinema': 'old address, goes to Cinema on /ai/video',
