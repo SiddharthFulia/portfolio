@@ -61,16 +61,17 @@ export default {
       yield draw('Stages 3 to 4 make −3, so you are lower than before. Asked for are the answers in the order of the questions.', 4, [3, 4], { good: [3, 4] })
     },
   },
-  cases: [
-    { name: 'No question', in: { nums: [1, 2, 3], questions: [] } },
-    { name: 'Only the first number', in: { nums: [5, 1, 1], questions: [[0, 0]] } },
-    { name: 'Only the last number', in: { nums: [1, 1, 5], questions: [[2, 2]] } },
-    { name: 'The same question twice', in: { nums: [2, 3, 4], questions: [[0, 1], [0, 1]] } },
-    { name: 'The sum is 0', in: { nums: [4, -4, 0, 3], questions: [[0, 1], [2, 2], [0, 2]] } },
-    { name: 'All ranges of three numbers', in: { nums: [1, 10, 100], questions: [[0, 0], [0, 1], [0, 2], [1, 1], [1, 2], [2, 2]] } },
-    { name: 'Largest numbers', in: { nums: [1000, 1000, -1000, -1000], questions: [[0, 1], [2, 3], [1, 2]] } },
+  hidden: [
+    { name: 'No question', in: { nums: [1, 2, 3], questions: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'Only the first number', in: { nums: [5, 1, 1], questions: [[0, 0]] }, breaks: 'Code that has no total for ranges that begin at place 0.', catches: ['Leaves out the number at the right end', 'Takes away the number at the left end as well', 'Has no total for ranges that begin at place 0'] },
+    { name: 'Only the last number', in: { nums: [1, 1, 5], questions: [[2, 2]] }, breaks: 'Code that leaves out the number at the right end.', catches: ['Leaves out the number at the right end', 'Takes away the number at the left end as well'] },
+    { name: 'The same question twice', in: { nums: [2, 3, 4], questions: [[0, 1], [0, 1]] }, breaks: 'Code that takes away the number at the left end as well.', catches: ['Leaves out the number at the right end', 'Takes away the number at the left end as well', 'Has no total for ranges that begin at place 0'] },
+    { name: 'The sum is 0', in: { nums: [4, -4, 0, 3], questions: [[0, 1], [2, 2], [0, 2]] }, breaks: 'Code that has no total for ranges that begin at place 0, or that leaves out the number at the right end.', catches: ['Leaves out the number at the right end', 'Takes away the number at the left end as well', 'Has no total for ranges that begin at place 0'] },
+    { name: 'All ranges of three numbers', in: { nums: [1, 10, 100], questions: [[0, 0], [0, 1], [0, 2], [1, 1], [1, 2], [2, 2]] }, breaks: 'Code that takes away the number at the left end as well, or that has no total for ranges that begin at place 0.', catches: ['Leaves out the number at the right end', 'Takes away the number at the left end as well', 'Has no total for ranges that begin at place 0'] },
+    { name: 'Largest numbers', in: { nums: [1000, 1000, -1000, -1000], questions: [[0, 1], [2, 3], [1, 2]] }, breaks: 'Code that leaves out the number at the right end, or that takes away the number at the left end as well.', catches: ['Leaves out the number at the right end', 'Takes away the number at the left end as well', 'Has no total for ranges that begin at place 0'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Add up again for each question” runs out of time here in Python.', catches: ['add-each-time: python', 'Leaves out the number at the right end', 'Takes away the number at the left end as well', 'Has no total for ranges that begin at place 0'], near: ['add-each-time: js, java, cpp'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Add up again for each question” runs out of time here.', catches: ['add-each-time', 'Leaves out the number at the right end', 'Takes away the number at the left end as well', 'Has no total for ranges that begin at place 0'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 8)) {
     const big = n > 8, nums = r.ints(n, big ? -1000 : -9, big ? 1000 : 9)
     return { nums, questions: r.list(big ? n : r.int(1, 5), () => { const a = r.int(0, n - 1); return [a, r.int(a, n - 1)] }) }

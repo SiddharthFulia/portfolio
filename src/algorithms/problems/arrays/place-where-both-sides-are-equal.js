@@ -45,18 +45,19 @@ export default {
       yield draw('The answer is the place, 2. If no day fitted, it would be -1.', { good: [2] })
     },
   },
-  cases: [
-    { name: 'One entry', in: { entries: [7] } },
-    { name: 'Two entries', in: { entries: [5, 5] } },
-    { name: 'Only the first day fits', in: { entries: [9, 2, 1, -3] } },
-    { name: 'Only the last day fits', in: { entries: [5, -7, 2, 8] } },
-    { name: 'All zeros', in: { entries: [0, 0, 0, 0] } },
-    { name: 'The left side is larger, then falls back', in: { entries: [6, 1, -5, 3, 2] } },
-    { name: 'The right side is below 0 at first', in: { entries: [9, -4, -2, 1, 3] } },
-    { name: 'The two halves are equal, no day is', in: { entries: [3, 1, 1, 3] } },
-    { name: 'Largest numbers', in: { entries: [1000, 1000, -1000, 1000, 1000] } },
+  hidden: [
+    { name: 'One entry', in: { entries: [7] }, breaks: 'Code that leaves out the first and the last day.', catches: ['Counts the day itself on the left side', 'Leaves out the first and the last day'] },
+    { name: 'Two entries', in: { entries: [5, 5] }, breaks: 'Code that counts the day itself on the left side.', catches: ['Counts the day itself on the left side'] },
+    { name: 'Only the first day fits', in: { entries: [9, 2, 1, -3] }, breaks: 'Code that leaves out the first and the last day, or that counts the day itself on the left side.', catches: ['Counts the day itself on the left side', 'Leaves out the first and the last day'] },
+    { name: 'Only the last day fits', in: { entries: [5, -7, 2, 8] }, breaks: 'Code that leaves out the first and the last day, or that counts the day itself on the left side.', catches: ['Counts the day itself on the left side', 'Leaves out the first and the last day'] },
+    { name: 'All zeros', in: { entries: [0, 0, 0, 0] }, breaks: 'Code that goes on to the last day that fits.', catches: ['Leaves out the first and the last day', 'Goes on to the last day that fits'] },
+    { name: 'The left side is larger, then falls back', in: { entries: [6, 1, -5, 3, 2] }, breaks: 'Code that gives up as soon as the left side is larger.', catches: ['Counts the day itself on the left side', 'Gives up as soon as the left side is larger'] },
+    { name: 'The right side is below 0 at first', in: { entries: [9, -4, -2, 1, 3] }, breaks: 'Code that gives up as soon as the left side is larger, or that counts the day itself on the left side.', catches: ['Counts the day itself on the left side', 'Gives up as soon as the left side is larger'] },
+    { name: 'The two halves are equal, no day is', in: { entries: [3, 1, 1, 3] }, breaks: 'Code that counts the day itself on the left side.', catches: ['Counts the day itself on the left side'] },
+    { name: 'Largest numbers', in: { entries: [1000, 1000, -1000, 1000, 1000] }, breaks: 'Code that goes on to the last day that fits, or that counts the day itself on the left side.', catches: ['Counts the day itself on the left side', 'Goes on to the last day that fits'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Add up both sides for each day” runs out of time here.', catches: ['add-up-both', 'Counts the day itself on the left side', 'Goes on to the last day that fits', 'Gives up as soon as the left side is larger'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Add up both sides for each day” runs out of time here in some languages.', catches: ['add-up-both: js, python, cpp'], near: ['add-up-both: java'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 8)) {
     const far = n > 8 ? 1000 : 4
     if (r.chance(0.4)) return { entries: r.ints(n, -far, far) }

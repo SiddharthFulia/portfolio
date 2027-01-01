@@ -63,17 +63,18 @@ export default {
       yield { say: 'Asked for are the heights of all 8 sections when every order is done.', orders: { bars, row }, road: { cells: all, tone: { good: range(0, sections) } } }
     },
   },
-  cases: [
-    { name: 'One section', in: { sections: 1, orders: [[0, 0, 7], [0, 0, -9]] } },
-    { name: 'The whole road at once', in: { sections: 5, orders: [[0, 4, 6]] } },
-    { name: 'Only the last section', in: { sections: 4, orders: [[3, 3, 8]] } },
-    { name: 'One ends, the next begins', in: { sections: 6, orders: [[0, 2, 5], [3, 5, 5]] } },
-    { name: 'Raised and dug down again', in: { sections: 4, orders: [[1, 2, 9], [1, 2, -9]] } },
-    { name: 'The same order three times', in: { sections: 4, orders: [[1, 2, 4], [1, 2, 4], [1, 2, 4]] } },
-    { name: 'Three orders end at one section', in: { sections: 6, orders: [[0, 3, 1], [2, 3, 10], [3, 3, 100]] } },
-    { name: 'Largest amounts', in: { sections: 5, orders: [[0, 3, 1000], [2, 4, -1000], [1, 2, 1000]] } },
+  hidden: [
+    { name: 'One section', in: { sections: 1, orders: [[0, 0, 7], [0, 0, -9]] }, breaks: 'Code that overwrites the box where two orders meet.', catches: ['Takes the amount back at the last section itself', 'Overwrites the box where two orders meet', 'Squeezes the end of an order into the last box'] },
+    { name: 'The whole road at once', in: { sections: 5, orders: [[0, 4, 6]] }, breaks: 'Code that squeezes the end of an order into the last box.', catches: ['Takes the amount back at the last section itself', 'Squeezes the end of an order into the last box', 'Returns the changes without adding them up'] },
+    { name: 'Only the last section', in: { sections: 4, orders: [[3, 3, 8]] }, breaks: 'Code that takes the amount back at the last section itself.', catches: ['Takes the amount back at the last section itself', 'Squeezes the end of an order into the last box'] },
+    { name: 'One ends, the next begins', in: { sections: 6, orders: [[0, 2, 5], [3, 5, 5]] }, breaks: 'Code that returns the changes without adding them up.', catches: ['Takes the amount back at the last section itself', 'Overwrites the box where two orders meet', 'Squeezes the end of an order into the last box', 'Returns the changes without adding them up'] },
+    { name: 'Raised and dug down again', in: { sections: 4, orders: [[1, 2, 9], [1, 2, -9]] }, breaks: 'Code that overwrites the box where two orders meet.', catches: ['Overwrites the box where two orders meet'] },
+    { name: 'The same order three times', in: { sections: 4, orders: [[1, 2, 4], [1, 2, 4], [1, 2, 4]] }, breaks: 'Code that returns the changes without adding them up, or that takes the amount back at the last section itself.', catches: ['Takes the amount back at the last section itself', 'Overwrites the box where two orders meet', 'Returns the changes without adding them up'] },
+    { name: 'Three orders end at one section', in: { sections: 6, orders: [[0, 3, 1], [2, 3, 10], [3, 3, 100]] }, breaks: 'Code that overwrites the box where two orders meet, or that returns the changes without adding them up.', catches: ['Takes the amount back at the last section itself', 'Overwrites the box where two orders meet', 'Returns the changes without adding them up'] },
+    { name: 'Largest amounts', in: { sections: 5, orders: [[0, 3, 1000], [2, 4, -1000], [1, 2, 1000]] }, breaks: 'Code that squeezes the end of an order into the last box, or that takes the amount back at the last section itself.', catches: ['Takes the amount back at the last section itself', 'Squeezes the end of an order into the last box', 'Returns the changes without adding them up'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Raise every section of each order” runs out of time here.', catches: ['one-by-one', 'Takes the amount back at the last section itself', 'Overwrites the box where two orders meet', 'Squeezes the end of an order into the last box', 'Returns the changes without adding them up'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Raise every section of each order” runs out of time here.', catches: ['one-by-one', 'Takes the amount back at the last section itself', 'Overwrites the box where two orders meet', 'Squeezes the end of an order into the last box', 'Returns the changes without adding them up'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 8)) {
     const big = n > 8, far = big ? 1000 : 9
     return { sections: n, orders: r.list(big ? n : r.int(0, 5), () => { const a = r.int(0, n - 1); return [a, r.chance(0.2) ? n - 1 : r.int(a, n - 1), r.int(-far, far)] }) }

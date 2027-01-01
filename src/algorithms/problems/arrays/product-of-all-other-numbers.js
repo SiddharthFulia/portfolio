@@ -53,18 +53,19 @@ export default {
       yield draw('So dividing is not allowed. Asked for is this list.', {}, 5, { good: range(0, 5) })
     },
   },
-  cases: [
-    { name: 'Two numbers', in: { nums: [7, 3] } },
-    { name: 'Two zeros and nothing else', in: { nums: [0, 0] } },
-    { name: 'More zeros than numbers', in: { nums: [0, 0, 3, 0] } },
-    { name: 'Zero at the start', in: { nums: [0, 4, 5] } },
-    { name: 'Zero at the end', in: { nums: [4, 5, 0] } },
-    { name: 'All ones', in: { nums: [1, 1, 1, 1] } },
-    { name: 'An odd number of minus signs', in: { nums: [-1, -2, -3, 2] } },
-    { name: 'Largest numbers', in: { nums: [100, -100, 100, 100] } },
-    { name: 'Smaller towards the end', in: { nums: [5, 4, 3, 2] } },
+  hidden: [
+    { name: 'Two numbers', in: { nums: [7, 3] }, breaks: 'Code that lets the number join before its own place is written.', catches: ['Lets the number join before its own place is written'] },
+    { name: 'Two zeros and nothing else', in: { nums: [0, 0] }, breaks: 'Code that leaves out the zeros, and forgets that there may be two.', catches: ['Divides the whole product by each number', 'Leaves out the zeros, and forgets that there may be two'] },
+    { name: 'More zeros than numbers', in: { nums: [0, 0, 3, 0] }, breaks: 'Code that divides the whole product by each number.', catches: ['Divides the whole product by each number', 'Leaves out the zeros, and forgets that there may be two', 'Multiplies only the two neighbours'] },
+    { name: 'Zero at the start', in: { nums: [0, 4, 5] }, breaks: 'Code that multiplies only the two neighbours.', catches: ['Divides the whole product by each number', 'Multiplies only the two neighbours', 'Lets the number join before its own place is written'] },
+    { name: 'Zero at the end', in: { nums: [4, 5, 0] }, breaks: 'Code that divides the whole product by each number, or that multiplies only the two neighbours.', catches: ['Divides the whole product by each number', 'Multiplies only the two neighbours', 'Lets the number join before its own place is written'] },
+    { name: 'All ones', in: { nums: [1, 1, 1, 1] }, breaks: 'Code that adds where it should multiply: then each answer would be 3.' },
+    { name: 'An odd number of minus signs', in: { nums: [-1, -2, -3, 2] }, breaks: 'Code that lets the number join before its own place is written, or that multiplies only the two neighbours.', catches: ['Multiplies only the two neighbours', 'Lets the number join before its own place is written'] },
+    { name: 'Largest numbers', in: { nums: [100, -100, 100, 100] }, breaks: 'Code that lets the number join before its own place is written, or that multiplies only the two neighbours.', catches: ['Multiplies only the two neighbours', 'Lets the number join before its own place is written'] },
+    { name: 'Smaller towards the end', in: { nums: [5, 4, 3, 2] }, breaks: 'Code that lets the number join before its own place is written, or that multiplies only the two neighbours.', catches: ['Multiplies only the two neighbours', 'Lets the number join before its own place is written'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Multiply again for each place” runs out of time here.', catches: ['each-place', 'Multiplies only the two neighbours', 'Lets the number join before its own place is written'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Multiply again for each place” runs out of time here.', catches: ['each-place', 'Multiplies only the two neighbours', 'Lets the number join before its own place is written'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(2, 7)) {
     const many = n > 7, nums = many ? r.list(n, () => r.pick([1, 1, -1])) : r.list(n, () => r.pick([1, 2, 3, 4, 5, -1, -2, -3, 2, 3]))
     if (many) for (let i = 0; i < 9; i++) nums[r.int(0, n - 1)] = r.pick([2, 3, -4, 5])
