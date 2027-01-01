@@ -208,23 +208,26 @@ int completeBooklets(const vector<int>& pages) {
       views: { pages: { type: 'row', label: 'pages' }, totals: { type: 'row', label: 'total of the first 0, 1, 2 … pages' }, full: { type: 'row', label: 'total of a booklet with 0, 1, 2 … pages' } },
       *steps({ pages }) {
         const n = pages.length, number = rollFor(pages), sum = (list) => list.reduce((sums, page) => [...sums, sums.at(-1) + number[page]], [0]), full = sum(range(1, n + 1))
-        let booklets = pages.filter((page) => page === 1).length
+        let booklets = pages.filter((page) => page === 1).length, found = 0
         yield { at: 'roll', say: 'Each page number gets a random number. Add them up for booklets of 1, 2, 3 … pages. Here they are small, in the code they are huge.', vars: {}, pages: { cells: pages }, totals: { cells: range(0, n + 1).map((i) => (i ? null : 0)) }, full: { cells: full, tone: { now: range(1, n + 1) } } }
         yield { at: 'ones', say: booklets ? `Each single 1 is a booklet: ${booklets}. From now on only longer ones count.` : 'There is no 1 in the row, so nothing can be complete.', vars: { booklets }, pages: { cells: pages, tone: { good: range(0, n).filter((i) => pages[i] === 1) } }, full: { cells: full } }
         for (const row of [pages, [...pages].reverse()]) {
-          const totals = sum(row), turned = row !== pages
+          const totals = sum(row), turned = row !== pages, before = found
           let largest = 0
-          yield { at: turned ? 'turn' : 'begin', say: turned ? 'Turn the row around. Now the booklets show up whose largest page was in front of the 1.' : 'Running totals of the random numbers, so that each stretch is one subtraction. The places count from 0.', vars: { booklets }, pages: { cells: row }, totals: { cells: totals, tone: { now: turned ? [] : range(1, n + 1) } }, full: { cells: full } }
+          booklets += before
+          found = 0
+          yield { at: turned ? 'turn' : 'begin', say: turned ? `The walk found ${before || 'none'}, which makes ${booklets} so far. Turn the row around: now the booklets show up whose largest page was in front of the 1.` : 'Running totals of the random numbers, so that each stretch is one subtraction. The places count from 0.', vars: { largest, found, booklets }, pages: { cells: row }, totals: { cells: totals, tone: { now: turned ? [] : range(1, n + 1) } }, full: { cells: full } }
           for (const r of range(0, n)) {
             largest = row[r] === 1 ? 1 : Math.max(largest, row[r])
             const left = r - largest + 1, has = left >= 0 ? totals[r + 1] - totals[left] : 0, good = largest > 1 && left >= 0 && has === full[largest], started = row.slice(0, r + 1).includes(1)
-            if (good) booklets++
+            if (good) found++
             const say = row[r] === 1 ? `Place ${r} is a 1. From here the largest number counts anew.` : !started ? `${row[r]} at place ${r}: no 1 so far, so no booklet can end here.` : left < 0 ? `Largest since the 1 is ${largest}, so ${largest} pages are needed. Up to here there are only ${r + 1}.` : `Largest ${largest}, so it must be ${cut(left, r)}. Their total is ${has}, ${good ? `as for ${all(largest)}. Complete` : `but ${all(largest)} have ${full[largest]}`}.`
             const shown = started && row[r] !== 1 && left >= 0
-            yield { at: ['look', ...(good ? ['found'] : [])], say, vars: { r, largest, booklets }, pages: { cells: row, at: { r }, span: shown ? { candidate: [left, r] } : {}, tone: shown ? { [good ? 'good' : 'bad']: range(left, r + 1) } : { now: [r] } }, totals: { cells: totals, tone: shown ? { pair: [left, r + 1] } : {} }, full: { cells: full, tone: shown ? { [good ? 'good' : 'bad']: [largest] } : {} } }
+            yield { at: ['look', ...(good ? ['found'] : [])], say, vars: { r, largest, found, booklets }, pages: { cells: row, at: { r }, span: shown ? { candidate: [left, r] } : {}, tone: shown ? { [good ? 'good' : 'bad']: range(left, r + 1) } : { now: [r] } }, totals: { cells: totals, tone: shown ? { pair: [left, r + 1] } : {} }, full: { cells: full, tone: shown ? { [good ? 'good' : 'bad']: [largest] } : {} } }
           }
         }
-        yield { at: 'end', say: `Both directions are done. Together there are ${booklets} complete booklets.`, vars: { booklets }, pages: { cells: pages }, totals: { cells: sum(pages) }, full: { cells: full } }
+        booklets += found
+        yield { at: 'end', say: `This walk found ${found || 'none'}. With the single ones and the first walk that makes ${booklets}.`, vars: { booklets }, pages: { cells: pages }, totals: { cells: sum(pages) }, full: { cells: full } }
         return booklets
       },
       code: {
@@ -374,13 +377,15 @@ int completeBooklets(const vector<int>& pages) {
       views: { pages: { type: 'row', label: 'pages' }, sums: { type: 'row', label: 'sum of the first 0, 1, 2 … pages' } },
       *steps({ pages }) {
         const n = pages.length
-        let booklets = pages.filter((page) => page === 1).length
+        let booklets = pages.filter((page) => page === 1).length, found = 0
         yield { at: 'ones', say: booklets ? `${booklets === 1 ? 'One page is a 1, and it is' : `${booklets} pages are a 1, and each is`} a booklet of its own. Now look for longer ones.` : 'No page is a 1, so nothing will be complete.', vars: { booklets }, pages: { cells: pages, tone: { good: range(0, n).filter((i) => pages[i] === 1) } }, sums: { cells: range(0, n + 1).map((i) => (i ? null : 0)) } }
         for (const row of [pages, [...pages].reverse()]) {
-          const last = new Map(), sums = [0]
+          const last = new Map(), sums = [0], before = found
           let largest = 0, from = 0
+          booklets += before
+          found = 0
           const shownSums = () => range(0, n + 1).map((i) => sums[i] ?? null)
-          yield { at: row === pages ? 'begin' : ['turn', 'begin'], say: row === pages ? 'Walk to the right. Keep the largest number since the last 1, and where a stretch without repeats may begin. The places count from 0.' : 'Turn the row around and walk again, for the booklets with the largest page on the other side.', vars: { largest, start: from, booklets }, pages: { cells: row }, sums: { cells: shownSums() } }
+          yield { at: row === pages ? 'begin' : ['turn', 'begin'], say: row === pages ? 'Walk to the right. Keep the largest number since the last 1, and where a stretch without repeats may begin. The places count from 0.' : `The walk found ${before || 'none'}, which makes ${booklets} so far. Turn the row around and walk again, for the booklets with the largest page on the other side.`, vars: { largest, start: from, found, booklets }, pages: { cells: row }, sums: { cells: shownSums() } }
           for (const r of range(0, n)) {
             const page = row[r]
             from = Math.max(from, (last.get(page) ?? -1) + 1)
@@ -388,13 +393,14 @@ int completeBooklets(const vector<int>& pages) {
             sums.push(sums[r] + page)
             largest = page === 1 ? 1 : Math.max(largest, page)
             const left = r - largest + 1, want = (largest * (largest + 1)) / 2, has = left >= 0 ? sums[r + 1] - sums[left] : 0, started = row.slice(0, r + 1).includes(1), shown = started && page !== 1 && left >= 0, good = largest > 1 && left >= from && has === want
-            if (good) booklets++
+            if (good) found++
             const say = page === 1 ? `A 1 at place ${r}. The largest number begins again with 1.` : !started ? `${page} at place ${r}. Without a 1 nothing can be complete yet.` : left < 0 ? `The largest is ${largest}, so ${largest} pages have to end here. The row has only ${r + 1} so far.` : left < from ? `The largest is ${largest}, so look at ${cut(left, r)}. The ${row[from - 1]} is in there twice.` : `The largest is ${largest}, so look at ${cut(left, r)}. No repeat, and the sum is ${has}${good ? `, as for ${all(largest)}: complete` : `, not ${want}`}.`
             const twice = left < from ? range(left, r + 1).filter((i) => row[i] === row[from - 1]) : []
-            yield { at: ['look', ...(good ? ['found'] : [])], say, vars: { largest, start: from, booklets }, pages: { cells: row, at: { r }, span: shown ? { candidate: [left, r] } : {}, tone: shown ? (good ? { good: range(left, r + 1) } : { bad: twice.length ? twice : range(left, r + 1) }) : { now: [r] } }, sums: { cells: shownSums(), tone: shown && left >= from ? { pair: [left, r + 1] } : { now: [r + 1] } } }
+            yield { at: ['look', ...(good ? ['found'] : [])], say, vars: { largest, start: from, found, booklets }, pages: { cells: row, at: { r }, span: shown ? { candidate: [left, r] } : {}, tone: shown ? (good ? { good: range(left, r + 1) } : { bad: twice.length ? twice : range(left, r + 1) }) : { now: [r] } }, sums: { cells: shownSums(), tone: shown && left >= from ? { pair: [left, r + 1] } : { now: [r + 1] } } }
           }
         }
-        yield { at: 'end', say: `Ones and both directions together: ${booklets}.`, vars: { booklets }, pages: { cells: pages }, sums: { cells: pages.reduce((all, page) => [...all, all.at(-1) + page], [0]) } }
+        booklets += found
+        yield { at: 'end', say: `This walk found ${found || 'none'}. Ones and both directions together: ${booklets}.`, vars: { booklets }, pages: { cells: pages }, sums: { cells: pages.reduce((all, page) => [...all, all.at(-1) + page], [0]) } }
         return booklets
       },
       code: {
