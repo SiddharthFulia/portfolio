@@ -167,9 +167,9 @@ export function runStream(model, source, { params = {}, way = null, seed = 1, pa
     const plan = planOf(model, saved?.params ?? params, saved?.way ?? way, saved?.passes ?? passes);
     if (!model.stream) { yield* fromSample(plan); return; }
     if (saved && (saved.v !== 1 || saved.slug !== model.slug || saved.d !== d || saved.rows !== rows || saved.parts !== parts)) throw fail('What was kept belongs to other data or another model. Start the training from the beginning.', 'resume');
-    const problem = problemOf(model, { rows, d, k, y: info.target });
+    const problem = problemOf(model, { rows, d, k, y: info.target, stats });
     if (problem) throw fail(problem);
-    const chance = saved?.seed ?? seed, part0 = saved?.share ?? share, rng = makeRng(chance), part = model.stream, aim = aimOf(model, { classes: k });
+    const chance = saved?.seed ?? seed, part0 = saved?.share ?? share, rng = makeRng(chance), part = model.stream, aim = aimOf(model, { classes: k }), low = aim === 'number' ? model.needs.low ?? -Infinity : -Infinity;
     const how = splitOf(model), back = how === 'none' ? 0 : Math.min(0.9, Math.max(0, part0)), cutRow = how === 'time' ? Math.max(1, Math.round(rows * (1 - back))) : Infinity;
     const names = Array.isArray(info.classes) ? info.classes : Array.from({ length: k }, (_, i) => `Class ${i + 1}`), columns = (info.columns ?? []).map((c) => c?.name ?? c);
     const titles = columns.length === d ? columns : Array.from({ length: d }, (_, j) => `x${j + 1}`), target = info.target?.name ?? info.target ?? 'y';
@@ -188,22 +188,29 @@ export function runStream(model, source, { params = {}, way = null, seed = 1, pa
     const heldTop = how === 'time' ? 0 : back * FULL, heldCut = how === 'time' ? heldShare * FULL : heldTop * heldShare, seenCut = heldTop + (FULL - heldTop) * seenShare;
 
     const context = { d, classes: k, names, columns: titles, target, params: plan.params, way: plan.way, stats, bytes, rows: Math.round(seenAll), parts, passes: all, steps: of, look, show: at2, sample: look ? source.look?.() ?? null : null };
-    let state, spot = 0, values = saved?.values ?? null, step = 0, learned = 0, worked = saved?.ms ?? 0, count = 0;       // spot: the pieces that are done
+    let state, spot = 0, values = saved?.values ?? null, step = 0, learned = 0, worked = saved?.ms ?? 0, count = 0, now = saved?.phase ?? 'read';       // spot: the pieces that are done; now: the phase
     if (saved) { spot = saved.at[0] * parts + saved.at[1]; state = part.back(unpack(saved.model), { ...context, rng: rng.fork('begin') }); learned = saved.learned; step = spot * cuts; }
     else state = part.begin({ ...context, rng: rng.fork('begin') });
     let begin = clock(), last = begin, keptAt = begin;
     const time = () => worked + clock() - begin;
-    keepNow = () => ({ v: 1, slug: model.slug, way: plan.way, params: plan.params, seed: chance, share: part0, passes: all, d, rows, parts, at: [Math.floor(spot / parts), spot % parts], learned, values, ms: Math.round(time()), model: pack(part.keep(state)), kept: pack({ held: held.keep(), seen: seen.keep() }) });
+    keepNow = () => ({ v: 1, slug: model.slug, way: plan.way, params: plan.params, seed: chance, share: part0, passes: all, d, rows, parts, at: [Math.floor(spot / parts), spot % parts], learned, phase: now, values, ms: Math.round(time()), model: pack(part.keep(state)), kept: pack({ held: held.keep(), seen: seen.keep() }) });
 
     const report = reporter({ onReport, source, rows, parts, passes: all, extra: () => held.bytes + seen.bytes + (X?.byteLength ?? 0), time, done: () => step / of });
     let X = null, y = null;
-    const frameOf = (found, phase) => { const f = { phase: found?.phase ?? phase, step, of, values: found?.values ?? values ?? {} }; if (look) for (const key of ['say', 'eq', 'put', 'views']) if (found?.[key] !== undefined) f[key] = found[key]; return f; };
+    const frameOf = (found) => {
+      const f = { phase: now = found?.phase ?? now, step, of, values: found?.values ?? values ?? {} };
+      if (look) { for (const key of ['say', 'eq', 'put', 'views']) if (found?.[key] !== undefined) f[key] = found[key]; f.say ??= `${many(learned)} rows are learned so far.`; }
+      return f;
+    };
     const send = function* (frame) { count++; onFrame?.(frame); if (yield frame) why ??= 'user'; };
 
     if (!saved) {
-      const first = part.first?.(state, { ...context, rng: rng.fork('first') }), frame = frameOf(first, 'read');
-      if (look) frame.say ??= `${many(rows)} rows wait in ${many(parts)} ${parts === 1 ? 'piece' : 'pieces'}. They are read one after the other.`;
-      yield* send(frame);
+      const first = part.first?.(state, { ...context, rng: rng.fork('first') });
+      if (look || first?.phase) yield* send(frameOf({ ...first, say: first?.say ?? `${many(rows)} rows wait in ${many(parts)} ${parts === 1 ? 'piece' : 'pieces'}. They are read one after the other.` }));
+    } else if (look) {
+      // whoever looks may have closed the page since: the picture that all later frames only change comes once more
+      const first = part.first?.(state, { ...context, rng: rng.fork('first') }), views = first?.views;
+      yield* send(frameOf({ phase: now === 'read' ? first?.phase : now, say: `The training goes on after the pause. ${many(learned)} rows are learned already.`, ...(views ? { views } : {}) }));
     }
 
     for (; spot < all * parts; spot++) {
@@ -226,6 +233,7 @@ export function runStream(model, source, { params = {}, way = null, seed = 1, pa
       for (const [row0, long] of piece.spans ?? [[piece.from, n]]) {
         for (let r = 0; r < long; r++, i++) {
           const row = row0 + r, h = unit(row), p = i * d, v = answers ? answers[i] : 0;
+          if (v < low) throw fail(`Row ${many(row + 1)} has the answer ${Number(v.toPrecision(6))}. This model takes only numbers from ${low} upwards.`);
           if (row >= cutRow || h < heldTop) { if (gather && h < heldCut) held.put(from, p, v, row); continue; }
           if (gather && h < seenCut) seen.put(from, p, v, row);
           for (let j = 0, o = m * d; j < d; j++) X[o + j] = from[p + j];
@@ -233,13 +241,13 @@ export function runStream(model, source, { params = {}, way = null, seed = 1, pa
         }
       }
       for (let cut = 0; cut < cuts && !why; cut++) {
-        const a = Math.floor((m * cut) / cuts), b = Math.floor((m * (cut + 1)) / cuts), now = b - a, end = place === parts - 1 && cut === cuts - 1, visible = look && shown(step + 1);
-        const found = now > 0 || end ? part.piece(state, { X: X.subarray(a * d, b * d), y: answers ? y.subarray(a, b) : null, n: now },
+        const a = Math.floor((m * cut) / cuts), b = Math.floor((m * (cut + 1)) / cuts), size2 = b - a, end = place === parts - 1 && cut === cuts - 1, visible = look && shown(step + 1);
+        const found = size2 > 0 || end ? part.piece(state, { X: X.subarray(a * d, b * d), y: answers ? y.subarray(a, b) : null, n: size2 },
           { pass, passes: all, part: place, of: parts, cut, cuts, last: end, step, steps: of, look: visible, rows: learned, rng: rng.fork(`piece ${pass} ${place} ${cut}`) }) : null;
-        learned += now; step++;
+        learned += size2; step++;
         if (found?.values) values = found.values;
         for (const key in values ?? {}) if (Number.isNaN(values[key]) || Math.abs(values[key]) === Infinity) throw fail('The numbers ran away: the steps are too long for these data. Take a smaller rate, or bring the columns to one scale.', 'numbers');
-        if (!look || visible) yield* send(frameOf(found, 'learn'));
+        if (!look || (visible && found)) yield* send(frameOf(found));
         if (time() > ms) why ??= 'time';
         if (bytes < Infinity && memoryNow() > bytes) why ??= 'memory';
         if (cut + 1 < cuts && clock() - last > 12) { await turn(); last = clock(); await waiting(); }
@@ -308,6 +316,7 @@ export function runStream(model, source, { params = {}, way = null, seed = 1, pa
       scores: { train: train?.scores ?? {}, test: test?.scores ?? null }, scored: { train: train?.rows ?? 0, test: test?.rows ?? 0 },
       held: held2, seen: train && { rows: train.rows, predictions: train.predictions, proba: train.proba, confusion: train.confusion },
       stream: { rows, parts, passes: all, exact: plan.exact, sampled: false, allScored: whole || (test?.rows ?? 0) > H.n, confusion: test?.confusion ?? null },
+      recipe: source.recipe ?? null, columns: source.used ?? null,
       save: () => model.save(state), predict: (A, n) => model.predict(state, A, n), proba: model.proba ? (A, n) => model.proba(state, A, n) : null,
     });
 
@@ -327,7 +336,7 @@ export function runStream(model, source, { params = {}, way = null, seed = 1, pa
     const names = data.columns?.map((c) => c?.name ?? c), run = runModel(model, { data: { ...data, columns: names, target: info.target?.name ?? info.target ?? null }, params: plan.params, way: plan.way, seed, look, show, budget, onFrame, rows: parts });
     for await (const frame of run) { if (why) run.stop(why); await waiting(); if (leave) { run.stop('pause'); } yield frame; }
     const result = await run.result;
-    settle({ ...result, data, passes: 0, learned: result.n.train, stream: { rows: info.rows, parts: info.parts, passes: 0, exact: false, sampled: true, used: n } });
+    settle({ ...result, data, recipe: source.recipe ?? null, columns: source.used ?? null, passes: 0, learned: result.n.train, stream: { rows: info.rows, parts: info.parts, passes: 0, exact: false, sampled: true, used: n } });
   }
 
   const walk = async function* () { try { yield* frames(); } catch (e) { refuse(e); throw e; } finally { refuse(fail('The run was left before its end.', 'left')); source.rest?.(); } };
@@ -344,17 +353,19 @@ export function runStream(model, source, { params = {}, way = null, seed = 1, pa
   };
 }
 
-// what is wrong with these data for this model, from the counts alone
-function problemOf(model, { rows, d, k, y }) {
+/** What is wrong with these data for this model, in one sentence, or null. From the counts alone, so it is known before the first piece: y = the target or null, k = classes, stats as in info. */
+export function problemOf(model, { rows, d, k = 0, y, stats = null }) {
   const { needs } = model;
   if (!needs) return 'This model needs no data, so there is nothing to read in pieces.';
-  const [thin1, wide] = needs.features ?? [1, Infinity];
+  const [thin1, wide] = needs.features ?? [1, Infinity], name = y?.name ? `“${String(y.name).slice(0, 60)}”` : 'the column to predict';
   if (rows < (needs.rows?.[0] ?? 1)) return `This model needs at least ${needs.rows[0]} rows, here are ${rows}.`;
   if (d < thin1) return `This model needs at least ${thin1} columns, here ${d === 1 ? 'is 1' : `are ${d}`}.`;
   if (d > wide) return `This model takes at most ${wide} columns, here are ${d}.`;
   if (needs.y !== 'none' && !y) return needs.y === 'class' ? 'This model needs a column with the class of each row.' : 'This model needs a column with the number to predict.';
-  if (needs.y === 'class' && k < 2) return k ? 'This model needs at least two classes.' : 'This model predicts classes, and the column to predict holds numbers.';
-  if (needs.y === 'number' && k > 0) return 'This model predicts a number, and the column to predict holds classes.';
+  if (needs.y === 'class' && k < 2) return k ? 'This model needs at least two classes.' : `This model predicts classes, and ${name} holds numbers. Choose a column with classes.`;
+  if (needs.y === 'number' && k > 0) return `This model predicts a number, and ${name} holds classes. Choose a column with numbers.`;
+  const least = stats?.target?.min;
+  if (needs.y === 'number' && least < needs.low) return `The smallest answer in ${name} is ${Number(least.toPrecision(6))}. This model takes only numbers from ${needs.low} upwards.`;
   return null;
 }
 
@@ -404,32 +415,80 @@ function reporter({ onReport, source, rows, parts, passes, extra, time, done }) 
   };
 }
 
-/** What is wrong with the `stream` part of a model: a list of sentences. Learns a small made set twice, whole and in pieces with a pause, and compares. */
-export async function checkStream(model) {
-  const wrong = [], { stream } = model;
+/**
+ * What is wrong with the `stream` part of a model: a list of sentences. Each way learns a small made set several times: twice the same, with a pause in the middle,
+ * with somebody who looks (every frame through checkFrame, after the pause from an empty page), and once so that the last call of a pass has no rows.
+ * page: page.js of the model, then the phases and formulas of the frames have to stand there.
+ */
+export async function checkStream(model, { page = null } = {}) {
+  const wrong = [], { stream, needs } = model;
   if (!stream) return wrong;
-  const d = Math.max(2, model.needs?.features?.[0] ?? 1), n = Math.max(600, 2 * (model.needs?.rows?.[0] ?? 1)), rng = makeRng(5), k = model.needs?.y === 'class' ? 3 : 0;
-  const X = new Float64Array(n * d), y = new Float64Array(n);
-  for (let i = 0; i < n; i++) { const c = i % 3; for (let j = 0; j < d; j++) X[i * d + j] = rng.normal() + (j === c % d ? 3 * c : 0); y[i] = k ? c : X[i * d] - 0.5 * X[i * d + 1] + 0.1 * rng.normal(); }
-  for (const way of model.ways?.length ? model.ways.map((w) => w.id) : [null]) {
-    const at = `stream${way ? `, way ${way}` : ''}`, plan = planOf(model, {}, way);
-    if (!(plan.least >= 1 && plan.most >= plan.least && plan.passes >= plan.least)) { wrong.push(`${at}: passes must be [least, most] with least at least 1`); continue; }
-    const before = [X.slice(), y.slice()], go = async (options) => { const run = runStream(model, rowsSource({ X, y, n, d, classes: k ? ['a', 'b', 'c'] : null, target: model.needs?.y === 'none' ? null : 'y' }, { rows: 64 }), { way, seed: 3, ...options }); let c = 0; for await (const f of run) { c++; if (options.pauseAt === c) run.pause(); if (!f.phase) wrong.push(`${at}: a frame has no phase`); } return run.result; };
-    try {
-      const once = await go({}), half = await go({ pauseAt: 4 });
-      if (X.some((v, i) => v !== before[0][i]) || y.some((v, i) => v !== before[1][i])) wrong.push(`${at}: the piece was changed`);
-      if (!half.paused) { wrong.push(`${at}: the run did not pause`); continue; }
-      const text = JSON.stringify(half.paused.keep);
-      if (text.length > 8e6) wrong.push(`${at}: keep() gives ${Math.round(text.length / 1e6)} MB for a small set, at most 8 are allowed`);
-      const on = await go({ resume: { keep: JSON.parse(text) } }), a = JSON.stringify(once.save()), b = JSON.stringify(on.save());
-      if (a !== b) wrong.push(`${at}: after a pause the model is another one: keep() and back() forget something`);
-      const again = JSON.stringify((await go({})).save());
-      if (again !== a) wrong.push(`${at}: the same seed gives two models`);
-      const p = once.predict(X, n);
-      if (p.length !== n || p.some((v) => !Number.isFinite(v))) wrong.push(`${at}: predict gives no finite number for some rows`);
-    } catch (e) { wrong.push(`${at}: ${e.message}`); }
+  const { checkFrame } = await import('./check.js'), told = new Set(), no = (m) => { if (!wrong.includes(m)) wrong.push(m); };
+  // the same model, but every piece is compared with itself before and after
+  const same = (a, b) => a.every((v, i) => Object.is(v, b[i]));
+  const strict = { ...model, stream: { ...stream, piece(s, p, c) { const X = p.X.slice(), y = p.y?.slice(), found = stream.piece(s, p, c); if (!same(X, p.X) || (y && !same(y, p.y))) no(`stream: piece() changes the rows it gets`); return found; } } };
+  const d = Math.max(2, needs?.features?.[0] ?? 1), n = Math.max(600, 2 * (needs?.rows?.[0] ?? 1)), math = page?.math?.map((m) => m.id) ?? null;
+  for (const k of needs?.y === 'class' ? [3, 2] : needs?.y === 'either' ? [0, 3, 2] : [0]) {
+    const X = new Float64Array(n * d), y = new Float64Array(n), rng = makeRng(5), groups = k || 3, low = needs?.low;
+    for (let i = 0; i < n; i++) {
+      const c = i % groups;
+      for (let j = 0; j < d; j++) X[i * d + j] = rng.normal() + (j === c % d ? 3 * c : 0);
+      const s = X[i * d] - 0.5 * X[i * d + 1] + 0.1 * rng.normal();
+      y[i] = k ? c : low === undefined ? s : low + Math.min(1000, Math.round(Math.exp(0.15 * s)));
+    }
+    const names = ['a', 'b', 'c'].slice(0, k), target = needs?.y === 'none' ? null : k ? { name: 'kind', kind: 'class', classes: names } : { name: 'answer', kind: 'number' };
+    const data = { X, y, n, d, classes: k ? names : null, target, columns: Array.from({ length: d }, (_, j) => ({ name: `column ${j + 1}`, kind: 'number' })) };
+    for (const way of model.ways?.length ? model.ways.map((w) => w.id) : [null]) {
+      const at = `stream${way ? `, way ${way}` : ''}${k && needs.y === 'either' ? `, ${k} classes` : k === 2 ? ', two classes' : ''}`, plan = planOf(model, {}, way, 2), phases = page?.phases?.filter((p) => !p.ways || p.ways.includes(way)).map((p) => p.id) ?? null;
+      if (!(plan.least >= 1 && plan.most >= plan.least && plan.passes >= plan.least)) { no(`${at}: passes must be [least, most] with least at least 1`); continue; }
+      let doing = '';
+      const go = async (what, { pauseAt = 0, rows = n, size = 64, ...options } = {}) => {
+        doing = what;
+        const own = rows === n ? data : { ...data, X: X.slice(0, rows * d), y: y.slice(0, rows), n: rows }, run = runStream(strict, rowsSource(own, { rows: size }), { way, seed: 3, passes: plan.passes, ...options });
+        let c = 0, views = {}, step = null;
+        for await (const f of run) {
+          if (++c === pauseAt) run.pause();
+          const r = checkFrame(f, { look: options.look === true, before: views, phases, math, step });
+          views = r.views; step = f.step;
+          for (const m of r.wrong.map((w) => w.replace(/^frame \d+:?/, 'a frame:'))) if (!told.has(`${way} ${m}`)) { told.add(`${way} ${m}`); no(`${at}${what ? `, ${what}` : ''}: ${m}`); }       // once for each way
+        }
+        return Object.assign(await run.result, { shown: Object.keys(views) });
+      };
+      const text = (r) => JSON.stringify(r.save());
+      try {
+        const once = text(await go('')), half = await go('', { pauseAt: 4 });
+        if (!half.paused) { no(`${at}: the run did not pause`); continue; }
+        const kept = JSON.stringify(half.paused.keep);
+        if (kept.length > 8e6) no(`${at}: keep() gives ${Math.round(kept.length / 1e6)} MB for a small set, at most 8 are allowed`);
+        if (text(await go('after a pause', { resume: { keep: JSON.parse(kept) } })) !== once) no(`${at}: after a pause the model is another one: keep() and back() forget something`);
+        const second = await go('');
+        if (text(second) !== once) no(`${at}: the same seed gives two models`);
+        const p = second.predict(X, n);
+        if (p.length !== n || p.some((v) => !Number.isFinite(v))) no(`${at}: predict gives no finite number for some rows`);
+        const watched = await go('watched', { look: true });
+        if (text(watched) !== once) no(`${at}: with somebody who looks the model is another one`);
+        const seen = await go('watched', { look: true, pauseAt: 4 });
+        const later = await go('watched after a pause', { look: true, resume: { keep: JSON.parse(JSON.stringify(seen.paused.keep)) } }), gone = watched.shown.filter((v) => !later.shown.includes(v));
+        if (text(later) !== once) no(`${at}: watched and with a pause the model is another one`);
+        if (gone.length) no(`${at}: after a pause a watched run does not show ${gone.join(', ')} any more`);
+        const end = (needs?.rows?.[0] ?? 1) <= 577 ? emptyEnd(plan, splitOf(model)) : null;
+        if (end) for (const look of [false, true]) await go(`${look ? 'watched, ' : ''}when the last piece has only rows that are held back`, { look, ...end });
+      } catch (e) { no(`${at}${doing ? `, ${doing}` : ''}: ${e.message}${/^(Type|Reference|Range|Syntax)Error$/.test(e.name) ? ` (${e.stack?.split('\n')[1]?.trim().replace(/file:.*\/src\/ml\//, '') ?? e.name})` : ''}`); }
+    }
   }
   return wrong;
+}
+// A seed with which the very last piece holds nothing but rows that are held back: 577 rows in pieces of 64, so one block of rows is left for it.
+function emptyEnd({ passes, mix }, split) {
+  if (split !== 'random') return null;
+  const rows = 577, size = 64, blocks = Math.ceil(rows / 4), parts = Math.ceil(blocks / 16);
+  for (let seed = 1; seed < 20000; seed++) {
+    const unit = rowHash(seed), spots = mix ? blocksOf(blocks, 16) : null;
+    let good = true;
+    for (let pass = mix ? passes - 1 : 0; pass < (mix ? passes : 1) && good; pass++) for (const b of mix ? spots({ pass, part: parts - 1, mix, seed }) : [blocks - 1]) for (let r = b * 4; r < Math.min(rows, b * 4 + 4) && good; r++) good = unit(r) < 0.2 * 4294967296;
+    if (good) return { rows, size, seed };
+  }
+  return null;
 }
 
 /** Rows in memory as a source: pieces of `rows` rows. For tests, for sets of the page, and as the smallest example of a source. */

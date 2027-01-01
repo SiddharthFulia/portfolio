@@ -2,7 +2,7 @@
 //
 //   node scripts/test-ml.mjs                       all models
 //   node scripts/test-ml.mjs k-means lasso         some of them
-//   … --only=page,ref                              some checks: page frames grads ref seed ends save stop strange cost large code core
+//   … --only=page,ref                              some checks: page stream frames grads ref seed ends save stop strange cost large code core
 //   … --show                                       every frame's sentence of the run that the page shows first
 //   LANES=8 …                                      more models at the same time (4, so that others can work on this machine too)
 //
@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url)), at = (p) => `${root}/${p}`, load = (p) => import(pathToFileURL(at(p)).href);
 const PYTHON = process.env.PYTHON ?? 'E:/Siddharth/local-gpu-worker/venv/Scripts/python.exe';
 const args = process.argv.slice(2), names = args.filter((a) => !a.startsWith('--')), option = (n) => args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1];
-const PARTS = ['page', 'frames', 'grads', 'ref', 'seed', 'ends', 'save', 'stop', 'strange', 'cost', 'large', 'code'];
+const PARTS = ['page', 'stream', 'frames', 'grads', 'ref', 'seed', 'ends', 'save', 'stop', 'strange', 'cost', 'large', 'code'];
 try { os.setPriority(os.constants.priority.PRIORITY_LOW); } catch { /* not allowed here: then at the usual priority */ }
 
 if (process.send && process.env.ML_TEST_SLUG) await one(process.env.ML_TEST_SLUG, process.env.ML_TEST_ONLY.split(','), process.env.ML_TEST_SHOW === '1');
@@ -105,7 +105,6 @@ async function one(slug, only, showAll) {
 
   await part('page', async () => {
     for (const w of check.checkModel(model, slug)) no(w);
-    if (model.stream && existsSync(at('src/ml/core/stream.js'))) { const { checkStream } = await load('src/ml/core/stream.js'); for (const w of (await checkStream?.(model)) ?? []) no(w); }
     const source = readFileSync(at(`src/ml/models/${slug}/model.js`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/([^:])\/\/ .*$/gm, '$1');
     for (const [rule, why] of [[/Math\.random/, 'Math.random: take rng'], [/\bDate\b|performance\./, 'a clock: run.js watches the time'], [/\b(document|window|fetch|localStorage|process|require)\b\s*[.(]/, 'something that not every place has']]) if (rule.test(source)) no(`model.js uses ${why}`);
     for (const [, from] of source.matchAll(/(?:from|import)\s*\(?['"]([^'"]+)['"]/g)) if (!/^\.\.\/\.\.\/core\/[\w/-]+\.js$|^\.\.\/_[\w-]+\/[\w/-]+\.js$|^\.\/[\w-]+\.js$/.test(from)) no(`model.js imports ${from}: allowed is only ../../core/….js (with .js at the end)`);
@@ -113,6 +112,13 @@ async function one(slug, only, showAll) {
     const katex = createRequire(at('package.json'))('katex'), planned = FAMILIES.flatMap((f) => f.models);
     for (const w of check.checkPage(page, { model, katex, slugs: planned, sets: sets.map((s) => s.id) })) no(w);
     facts.push(`${page.math.length + page.derive.length} formulas`);
+  });
+
+  await part('stream', async () => {
+    if (!model.stream) return;
+    const { checkStream } = await load('src/ml/core/stream.js');
+    for (const w of await checkStream(model, { page })) no(w);
+    facts.push('learns in pieces');
   });
 
   await part('frames', async () => {
