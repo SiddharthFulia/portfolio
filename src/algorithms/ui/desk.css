@@ -222,14 +222,15 @@ article > .alg-slow { margin-top: 12px; }
 .alg-happened { overflow-wrap: anywhere; font-weight: 500; line-height: 1.5; }
 .alg-detail dl { display: grid; gap: 12px; }
 .alg-detail dt { margin-bottom: 4px; font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
-.alg-detail dd { padding: 9px 13px; border-radius: 10px; background: rgb(var(--ink-1-c) / 0.05); font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.alg-detail dd { padding: 7px 13px; border-radius: 10px; background: rgb(var(--ink-1-c) / 0.05); font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .alg-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .alg-pair > div { display: flex; flex-direction: column; min-width: 0; }
 .alg-pair dd { flex: 1; }
+.alg-pair > div > .alg-part { flex: none; margin-top: 4px; padding: 0; background: none; box-shadow: none; font-family: inherit; font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
 .alg-pair > [data-bad] > dd { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rose) 50%, transparent); }
 .alg-pair mark { padding: 1px 2px; margin-inline: -2px; border-radius: 4px; background: color-mix(in srgb, var(--cat-game) 34%, transparent); color: inherit; font-weight: 700; }
 .alg-pair > [data-bad] mark { background: color-mix(in srgb, var(--rose) 36%, transparent); }
-.alg-locked { display: grid; justify-items: start; gap: 14px; max-width: 60ch; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.alg-locked { display: grid; justify-items: start; gap: 10px; max-width: 64ch; font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 .alg-own { padding-block: 10px; }
 .alg-own > h4 { font-weight: 600; }
 @container (max-width: 560px) {

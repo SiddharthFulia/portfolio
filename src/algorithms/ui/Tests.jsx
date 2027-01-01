@@ -29,6 +29,7 @@ const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd
 const said = (t) => (t.changed ? 'Input changed' : statusSaid(t.status))
 
 /* ── The verdict ── */
+const waiting = ({ line, load }) => load !== undefined || /queued|again/.test(line?.stage)
 /** { title, text, kind } for what the press came to, or for what is going on. */
 export function told(run, { lang, samples, total }) {
   if (!run) return { title: 'Ready', text: `Run does the ${samples} samples, Submit all ${total} tests.`, kind: 'none' }
@@ -70,7 +71,7 @@ function Meters({ run, problem, lang, version }) {
 
 export const Verdict = memo(function Verdict({ run, problem, lang, version, samples, total, next, raised, onRaise }) {
   const { title, text, kind } = told(run, { lang, samples, total }), busy = !!run?.busy
-  const cells = busy && run.load === undefined ? Array.from({ length: run.count }, (_, i) => run.cells[i] ?? (i === run.done && !run.line?.position ? 'now' : undefined)) : []
+  const cells = busy && run.load === undefined ? Array.from({ length: run.count }, (_, i) => run.cells[i] ?? (i === run.done && !waiting(run) ? 'now' : undefined)) : []
   return (
     <div className="alg-verdict" data-kind={kind}>
       <div className="alg-told">
@@ -119,7 +120,7 @@ function Detail({ problem, lang, test, printed, open, busy, onOnly, onRemove, on
       {happened.map((text) => <p key={text} className="alg-happened">{text}</p>)}
       {locked ? (
         <div className="alg-locked">
-          <p>A hidden test. Once you have solved the problem or opened a solution, you see its input, the right answer and the mistake it catches.</p>
+          <p>A hidden test. Solve the problem or open a solution, and it shows its input, the right answer and the mistake it catches.</p>
           <Button className="!min-h-[44px]" onClick={onSolution}>Open a solution</Button>
         </div>
       ) : (
@@ -128,7 +129,7 @@ function Detail({ problem, lang, test, printed, open, busy, onOnly, onRemove, on
           {(wanted !== null || given !== null || test.long > 0) && (
             <div className="alg-pair">
               {wanted !== null && <div><dt>{several ? 'One right answer' : loose ? 'Wanted, in any order' : 'Wanted'}</dt><dd>{marks ? <Marked of={marks.want} /> : cut(wanted)}</dd></div>}
-              {given !== null && <div data-bad={status === 'wrong' || undefined}><dt>Got</dt><dd>{marks ? <Marked of={marks.got} /> : cut(given)}</dd></div>}
+              {given !== null && <div data-bad={status === 'wrong' || undefined}><dt>Got</dt><dd>{marks ? <Marked of={marks.got} /> : cut(given)}</dd>{test.long > 0 && <dd className="alg-part">The beginning of {count(test.long)} letters</dd>}</div>}
               {given === null && test.long > 0 && <div><dt>Got</dt><dd>{status === 'wrong' ? 'A different answer' : 'An answer'}, too long to show here ({count(test.long)} letters)</dd></div>}
             </div>
           )}
@@ -147,7 +148,7 @@ function Sign({ test, locked, now }) {
 }
 
 export const Tests = memo(function Tests({ problem, lang, run, rows, open, chosen, onChoose, onOnly, onRemove, onSolution, adding, onAdding, form, id }) {
-  const list = useRef(null), at = Math.max(0, rows.findIndex((t) => t.name === chosen)), test = rows[at], busy = !!run?.busy
+  const list = useRef(null), at = Math.max(0, rows.findIndex((t) => t.name === chosen)), test = rows[at], busy = !!run?.busy, turning = busy && !waiting(run)
   // The chosen row is brought into sight inside its own list, never by moving the page.
   useEffect(() => {
     const box = list.current, row = box.querySelector('[aria-pressed=true]')
@@ -174,7 +175,7 @@ export const Tests = memo(function Tests({ problem, lang, run, rows, open, chose
               {some.map((t) => (
                 <li key={t.name}>
                   <Button variant="bare" className="alg-test" data-status={t.status} aria-pressed={t === test && !adding} tabIndex={t === test ? undefined : -1} aria-controls={id} onClick={() => onChoose(t.name)}>
-                    <Sign test={t} locked={group === 'hidden' && !open} now={busy && run.now === t.name} /><span>{t.name}</span>
+                    <Sign test={t} locked={group === 'hidden' && !open} now={turning && run.now === t.name} /><span>{t.name}</span>
                     <small>{t.status ? (t.status === 'right' ? (t.ms === null || t.ms === undefined ? 'Right' : brief(t.ms)) : said(t)) : ''}</small>
                   </Button>
                 </li>
