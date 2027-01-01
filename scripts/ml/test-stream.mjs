@@ -206,17 +206,28 @@ const near = (a, b, far) => { for (let i = 0; i < a.length; i++) if (!(Math.abs(
 await part('exact', async () => {
   const n = 20000, file = new Blob([people(n)]), seen = await survey(file), whole = await readTable(file)
   let compared = 0
+  const arrives = { 'logistic-regression': 'newton', 'poisson-regression': 'newton' } // not exact after any number of passes, but after enough of them
   for (const model of await streams()) for (const way of model.ways?.length ? model.ways.map((w) => w.id) : [null]) {
-    if (!planOf(model, {}, way).exact) continue
+    const last = way !== null && arrives[model.slug] === way, { exact, most } = planOf(model, {}, way), passes = last ? most : null
+    if (!exact && !last) continue
     const wish = wishFor(model), at = `${model.slug}${way ? `, ${way}` : ''}`, source = await openFile(file, { survey: seen, wish, pieceBytes: 40000 }), { data } = prepare(whole, wish)
     try {
-      const a = await walk(runStream(model, source, { way, share: 0 })), b = await walk(runModel(model, { data, way, look: false, rows: { train: Int32Array.from({ length: data.n }, (_, i) => i), test: new Int32Array(0) } }))
-      const some = data.X.subarray(0, 500 * data.d), d = near(model.predict(a.state, some, 500), model.predict(b.state, some, 500), 1e-6)
-      ok(`${at}: learned in ${source.info.parts} pieces as from all rows at once`, !d && a.stream.exact && a.learned === data.n, d ?? `${a.learned} rows`)
+      const a = await walk(runStream(model, source, { way, share: 0, ...(last && { passes }) })), b = await walk(runModel(model, { data, way, look: false, rows: { train: Int32Array.from({ length: data.n }, (_, i) => i), test: new Int32Array(0) } }))
+      const some = data.X.subarray(0, 500 * data.d), said = (s) => (model.proba ?? model.predict)(s, some, 500), d = near(said(a.state), said(b.state), 1e-6)
+      ok(`${at}: learned in ${source.info.parts} pieces as from all rows at once`, !d && a.stream.exact === exact && a.learned === data.n * a.stream.passes, d ?? `${a.learned} rows`)
       compared++
     } catch (e) { ok(at, false, e.stack) }
   }
   ok('some models are exact', compared >= 5, compared)
+  // Steps that are far too long: it is said, and the model is still a sensible one.
+  const model = await modelOf('logistic-regression'), from = () => openFile(file, { survey: seen, wish: wishFor(model), pieceBytes: 40000 }), best = await walk(runStream(model, await from(), { way: 'newton', seed: 2 }))
+  for (const [way, params] of [['batch', { rate: 10, beta: 0.99 }], ['descent', { rate: 10 }]]) {
+    const run = runStream(model, await from(), { way, params, seed: 2, look: true }); let told = 0
+    for await (const f of run) if (f.say?.includes('too long')) told++
+    const { scores } = await run.result
+    ok(`logistic-regression, ${way}, rate 10: still a sensible model`, scores.test.accuracy > best.scores.test.accuracy - 0.03, `${scores.test.accuracy} against ${best.scores.test.accuracy}`)
+    if (way === 'batch') ok('logistic-regression, batch, rate 10 with momentum 0.99: it says that the steps were too long', told > 0, told)
+  }
 })
 
 // A pause at a border, the page closed, the same file chosen again: the model has to be the same to the last digit.

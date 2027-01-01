@@ -52,7 +52,7 @@ export default {
     batch: { say: 'The rows are shuffled and cut into batches. Each batch pushes the weights, and momentum carries them on.', good: 'With the rate 0.5 about 30 rounds are enough on Breast cancer for the same 1 %, since each round makes 15 steps.', bad: 'Rate, batch and momentum have to fit together. Too much of all three overshoots.' },
     newton: { say: 'The second derivatives give the right length for every direction, so there is no rate to choose.', good: 'After 9 rounds it stands still on Breast cancer, with the loss exact to ten digits.', bad: 'Each round builds and solves a system with d² numbers. With thousands of columns that is too much. When the classes can be separated, a round only divides the loss by about 2.7, until the price on weights stops it.' },
   },
-  cost: { train: t`O(n\,d\,r)`, predict: 'O(d)', memory: t`O(n\,d)`, say: 'Descent needs n·d steps in each of r rounds. Newton needs n·d² + d³ in each round, but only about ten rounds.' },
+  cost: { train: t`O(n\,d\,r)`, predict: 'O(d)', memory: t`O(n\,d)`, say: 'Descent needs n·d steps in each of r rounds. Newton needs n·d² + d³ in each round, but only about ten rounds. When a large file comes in pieces, Newton still adds up all rows before each step, while gradient descent steps with every batch.' },
   good: [
     'When you need a probability and not only a yes or no.',
     'The weights can be read: one unit more in a column multiplies the odds by e to the power of its weight.',
