@@ -52,6 +52,15 @@ export function short(g, text, room, raw = false) {
   return lo > 0 ? `${s.slice(0, lo).trimEnd()}…` : ''
 }
 
+/** A name over two lines: as many words as fit in the first, the rest in the second. */
+export function inTwo(g, name, room) {
+  const words = label(name).split(/\s+/)
+  if (words.length < 2 || g.measureText(words.join(' ')).width <= room) return [short(g, name, room)]
+  let n = words.length - 1
+  while (n > 1 && g.measureText(words.slice(0, n).join(' ')).width > room) n--
+  return [short(g, words.slice(0, n).join(' '), room), short(g, words.slice(n).join(' '), room)]
+}
+
 /** The range of some numbers as [low, high], without what is no number. */
 export function rangeOf(list, lo = Infinity, hi = -Infinity) {
   if (list) for (let i = 0; i < list.length; i++) { const v = list[i]; if (ok(v)) { if (v < lo) lo = v; if (v > hi) hi = v } }
@@ -93,7 +102,7 @@ export class Axes {
     let wide = 0
     for (const t of this.ty.text) wide = Math.max(wide, pane.wide(t, font))
     this.left = Math.min(Math.ceil(wide) + 12, w * 0.3)
-    this.pw = Math.max(20, w - this.left - right); this.ph = high
+    this.pw = Math.max(20, w - this.left - right); this.ph = Math.max(1, high)
     let most = clamp(Math.round(this.pw / 74), 2, 9)
     do { this.tx = ticksOf(this.to[0], this.to[1], whole ? Math.min(most, Math.max(1, this.to[1] - this.to[0])) : most, whole); let sum = 0; for (const t of this.tx.text) sum = Math.max(sum, pane.wide(t, font)); if ((sum + 14) * this.tx.at.length <= this.pw) break } while (--most > 0)
     pane.g.font = pane.font(px, 500)

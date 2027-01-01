@@ -1,6 +1,6 @@
 // net: the layers of a network, what each unit says now, and the connections between them.
-import { num, plural } from '../fmt.js'
-import { Blend, clamp, halo, ok, Pane, short, TAU } from '../paint.js'
+import { label, num, plural } from '../fmt.js'
+import { Blend, clamp, halo, inTwo, ok, Pane, short, TAU } from '../paint.js'
 
 const NONE = [], STRONG = 6, MOST = 14, SHOWN = 32
 
@@ -33,15 +33,16 @@ class Net extends Pane {
   fit() {
     const { w, h, layers, env } = this, n = layers.length
     if (!w || !n) return
-    const small = env.small, foot = small ? 4 : 42, top = small ? 4 : 10, high = Math.max(20, h - foot - top), fits = clamp(Math.floor(high / (small ? 9 : 21)), 3, MOST), tall = Math.max(...layers.map((l) => Math.min(fits, l.size || 1)))
+    const small = env.small, g = this.g, about = w / n - 6, font = this.font(12.5, 600), two = !small && layers.some((l) => this.wide(label(l.label), font) > about && /\s/.test(l.label)) // long names go over two lines
+    const foot = small ? 4 : two ? 57 : 42, top = small ? 4 : 10, high = Math.max(20, h - foot - top), fits = clamp(Math.floor(high / (small ? 9 : 21)), 3, MOST), tall = Math.max(...layers.map((l) => Math.min(fits, l.size || 1)))
     const r = this.r = clamp(Math.min(high / tall / 2.7, w / n / 5.5), 2.5, 13), side = small ? r + 3 : Math.max(r + 8, Math.min(64, w * 0.11))
     this.font1 = this.font(12.5, 600); this.font2 = this.font(12)
     const out = layers.at(-1), said = !small && Math.min(out.size, fits) <= 10 && out.size <= 10 && high / Math.max(1, out.size) > 15, right = said ? Math.max(side, r + 50) : side, room = n > 1 ? (w - side - right) / (n - 1) : w
     layers.forEach((l, i) => {
       l.seen = Math.min(l.size, SHOWN, l.size > fits ? fits - 1 : fits); l.x = n > 1 ? side + i * room : w / 2
       const gap = l.gap = Math.min(high / Math.max(1, l.seen + (l.size > l.seen ? 1 : 0)), r * 3.9); l.top = top + high / 2 - ((l.seen + (l.size > l.seen ? 1 : 0) - 1) * gap) / 2
-      const g = this.g, wide = Math.min(room, i === 0 || i === n - 1 ? (side + room / 2 < 60 ? room : Math.min(room, side * 2 + 26)) : room) - 6
-      g.font = this.font1; l.name = short(g, l.label, wide); g.font = this.font2; l.count = l.size > l.seen ? short(g, `${l.seen} of ${l.size.toLocaleString('en-US')}`, wide) : plural(l.size, 'unit'); if (this.wide(l.count, this.font2) > wide) l.count = String(l.size)
+      const wide = Math.min(room, i === 0 || i === n - 1 ? (side + room / 2 < 60 ? room : Math.min(room, side * 2 + 26)) : room) - 6
+      g.font = this.font1; l.name = two ? inTwo(g, l.label, wide) : [short(g, l.label, wide)]; g.font = this.font2; l.count = l.size > l.seen ? short(g, `${l.seen} of ${l.size.toLocaleString('en-US')}`, wide) : plural(l.size, 'unit'); if (this.wide(l.count, this.font2) > wide) l.count = String(l.size)
       l.values = said && l === out
     })
   }
@@ -69,8 +70,8 @@ class Net extends Pane {
       if (this.env.small) return
       const on = view.lit === i
       g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = this.font1; g.fillStyle = theme.css(on ? 'ink1' : 'ink2')
-      const wide = this.wide(l.name, this.font1) / 2, x = clamp(l.x, wide + 1, this.w - wide - 1)
-      g.fillText(l.name, x, this.h - 20); g.font = this.font2; g.fillStyle = theme.css('ink2'); g.fillText(l.count, clamp(l.x, this.wide(l.count, this.font2) / 2 + 1, this.w - this.wide(l.count, this.font2) / 2 - 1), this.h - 4)
+      l.name.forEach((line, j) => { const wide = this.wide(line, this.font1) / 2; g.fillText(line, clamp(l.x, wide + 1, this.w - wide - 1), this.h - 20 - (l.name.length - 1 - j) * 15) })
+      g.font = this.font2; g.fillStyle = theme.css('ink2'); g.fillText(l.count, clamp(l.x, this.wide(l.count, this.font2) / 2 + 1, this.w - this.wide(l.count, this.font2) / 2 - 1), this.h - 4)
       if (on) { g.strokeStyle = theme.css('main', 0.85); g.lineWidth = 1.75; g.beginPath(); g.roundRect(l.x - r - 6, l.top - r - 6, r * 2 + 12, (l.seen + (l.size > l.seen ? 1 : 0) - 1) * l.gap + r * 2 + 12, r + 6); g.stroke() }
     })
     if (o) halo(this, (q) => q.arc(layers[o.l].x, this.Y(layers[o.l], o.u), r + 1.5, 0, TAU))

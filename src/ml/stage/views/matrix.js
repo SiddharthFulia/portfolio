@@ -1,6 +1,6 @@
 // matrix: numbers in rows and columns as the strength of a colour: weights, attention, a correlation, who was taken for whom.
 import { even, num } from '../fmt.js'
-import { Blend, clamp, halo, ok, Pane, rangeOf, short } from '../paint.js'
+import { Blend, clamp, halo, inTwo, ok, Pane, rangeOf, short } from '../paint.js'
 import { mix, oneSided, twoSided } from '../theme.js'
 
 const NONE = [], STEPS = 64, MANY = 1600
@@ -49,12 +49,20 @@ class Matrix extends Pane {
     if (!w || !view || !(rows > 0 && cols > 0)) return
     const small = this.env.small, px = this.px = w < 380 ? 12 : 12.5, font = this.nameFont = this.font(px), names = (list, n) => (!small && list?.length ? Array.from({ length: n }, (_, i) => String(list[i] ?? '')) : null)
     const left = names(view.rowNames, rows), top = names(view.colNames, cols), axes = small ? {} : view.axes ?? {}
-    let l = 0, t = 0
-    if (left) { for (const s of left) l = Math.max(l, this.wide(s, font)); l = Math.min(l + 10, w * 0.3) }
+    let l = 0, t = 0, two = false
+    // Names beside the rows: in one line, where that takes too much of the width in two, and only a name that is longer still ends with dots.
+    if (left) {
+      const g = this.g, cap = w * 0.3
+      for (const s of left) l = Math.max(l, this.wide(s, font) + 10)
+      if (l > cap) {
+        two = (h * 0.6) / rows >= px * 2 + 4; g.font = font
+        if (two) { l = 0; for (const s of left) for (const line of inTwo(g, s, cap - 10)) l = Math.max(l, this.wide(line, font) + 10) } else l = Math.min(l, w * 0.42)
+      }
+    }
     if (axes.y) l += 20
     let cw = (w - l - 2) / cols
     // Names of columns lie flat where there is room, stand slanting where there is not, and are left out where even that fails.
-    const most = clamp(h * 0.3, 64, 112)
+    const most = clamp(h * 0.42, 64, 170)
     let long = 0
     if (top) for (const s of top) long = Math.max(long, this.wide(s, font))
     this.slant = top && long > cw - 6
@@ -76,7 +84,7 @@ class Matrix extends Pane {
     this.cw = cw; this.ch = ch; this.side = l; this.l = l + Math.max(0, (w - l - 2 - over - cw * cols) / 2); this.t = t + Math.max(0, (h - t - foot - 2 - ch * rows) * 0.35)
     this.every = Math.max(1, Math.ceil((px + 3) / ch)); this.everyCol = Math.max(1, Math.ceil((px + 4) / cw))
     const g = this.g; g.font = font
-    this.rowWords = left?.map((s) => short(g, s, l - 10 - (axes.y ? 20 : 0))); this.colWords = top?.map((s) => short(g, s, this.slant ? most : cw - 4)); this.nameX = axes.x ? short(g, axes.x, w - l - 4) : ''; this.nameY = axes.y ? short(g, axes.y, h - t - foot) : ''
+    const beside = l - 9 - (axes.y ? 20 : 0); this.rowWords = left?.map((s) => (two ? inTwo(g, s, beside) : [short(g, s, beside)])); this.colWords = top?.map((s) => short(g, s, this.slant ? most : cw - 4)); this.nameX = axes.x ? short(g, axes.x, w - l - 4) : ''; this.nameY = axes.y ? short(g, axes.y, h - t - foot) : ''
     this.#words()
   }
   X(c) { return this.l + c * this.cw }
@@ -121,7 +129,7 @@ class Matrix extends Pane {
   #names(g) {
     const { theme, rows, cols, rowWords, colWords, hover, nameX, nameY } = this, plain = theme.css('ink2'), strong = theme.css('ink1')
     g.font = this.nameFont; g.textBaseline = 'middle'; g.textAlign = 'right'
-    if (rowWords) for (let r = 0; r < rows; r += this.every) { g.fillStyle = hover?.r === r ? strong : plain; g.fillText(rowWords[r], this.l - 8, this.Y(r + 0.5)) }
+    if (rowWords) for (let r = 0; r < rows; r += this.every) { g.fillStyle = hover?.r === r ? strong : plain; const list = rowWords[r]; for (let j = 0; j < list.length; j++) g.fillText(list[j], this.l - 8, this.Y(r + 0.5) + (j - (list.length - 1) / 2) * (this.px + 2)) }
     if (colWords) for (let c = 0; c < cols; c += this.slant ? this.everyCol : 1) {
       g.fillStyle = hover?.c === c ? strong : plain
       if (this.slant) { g.save(); g.translate(this.X(c + 0.5) - 2, this.t - 7); g.rotate(-Math.PI / 4); g.textAlign = 'left'; g.fillText(colWords[c], 0, 0); g.restore() } else { g.textAlign = 'center'; g.fillText(colWords[c], this.X(c + 0.5), this.t - 11) }
