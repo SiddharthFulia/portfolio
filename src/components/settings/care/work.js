@@ -5,7 +5,7 @@
 import { count, inARow, playingSays } from './rules.js'
 
 /** Which process has it in its hands. Work of the PC goes on, whatever happens here. */
-const HOME = { api: 'sid-be', rooms: 'sid-be', learning: 'sid-be', messages: 'sid-be-consumer', editor: 'sid-be-editor', pc: null }
+const HOME = { api: 'sid-be', rooms: 'sid-be', learning: 'sid-be', messages: 'sid-be-consumer', editor: 'sid-be-editor', judge: 'sid-be-judge', pc: null }
 export const placeOf = (item) => (item.where === 'pc' ? 'The PC with the graphics card' : HOME[item.where] ?? item.where)
 export const touches = (item, names) => { const home = HOME[item.where]; return !!home && (names.includes('all') || names.includes(home)) }
 

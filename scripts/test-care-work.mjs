@@ -20,6 +20,13 @@ test('frames: the whole first, then only what changed, came or went', () => {
   assert.deepEqual(W.applyFrame(two, { items: [thing('c', { progress: 1 })], gone: [] }).items.map((i) => [i.id, i.progress]), [['b', 0.5], ['c', 1]], 'what a frame does not name stays as it was')
 })
 
+test('the programs of visitors run in a process of their own', async () => {
+  const { aboutOf, restartOrder } = await import('../src/components/settings/care/rules.js'), one = thing('p', { kind: 'program', where: 'judge', normal: 'finishes', force: 'goes-back' })
+  assert.equal(W.placeOf(one), 'sid-be-judge'); assert.deepEqual(['all', 'sid-be-judge', 'sid-be'].map((name) => W.touches(one, [name])), [true, true, false])
+  assert.equal(aboutOf('sid-be-judge'), 'sid-be-judge', 'its lines say whom they mean'); assert.match(restartOrder(['sid-be-judge'], PROCESSES).list[0].note, /What waits keeps its place/)
+  assert.ok(!restartOrder(['all'], PROCESSES).list.some((p) => p.name === 'sid-be-judge'), 'a server that does not have it yet is not said to have it')
+})
+
 test('a restart touches what its processes have in their hands, and never the PC', () => {
   const { items } = freshWork(), ids = (names) => items.filter((i) => W.touches(i, names)).map((i) => i.id).join()
   assert.equal(ids(['all']), 'w1,w2,w3,w4,w5,w6,w7'); assert.equal(ids(['sid-be']), 'w1,w2,w3,w6,w7'); assert.equal(ids(['sid-be-consumer']), 'w4'); assert.equal(ids(['sid-be-editor']), 'w5'); assert.equal(ids(['face-service']), '')

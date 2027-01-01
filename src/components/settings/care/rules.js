@@ -35,6 +35,7 @@ export const DOES = {
   'sid-be-consumer': 'Agent chat and other jobs from the queue',
   'sid-be-editor': 'Uploads and exports of the video editor',
   'face-service': 'Finds faces and objects in pictures',
+  'sid-be-judge': 'Runs the programs that visitors write',
 }
 /** What a line of a job is about, when its step is a thing or a process. Its sentence doesn't say it. */
 export const aboutOf = (step) => (Object.keys(NAME).includes(step) ? NAME[step] : Object.keys(DOES).includes(step) ? step : null)
@@ -43,6 +44,7 @@ const RESTARTS = {
   'sid-be-consumer': 'An answer in the agent chat that is being written begins again afterwards.',
   'sid-be-editor': 'An export or upload that is at work is taken up again afterwards.',
   'face-service': 'Faces and objects are not found until it is back.',
+  'sid-be-judge': 'Programs of visitors that run now end first or begin again. What waits keeps its place.',
 }
 
 const STATUS = { online: 'Running', launching: 'Starting', 'waiting restart': 'Starting again', stopping: 'Stopping', stopped: 'Stopped', errored: 'Crashed', 'one-launch-status': 'Starting' }
