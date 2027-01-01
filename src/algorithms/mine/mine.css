@@ -10,7 +10,7 @@
 .am-run-head > svg { grid-column: 3; grid-row: 1 / span 2; color: rgb(var(--ink-3-c)); transition: rotate 200ms var(--ease-out); }
 .am-run[data-open] .am-run-head > svg { rotate: 180deg; }
 .am-sign { grid-row: 1 / span 2; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 20%, transparent); color: color-mix(in srgb, var(--tone) 62%, rgb(var(--ink-1-c))); }
-.am-sign[data-tone='good'] { --tone: var(--cat-game); } .am-sign[data-tone='bad'] { --tone: var(--rose); } .am-sign[data-tone='late'] { --tone: var(--cat-ai); }
+.am-sign[data-tone='good'] { --tone: var(--cat-game); } .am-sign[data-tone='bad'] { --tone: var(--rose); }
 .am-run-what { min-width: 0; font-size: 1rem; line-height: 1.35; }
 .am-run-what b { font-weight: 600; overflow-wrap: anywhere; }
 .am-run-what > span { display: block; font-size: 0.9375rem; color: rgb(var(--ink-2-c)); }

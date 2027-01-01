@@ -1,7 +1,19 @@
 // Numbers and times of runs in words.
 import { languageOf } from '../code/languages.js'
 
-export const timeSaid = (ms) => (ms === null || ms === undefined ? null : ms < 1 ? 'under 1 ms' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 9950 ? 2 : 1)} s`)
+/** The one way a time is written, after a run and in the history. Cut, not rounded up: what was in time never reads like the limit. */
+export function timeSaid(ms) {
+  if (ms === null || ms === undefined) return null
+  return ms < 1 ? 'under 1 ms' : ms < 1000 ? `${Math.floor(ms)} ms` : ms < 10_000 ? `${(Math.floor(ms / 10) / 100).toFixed(2)} s` : `${(Math.floor(ms / 100) / 10).toFixed(1)} s`
+}
+/** Said only if a run was timed on somebody's own computer, which may be faster or slower than our server.
+    A saved run has `by`, and the server calls everything 'browser' that it didn't run itself, also what the
+    outside compiler service did: then the language decides. A run of this visit knows it from `where`.
+    Not "your browser": somebody with an account sees the run on other computers too. */
+export function whereTimed({ ms, lang, by, where }) {
+  const browser = where ? where === 'here' : by === 'browser' && languageOf(lang)?.runs === 'here'
+  return browser && timeSaid(ms) ? 'timed in the browser, not on our server' : null
+}
 export const MB = 1048576
 /** From bytes, as the server keeps them. */
 export const memorySaid = (bytes) => { if (bytes === null || bytes === undefined) return null; const mb = bytes / MB; return mb < 0.1 ? 'under 0.1 MB' : `${mb < 9.95 ? Number(mb.toFixed(1)) : Math.round(mb)} MB` }

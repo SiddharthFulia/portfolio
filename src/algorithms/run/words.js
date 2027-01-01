@@ -4,10 +4,12 @@
 //   statusSaid('slow')         "Too slow"
 //   faultSaid(what, lang)      a plain sentence or two; `what` is a test, or the fault of a whole run
 import { languageOf } from '../code/languages.js'
+import { VERDICTS } from '../mine/verdicts.js'
 import { LIMITS } from './limits.js'
 
-export const VERDICTS = { accepted: 'Accepted', wrong: 'Wrong answer', time: 'Time limit exceeded', memory: 'Memory limit exceeded', error: 'Runtime error', compile: 'Compile error', output: 'Output limit exceeded', stopped: 'Stopped', unknown: 'It ran' }
-export const verdictSaid = (verdict) => VERDICTS[verdict] ?? 'Not run'
+// Not an answer of a judge, so the history never has them.
+const OTHERS = { stopped: 'Stopped', unknown: 'It ran' }
+export const verdictSaid = (verdict) => VERDICTS.find((v) => v.short === verdict)?.name ?? OTHERS[verdict] ?? 'Not run'
 const STATUS = { right: 'Right', wrong: 'Wrong', slow: 'Too slow', memory: 'Too much memory', error: 'Error', loud: 'Too much output', skipped: 'Not run', unknown: 'Ran' }
 export const statusSaid = (status) => STATUS[status] ?? 'Not run'
 

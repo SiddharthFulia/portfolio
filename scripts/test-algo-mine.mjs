@@ -11,7 +11,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`
 after(() => server.close())
 
 const { outputFiles: [{ text: code }] } = await build({
-  stdin: { contents: "export * from './src/algorithms/mine/store.js'; export * as progress from './src/algorithms/ui/progress.js'; export * as api from './src/algorithms/mine/api.js'; export * from './src/algorithms/mine/verdicts.js'; export * from './src/algorithms/mine/words.js'; export { browserKey } from './src/lib/browserKey.js'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/algorithms/mine/store.js'; export * as progress from './src/algorithms/ui/progress.js'; export * as api from './src/algorithms/mine/api.js'; export * from './src/algorithms/mine/verdicts.js'; export * from './src/algorithms/mine/words.js'; export { verdictSaid } from './src/algorithms/run/words.js'; export { browserKey } from './src/lib/browserKey.js'", resolveDir: process.cwd() },
   bundle: true, format: 'esm', write: false, platform: 'browser', define: { 'import.meta.env': JSON.stringify({ VITE_BE_URL: BASE }), 'process.env.NODE_ENV': '"production"' }, jsx: 'automatic', logLevel: 'error',
 })
 
@@ -175,7 +175,12 @@ test('an older server, and none', async () => {
 test('the words', async () => {
   const it = await visitor()
   assert.deepEqual(['Wrong answer', 'wrong_answer', 'Time Limit Exceeded', 'time-limit', 'accepted', 'Compile error'].map(it.verdictId), ['wrong-answer', 'wrong-answer', 'time-limit', 'time-limit', 'accepted', 'compile-error'])
-  assert.deepEqual([null, 0.4, 12.6, 999.6, 1234, 12_345].map(it.timeSaid), [null, 'under 1 ms', '13 ms', '1000 ms', '1.23 s', '12.3 s'])
+  assert.deepEqual([null, 0.4, 12.6, 999.6, 1234, 12_345].map(it.timeSaid), [null, 'under 1 ms', '12 ms', '999 ms', '1.23 s', '12.3 s'])
+  // One table for the result beside the editor and for the history
+  assert.deepEqual(it.VERDICTS.map((v) => [it.verdictId(v.short), it.verdictId(v.name), it.verdictSaid(v.short), v.tone]), it.VERDICTS.map((v) => [v.id, v.id, v.name, v.id === 'accepted' ? 'good' : 'bad']))
+  assert.deepEqual([undefined, 'stopped', 'unknown'].map(it.verdictSaid), ['Not run', 'Stopped', 'It ran'])
+  const timed = 'timed in the browser, not on our server'
+  assert.deepEqual([{ by: 'browser', lang: 'js', ms: 3 }, { by: 'browser', lang: 'cpp', ms: 3 }, { by: 'judge', lang: 'python', ms: 3 }, { by: 'browser', lang: 'js', ms: null }, { by: 'browser', where: 'service', lang: 'java', ms: 3 }, { by: 'browser', where: 'here', lang: 'python', ms: 3 }, { lang: 'js', ms: 3 }].map(it.whereTimed), [timed, null, null, null, null, timed, null])
   assert.deepEqual([['cpp', 'gcc15-23'], ['c', 'gcc15-17'], ['python', 'pypy3.12'], ['python', '3.14'], ['js', '24'], ['js', null], ['rust', '2024'], ['csharp', '14']].map((v) => it.versionSaid(...v)),
     ['C++23, GCC 15', 'C17, GCC 15', 'PyPy 3.12', 'Python 3.14', 'JavaScript, Node.js 24', 'JavaScript', 'Rust 2024', 'C# 14'])
   assert.deepEqual([null, 40_000, 4.25 * it.MB, 9.97 * it.MB, 18.4 * it.MB, 256 * it.MB].map(it.memorySaid), [null, 'under 0.1 MB', '4.3 MB', '10 MB', '18 MB', '256 MB'])

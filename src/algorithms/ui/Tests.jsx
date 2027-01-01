@@ -17,6 +17,8 @@ import { still } from '../../components/redesign/motion'
 import { pathOf } from '../entry.js'
 import { spoken } from '../code/programs.js'
 import { inputOf } from '../code/tests.js'
+import { verdictOf } from '../mine/verdicts.js'
+import { MB, memorySaid, timeSaid } from '../mine/words.js'
 import { spell } from '../scene/words'
 import { answerOf } from '../run/judge.js'
 import { limitsOf } from '../run/limits.js'
@@ -25,13 +27,14 @@ import { lineSaid } from './inLine.js'
 import { differ } from './marks.js'
 import { answerOf, faultSaid, limitsOf, statusSaid, verdictSaid } from './standin.js'
 
-export const time = (ms) => (ms < 1 ? 'under 1 ms' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 9950 && ms % 1000 ? 1 : 0)} s`)
-const brief = (ms) => (ms < 1 ? '<1 ms' : time(ms))
+const allowed = (ms) => `${ms / 1000} s`
 const count = (n) => n.toLocaleString('en-US')
 const cut = (text, n = 600) => (text.length > n ? `${text.slice(0, n)} … (${count(text.length)} letters)` : text)
 const said = (t) => (t.changed ? 'Input changed' : statusSaid(t.status))
 
 /* ── The verdict ── */
+// Its colour is that of the history
+const KIND = { good: 'right', bad: 'wrong' }
 const waiting = ({ line, load }) => load !== undefined || /queued|again/.test(line?.stage)
 /** { title, text, kind } for what the press came to, or for what is going on. */
 export function told(run, { lang, samples, total }) {
@@ -46,11 +49,12 @@ export function told(run, { lang, samples, total }) {
   }
   const { verdict, passed, total: of, tests, fault, kind, only } = run, bad = tests.find((t) => t.status !== 'right')
   if (verdict === 'stopped') return { title: 'Stopped', text: 'Nothing was kept of this run.', kind: 'none' }
-  if (fault) return { title: verdict ? verdictSaid(verdict) : 'Not run', text: faultSaid(fault, lang), kind: 'wrong' }
+  if (fault) return { title: verdict ? verdictSaid(verdict) : 'Not run', text: faultSaid(fault, lang), kind: KIND[verdictOf(verdict).tone] }
   if (verdict === 'accepted' && only) return { title: 'Passed', text: `“${only}” has the right answer.`, kind: 'right' }
   if (verdict === 'accepted' && kind === 'submit') return { title: 'Accepted', text: `All ${of} tests passed.`, kind: 'right' }
   if (verdict === 'accepted') return { title: 'Right so far', text: `All ${of} passed. Submit runs all ${total} tests.`, kind: 'right' }
-  return { title: verdictSaid(verdict), text: `${passed} of ${of} ${of === 1 ? 'test' : 'tests'} passed.${bad && of > 1 ? ` First to fail: “${bad.name}”.` : ''}`, kind: 'wrong' }
+  if (verdict === 'unknown') return { title: verdictSaid(verdict), text: of === 1 ? 'We have no right answer to compare this one with.' : `${passed} of ${of} are right. For the others we have no answer to compare with.`, kind: 'none' }
+  return { title: verdictSaid(verdict), text: `${passed} of ${of} ${of === 1 ? 'test' : 'tests'} passed.${bad && of > 1 ? ` First to fail: “${bad.name}”.` : ''}`, kind: KIND[verdictOf(verdict).tone] }
 }
 
 // Filled as far as the limit was used. Anything at all is seen: 2 % is the least.
@@ -65,8 +69,8 @@ function Meters({ run, problem, lang, version }) {
   if (!slowest || (slowest.ms === null && !late)) return null
   return (
     <dl className="alg-meters">
-      <Meter name={run.where === 'here' ? 'Time on this computer' : 'Time'} text={late ? `over ${time(most)}` : `${time(slowest.ms)} of ${time(most)}`} part={late ? 1 : slowest.ms / most} />
-      {run.memory !== null && run.memory !== undefined && <Meter name="Memory" text={run.verdict === 'memory' ? `over ${limit.memory} MB` : `${run.memory < 10 ? run.memory.toFixed(1) : Math.round(run.memory)} of ${limit.memory} MB`} part={run.verdict === 'memory' ? 1 : run.memory / limit.memory} />}
+      <Meter name={run.where === 'here' ? 'Time on this computer' : 'Time'} text={late ? `over ${allowed(most)}` : `${timeSaid(slowest.ms)} of ${allowed(most)}`} part={late ? 1 : slowest.ms / most} />
+      {run.memory !== null && run.memory !== undefined && <Meter name="Memory" text={run.verdict === 'memory' ? `over ${limit.memory} MB` : `${memorySaid(run.memory * MB).replace(' MB', '')} of ${limit.memory} MB`} part={run.verdict === 'memory' ? 1 : run.memory / limit.memory} />}
     </dl>
   )
 }
@@ -122,7 +126,7 @@ function Detail({ problem, lang, test, printed, open, busy, onOnly, onRemove, on
     <div className="alg-detail">
       <div className="alg-detail-head">
         <h4>{name}{test.size > 0 && !/size/.test(name) && <small>size {count(test.size)}</small>}</h4>
-        {status && <p data-status={status}>{said(test)}{status === 'right' && test.ms !== null && test.ms !== undefined ? `, ${brief(test.ms)}` : ''}</p>}
+        {status && <p data-status={status}>{said(test)}{status === 'right' && timeSaid(test.ms) ? `, ${timeSaid(test.ms)}` : ''}</p>}
         {!locked && <Button variant="subtle" className="!min-h-[44px] !px-3" icon={<Play size={15} />} disabled={busy} onClick={() => onOnly(name)}>Run only this</Button>}
         {group === 'own' && <Button variant="subtle" className="!h-11 !min-h-[44px] !w-11 !min-w-0 !p-0" icon={<Trash2 size={16} />} aria-label={`Remove ${name}`} onClick={() => onRemove(test)} />}
       </div>
@@ -186,7 +190,7 @@ export const Tests = memo(function Tests({ problem, lang, run, rows, open, chose
                 <li key={t.name}>
                   <Button variant="bare" className="alg-test" data-status={t.status} aria-pressed={t === test && !adding} tabIndex={t === test ? undefined : -1} aria-controls={id} onClick={() => onChoose(t.name)}>
                     <Sign test={t} locked={group === 'hidden' && !open} now={turning && run.now === t.name} /><span>{t.name}</span>
-                    <small>{t.status ? (t.status === 'right' ? (t.ms === null || t.ms === undefined ? 'Right' : brief(t.ms)) : said(t)) : ''}</small>
+                    <small>{t.status ? (t.status === 'right' ? timeSaid(t.ms) ?? 'Right' : said(t)) : ''}</small>
                   </Button>
                 </li>
               ))}
