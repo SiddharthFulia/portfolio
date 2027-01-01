@@ -38,7 +38,7 @@ export default {
   },
   examples: [
     { in: { row: 'rgrrbrb' }, out: 5, why: 'Five swaps lead to “rrbgbrr”. Green is there only once, so it has to end up in the middle. But whoever walks it there first needs more.' },
-    { in: { row: 'rrbb' }, out: 2, why: 'One red coat walks past both blue ones: “rbrb”, then “rbbr”.' },
+    { in: { row: 'byybgg' }, out: 4, why: 'Blue and yellow mirror each other already. One green coat walks past all four of them to the front: “gbyybg”.' },
     { in: { row: 'rggb' }, out: -1, why: 'Red and blue come only once each. Just one coat can stand in the middle, so the other one has nobody opposite.' },
   ],
   limits: [
