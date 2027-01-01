@@ -52,7 +52,7 @@ import { FIXTURES, LOUD, WIDE } from './algorithms/fixtures.mjs'
 import { checkReach, claimsOf, makeTests, rolled, timeComplaint } from './algorithms/hidden.mjs'
 import { runJudged } from './algorithms/judged-run.mjs'
 import { slips } from './algorithms/mutants.mjs'
-import { LANES, compilers, countWork, runCpp, runJava, runJs, runJsAll, runPython, turnToCompile } from './algorithms/run-code.mjs'
+import { tidy, LANES, compilers, countWork, runCpp, runJava, runJs, runJsAll, runPython, turnToCompile } from './algorithms/run-code.mjs'
 
 const args = process.argv.slice(2), flags = new Set(args.filter((a) => a.startsWith('--'))), names = args.filter((a) => !a.startsWith('--'))
 const began = Date.now(), problems = [], quick = flags.has('--quick'), onlyRest = flags.has('--rest')
@@ -238,7 +238,8 @@ const end = (why) => { fs.writeSync(1, place + ': ' + why + '\\n'); process.kill
 parentPort.on('message', (at) => { place = at; since = used() })
 setInterval(() => { if (place && used() - since > 30) end('does not come to an end. Is there a loop that never ends?'); if (place && process.memoryUsage.rss() > workerData * 1e6) end('too much memory, more than ' + workerData + ' MB. Is there a list, a Map or a Set that grows without end?') }, 100)`, { eval: true, workerData: Math.round(EACH * 0.75) })
 watch.unref()
-const now = (at) => watch.postMessage(at)
+// What the step before left behind is no memory of this one.
+const now = (at) => { tidy(); watch.postMessage(at) }
 const counts = { answers: 0, steps: 0, unproved: [] }
 const wantOf = new Map(), large = []
 const inOthers = (p, a, inputs, named) => { for (const lang of ['python', 'java', 'cpp']) if (a.code[lang]) jobs[lang].push({ key: `${p.slug}/${a.id}`, p, a, inputs: lang === 'python' ? inputs : inputs.slice(0, named.length + 24) }) }
