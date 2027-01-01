@@ -117,9 +117,29 @@ export const getRows = (id, signal) => call('GET', `/datasets/${at(id)}/rows`, {
 export const changeDataset = (id, change) => call('PATCH', `/datasets/${at(id)}`, { json: change }).then((d) => d.dataset)
 export const deleteDataset = (id) => drop(`/datasets/${at(id)}`)
 
+/* ── Streams ── */
+const SILENCE = 45_000 // a heartbeat comes well inside this
+/** Reads one stream of events until it ends, breaks or falls silent. A refusal is thrown as an MlError. */
+async function read(path, { end, onOpen, onEvent }) {
+  let quiet = setTimeout(() => end.abort(), SILENCE)
+  try {
+    const res = await fetch(BASE + path, { credentials: 'include', cache: 'no-store', signal: end.signal, headers: headers({ Accept: 'text/event-stream' }) })
+    if (!res.ok) throw await refusal(res)
+    onOpen?.()
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parse = createFrameParser()
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) return
+      clearTimeout(quiet); quiet = setTimeout(() => end.abort(), SILENCE)
+      for (const event of parse(value)) { if (end.signal.aborted) return; onEvent(event) }
+    }
+  } finally { clearTimeout(quiet) }
+}
+/** The live state of the places and of the own runs (ui/flow/status.js), once: who wants more opens it again. `end`: an AbortController. */
+export const readLive = (end, onEvent) => read('/live', { end, onEvent })
+
 /* ── Following a run ── */
 const OVER = new Set(['run.done', 'run.failed', 'run.stopped'])
-const SILENCE = 45_000 // a heartbeat comes well inside this
 
 /**
  * Every event of a run in order, until it is over. A stream that drops goes on where it stopped,
@@ -135,33 +155,19 @@ export function followRun(id, { after = 0, onEvent, onLink, onGone }) {
     window.addEventListener('online', done)
     wake = done
   })
-  async function read() {
-    open = new AbortController()
-    let quiet = setTimeout(() => open.abort(), SILENCE)
-    try {
-      const res = await fetch(`${BASE}/runs/${at(id)}/events${query({ after: seq })}`, { credentials: 'include', cache: 'no-store', signal: open.signal, headers: headers({ Accept: 'text/event-stream' }) })
-      if (!res.ok) throw await refusal(res)
-      onLink?.('open')
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parse = createFrameParser()
-      for (;;) {
-        const { value, done } = await reader.read()
-        if (done) return
-        clearTimeout(quiet); quiet = setTimeout(() => open.abort(), SILENCE)
-        for (const event of parse(value)) {
-          if (over) return
-          turn = 0
-          // A place in the line and the pieces that are wanted have no number: only the newest counts.
-          if (event.seq) { if (event.seq <= seq) continue; seq = event.seq }
-          onEvent(event)
-          if (OVER.has(event.type)) { over = true; open.abort(); return }
-        }
-      }
-    } finally { clearTimeout(quiet) }
+  const hear = (event) => {
+    if (over) return
+    turn = 0
+    // A place in the line and the pieces that are wanted have no number: only the newest counts.
+    if (event.seq) { if (event.seq <= seq) return; seq = event.seq }
+    onEvent(event)
+    if (OVER.has(event.type)) { over = true; open.abort() }
   }
   (async () => {
     while (!over) {
       let more = 0
-      try { await read() } catch (e) {
+      open = new AbortController()
+      try { await read(`/runs/${at(id)}/events${query({ after: seq })}`, { end: open, onOpen: () => onLink?.('open'), onEvent: hear }) } catch (e) {
         if (over) return
         if (e instanceof MlError && e.status >= 400 && e.status < 500 && e.status !== 429) { over = true; onGone?.(e); return }
         more = e.retryAfterMs ?? 0

@@ -19,11 +19,12 @@ import { dropRun, keptRuns } from '../run/kept.js'
 import { openDataset } from './datasets.js'
 import { many, PLACE, rows, size, when } from './fmt.js'
 import { scoreOf } from './score.js'
+import { useRuns } from './status.js'
 import Trouble from './Trouble.jsx'
 import './flow.css'
 
 const Window = lazy(() => import('../../../components/player/Window'))
-const MOST = 6, LIVE = 8000
+const MOST = 6, WAIT = 2000 // ms for the stream to tell of every run that goes on, before the list is asked again
 const lists = new Set() // the other lists on this page: runs go with their table, models with their run
 const TITLE = Object.fromEntries(MODELS.map((m) => [m.slug, m.title]))
 const titleOf = (slug) => TITLE[slug] ?? slug.replaceAll('-', ' ').replace(/^./, (c) => c.toUpperCase())
@@ -149,16 +150,23 @@ export default function Saved({ kind: which, model, onOpen, onCompare, empty }) 
   // Somebody who signs in or out sees other things.
   useEffect(() => { setList(null); setPicked(null); load(); return () => { turn.current += 1 } }, [load, me.kind, me.id])
 
-  const works = seen && which === 'runs' && list?.some((x) => !x.here && !x.finishedAt && x.status !== 'paused')
-  useEffect(() => {
-    if (!works) return undefined
-    const t = setInterval(async () => {
-      if (document.hidden) return
-      const mine = turn.current, got = await kind.list({ model }).catch(() => null)
-      if (got && mine === turn.current) setList((old) => { const now = new Map(got.items.map((x) => [x.id, x])); return old?.map((x) => now.get(x.id) ?? x) ?? old })
-    }, LIVE)
-    return () => clearInterval(t)
-  }, [works, kind, model])
+  // What goes on tells by itself how it stands. After a gap the stream speaks of all runs that still go on: only when one of ours is not among them the list is asked again.
+  const goes = which === 'runs' ? list?.filter((x) => !x.here && !x.finishedAt).map((x) => x.id) ?? [] : [], due = useRef(new Set()), wait = useRef(0)
+  const look = async () => {
+    const mine = turn.current, got = due.current.size ? await kind.list({ model }).catch(() => null) : null
+    if (got && mine === turn.current) setList((old) => { const now = new Map(got.items.map((x) => [x.id, x])); return old?.map((x) => now.get(x.id) ?? x) ?? old })
+  }
+  useRuns(seen && which === 'runs' && list?.length > 0, ({ run, id = run?.id, gone: dropped, again }) => {
+    if (again) { due.current = new Set(goes); clearTimeout(wait.current); wait.current = setTimeout(look, WAIT); return }
+    due.current.delete(id)
+    setList((old) => {
+      if (dropped) return old?.filter((x) => x.id !== id) ?? old
+      if (!old || old.some((x) => x.id === id)) return old?.map((x) => (x.id === id ? run : x)) ?? old
+      const at = old.findLastIndex((x) => x.here) + 1 // one that was begun somewhere else just now
+      return model && run.model !== model ? old : [...old.slice(0, at), run, ...old.slice(at)]
+    })
+  })
+  useEffect(() => () => clearTimeout(wait.current), [])
 
   const more = async () => { setBusy(true); try { const got = await kind.list({ model, after: next }); setList((old) => [...old, ...got.items.filter((x) => !old.some((o) => o.id === x.id))]); setNext(got.next) } catch (e) { setTrouble(e) } setBusy(false) }
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
