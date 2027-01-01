@@ -92,6 +92,21 @@ export const itemsOf = (row, items = []) => items.filter((i) => ROW_OF[i.id] ===
 export const keepsOpen = (row, items = []) => row === 'home' || itemsOf(row, items).length > 0
 export const leftOver = (rows, items = []) => items.filter((i) => worth(i) && !rows.includes(ROW_OF[i.id]))
 
+/** What the measurement can't see, when the server could look with administrator rights. Docker lies in one of the folders, so it
+    only counts by itself when that one isn't there. null: nothing to say. */
+export function hiddenSays(hidden) {
+  const { folders = [], docker } = hidden ?? {}, held = hidden?.held ?? [], inside = docker && folders.find((f) => f.path.startsWith('/var/lib/docker'))
+  const unused = docker && (docker.unusedBytes > 0 ? `Docker itself says that ${size(docker.unusedBytes)} of it is no longer used.` : docker.unusedBytes === 0 ? 'Docker says that all of it is in use.' : null)
+  const lines = [
+    ...folders.map((f) => ({ key: f.path, name: f.path, path: true, bytes: f.sizeBytes, note: f === inside ? unused : null })),
+    ...(docker && !inside ? [{ key: 'docker', name: 'Docker', bytes: docker.sizeBytes, note: unused }] : []),
+    ...held.map((h) => ({ key: `held ${h.program}`, name: `Deleted files that ${h.program} still has open`, bytes: h.sizeBytes, note: 'Their room comes back when that program is restarted.' })),
+  ]
+  if (!lines.length) return null
+  const known = lines.filter((l) => l.bytes != null), sum = known.reduce((n, l) => n + l.bytes, 0)
+  return { lines, title: `What the measurement can't see${sum ? `: ${size(sum)}${known.length < lines.length ? ' or more' : ''}` : ''}` }
+}
+
 /** 'Free 15.1 GB', or what can be said when a size is missing. */
 export function free(items) {
   const known = items.filter((i) => i.sizeBytes != null), bytes = known.reduce((n, i) => n + i.sizeBytes, 0)
@@ -227,12 +242,16 @@ export const inARow = (names) => (names.length < 2 ? names[0] ?? '' : `${names.s
 /** Can the API itself be gone while this job runs? */
 export const takesApiAway = (job) => job?.kind === 'deploy' || (job?.kind === 'restart' && (!job.ids?.length || job.ids.some((id) => id === 'all' || id === 'sid-be')))
 
-/** What can be said of a process while a job runs or the server is away: the last answer is no longer true then. null: it is. */
-export function unsure(name, job, away) {
-  const of = job && !job.end && takesPart(name, job)
-  return of ? 'Restarting' : away !== null ? 'Not known now' : null
+/** What can be said of a process while a job runs or the server is away. null: the last answer is still true. Until its
+    own turn comes a process runs as before, and from its line "It runs again" on it does so again. */
+export function unsure(name, job, away, lines = []) {
+  if (job && !job.end && takesPart(name, job)) {
+    const own = lines.findLast((l) => l.step === name)
+    if (own ? own.ok == null : lines.some((l) => l.step === 'force' || l.step === 'programs')) return 'Restarting'
+  }
+  return away !== null ? 'Not known now' : null
 }
-const takesPart = (name, job) => (job.kind === 'restart' ? !job.ids?.length || job.ids.includes('all') || job.ids.includes(name) : false)
+const takesPart = (name, job) => (job.kind === 'restart' ? !job.ids?.length || job.ids.includes('all') || job.ids.includes(name) : job.kind === 'deploy' && name.startsWith('sid-be'))
 
 /** From here on "it is restarting" would be a promise nobody can keep. */
 export const LATE_MS = 120_000

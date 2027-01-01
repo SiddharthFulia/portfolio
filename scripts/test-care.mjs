@@ -68,7 +68,10 @@ test('the end of a job is called what the server says it was', () => {
 })
 test('a process is only called running while that is known', () => {
   const all = { kind: 'restart', ids: ['all'] }, one = { kind: 'restart', ids: ['face-service'] }
-  assert.equal(R.unsure('sid-be', all, null), 'Restarting'); assert.equal(R.unsure('sid-be', one, null), null); assert.equal(R.unsure('sid-be', one, 1), 'Not known now')
+  const begun = { step: 'sid-be', say: 'It is being restarted.' }, back = { step: 'sid-be', say: 'It answers again.', ok: true }, other = { step: 'sid-be-editor', say: 'It is being restarted.' }
+  assert.equal(R.unsure('sid-be', all, null, [{ step: 'wait' }]), null, 'it still runs while it waits'); assert.equal(R.unsure('sid-be', all, null, [other]), null, 'its turn comes later'); assert.equal(R.unsure('sid-be', all, 1, [begun]), 'Restarting'); assert.equal(R.unsure('sid-be', all, null, [begun, back, { step: 'after' }]), null, 'it runs again, though the job goes on'); assert.equal(R.unsure('sid-be', all, null, [{ step: 'force' }]), 'Restarting')
+  assert.equal(R.unsure('sid-be', { kind: 'deploy' }, null, [{ step: 'files' }]), null); assert.equal(R.unsure('sid-be', { kind: 'deploy' }, null, [{ step: 'programs' }]), 'Restarting'); assert.equal(R.unsure('face-service', { kind: 'deploy' }, null, [{ step: 'programs' }]), null)
+  assert.equal(R.unsure('sid-be', one, null, [begun]), null); assert.equal(R.unsure('sid-be', one, 1), 'Not known now')
   assert.equal(R.unsure('sid-be', { kind: 'deploy' }, null), null); assert.equal(R.unsure('sid-be', { kind: 'deploy' }, 1), 'Not known now'); assert.equal(R.unsure('sid-be', { ...all, end: 'done' }, null), null); assert.equal(R.unsure('sid-be', null, null), null)
 })
 test('only a restart of the API is called a restart', () => {
@@ -137,6 +140,13 @@ test('a restart that changed nothing does not speak of a deploy', () => {
   assert.equal(end('restart', 'NO_ROOM'), 'Nothing was restarted, the disk is too full'); assert.equal(end('deploy', 'NO_ROOM'), 'Nothing was deployed, the disk is too full')
   assert.equal(end('restart', 'NOT_READY'), 'Nothing was restarted'); assert.equal(end('deploy', 'NOT_READY'), 'Nothing was deployed'); assert.equal(end('restart', 'NOT_UP'), 'Not everything came up again'); assert.equal(end('restart', 'toString'), 'The restart didn\'t work')
 })
+test('what the measurement can\'t see is told once, and only what is known', () => {
+  const GB = 1024 ** 3, folders = [{ path: '/var/lib/docker', sizeBytes: 4 * GB }, { path: '/root', sizeBytes: 1 * GB }], docker = { sizeBytes: 3.9 * GB, unusedBytes: 1.5 * GB }
+  for (const none of [null, undefined, {}, { folders: [], held: [], docker: null }, { folders: [], held: null, docker: null }]) assert.equal(R.hiddenSays(none), null)
+  const all = R.hiddenSays({ folders, docker, held: [{ program: 'node', sizeBytes: 1 * GB }] }); assert.equal(all.title, 'What the measurement can\'t see: 6 GB', 'Docker lies in its folder and counts once')
+  assert.equal(all.lines.length, 3); assert.equal(all.lines[0].note, 'Docker itself says that 1.5 GB of it is no longer used.'); assert.match(all.lines[2].name, /^Deleted files that node still has open$/)
+  assert.equal(R.hiddenSays({ folders: [folders[1]], docker, held: null }).lines[1].name, 'Docker'); assert.match(R.hiddenSays({ folders: [{ path: '/root', sizeBytes: null }, folders[0]], held: [], docker: null }).title, /: 4 GB or more$/); assert.equal(R.hiddenSays({ folders: [{ path: '/root', sizeBytes: null }], held: [], docker: null }).title, 'What the measurement can\'t see')
+})
 test('whatever can be chosen stands in a row that is never folded away, or under "also to clean"', () => {
   const item = (id, sizeBytes, can = true) => ({ id, sizeBytes, can, why: can ? null : 'Not now.' })
   const items = [item('pip-cache', 5), item('site-logs', 1), item('journal', 3, false), item('apt-cache', 0), item('old-snaps', null), item('new-on-the-server', 7)]
@@ -155,6 +165,7 @@ test('a late answer doesn\'t bring back a job that has ended', () => {
 test('a failure is one, also when it comes with status 200', () => {
   assert.equal(failureIn({ status: true, message: 'OK', data: { items: [] } }), null); assert.equal(failureIn({ status: true, data: null }), null)
   assert.deepEqual(failureIn({ error: 'The server could not be asked just now.', code: 'FAILED' }), { code: 'FAILED', message: 'The server could not be asked just now.', data: null, retryAfterMs: null })
+  assert.equal(failureIn({ error: 'It broke on the way.', code: 'FAILED', data: { items: [] } })?.code, 'FAILED', 'an error counts, whatever else came with it')
   assert.equal(failureIn({ error: true, code: 'CARE_KEY', message: 'Once more' }).message, 'Once more'); assert.equal(failureIn({ status: false, message: 'no', code: 'BUSY', data: { job: 1 } }).data.job, 1); for (const odd of [null, 'text', {}, { error: {} }]) assert.equal(failureIn(odd).code, 'UNKNOWN')
 })
 test('a cut off answer is asked for again quietly, a silent server is not waited for', async () => {
