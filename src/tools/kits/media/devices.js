@@ -15,11 +15,13 @@ export function whyNot(e, what) {
 
 /** One stream at a time: const [stream, open, close] = useStream(). */
 export function useStream() {
-  const now = useRef(null), here = useRef(true), [stream, setStream] = useState(null);
+  const now = useRef(null), here = useRef(true), asking = useRef(false), [stream, setStream] = useState(null);
   const close = useCallback(() => { now.current?.getTracks().forEach((t) => t.stop()); now.current = null; if (here.current) setStream(null); }, []);
   const open = useCallback(async (get) => {
-    close();
-    const s = await get();
+    if (asking.current) return new Promise(() => {}); // pressed again while it starts: a second stream would never be switched off
+    close(); asking.current = true;
+    let s;
+    try { s = await get(); } finally { asking.current = false; }
     if (!here.current) { s.getTracks().forEach((t) => t.stop()); throw new DOMException("", "AbortError"); } // it was left while the browser asked
     now.current = s; setStream(s);
     return s;

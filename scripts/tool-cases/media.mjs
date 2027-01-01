@@ -89,7 +89,7 @@ async function watchDevices(page) {
   assert.equal(await page.evaluate(() => window.given.length), 0, "nothing is asked for before the button");
   return () => page.evaluate(() => window.given.map((t) => t.readyState));
 }
-const leaving = (button) => ({ do: async (page) => { const devices = await watchDevices(page); await page.getByRole("button", { name: button, exact: true }).click(); await page.waitForTimeout(900); assert.ok((await devices()).every((s) => s === "live") && (await devices()).length); await page.evaluate(() => { history.pushState({}, "", "/tools"); dispatchEvent(new PopStateEvent("popstate")); }); await page.locator(".tl-page h1").filter({ hasText: /tool/i }).first().waitFor().catch(() => {}); await page.waitForTimeout(700); assert.ok((await devices()).every((s) => s === "ended"), "off when the tool is left"); } });
+const leaving = (button) => ({ do: async (page) => { const devices = await watchDevices(page); await page.getByRole("button", { name: button, exact: true }).click(); await page.waitForFunction(() => window.given.length); await page.waitForTimeout(900); assert.ok((await devices()).every((s) => s === "live") && (await devices()).length, "on until the tool is left"); await page.evaluate(() => { history.pushState({}, "", "/tools"); dispatchEvent(new PopStateEvent("popstate")); }); await page.locator(".tl-page h1").filter({ hasText: /tool/i }).first().waitFor().catch(() => {}); await page.waitForTimeout(700); assert.ok((await devices()).every((s) => s === "ended"), "off when the tool is left"); } });
 const denied = (button, words, name = "NotAllowedError") => ({ do: async (page) => { await page.evaluate((name) => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("", name); }; }, name); await page.getByRole("button", { name: button, exact: true }).click(); await page.getByText(words).waitFor(); } });
 
 // ── Films and subtitles ──────────────────────────────────────────────
@@ -286,6 +286,11 @@ export default {
       await page.getByRole("button", { name: "Switch it off" }).click(); assert.deepEqual(await devices(), ["ended", "ended"]);
     } },
     leaving("Switch the camera on"), denied("Switch the camera on", "did not allow the camera or the microphone"),
+    { do: async (page) => { // pressed twice while the camera starts, which takes a moment: one picture, and nothing runs on after it is switched off
+      const devices = await watchDevices(page); await page.evaluate(() => { const m = navigator.mediaDevices, get = m.getUserMedia; m.getUserMedia = async (c) => { await new Promise((r) => setTimeout(r, 500)); return get(c); }; });
+      await page.getByRole("button", { name: "Switch the camera on" }).dblclick(); await page.getByRole("button", { name: "Switch it off" }).waitFor(); await page.waitForTimeout(900); assert.deepEqual(await devices(), ["live", "live"]);
+      await page.getByRole("button", { name: "Switch it off" }).click(); assert.deepEqual(await devices(), ["ended", "ended"]);
+    } },
   ],
   "photo-booth": [
     { with: { look: "bw", shape: "one", frame: "#ff0000", words: "Anna and Ben" }, do: async (page, help) => {
