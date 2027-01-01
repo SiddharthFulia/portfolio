@@ -112,7 +112,7 @@ export default {
     { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Forgetting to add up the distances on shortened ways. Trains are joined from parts here, so nearly every wagon has a way of two pieces.', catches: ['Shortens the ways without adding them up', 'Takes the length after the move, not before'] },
     { name: 'Largest size, always the whole train', size: 200000, make: 'worst', want: ({ orders }) => orders.filter((o) => !o[0]).map(([, a, b]) => Math.max(0, Math.abs(a - b) - 1)), breaks: 'Giving every moved wagon a new place. The growing train is moved 99,999 times, which makes 5 billion new places.', catches: ['move-every-wagon'] },
     { name: 'Largest size, halves join and join again', size: 200000, make: (r, n) => { const all = 2 ** Math.floor(Math.log2(n / 2)), orders = []; for (let w = 1; w < all; w *= 2) for (let s = 0; s < all; s += 2 * w) orders.push([1, s + w, s], [1, s, s + 2 * w - 1]); while (orders.length < n) orders.push([0, r.int(0, all - 1), r.int(0, all - 1)]); return { n: all, orders } }, want: ({ orders }) => orders.filter((o) => !o[0]).map(([, a, b]) => Math.max(0, Math.abs(a - b) - 1)), breaks: 'Doing something when both wagons are in one train already. Every second order here is such a move, and each would double a length.', catches: ['Hangs a train behind itself', 'Counts only one wagon more after each move'] },
-    { name: 'Largest size, only questions', size: 200000, make: (r, n) => ({ n: n >> 1, orders: r.list(n, () => [0, r.int(0, (n >> 1) - 1), r.int(0, (n >> 1) - 1)]) }), want: ({ orders }) => orders.map(([, a, b]) => (a === b ? 0 : -1)), breaks: 'Comparing places alone. All 100,000 wagons stand at place 0 of a train of their own, so every answer would be 0.', catches: ['Forgets to compare the trains'] },
+    { name: 'Largest size, only questions', size: 200000, make: (r, n) => ({ n: n >> 1, orders: r.list(n, () => [0, r.int(0, (n >> 1) - 1), r.int(0, (n >> 1) - 1)]) }), want: ({ orders }) => orders.map(([, a, b]) => (a === b ? 0 : -1)), breaks: 'Comparing places alone. All 100,000 wagons stand at the front of a train of their own, so every answer would be 0.', catches: ['Forgets to compare the trains'] },
   ],
   random(r, n) {
     if (!n) {
@@ -146,7 +146,7 @@ export default {
       views: { trains: { type: 'grid', look: 'table', label: 'the trains' }, place: { type: 'row', label: 'place of each wagon in its train' } },
       *steps({ n, orders }) {
         const y = yard(n), answers = [], place = () => range(0, n).map((x) => y.of(x).indexOf(x))
-        yield { at: 'begin', say: 'Each wagon is the front of its own train, so all of them stand at place 0.', vars: { answers: [] }, trains: y.draw(), place: { cells: place() } }
+        yield { at: 'begin', say: 'Places in a train are counted from 0. Each wagon is the front of its own train, so all of them stand at place 0.', vars: { answers: [] }, trains: y.draw(), place: { cells: place() } }
         for (const [hook, a, b] of orders) {
           if (hook) {
             const moved = [...y.of(a)], end = y.of(b).length
