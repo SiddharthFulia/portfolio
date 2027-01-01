@@ -46,7 +46,7 @@ export default {
   parts: { 'tree-techniques': 'subtrees' },
   tags: ['tree', 'heavy paths', 'bitmask', 'depth-first search'],
   topics: ['trees', 'hash-tables'],
-  about: 'You collect a letter card on each rope bridge. How long a walk can be if the cards then form a word that reads the same from both ends?',
+  about: 'You collect a letter card on each rope bridge. How long can a walk be if the cards then form a word that reads the same from both ends?',
 
   task: [
     'Platforms hang in the trees and are joined by rope bridges. Platform 0 stands at the entrance. Every other platform `i` is reached by a bridge from platform `above[i]`, which has a smaller number. For platform 0 the list says -1.',
