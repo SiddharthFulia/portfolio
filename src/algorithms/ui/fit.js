@@ -37,7 +37,10 @@ const wrap = (widths, wide, gap) => { let x = 0, n = 1; for (const w of widths) 
 // What has words or numbers between its parts needs room for them, and its column gets as much as the other one can spare.
 function least({ view, states }) {
   if (view.type === 'graph' || view.type === 'plane') return 190
-  if (view.type === 'intervals') return Math.max(...states.map((s) => Math.max(0, ...s.bars.map((bar) => (bar[2] ? (word(bar[2]).length > 2 ? 200 : 160) : 0)))))
+  if (view.type === 'intervals') {
+    const shared = states.some((s) => s.row && new Set(s.row.slice(0, s.bars.length)).size < s.bars.length) // several bars in one row: their times need room
+    return Math.max(shared ? 190 : 0, ...states.map((s) => Math.max(0, ...s.bars.map((bar) => (bar[2] ? (word(bar[2]).length > 2 ? 200 : 160) : 0)))))
+  }
   return view.type === 'tree' && states.some((s) => Object.values(s.notes ?? {}).some((x) => word(x).length > 4)) ? 260 : 0
 }
 // Is there room for the number between two points of a map?

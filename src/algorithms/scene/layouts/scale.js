@@ -24,6 +24,17 @@ const names = (s, p, y) => lanes(s.at, p.on).map(([name, i, lane]) => ({ k: `at-
 
 const BAR = 26, STEP = 32
 const lineOf = (s, i) => s.row?.[i] ?? i
+const LETTER = 7.6, SMALL = 6.7 // wide, at the size 12.5 and 11
+// Where the name of a bar stands: in it, shorter in it, or beside it where no other bar of its row lies. Else it has none, and the scale below tells.
+function nameOf([a, b, name], [x, w], others, W) {
+  const plain = name === undefined || name === null, text = plain ? `${word(a)} – ${word(b)}` : word(name), long = text.length * LETTER
+  if (long + 10 < w) return { text, inside: true, size: 12.5 }
+  const short = plain ? `${word(a)}–${word(b)}` : text, tight = { text: short, inside: true, size: 11 }
+  const after = x + w + 6 + long, before = x - 6 - long
+  if (after < W && others.every(([ox, ow]) => ox > after + 4 || ox + ow <= x + w)) return { text, start: true, x: x + w + 6 }
+  if (others.every(([ox, ow]) => ox + ow < before - 4 || ox >= x) && (before > 0 || !others.length)) return { text, end: true, x: x - 6 }
+  return short.length * SMALL + 6 < w ? tight : null
+}
 export const intervals = {
   plan(states, W) {
     const all = states.flatMap((s) => [...s.bars.flatMap(([a, b]) => [a, b]), ...Object.values(s.at ?? {}).filter((x) => x !== null)])
@@ -38,13 +49,12 @@ export const intervals = {
   draw(s, p) {
     const tone = tones(s.tone), out = axis(p, p.foot)
     for (const [name, x] of Object.entries(s.at ?? {})) if (x !== null) out.push({ k: `up-${name}`, t: 'edge', tone: 'now', dash: true, v: [p.on.at(x), 0, p.on.at(x), p.foot, 0] })
-    s.bars.forEach(([a, b, name], i) => {
-      const w = Math.max(6, p.on.at(b) - p.on.at(a)), text = name === undefined || name === null ? `${word(a)} – ${word(b)}` : word(name)
-      const fits = text.length * 7.6 + 10 < w, x = p.on.at(a), y = lineOf(s, i) * STEP + 2
-      const after = x + w + 6 + text.length * 7.6 < p.w
+    const places = s.bars.map(([a, b]) => [p.on.at(a), Math.max(6, p.on.at(b) - p.on.at(a))])
+    s.bars.forEach((bar, i) => {
+      const [x, w] = places[i], y = lineOf(s, i) * STEP + 2, others = places.filter((_, j) => j !== i && lineOf(s, j) === lineOf(s, i)), name = nameOf(bar, places[i], others, p.w)
       // A narrow bar with round corners would look like an egg.
-      out.push({ k: `b${i}`, t: 'cell', text: fits ? text : '', size: 12.5, round: w < 26 ? 4 : 8, tone: tone(i), v: [x, y, w, BAR] })
-      if (!fits) out.push({ k: `bt${i}`, t: 'text', text, size: 12.5, start: after, end: !after, strong: true, halo: true, v: [after ? x + w + 6 : x - 6, y + BAR / 2 + 4.5] })
+      out.push({ k: `b${i}`, t: 'cell', text: name?.inside ? name.text : '', size: name?.inside ? name.size : 12.5, round: w < 26 ? 4 : 8, tone: tone(i), v: [x, y, w, BAR] })
+      if (name && !name.inside) out.push({ k: `bt${i}`, t: 'text', text: name.text, size: 12.5, start: !!name.start, end: !!name.end, strong: true, halo: true, v: [name.x, y + BAR / 2 + 4.5] })
     })
     return [...out, ...names(s, p, p.foot + 24)]
   },
