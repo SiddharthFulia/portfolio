@@ -23,14 +23,14 @@ export default {
   call: {
     name: 'mostOrders',
     takes: {
-      orders: { type: 'int[][]', label: 'Orders [flour, eggs]', min: 0, max: 100, least: 1, upTo: 300, most: 5, width: 2 },
+      orders: { type: 'int[][]', label: 'Orders [flour, eggs]', min: 0, max: 100, least: 1, upTo: 300, most: 6, width: 2 },
       flour: { type: 'int', label: 'Kilos of flour', min: 0, max: 100, most: 6 },
       eggs: { type: 'int', label: 'Trays of eggs', min: 0, max: 100, most: 6 },
     },
     gives: 'int',
   },
   examples: [
-    { in: { orders: [[0, 3], [4, 1], [3, 1], [0, 1], [2, 1]], flour: 5, eggs: 4 }, out: 3, why: 'The last three orders use 3 + 0 + 2 = 5 kilos of flour and 1 + 1 + 1 = 3 trays of eggs. The order [0, 3] looks small, but together with [0, 1] it uses up all the eggs.' },
+    { in: { orders: [[2, 1], [5, 0], [5, 2], [0, 1], [3, 3], [1, 3]], flour: 6, eggs: 4 }, out: 3, why: 'The second, the fourth and the last order use 5 + 0 + 1 = 6 kilos of flour and 0 + 1 + 3 = 4 trays of eggs. The order [2, 1] looks small, but with it there are only two.' },
     { in: { orders: [[2, 0], [0, 3], [4, 0], [0, 2]], flour: 3, eggs: 2 }, out: 2, why: 'The first order takes 2 kilos, the last one 2 trays. For the others the store is 1 kilo or 1 tray short.' },
     { in: { orders: [[1, 1], [2, 2]], flour: 6, eggs: 0 }, out: 0, why: 'Without eggs neither of them can be baked, however much flour there is.' },
   ],
@@ -48,11 +48,11 @@ export default {
     views: { orders: { type: 'grid', label: 'one column for each order' } },
     *steps({ orders, flour, eggs }) {
       const draw = (say, tone = {}) => ({ say, orders: list(orders, tone) })
-      yield draw(`Five orders. The bakery has ${flour} kilos of flour and ${eggs} trays of eggs.`)
-      yield draw('The first and the fourth need no flour at all, but together they use all 4 trays of eggs.', { pair: [0, 3] })
-      yield draw('The second and the third need only 2 trays, but 7 kilos of flour. That is too much.', { bad: [1, 2] })
-      yield draw('The last three fit: 5 kilos of flour and 3 trays of eggs.', { good: [2, 3, 4] })
-      yield draw('Four orders never fit. Return 3, the number of orders and not the orders themselves.', { good: [2, 3, 4] })
+      yield draw(`Six orders. The bakery has ${flour} kilos of flour and ${eggs} trays of eggs.`)
+      yield draw('The first and the fourth are the smallest. After them 4 kilos and 2 trays are left, and that is not enough for any other.', { pair: [0, 3] })
+      yield draw('The second and the third need only 2 trays, but 10 kilos of flour. That is too much.', { bad: [1, 2] })
+      yield draw('The second, the fourth and the last one fit: 6 kilos of flour and 4 trays of eggs.', { good: [1, 3, 5] })
+      yield draw('Four orders never fit. Return 3, the number of orders and not the orders themselves.', { good: [1, 3, 5] })
     },
   },
   hidden: [
@@ -188,7 +188,7 @@ int mostOrders(const vector<vector<int>>& orders, int flour, int eggs) {
           const up = []
           for (let k = i + 1; k > 0; k--) for (let f = a; f <= flour; f++) if (least[k - 1][f - a] + b < least[k][f]) { least[k][f] = least[k - 1][f - a] + b; up.push([k, f]) }
           const top = up[0] && up.filter(([k]) => k === up[0][0]).at(-1)
-          yield draw('look', `Order ${i + 1} needs ${need(a, b)}. ${!top ? 'It does not make any number smaller.' : top[0] === 1 ? 'Nothing is baked before it, so its own eggs stand in the row for 1.' : `Baked with ${top[0] - 1 === 1 ? 'one other' : `${top[0] - 1} others`} on ${top[1]} kilos: ${least[top[0]][top[1]] - b} + ${b} = ${least[top[0]][top[1]]} trays.`}`, { a, b }, { now: [i] }, top ? { good: up, pair: [[top[0] - 1, top[1] - a]] } : {}, top ? [[[top[0] - 1, top[1] - a], top]] : [])
+          yield draw('look', `Order ${i + 1} needs ${need(a, b)}. ${!top ? 'It does not make any number smaller.' : top[0] === 1 ? 'Nothing is baked before it, so its own eggs stand in the row for 1.' : `Baked with ${top[0] - 1 === 1 ? 'one other' : `${top[0] - 1} others`} on ${top[1]} kilos: ${least[top[0]][top[1]] - b} + ${b} = ${least[top[0]][top[1]]} ${least[top[0]][top[1]] === 1 ? 'tray' : 'trays'}.`}`, { a, b }, { now: [i] }, top ? { good: up, pair: [[top[0] - 1, top[1] - a]] } : {}, top ? [[[top[0] - 1, top[1] - a], top]] : [])
         }
         let k = n
         while (least[k][flour] > eggs) k--
