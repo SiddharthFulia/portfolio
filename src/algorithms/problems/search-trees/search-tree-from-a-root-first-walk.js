@@ -468,8 +468,9 @@ function drawTree(values) {
       name: 'Lets the right side begin with the second number again',
       js: `
 function drawTree(values) {
+  let made = 0; // it would make more and more nodes
   const part = (at, limit) => {
-    if (at === values.length || values[at] > limit) return null;
+    if (at === values.length || values[at] > limit || ++made > 20000) return null;
     const node = new TreeNode(values[at]);
     node.left = part(at + 1, node.value);
     node.right = part(at + 1, limit);

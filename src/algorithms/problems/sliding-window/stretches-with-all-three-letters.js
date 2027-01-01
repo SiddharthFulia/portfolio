@@ -387,6 +387,7 @@ function countStrips(roll) {
     for (let end = start + 3; end <= roll.length; end++) {
       const strip = roll.slice(start, end);
       if (strip.includes('a') && strip.includes('b') && strip.includes('c')) strips.add(strip);
+      if (strips.size > 5000) return strips.size;
     }
   }
   return strips.size;

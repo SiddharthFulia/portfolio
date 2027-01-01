@@ -69,6 +69,7 @@ export default {
     { name: 'Two letters are left of a copy', in: { text: 'ababcabcab', word: 'abc' } },
     { name: 'A false start that keeps nothing', in: { text: 'aabaacabaacd', word: 'aabaacd' } },
     { name: 'Falling back twice at one letter', in: { text: 'aacabaab', word: 'aab' } },
+    { name: 'Three copies, one into the other', in: { text: 'ababaa', word: 'aba' } },
   ],
   large: [1000, 100000],
   random(r, n) {

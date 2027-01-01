@@ -71,6 +71,7 @@ export default {
     { name: 'Back to the low one, never above it', in: { heights: [5, 9, 1, 5, 0, 1] } },
     { name: 'First and last minute', in: { heights: [2, 8, 8, 8, 2, 1, 3] } },
     { name: 'Largest heights', in: { heights: [0, 1000000000, 999999999] } },
+    { name: 'Two of the same height round a hill', in: { heights: [4, 5, 4] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(0, 9)) {

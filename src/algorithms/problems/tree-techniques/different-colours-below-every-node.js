@@ -408,12 +408,15 @@ function coloursInFamilies(mother, colour) {
       name: 'Leaves out the colour of the plant itself',
       js: `
 function coloursInFamilies(mother, colour) {
-  const sets = colour.map(() => new Set());
+  const sets = colour.map(() => new Set()), sizes = [];
   for (let v = mother.length - 1; v > 0; v--) {
     for (const c of sets[v]) sets[mother[v]].add(c);
     sets[mother[v]].add(colour[v]);
+    sizes[v] = Math.max(1, sets[v].size);
+    sets[v] = null;
   }
-  return sets.map((s) => Math.max(1, s.size));
+  sizes[0] = Math.max(1, sets[0].size);
+  return sizes;
 }
 `,
     },
