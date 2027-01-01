@@ -26,6 +26,7 @@ import { ago, byLevel, byTitle, count, fullDay, gameOf, longDay, number, partOf,
 import { NoAnswer, Nothing, Stale } from './house/States'
 import useAnswer from './house/useAnswer'
 import useChosen from './house/useChosen'
+import walk from './house/walk'
 import './house/house.css'
 
 const ORDERS = [{ key: 'new', label: 'Newest' }, { key: 'seen', label: 'Last here' }, { key: 'time', label: 'Longest played' }]
@@ -72,15 +73,6 @@ const Row = memo(function Row({ player: p, sort, on, stop, onPick }) {
     </Button>
   )
 })
-
-/** Tab reaches the list once; inside it the arrows walk. */
-function walk(e) {
-  const rows = [...e.currentTarget.querySelectorAll('[role=option]')], now = rows.indexOf(document.activeElement)
-  const to = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: rows.length - 1 }[e.key]
-  if (now < 0 || to === undefined) return
-  e.preventDefault()
-  rows[Math.min(rows.length - 1, Math.max(0, to))].focus()
-}
 
 /** The results of one player by game, the most played first; in a game one line for each level and difficulty.
     `seconds` of a result is how long that best round took, not how long the game was played. */
