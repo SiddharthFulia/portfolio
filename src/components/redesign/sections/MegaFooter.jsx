@@ -24,8 +24,9 @@ import OneOfAll from "./shelf";
 const LightsOut = lazy(() => import("../../effects/flashlight/LightsOut").catch(() => ({ default: () => null })));
 
 const EMAIL = "siddharthfulia7@gmail.com";
-// Under a finger 44 px high, under a mouse as dense as text.
-const LINK = "footer-link flex min-h-[44px] items-center text-[15px] text-ink-2 transition-colors hover:text-ink-1 max-md:leading-snug md:inline-block md:min-h-0 md:py-1 md:text-[14px]";
+// Under a finger 44 px high, on a phone held sideways and a tablet too; under a mouse as dense as text.
+const LINK = "footer-link flex min-h-[44px] items-center text-[15px] text-ink-2 transition-colors hover:text-ink-1 max-md:leading-snug [@media(pointer:fine)]:md:inline-block [@media(pointer:fine)]:md:min-h-0 [@media(pointer:fine)]:md:py-1 [@media(pointer:fine)]:md:text-[14px]";
+const LIST = "gap-x-6 [@media(pointer:fine)]:md:space-y-1";
 
 function MumbaiClock() {
   const [now, setNow] = useState(new Date());
@@ -169,7 +170,7 @@ export default function MegaFooter() {
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: cat.hue }} />
                 {cat.label}
               </h3>
-              <ul className={cat.id === "ai" ? "gap-x-6 columns-2 md:columns-3 md:space-y-1 xl:columns-2" : "md:space-y-1"}>
+              <ul className={cat.id === "ai" ? `${LIST} columns-2 md:columns-3 xl:columns-2` : LIST}>
                 {cat.items.map((r) => (
                   <li key={r.path} className="break-inside-avoid">
                     <Link to={r.path} className={LINK}>
@@ -182,7 +183,7 @@ export default function MegaFooter() {
           ))}
           <div className="max-md:col-span-2">
             <h3 className="eyebrow mb-1.5 md:mb-4">Siddharth</h3>
-            <ul className="gap-x-6 max-md:columns-2 md:space-y-1">
+            <ul className={`${LIST} max-md:columns-2`}>
               <li><Link to="/about" className={LINK}>About</Link></li>
               <li><Link to="/projects" className={LINK}>Projects</Link></li>
               <li><Link to={AI_HOME} className={LINK}>AI</Link></li>
