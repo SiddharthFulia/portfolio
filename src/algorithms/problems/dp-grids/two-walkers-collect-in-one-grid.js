@@ -76,7 +76,7 @@ export default {
     *steps({ eggs }) {
       const draw = (say, first = [], second = [], tone) => ({ say, eggs: { rows: eggs, ...names(eggs), tone: tone ?? two(first, second), arrows: [...arrows(first), ...arrows(second)] } })
       yield draw('One child starts at the upper left, the other one at the upper right. Both stand on eggs already.', [[0, 0]], [[0, 3]])
-      yield draw('With each step both go down one row, straight or slantwise. From column 0 there are only two steps.', [[0, 0], [1, 1]], [[0, 3], [1, 2]])
+      yield draw('With each step both go down one row, straight or slantwise. From the left edge there are only two steps.', [[0, 0], [1, 1]], [[0, 3], [1, 2]])
       yield draw('Here both end on the 7. These eggs are there only once, so this pair of ways brings 2 + 1 + 2 + 1 + 4 + 2 + 7 = 19.', [[0, 0], [1, 0], [2, 0], [3, 1]], [[0, 3], [1, 2], [2, 2], [3, 1]])
       yield draw('A step to the side or two rows at once are not allowed.', [[0, 0], [0, 1]], [[0, 3], [2, 2]], { bad: [[0, 1], [2, 2]] })
       yield draw('This is the best: 9 eggs for the first child and 14 for the second one. Return 23.', [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 3], [1, 2], [2, 2], [3, 1]])
@@ -92,7 +92,7 @@ export default {
     { name: 'The first takes too much', in: { eggs: [[1, 0, 3], [3, 5, 0], [4, 0, 0]] }, breaks: 'The same over two steps. The first child alone does best with 5 and 4, but together 3 and 4 for it and the 5 for the other bring more.', catches: ['Sends one child after the other'] },
     { name: 'They part and turn', in: { eggs: [[1, 0, 0, 1], [6, 0, 6, 0], [0, 7, 0, 7]] }, breaks: 'Moving both children in the same direction. Here one goes straight while the other one goes slantwise.', catches: ['Moves both the same way'] },
     { name: 'Everything on the right', in: { eggs: [[1, 0, 0, 1], [0, 0, 6, 7]] }, breaks: 'A column of −1. In some languages that is the last column, so a child leaves on the left and comes in on the right.', catches: ['Walks out on one side and in on the other'] },
-    { name: 'Largest size, one lane of eggs', size: 60, make: (r, n) => ({ eggs: r.list(n, () => r.list(n, (c) => (c === 30 ? 1000 : 0))) }), want: () => 31000, breaks: 'Counting the lane twice when both reach it. One child gets there in row 29, and after that the other one cannot add anything.', catches: ['Counts a shared field twice', 'every-pair-of-ways'] },
+    { name: 'Largest size, one lane of eggs', size: 60, make: (r, n) => ({ eggs: r.list(n, () => r.list(n, (c) => (c === n >> 1 ? 1000 : 0))) }), want: () => 31000, breaks: 'Counting the lane twice when both reach it. One child gets there halfway down, and after that the other one cannot add anything.', catches: ['Counts a shared field twice', 'every-pair-of-ways'] },
     { name: 'Largest size, full of eggs', size: 60, make: (r, n) => ({ eggs: r.list(n, () => Array(n).fill(1000)) }), want: () => 120000, breaks: 'Trying every pair of ways. All are equally good here, so nothing can be skipped.', catches: ['every-pair-of-ways'] },
     { name: 'Largest size, two lanes of eggs', size: 60, make: (r, n) => ({ eggs: r.list(n, () => r.list(n, (c) => (c === 29 ? 900 : c === 31 ? 1000 : 0))) }), want: () => 59900, breaks: 'Sending one child after the other. The first one crosses over to the richer lane, and then the second one has to cross as well.', catches: ['Sends one child after the other', 'every-pair-of-ways'] },
     { name: 'Largest size, by chance', size: 60, make: 'random', breaks: 'Moving both in the same direction, which leaves only three steps in each row. Nine are possible.', catches: ['Moves both the same way', 'every-pair-of-ways'] },
@@ -227,7 +227,7 @@ int mostEggs(const vector<vector<int>>& eggs) {
         const rows = eggs.length, cols = eggs[0].length, known = eggs.map(() => upTo(cols).map(() => Array(cols).fill('')))
         let again = 0, found = 0
         const draw = (at, say, r, a, b, tone = {}) => ({ at, say, vars: { row: r, known: found, 'looked up': again }, eggs: { rows: eggs, ...names(eggs), tone: two([[r, a]], [[r, b]]) }, known: { rows: known[r], top: upTo(cols), left: upTo(cols), tone } })
-        yield draw('start', 'Ask for the upper corners. Before that can be answered, all pairs below them have to be asked.', 0, 0, cols - 1)
+        yield draw('start', 'Ask for the upper corners. Before that can be answered, all pairs below them have to be asked. Rows and columns are counted from 0.', 0, 0, cols - 1)
         function* ask(r, a, b) {
           if (known[r][a][b] !== '') { again++; return known[r][a][b] }
           const here = both(eggs, r, a, b)
@@ -355,7 +355,7 @@ int mostEggs(const vector<vector<int>>& eggs) {
       *steps({ eggs }) {
         const rows = eggs.length, cols = eggs[0].length, all = fromAbove(eggs), place = { top: upTo(cols), left: upTo(cols) }
         const draw = (at, say, vars, map, table, tone = {}, ways = []) => ({ at, say, vars, eggs: { rows: eggs, ...names(eggs), tone: map, arrows: ways.flatMap(arrows) }, best: { rows: table.map((line) => line.map((x) => (x < 0 ? '–' : x))), ...place, tone } })
-        yield draw('begin', `Row 0: only the corners are possible. ${cols === 1 ? 'Both are the same field' : `That is line 0, column ${cols - 1}`}, and ${both(eggs, 0, 0, cols - 1)} eggs lie there.`, { row: 0 }, two([[0, 0]], [[0, cols - 1]]), all[0], { good: [[0, cols - 1]] })
+        yield draw('begin', `Rows and columns are counted from 0. In row 0 only the corners are possible. ${cols === 1 ? 'Both are the same field' : `That is line 0, column ${cols - 1}`}, and ${both(eggs, 0, 0, cols - 1)} eggs lie there.`, { row: 0 }, two([[0, 0]], [[0, cols - 1]]), all[0], { good: [[0, cols - 1]] })
         let met = false
         for (let r = 1; r < rows; r++) {
           const old = all[r - 1], now = all[r], can = upTo(cols).flatMap((a) => upTo(cols).filter((b) => now[a][b] >= 0).map((b) => [a, b])), before = can.length && old.flat().filter((x) => x >= 0).length
@@ -604,7 +604,7 @@ function mostEggs(eggs) {
     { title: 'Adding two best ways', text: 'If each child gets its own best way and the sums are added, a shared field is counted twice. Its eggs exist only once.', wrong: 'Counts a shared field twice', shows: { eggs: [[1, 1], [0, 8]] } },
     { title: 'Filling the table with 0 at the start', text: 'A 0 looks like a pair that can be reached without any eggs so far. Then the children begin wherever it is best. Pairs that are not possible need a mark of their own, such as −1.', wrong: 'Lets the children start anywhere', shows: { eggs: [[1, 9, 2]] } },
     { title: 'Three steps in place of nine', text: 'The children do not move in parallel. Each of the three steps of the first can go with each of the three steps of the second.', wrong: 'Moves both the same way', shows: { eggs: [[0, 0, 0], [4, 6, 0]] } },
-    { title: 'Stepping over the edge', text: 'From column 0 there is no step to the left. In Python the index −1 raises no error but means the last column, so the child suddenly stands on the other side.', wrong: 'Walks out on one side and in on the other', shows: { eggs: [[0, 0, 0, 0], [0, 0, 8, 5]] } },
+    { title: 'Stepping over the edge', text: 'At the left edge there is no step to the left. In Python the index −1 raises no error but means the last column, so the child suddenly stands on the other side.', wrong: 'Walks out on one side and in on the other', shows: { eggs: [[0, 0, 0, 0], [0, 0, 8, 5]] } },
   ],
   questions: [
     { q: 'Why do both children have to be in the same row?', a: 'Only then is it clear at once whether they share a field. If one walked ahead, the table would have to remember which fields are empty already, and that are far too many possibilities.' },
