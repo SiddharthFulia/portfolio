@@ -9,11 +9,14 @@ import { Modal } from 'antd'
 import { LeftOutlined } from '@ant-design/icons'
 import { Button } from '../../ui'
 
+/** Where a question belongs that is asked from in here. */
+export const overIt = () => document.querySelector('dialog.hs-over') ?? document.body
+
 export default function Beside({ wide, open, onBack, back, label, sheet, children }) {
   const box = useRef(null), last = useRef(null)
   if (open) last.current = children
-  /** Takes back a question that is still open, and says whether there was one. */
-  const unask = () => { const asked = !!box.current.querySelector('.ant-modal-confirm'); if (asked) Modal.destroyAll(); return asked }
+  /** Takes back a question that is still open, and says whether there was one. That of care/Question.jsx closes itself on Escape. */
+  const unask = () => { if (box.current.querySelector('.cr-modal')?.getClientRects().length) return true; const asked = !!box.current.querySelector('.ant-modal-confirm'); if (asked) Modal.destroyAll(); return asked }
   useEffect(() => {
     const el = box.current
     if (!el) return

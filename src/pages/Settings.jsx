@@ -313,7 +313,7 @@ function SettingsInner() {
               children: (
                 <div className="hs">
                   <ServerPanel data={server} loading={serverLoading} refresh={refreshEvery()} />
-                  <QueuesLine onOpen={() => setTab('queues')} />
+                  <QueuesLine on={tab === 'overview'} onOpen={() => setTab('queues')} />
                   <div className="ov-two">
                     <DatabasePanel data={dbStats} loading={dbLoading} />
                     <WorkersPanel rows={workers} loading={workersLoading} />
@@ -326,7 +326,8 @@ function SettingsInner() {
               children: <StorageTab data={diskStats} loading={diskLoading} onAsk={fetchDisk} refresh={refreshEvery()} />,
             },
             { key: 'server', children: <Suspense fallback={<CardSkeleton rows={6} />}><ServerTab onStorage={() => setTab('storage')} /></Suspense> },
-            { key: 'queues', children: <Suspense fallback={<CardSkeleton rows={6} />}><QueuesTab /></Suspense> },
+            // It listens as long as it is there, so it goes when another tab is chosen.
+            { key: 'queues', destroyOnHidden: true, children: <Suspense fallback={<CardSkeleton rows={6} />}><QueuesTab /></Suspense> },
             {
               key: 'visualize',
               children: <VisualizeTab pollMs={pollMs} refresh={refreshEvery(VISUALIZE_MIN_MS)} />,

@@ -7,6 +7,7 @@ import useMedia from '../../hooks/useMedia'
 import { Bone, Button } from '../ui'
 import { trouble } from './care/rules'
 import Question from './care/Question'
+import { overIt } from './house/Beside'
 import useChosen from './house/useChosen'
 import { NoAnswer, Nothing } from './house/States'
 import Lines from './queues/Lines'
@@ -51,6 +52,7 @@ export default function QueuesTab() {
   const state = useQueues(), now = useNow(), wide = useMedia('(min-width: 1024px)'), [chosen, choose, back] = useChosen('message', wide)
   const { lines, items, error, live, filter } = state, [ask, setAsk] = useState(null), [said, setSaid] = useState(null), list = useRef(null)
   const alone = (inside) => <div className="hs"><section className="hs-panel">{inside}</section></div>
+  useEffect(() => setAsk(null), [wide, chosen]) // the question stands over the message, and goes with it
   useEffect(() => { if (!said) return undefined; const t = setTimeout(setSaid, 8000, null); return () => clearTimeout(t) }, [said])
   if (!lines) {
     if (error?.code === 'VAULT') return alone(<div role="alert" className="hs-state"><p className="hs-state-head">The vault is closed</p><p>Open it again to see the queues.</p><Button size="large" onClick={async () => { if (await openVault()) again() }}>Open the vault</Button></div>)
@@ -75,7 +77,7 @@ export default function QueuesTab() {
       <Lead state={state} now={now} onLine={onLine} />
       <Lines lines={lines} pc={state.pc} now={now} chosen={filter.queue} onLine={onLine} />
       <Messages box={list} state={state} now={now} wide={wide} chosen={chosen} said={said} onChoose={choose} onBack={back} onAgain={(m) => carry('again', m)} onOut={setAsk} />
-      <Question order={asked && outOrder(asked, now)} begin={() => carry('out', asked)} onClose={() => setAsk(null)} />
+      <Question getContainer={overIt} order={asked && outOrder(asked, now)} begin={() => carry('out', asked)} onClose={() => setAsk(null)} />
     </div>
   )
 }

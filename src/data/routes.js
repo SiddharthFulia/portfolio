@@ -63,7 +63,7 @@ const PAGES = [
 // Behind the vault password. In the menu and in ⌘K, marked with a lock.
 export const VAULT_PAGES = [
   { path: "/deepfake", title: "Persona Studio", what: "Face swap, voice clone", blurb: "Face swap and voice clone. Needs the vault password.", vault: true, keywords: "deepfake vault" },
-  { path: "/settings", title: "Settings", what: "Server and queues", blurb: "Server, database and queues. Needs the vault password.", vault: true, keywords: "admin monitoring vault" },
+  { path: "/settings", title: "Settings", what: "Server and queues", blurb: "Server, database and queues. Needs the vault password.", vault: true, keywords: "admin monitoring vault queues messages jobs rabbitmq" },
 ];
 
 // What it is, in two to four plain words: the line under the name in the menu.

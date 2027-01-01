@@ -9,16 +9,18 @@ import './queues.css'
 
 const EVERY = 30_000
 
-export default function QueuesLine({ onOpen }) {
+/** `on`: the overview is the tab that is looked at. */
+export default function QueuesLine({ on: looked = true, onOpen }) {
   const [got, setGot] = useState(null), [error, setError] = useState(null)
   useEffect(() => {
+    if (!looked) return undefined
     let on = true
     const look = () => { if (!document.hidden) getLines(dayStart()).then((d) => on && (setGot(d), setError(null)), (e) => on && setError(e)) }
     look()
     const t = setInterval(look, EVERY)
     document.addEventListener('visibilitychange', look)
     return () => { on = false; clearInterval(t); document.removeEventListener('visibilitychange', look) }
-  }, [])
+  }, [looked])
   const all = got && overall(got.lines, Date.now(), got.pc)
   return (
     <section aria-label="Queues" className="hs-panel qu-over">

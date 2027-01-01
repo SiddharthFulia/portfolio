@@ -78,8 +78,8 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
 /** `order` from rules.js, work.js or pc.js, null: no question. `begin(order, password)` carries it out. When it has
     `modes`, one is chosen here with onMode(mode), and the next order comes with what that means. `instead` names something
     safer, and onInstead() asks about that. onDone() comes when the job has begun and the question is gone: before
-    that, its window would take the focus back. */
-export default function Question({ order, begin = beginJob, onMode, onInstead, onClose, onDone }) {
+    that, its window would take the focus back. `getContainer`: where it stands, when that isn't the page (house/Beside.jsx). */
+export default function Question({ order, begin = beginJob, onMode, onInstead, onClose, onDone, getContainer }) {
   const last = useRef(null), begun = useRef(false)
   if (order) last.current = order
   const close = (did, gone) => { // gone: it was closed while the server was still thinking, and another question may be open by now
@@ -88,7 +88,7 @@ export default function Question({ order, begin = beginJob, onMode, onInstead, o
   }
   const closed = () => { if (begun.current) { begun.current = false; onDone?.() } }
   return (
-    <Modal open={!!order} title={last.current?.title} footer={null} centered width={last.current?.modes ? 620 : 520} destroyOnHidden onCancel={() => close(false)} afterClose={closed} className="cr-modal">
+    <Modal open={!!order} title={last.current?.title} footer={null} centered width={last.current?.modes ? 620 : 520} destroyOnHidden getContainer={getContainer} onCancel={() => close(false)} afterClose={closed} className="cr-modal">
       {last.current && <Inside order={last.current} begin={begin} onMode={onMode} onInstead={onInstead} onClose={close} />}
     </Modal>
   )
