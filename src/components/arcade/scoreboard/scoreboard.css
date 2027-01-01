@@ -121,6 +121,7 @@
 .board-end { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; text-align: center; }
 .board-end:has(.board-offer, .board-said:not(:empty)) { padding-top: 14px; border-top: 1px solid var(--line); }
 .board-end .board-offer { width: 100%; height: auto; min-height: 48px; padding-block: 6px; font-size: 1rem; }
+.board-end .board-offer.ant-btn { line-height: 1.2; white-space: normal !important; } /* a long name takes a second line */
 .board-sent { font-size: 0.8125rem; line-height: 1.45; text-wrap: balance; color: rgb(var(--ink-2-c)); }
 .board-said { font-size: 0.9375rem; line-height: 1.4; text-wrap: balance; }
 .board-said:empty { display: none; }
@@ -159,14 +160,25 @@
    the offer it belongs to. */
 @container (max-height: 420px) and (min-width: 480px) {
   .board-end:has(.board-offer) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .board-end .board-offer { white-space: normal; line-height: 1.2; }
+  .board-end .board-offer { padding: 2px 6px; }
   .board-end :is(.board-sent, .board-said) { order: 1; grid-column: 1 / -1; }
 }
 @container (max-height: 420px) and (max-width: 479px) {
   .game-overlay-in:has(.board-offer) dl { gap: 6px; }
   .game-overlay-in:has(.board-offer) dl > div { display: flex; align-items: baseline; justify-content: center; gap: 7px; min-width: 0; padding: 3px 11px; }
 }
-@container (max-height: 320px) and (max-width: 479px) { .game-overlay-in:has(.board-offer) { gap: 5px; padding-block: 6px; } }
+@container (max-height: 331px) or ((max-height: 339px) and (max-width: 479px)) {
+  .game-overlay-in:has(.board-offer) { gap: 3px; padding-block: 4px; }
+  .game-overlay-in:has(.board-offer) .nb-mark { width: 40px; }
+  .game-overlay-in:has(.board-offer) h2 { font-size: 1.375rem; }
+  .game-overlay-in:has(.board-offer) > [role='status'] p { font-size: 0.8125rem; line-height: 1.35; }
+  .board-end:has(.board-offer) { padding-top: 5px; }
+  .board-end .board-offer { padding-block: 2px; }
+  .board-end .board-sent { line-height: 1.3; }
+}
+@container (max-height: 339px) and (max-width: 279px) { .game-overlay-in:has(.board-offer) .nb { gap: 6px; margin-right: 34px; } } /* clear of the heart */
+/* Lower still, with a new best: it is the score that stands above the board, so the numbers come after the offer. */
+@container (max-height: 283px) and (max-width: 479px) { .game-overlay-in:has(.board-offer):has(.nb) dl { order: 1; } }
 /* One question at a time where the card is low: the line about a coffee waits for a later result. */
 @container (max-height: 520px) { .board-end:has(.board-offer) ~ .kofi-spot { display: none; } }
 @container (max-height: 700px) { .game-overlay .board-end ~ .kofi-spot { margin-bottom: 0; } } /* clear of the edge of the card */
