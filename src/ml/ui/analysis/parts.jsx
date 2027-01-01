@@ -6,7 +6,7 @@ import { useNear, useWidth } from './use.js'
 import './analysis.css'
 
 // A number and the word behind it stay on one line.
-const together = (t) => t.replace(/(\d%?) (?=[a-zA-Zµ°²³/]+)/g, '$1\u00a0').replace(/\b(Group|Row|row|step) (?=\d)/g, '$1\u00a0')
+const together = (t) => t.replace(/(\d%?) (?=[a-zA-Zµ°²³/]+)/g, '$1\u00a0').replace(/\b(Group|Row|row|step) (?=\d)/g, '$1\u00a0').replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0')
 /** A sentence. Names of columns and classes that stand in “ ” are set apart by their weight; one with a comma keeps its marks. */
 export function Say({ children, as: As = 'p', className = '' }) {
   if (!children) return null

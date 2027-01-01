@@ -46,6 +46,7 @@ export default ({ A, is, yes, loadSet }) => {
       yes('a run that was cut says why', partOf({ ...a, ending: 'Its time was up.' }).includes('Its time was up. These are the scores of what it had learned by then.') && !free('').includes('learned by then'))
       yes('no credit, no source', !free('').includes('Source') && !free(null).includes('Source')); const sly = free(`x javascript:alert(1) https://a.org/"onclick="alert(1) ${bad}`); yes('a credit can do nothing else', !/href="(?!https?:)/.test(sly) && !/\sonclick="/.test(sly.replace(/&quot;/g, '')) && sly.includes('&lt;img')); is('and its one link ends at the quote', links(sly).join(), 'https://a.org/')
       is('a formula that is no formula', wrongIn(partOf({ facts: factsOf({ result: { scores: {}, steps: 3 } }), result: { scores: {}, steps: 3 }, page: { title: 'T', math: [{ id: 'model', title: 'M', tex: 'x', say: '', signs: [] }] }, tex: () => '<img src=x onerror=1>' })), '')
+      yes('a size in the title stays in one piece', partOf({ ...a, name: 'Digits, 8 × 8, Softmax regression' }).includes('>Digits, 8\u00a0×\u00a08, Softmax regression</h1>'))
       is('file names', ['Penguins, Decision tree', '../../a<b>.html', '', 'Žluťoučký kůň'].map(fileName).join(' '), 'penguins-decision-tree.html a-b-html.html report.html zlutoucky-kun.html')
     },
     'report: formulas in parts': () => {

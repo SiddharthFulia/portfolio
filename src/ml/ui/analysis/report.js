@@ -26,7 +26,7 @@ const MATH = /^<(span|math)[\s>][\s\S]*<\/(span|math)>$/
 const math = (t) => (typeof t === 'string' && MATH.test(t) && !/<(script|style|img|iframe|a)\b|\son\w+=/i.test(t) ? new Safe(t) : t)
 
 // A number and its unit stay together; names in “ ” are set apart by their weight.
-const together = (t) => t.replace(/(\d%?) (?=[a-zA-Zµ°²³/]+)/g, '$1\u00a0').replace(/\b(Group|Row|row|step) (?=\d)/g, '$1\u00a0')
+const together = (t) => t.replace(/(\d%?) (?=[a-zA-Zµ°²³/]+)/g, '$1\u00a0').replace(/\b(Group|Row|row|step) (?=\d)/g, '$1\u00a0').replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0')
 const say = (t) => together(String(t ?? '')).split(/(“[^”]*”)/).map((p, i) => (i % 2 ? html`<b>${p.includes(',') ? p : p.slice(1, -1)}</b>` : p))
 /** Addresses in a text of ours as links. They are written out, for paper. */
 const linked = (t) => t.split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;)])/).map((p, i) => (i % 2 ? html`<a href="${p}" target="_blank" rel="noopener noreferrer">${p}</a>` : p))
@@ -129,7 +129,7 @@ const asked = ({ facts: f, data: t, page }) => {
 const some = (names, room) => { let n = 0, long = 0; while (n < names.length && (n < 2 || long + String(names[n]).length < room)) long += String(names[n++]).length + 2; return n >= names.length - 1 ? names.join(', ') : `${names.slice(0, n).join(', ')} and ${big(names.length - n)} more` }
 function data({ facts: f, data: t, result, credit }) {
   const own = S.ownColumns(t?.columns), names = own.length ? own.map((c) => c.name) : f.columns, train = result.n?.train ?? result.rows?.train?.length, test = result.n?.test ?? result.rows?.test?.length, asks = f.kind === 'class' || f.kind === 'number', n = train + (test ?? 0) || (t?.n ?? f.at?.n ?? 0)
-  return html`<section><h2>Data</h2><dl>${fact('Table', t?.title)}${n > 0 && fact('Rows', `${f.from ? `${big(f.from.rows)}, of which ${big(n)} were picked by chance` : big(n)}${test ? `: ${big(train)} to learn from, ${big(test)} held back` : asks ? ', none held back' : ''}`)}
+  return html`<section><h2>Data</h2><dl>${fact('Table', t?.title && together(t.title))}${n > 0 && fact('Rows', `${f.from ? `${big(f.from.rows)}, of which ${big(n)} were picked by chance` : big(n)}${test ? `: ${big(train)} to learn from, ${big(test)} held back` : asks ? ', none held back' : ''}`)}
 ${f.kind === 'class' && fact(S.count(f.classes.length, 'class', 'classes'), some(f.classes, 90))}
 ${names.length > 0 && fact(t?.picture ? 'Columns' : S.count(names.length, 'column'), t?.picture ? `${big(names.length)} brightness values of a picture` : some(names, 130))}</dl>${credit && html`<div class="credit">${String(credit).split('\n').filter(Boolean).slice(0, 6).map((l, i) => html`<p>${linked(i ? l : `Source: ${t?.title && l.startsWith(`${t.title}: `) ? l.slice(t.title.length + 2) : l}`)}</p>`)}</div>`}</section>`
 }
@@ -174,7 +174,7 @@ function pictures({ facts: f, curve, looks, groups, drawn }) {
 
 export function partOf(all) {
   const { facts: f, name, date, from, page, model, run } = all, title = page?.title ?? run?.title ?? S.nameOfId(model?.slug ?? all.result.slug ?? 'model'), main = f.scores[0], { first, rest } = pictures(all), facts = all.data ? data(all) : null, goal = asked(all)
-  return html`<div class="first"><header><p class="what">${title}${all.data?.title ? ` on ${all.data.title}` : ''}${date ? `, ${date}` : ''}</p><h1${String(name || title).length > 42 && html` class="long"`}>${name || title}</h1>${goal && html`<p class="goal">${say(goal)}</p>`}</header>
+  return html`<div class="first"><header><p class="what">${together(`${title}${all.data?.title ? ` on ${all.data.title}` : ''}${date ? `, ${date}` : ''}`)}</p><h1${String(name || title).length > 42 && html` class="long"`}>${together(String(name || title))}</h1>${goal && html`<p class="goal">${say(goal)}</p>`}</header>
 <section class="answer"><div><p class="head">${say(f.head)}</p>${f.note && html`<p>${say(f.note)}</p>`}${f.small && html`<p class="note">${say(f.small)}</p>`}${all.ending && html`<p class="note">${say(`${all.ending} These are the scores of what it had learned by then.`)}</p>`}</div>
 ${main?.than ? html`<div>${bars([{ name: 'This model', value: main.value, text: main.text, low: main.range?.[0], high: main.range?.[1] }, { name: up(main.than.name), value: main.than.share ?? main.than.value, text: main.than.text, tone: '#a9a9ae' }], { most: f.k ? 1 : null, words: f.k ? 'Right answers' : 'Off on average, shorter is better' })}<p class="note">${f.k ? 'The share of right answers.' : 'Off on average: shorter is better.'}${main.range && f.held && ` ${S.range(main.range)}`}</p></div>` : ''}</section>
 <div class="pair">${[first, facts].filter(Boolean)}${!(first && facts) && settings({ ...all, title })}</div>${first && facts && settings({ ...all, title }, true)}${scores(all)}</div>
