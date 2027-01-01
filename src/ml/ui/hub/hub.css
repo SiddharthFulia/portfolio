@@ -1,0 +1,96 @@
+/* /ml, the hub. Shared things are in ../ml.css. */
+
+/* ── The first screen: words on the left, and a field that forms around them ── */
+.mlh-hero { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: min(calc(100svh - var(--nav-bottom) - 12px), 720px); min-height: 500px; }
+.mlh-living { position: absolute; inset: -18px calc(-1 * clamp(0px, 4vw, 64px)) 52px; cursor: crosshair; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
+  -webkit-mask: radial-gradient(ellipse 50% 66% at 68% 48%, #000 40%, rgb(0 0 0 / 0.7) 62%, rgb(0 0 0 / 0.22) 84%, transparent), linear-gradient(90deg, #000 80%, transparent), linear-gradient(transparent, #000 12%, #000 80%, transparent); -webkit-mask-composite: source-in; mask: radial-gradient(ellipse 50% 66% at 68% 48%, #000 40%, rgb(0 0 0 / 0.7) 62%, rgb(0 0 0 / 0.22) 84%, transparent), linear-gradient(90deg, #000 80%, transparent), linear-gradient(transparent, #000 12%, #000 80%, transparent); mask-composite: intersect; }
+.mlh-living canvas { display: block; width: 100%; height: 100%; }
+.mlh-words { position: relative; align-self: center; max-width: 34rem; padding-bottom: 12px; pointer-events: none; }
+.mlh-words h1 { text-wrap: balance; }
+.mlh-words .ml-lead { max-width: 30rem; }
+.mlh-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.mlh-go > * { pointer-events: auto; }
+.mlh-foot { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; padding-top: 10px; }
+.mlh-foot > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.mlh-foot b { min-width: 6.6em; font-weight: 500; color: rgb(var(--ink-1-c)); }
+.mlh-shapes { display: flex; flex: none; align-items: center; gap: 8px; }
+@media (max-width: 1023.98px) { .mlh-hint { flex-basis: 100%; } }
+@media (max-width: 860px) {
+  .mlh-hero { height: auto; min-height: 0; }
+  .mlh-living { position: relative; inset: auto; order: 2; height: clamp(300px, 46svh, 420px); margin: 8px calc(-1 * var(--pad)) 0;
+    -webkit-mask: linear-gradient(transparent 0, #000 14%, #000 86%, transparent); mask: linear-gradient(transparent 0, #000 14%, #000 86%, transparent); -webkit-mask-composite: source-over; mask-composite: add; }
+  .mlh-hero { display: flex; flex-direction: column; padding-top: 30px; }
+  .mlh-words { order: 1; align-self: stretch; padding: 0; }
+  .mlh-go { margin-top: 22px; }
+  .mlh-go > *, .mlh-go > a > * { flex: 1 1 auto; width: 100%; max-width: 20rem; }
+  .mlh-go > a { display: flex; }
+  .mlh-go :is(button, a > *) { padding-inline: 14px; }
+  .mlh-foot { order: 3; flex-direction: column; align-items: stretch; padding-top: 4px; }
+  .mlh-shapes { justify-content: space-between; }
+}
+
+/* ── Five models for somebody who begins: one line with a way through it ── */
+.mlh-begin { margin-top: clamp(40px, 5vw, 64px); }
+.mlh-begin > p { margin-bottom: 14px; color: rgb(var(--ink-2-c)); }
+.mlh-begin ol { position: relative; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 12px; }
+.mlh-begin ol::before { content: ''; position: absolute; left: 6px; right: calc((100% - 48px) / 5 - 6px); top: 6px; height: 1px; background: linear-gradient(90deg, rgb(var(--accent-c)), var(--rose), var(--fuchsia)); opacity: 0.55; }
+.mlh-begin a { position: relative; display: block; min-height: 44px; padding: 26px 8px 8px 0; border-radius: 10px; }
+.mlh-begin a::before { content: ''; position: absolute; left: 0; top: 0; width: 13px; height: 13px; border: 3px solid rgb(var(--bg-c)); border-radius: 50%; background: rgb(var(--accent-c)); box-shadow: 0 0 0 1px rgb(var(--accent-c) / 0.5); transition: scale 200ms var(--ease-out); }
+.mlh-begin li:nth-child(n + 3) a::before { background: var(--rose); box-shadow: 0 0 0 1px color-mix(in srgb, var(--rose) 50%, transparent); } .mlh-begin li:nth-child(5) a::before { background: var(--fuchsia); box-shadow: 0 0 0 1px color-mix(in srgb, var(--fuchsia) 50%, transparent); }
+.mlh-begin b { display: block; font-weight: 600; }
+.mlh-begin span { font-size: 0.9375rem; color: rgb(var(--ink-2-c)); }
+@media (hover: hover) { .mlh-begin a:hover::before { scale: 1.35; } .mlh-begin a:hover span { color: rgb(var(--ink-1-c)); } }
+@media (max-width: 767.98px) {
+  .mlh-begin ol { grid-auto-flow: row; gap: 0; }
+  .mlh-begin ol::before { left: 6px; right: auto; top: 20px; bottom: 30px; width: 1px; height: auto; background: linear-gradient(rgb(var(--accent-c)), var(--rose), var(--fuchsia)); }
+  .mlh-begin a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 11px 0 11px 30px; }
+  .mlh-begin a::before { top: 17px; }
+}
+
+/* ── The shelf ── */
+.mlh-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 26px; }
+.mlh-bar > .ant-input-affix-wrapper { flex: 1 1 300px; max-width: 440px; min-height: 48px; }
+.mlh-bar .ant-input-prefix { margin-right: 10px; color: rgb(var(--ink-3-c)); }
+.mlh-families { margin-top: 14px; }
+.mlh-rows { min-height: 70vh; margin-top: 44px; }
+.mlh-row + .mlh-row { margin-top: 56px; }
+.mlh-row > header { display: grid; gap: 2px; margin-bottom: 18px; }
+.mlh-row h3 { display: flex; align-items: center; gap: 10px; }
+.mlh-row > header p { max-width: 76ch; text-wrap: balance; padding-left: 19px; font-size: 0.9375rem; }
+.mlh-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.mlh-cards > li { display: grid; min-width: 0; }
+.mlh-card { display: flex !important; flex-direction: column; }
+.mlh-drawing { display: block; width: 100%; aspect-ratio: 16 / 10; padding: 14px 16px 0; overflow: visible; }
+.mlh-card-words { display: flex; flex: 1; flex-direction: column; gap: 5px; padding: 12px 18px 17px; }
+.mlh-card-words b { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
+.mlh-card-words > span:not(.ml-level) { font-size: 0.9375rem; line-height: 1.45; text-wrap: pretty; color: rgb(var(--ink-2-c)); }
+.mlh-card-words .ml-level { margin-top: auto; padding-top: 9px; font-size: 0.8125rem; }
+/* a drawing comes as it was made: points first, then the lines */
+.mlh-drawing[data-here] > :is(.d, .k) { animation: mlh-in 500ms var(--ease-out) backwards; }
+.mlh-drawing[data-here] > .l { animation: mlh-in 700ms 160ms var(--ease-out) backwards; }
+@keyframes mlh-in { from { opacity: 0; } }
+.mlh-none { display: grid; justify-items: center; gap: 16px; padding: 64px 0; text-align: center; color: rgb(var(--ink-2-c)); }
+@media (max-width: 1119.98px) { .mlh-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 859.98px) { .mlh-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (max-width: 639.98px) {
+  .mlh-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .mlh-card { flex-direction: row; align-items: center; }
+  .mlh-drawing { flex: none; width: 124px; aspect-ratio: 16 / 11; padding: 10px 0 10px 12px; }
+  .mlh-card-words { align-self: stretch; justify-content: center; gap: 3px; padding: 13px 16px; }
+  .mlh-card-words > span:not(.ml-level) { display: -webkit-box; overflow: hidden; font-size: 0.875rem; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .mlh-card-words .ml-level { margin-top: 0; padding-top: 5px; }
+  .mlh-bar > .ant-input-affix-wrapper { max-width: none; }
+  .mlh-row + .mlh-row { margin-top: 44px; }
+}
+
+/* ── Own data ── */
+.mlh-own { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; padding: clamp(24px, 4.4vw, 60px); }
+.mlh-own a { display: inline-block; margin-top: 26px; }
+.mlh-own ul { display: grid; }
+.mlh-own li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 2px 14px; padding-block: 18px; }
+.mlh-own li + li { border-top: 1px solid var(--line); }
+.mlh-own li > svg { grid-row: span 2; margin-top: 2px; color: rgb(var(--accent-words-c, var(--accent-c))); }
+.mlh-own li > b { font-weight: 600; }
+.mlh-own li > span { font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+@media (max-width: 859.98px) { .mlh-own { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .mlh-drawing[data-here] > * { animation: none !important; } }
