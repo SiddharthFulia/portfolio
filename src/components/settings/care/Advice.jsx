@@ -134,7 +134,7 @@ export default function Advice({ stand, rows, names, bar, picks, chosen, free, b
   const sight = useRef(onSight); sight.current = onSight
   useEffect(() => {
     if (!some || !go.current) { sight.current(false); return undefined }
-    const eye = new IntersectionObserver(([e]) => sight.current(e.isIntersecting), { threshold: 0.9 })
+    const eye = new IntersectionObserver((seen) => sight.current(seen.at(-1).isIntersecting), { threshold: 0.9 })
     eye.observe(go.current)
     return () => eye.disconnect()
   }, [some])
