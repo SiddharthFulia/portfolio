@@ -2,7 +2,8 @@
 // 1. numbers (src/ml/core/analysis.js) against scikit-learn, scipy and numpy: ref/analysis.json, made by ref/analysis.py
 // 2. the look at a table: what is odd about it has to be found, and nothing else
 // 3. sentences (src/ml/ui/analysis/say.js): right words at every edge
-// 4. the printed report: texts of visitors stay texts
+// 4. what a run is judged by (src/ml/ui/analysis/facts.js), for a real run of every model
+// 5. the printed report: texts of visitors stay texts
 import { readFileSync, existsSync } from 'node:fs'
 import * as A from '../../src/ml/core/analysis.js'
 import { makeRng } from '../../src/ml/core/rng.js'
@@ -163,7 +164,7 @@ tests.look = async () => {
     try { const r = A.finish(A.lookAt(data)); yes(`${what}: no leak is claimed`, r.leaks.length === 0) } catch (e) { bad.push(`look: ${what}: ${e.stack}`) }
 }
 
-for (const file of ['say', 'report']) if (existsSync(new URL(`./analysis-${file}.mjs`, import.meta.url))) Object.assign(tests, (await import(`./analysis-${file}.mjs`)).default({ A, is, yes, same, ref, loadSet, makeRng }))
+for (const file of ['say', 'facts', 'report']) if (existsSync(new URL(`./analysis-${file}.mjs`, import.meta.url))) Object.assign(tests, (await import(`./analysis-${file}.mjs`)).default({ A, is, yes, same, ref, loadSet, makeRng }))
 
 for (const key of Object.keys(tests)) {
   if (!key.includes(only)) continue

@@ -1,0 +1,113 @@
+// What a finished run is judged by, worked out once for all pictures: the rows it was measured on with their truth, the answer of
+// somebody who only guesses, the scores worth showing. Quick things only; what takes long is asked for by the pictures themselves.
+//
+//   factsOf({ model?, task?, data?, result, names? }) → {
+//     kind      'class' | 'number' | 'groups' | 'other'      held      true when the rows were kept away from the training
+//     at        { rows (numbers of the rows in data), y, p, P, n } or null                          seen    the same for the training rows
+//     classes, k, columns, target, options (the classes of a class column, by column)               rowName(i) for the place i in `at`
+//     focus     the class that is looked at first                      present   how many classes have rows here
+//     c, guess, duel, r, g              confusion, the guess, both against each other; errors of the model and of the guess
+//     head, note, scores: [{ id, label, text, say, than }] }
+import * as A from '../../core/analysis.js'
+import { SCORES } from '../../core/metrics.js'
+import { aimOf } from '../../core/run.js'
+import { num, words } from '../../stage/fmt.js'
+import * as S from './say.js'
+
+const list = (v, kind = Float64Array) => (v === null || v === undefined ? null : v instanceof kind ? v : kind.from(v, (x) => (x === null ? NaN : x)))
+const nameOf = (c, i) => String(c?.name ?? c ?? `x${i + 1}`)
+
+/** The rows of one part of a run with their truth; null when the run kept no answers, or belongs to other data. */
+function part(answers, rows, data, k) {
+  const p = list(answers?.predictions)
+  if (!p?.length) return null
+  const n = p.length, ids = rows?.length >= n ? Int32Array.from(rows.slice?.(0, n) ?? rows) : null
+  let y = list(answers.truth)
+  if (!y && ids && data?.y && ids.every((i) => i < data.n)) y = Float64Array.from(ids, (i) => data.y[i])
+  const P = k > 1 && answers.proba?.length === n * k ? list(answers.proba) : null
+  return { rows: ids, y, p, P, n }
+}
+
+export const shownScore = (v, form) => (form === 'percent' ? S.percent(v) : num(v))
+const WHAT = {
+  accuracy: 'The share of right answers.',
+  f1: 'High when a class is found and the answer is right. The mean of all classes.',
+  auc: '0.5 is throwing a coin, 1 never mixes the two up.',
+  logLoss: 'Punishes being sure and wrong. 0 is perfect.',
+  rmse: 'Like the mean error, but large errors count more.',
+  r2: '1 is perfect, 0 is no better than the mean.',
+  mae: 'How far off an answer is on average.',
+  silhouette: 'From −1 to 1: how clearly the groups are apart.',
+  rand: 'Agreement with the known classes: 0 is chance, 1 the same.',
+}
+
+export function factsOf({ model = null, task = null, data = null, result, names = null }) {
+  const classes = names?.classes ?? (Array.isArray(data?.classes) ? data.classes : null), sc = result.scores?.test ?? result.scores?.train ?? {}, has = (...ids) => ids.some((id) => sc[id] !== undefined)
+  const aim = model?.needs ? aimOf(model, { classes: classes ?? result.classes }) : null
+  task = model?.task ?? task
+  // what the model learns; without the model what its scores say, since some can learn both; at last its task
+  const kind = aim === 'class' || aim === 'number' ? aim : task === 'clustering' || has('silhouette') ? 'groups' : aim ? 'other' : has('accuracy') ? 'class' : has('r2', 'mae', 'rmse') ? 'number' : { classification: 'class', regression: 'number' }[task] ?? 'other'
+  const k = kind === 'class' ? classes?.length || result.classes || 0 : 0
+  const held = part(result.held, result.rows?.test, data, k), seen = part(result.seen, result.rows?.train, data, k), at = held ?? seen
+  const columns = names?.columns ?? (data?.columns ?? data?.names ?? []).map(nameOf), target = nameOf(names?.target ?? data?.target ?? 'y', 0)
+  const f = {
+    kind, task, held: !!held, at, seen, k, columns, target, classes: kind === 'class' ? classes ?? Array.from({ length: k }, (_, i) => `Class ${i + 1}`) : null, truth: classes,
+    options: (data?.columns ?? []).map((c) => (c?.kind === 'class' ? c.classes ?? null : null)), model, data, result,
+    rowName: (i) => `row ${((data?.rows?.[at?.rows?.[i]] ?? at?.rows?.[i] ?? i) + 1).toLocaleString('en-US')}`, c: null, guess: null, duel: null, r: null, g: null, head: '', note: '', scores: [],
+  }
+  const score = (id, extra = {}) => { const v = sc[id] ?? extra.value, how = model?.scoreNames?.[id] ?? SCORES[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: how.label, value: v, form: how.form, text: shownScore(v, how.form), say: WHAT[id] ?? '', ...extra }) }
+  const trained = result.rows?.train && data?.y ? result.rows.train : null, ctx = { classes: f.classes, columns, target }
+
+  if (kind === 'class' && at?.y && k > 1) {
+    f.c = A.confusionOf(at.y, at.p, k)
+    f.guess = A.guessOf(trained ? data.y : at.y, trained, k)
+    f.duel = A.duel(at.y, at.p, new Float64Array(at.n).fill(f.guess))
+    Object.assign(f, S.headClasses(f.c, f.duel, f.guess, ctx, { seen: !held }))
+    // the class worth a closer look: the rarer one of two, else the one that is hardest to find
+    const there = f.c.each.map((e, i) => ({ ...e, i })).filter((e) => e.rows)
+    f.present = there.length
+    f.focus = (k === 2 ? there.sort((a, b) => a.rows - b.rows || b.i - a.i) : there.sort((a, b) => a.recall - b.recall))[0]?.i ?? 0
+    score('accuracy', { value: f.c.accuracy, than: { share: f.duel.b / at.n, text: S.percent(f.duel.b / at.n), name: `always ${S.named(f.classes[f.guess])}` }, range: A.shareRange(f.c.hits, at.n) })
+    score('f1')
+    if (k === 2) score('auc'); else score('logLoss')
+  } else if (kind === 'number' && at?.y) {
+    const mean = A.guessOf(trained ? data.y : at.y, trained)
+    f.guess = mean
+    f.r = A.residualsOf(at.y, at.p); f.g = A.residualsOf(at.y, new Float64Array(at.n).fill(mean)); f.duel = A.duel(at.y, at.p, new Float64Array(at.n).fill(mean), { classes: false })
+    Object.assign(f, S.headNumbers(f.r, f.g, f.duel, ctx, { seen: !held }))
+    score('mae', { value: f.r.mae, label: 'Off on average', text: S.value(f.r.mae, target), than: { value: f.g.mae, text: S.value(f.g.mae, target), name: 'always the mean' } })
+    score('rmse', { value: f.r.rmse, text: S.value(f.r.rmse, target), say: WHAT.rmse }); score('r2', { value: f.r.r2 })
+  } else if (kind === 'groups' && at) {
+    const sizes = new Map(); let noise = 0
+    for (const v of at.p) if (v >= 0) sizes.set(v, (sizes.get(v) ?? 0) + 1); else noise++
+    f.groups = { n: at.n, noise, mean: sc.silhouette, groups: [...sizes].sort((a, b) => a[0] - b[0]).map(([id, n]) => ({ id, n })) }
+    Object.assign(f, S.headGroups(f.groups))
+    f.scores.push({ id: 'groups', label: 'Groups', value: sizes.size, text: num(sizes.size), say: noise ? `And ${S.count(noise, 'row')} in none of them.` : 'Every row is in one of them.' })
+    score('silhouette'); score('rand')
+  } else {
+    for (const id of Object.keys(sc).slice(0, 4)) score(id)
+    f.head = result.steps ? `The training ended after ${S.count(result.steps, 'step')}.` : 'The training has ended.'
+    if (kind !== 'other' && !at) f.note = 'The single answers of this run were not kept, so only its scores can be shown.'
+  }
+  f.small = kind === 'class' || kind === 'number' ? (held ? S.small(at.n, { classes: kind === 'class' }) : at ? 'No rows were held back, so these numbers say nothing about new rows.' : '') : ''
+  return f
+}
+
+/** The values of a run over its steps: { steps, values: { loss: […] }, held: name or null } from frames or from the curves of the server. */
+export function curvesOf(source) {
+  if (source?.step) { const { step, ...values } = source; return { steps: step, values } }
+  const steps = [], values = {}
+  for (const f of source ?? []) {
+    if (!f.values) continue
+    const at = steps.at(-1) === f.step ? steps.length - 1 : steps.push(f.step) - 1
+    for (const id in f.values) { const v = f.values[id]; if (Number.isFinite(v)) (values[id] ??= [])[at] = v }
+  }
+  for (const id in values) values[id] = Array.from({ length: steps.length }, (_, i) => values[id][i] ?? null)
+  return { steps, values }
+}
+const HELD = ['held', 'heldLoss', 'test', 'testLoss', 'valid', 'validLoss']
+/** Which curve is the loss on held-out rows: one of these names, and of the same size as the loss where both begin (elsewhere `held` may count something). */
+export const heldOf = ({ loss, ...values }) => HELD.find((id) => {
+  const i = values[id]?.findIndex((v, at) => Number.isFinite(v) && Number.isFinite(loss?.[at])) ?? -1, by = i < 0 ? 0 : values[id][i] / loss[i]
+  return by > 0.2 && by < 5
+}) ?? null
