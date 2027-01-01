@@ -15,6 +15,7 @@ import { useTraining } from '../ml/ui/run/training'
 import Desk, { secondRun, SMALL, useSetup } from '../ml/ui/model/Desk'
 import Missing from '../ml/ui/model/Missing'
 import { Heading } from '../ml/ui/model/Part'
+import { plain } from '../ml/ui/model/Said'
 import '../styles/bench.css'
 import '../ml/ui/ml.css'
 import '../ml/ui/model/model.css'
@@ -32,7 +33,7 @@ function Head({ of, children }) {
   return (
     <header ref={box} className="mlm-head">
       <h1 className="text-title"><Heading of={of.title} /></h1>
-      <p className="mlm-about">{of.about}</p>
+      <p className="mlm-about">{plain(of.about)}</p>
       <nav aria-label="Breadcrumb" className="mlm-trail"><Link to="/ml"><ArrowLeft size={16} aria-hidden /> All models</Link><Link to={`/ml?family=${family.id}#models`}>{family.name}</Link><Level level={of.level} /></nav>
       {children && <div className="mlm-acts">{children}</div>}
     </header>

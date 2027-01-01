@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui'
 import CategoryRail from '../../../components/redesign/ui/CategoryRail'
 import Param from '../parts/Param'
 import { useRead } from '../run/training'
+import { plain } from './Said'
 import Sets from './Sets'
 import { paramsOf } from './setup'
 
@@ -20,9 +21,9 @@ export function Ways({ model, value, onChange, label = 'Way to train', list = fa
   return (
     <div className="mlm-ways">
       {list || !inSight(ways)
-        ? <Select aria-label={label} size="large" value={value} onChange={onChange} listHeight={460} classNames={{ popup: { root: 'mlm-way-list' } }} options={ways.map((w) => ({ value: w.id, label: w.label, say: w.say }))} optionRender={({ data }) => <><b>{data.label}</b><span>{data.say}</span></>} />
+        ? <Select aria-label={label} size="large" value={value} onChange={onChange} listHeight={460} classNames={{ popup: { root: 'mlm-way-list' } }} options={ways.map((w) => ({ value: w.id, label: w.label, say: plain(w.say) }))} optionRender={({ data }) => <><b>{data.label}</b><span>{data.say}</span></>} />
         : <CategoryRail label={label} small cell={120} value={value} onChange={onChange} options={ways.map((w) => ({ key: w.id, label: w.label }))} />}
-      {say && <p className="ml-small">{now.say}</p>}
+      {say && <p className="ml-small">{plain(now.say)}</p>}
     </div>
   )
 }
@@ -77,7 +78,7 @@ export function Go({ run, onTrain, onSeed, seed, fresh = true, children = 'Train
   return (
     <div className="mlm-go">
       {long
-        ? <Button size="large" icon={<Square size={15} aria-hidden />} onClick={() => run.stop()}>Stop</Button>
+        ? <Button size="large" data-stop icon={<Square size={15} aria-hidden />} onClick={() => run.stop()}>Stop</Button>
         : <Button variant={fresh || state === 'idle' ? 'primary' : 'secondary'} size="large" data-train icon={<Play size={17} aria-hidden />} onClick={onTrain}>{children}</Button>}
       <Button size="large" className="mlm-dice" icon={<Dices size={19} />} aria-label={`Train with other random numbers, now ${seed}`} title="Other random numbers" onClick={onSeed} />
     </div>

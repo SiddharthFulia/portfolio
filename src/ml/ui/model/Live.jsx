@@ -5,7 +5,8 @@ import { Pause, Play, RotateCcw } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import { View } from '../../stage'
 import { Mark } from '../../stage/marks.jsx'
-import Rich from '../parts/Rich'
+import { readable } from '../../core/fit.js'
+import Said, { plain } from './Said'
 import { shown } from '../parts/Param'
 import Tex from '../parts/Tex'
 import { useRead } from '../run/training'
@@ -40,7 +41,7 @@ export function Flow({ page, model, t, ways, names }) {
     <div className="mlm-flow" data-field={flow.view ? '' : undefined}>
       {flow.tex && <Tex block className="mlm-formula">{flow.tex}</Tex>}
       <div>
-        <p className="mlm-flow-say"><Rich>{flow.say}</Rich></p>
+        <p className="mlm-flow-say"><Said>{flow.say}</Said></p>
         <Signs of={flow.signs} />
       </div>
       {flow.view && <Field page={page} t={t} ways={ways} names={names} ours={model.ways} />}
@@ -54,9 +55,9 @@ function Way({ way, text, run, all, i, now, view, names, loss, onTake }) {
     <article className="mlm-way" aria-label={way.label}>
       <h3 className="text-h3"><Mark i={i} /> {way.label}</h3>
       <div className="mlm-way-view">{count > 0 && <View id={view.id ?? view} small frames={run.frames} at={Math.min(at, count - 1)} names={names} />}</div>
-      <p>{text?.say ?? way.say}</p>
-      {text && <dl><div><dt>Good</dt><dd><Rich>{text.good}</Rich></dd></div><div><dt>Bad</dt><dd><Rich>{text.bad}</Rich></dd></div></dl>}
-      <p className="mlm-way-here ml-num">{result ? `${result.steps.toLocaleString('en-US')} ${result.steps === 1 ? 'round' : 'rounds'}${Number.isFinite(result.values?.[loss]) ? `, ${loss} ${shown(+result.values[loss].toPrecision(3))}` : ''}` : '\u00a0'}</p>
+      <p>{plain(text?.say ?? way.say)}</p>
+      {text && <dl><div><dt>Good</dt><dd><Said>{text.good}</Said></dd></div><div><dt>Bad</dt><dd><Said>{text.bad}</Said></dd></div></dl>}
+      <p className="mlm-way-here ml-num">{result ? `${readable(result.steps)} ${result.steps === 1 ? 'round' : 'rounds'}${Number.isFinite(result.values?.[loss]) ? `, ${loss} ${shown(+result.values[loss].toPrecision(3))}` : ''}` : '\u00a0'}</p>
       <Button className="!min-h-[44px]" disabled={now} icon={<Play size={16} aria-hidden />} onClick={onTake}>{now ? 'On the stage now' : 'Train this way'}</Button>
     </article>
   )

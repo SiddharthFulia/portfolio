@@ -9,10 +9,11 @@ import { MODELS } from '../../list.js'
 import { familyOf } from '../../families.js'
 import Code, { CopyCode } from '../parts/Code'
 import Level from '../parts/Level'
-import Rich, { Paragraphs } from '../parts/Rich'
 import { shown } from '../parts/Param'
 import Tex from '../parts/Tex'
+import { readable } from '../../core/fit.js'
 import { useRead } from '../run/training'
+import Said, { Paragraphs, plain } from './Said'
 
 const ToRun = ({ onClick, children }) => <Button variant="bare" className="mlm-show" onClick={onClick}>{children}<ArrowUpRight size={16} aria-hidden /></Button>
 
@@ -30,7 +31,7 @@ export function Idea({ page }) {
   const [first, ...rest] = page.idea
   return (
     <div className="mlm-idea">
-      <p className="mlm-first-words"><Rich>{first}</Rich></p>
+      <p className="mlm-first-words"><Said>{first}</Said></p>
       <div className="ml-prose"><Paragraphs of={rest} /></div>
       {page.also?.length > 0 && <p className="ml-small">Also called {page.also.map((a, i) => <span key={a}>{i > 0 && (i === page.also.length - 1 ? ' and ' : ', ')}<b>{a}</b></span>)}.</p>}
     </div>
@@ -45,7 +46,7 @@ export function Steps({ page, way, firsts, onShow }) {
         <li key={p.id}>
           <div className="mlm-step-name"><h3 className="text-h3">{p.title}</h3>{firsts.phase.has(p.id) && <ToRun onClick={() => onShow(firsts.phase.get(p.id))}><span>See it<span className="sr-only">: {p.title}</span></span></ToRun>}</div>
           <div>
-            <p><Rich>{p.say}</Rich></p>
+            <p><Said>{p.say}</Said></p>
             {p.eq?.length > 0 && <p className="mlm-uses">{p.eq.map((e) => <a key={e} href={`#math-${e}`}>{math.get(e)?.title}</a>)}</p>}
           </div>
         </li>
@@ -54,7 +55,7 @@ export function Steps({ page, way, firsts, onShow }) {
   )
 }
 
-export const Signs = ({ of }) => (of?.length ? <dl className="mlm-signs">{of.map(([sign, means]) => <div key={sign}><dt><Tex>{sign}</Tex></dt><dd><Rich>{means}</Rich></dd></div>)}</dl> : null)
+export const Signs = ({ of }) => (of?.length ? <dl className="mlm-signs">{of.map(([sign, means]) => <div key={sign}><dt><Tex>{sign}</Tex></dt><dd><Said>{means}</Said></dd></div>)}</dl> : null)
 
 export function Maths({ page, firsts, onShow }) {
   return (
@@ -62,7 +63,7 @@ export function Maths({ page, firsts, onShow }) {
       {page.math.map((m) => (
         <article key={m.id} id={`math-${m.id}`} tabIndex={-1} aria-label={m.title}>
           <div className="mlm-math-top"><h3 className="text-h3">{m.title}</h3>{firsts.eq.has(m.id) && <ToRun onClick={() => onShow(firsts.eq.get(m.id))}><span>See it at work<span className="sr-only">: {m.title}</span></span></ToRun>}</div>
-          <p><Rich>{m.say}</Rich></p>
+          <p><Said>{m.say}</Said></p>
           <div className="mlm-math-body"><Tex block className="mlm-formula">{m.tex}</Tex><Signs of={m.signs} /></div>
         </article>
       ))}
@@ -75,7 +76,7 @@ export function Derive({ page }) {
   const all = page.derive, [n, setN] = useState(1), over = n >= all.length
   return (
     <div className="mlm-derive">
-      <ol aria-live="polite">{all.slice(0, n).map((s, i) => <li key={i} data-new={(n > 1 && i === n - 1) || undefined}><Tex block>{s.tex}</Tex><p><Rich>{s.say}</Rich></p></li>)}</ol>
+      <ol aria-live="polite">{all.slice(0, n).map((s, i) => <li key={i} data-new={(n > 1 && i === n - 1) || undefined}><Tex block>{s.tex}</Tex><p><Said>{s.say}</Said></p></li>)}</ol>
       <div className="mlm-derive-go">
         {over
           ? <Button size="large" icon={<RotateCcw size={17} />} onClick={() => setN(1)}>Start over</Button>
@@ -91,14 +92,14 @@ export function Cost({ page, t }) {
   return (
     <>
       <dl className="mlm-cost">{[['Training', train], ['One new row', predict], ['Memory', memory]].map(([name, o]) => <div key={name}><dt>{name}</dt><dd><Tex>{o}</Tex></dd></div>)}</dl>
-      <p className="ml-lead"><Rich>{say}</Rich></p>
-      {result && result.n.train > 0 && <p className="ml-small mlm-measured">Measured in the run above: {result.n.train.toLocaleString('en-US')} rows, {result.steps.toLocaleString('en-US')} {result.steps === 1 ? 'round' : 'rounds'}, <span className="ml-num">{result.ms < 10 ? result.ms.toFixed(1) : Math.round(result.ms).toLocaleString('en-US')} ms</span> with all its pictures.</p>}
+      <p className="ml-lead"><Said>{say}</Said></p>
+      {result && result.n.train > 0 && <p className="ml-small mlm-measured">Measured in the run above: {readable(result.n.train)} rows, {readable(result.steps)} {result.steps === 1 ? 'round' : 'rounds'}, <span className="ml-num">{result.ms < 10 ? result.ms.toFixed(1) : readable(Math.round(result.ms))} ms</span> with all its pictures.</p>}
     </>
   )
 }
 
 export function Fits({ page }) {
-  const list = (items, good) => <ul data-good={good || undefined}>{items.map((x) => <li key={x}>{good ? <Check size={19} aria-hidden /> : <X size={19} aria-hidden />}<span><Rich>{x}</Rich></span></li>)}</ul>
+  const list = (items, good) => <ul data-good={good || undefined}>{items.map((x) => <li key={x}>{good ? <Check size={19} aria-hidden /> : <X size={19} aria-hidden />}<span><Said>{x}</Said></span></li>)}</ul>
   return (
     <div className="mlm-fits">
       <div><h3 className="text-h3">Good for</h3>{list(page.good, true)}</div>
@@ -107,7 +108,7 @@ export function Fits({ page }) {
   )
 }
 
-export const Mistakes = ({ page }) => <ul className="mlm-mistakes">{page.mistakes.map((m) => <li key={m}><Rich>{m}</Rich></li>)}</ul>
+export const Mistakes = ({ page }) => <ul className="mlm-mistakes">{page.mistakes.map((m) => <li key={m}><Said>{m}</Said></li>)}</ul>
 
 const libraryOf = (code) => code.libraryName ?? (/\bimport torch|from torch\b/.test(code.library) ? 'PyTorch' : /sklearn/.test(code.library) ? 'scikit-learn' : 'With a library')
 // What the tests have compared between this code and the model of the page.
@@ -138,7 +139,7 @@ export function CodeOf({ page, model }) {
 
 export function Related({ page }) {
   const all = page.related.map((s) => MODELS.find((m) => m.slug === s)).filter(Boolean)
-  return <ul className="mlm-related">{all.map((m) => <li key={m.slug}><Link to={`/ml/${m.slug}`} className="ml-card" style={{ '--hue': `var(--ml-${familyOf(m.slug, m.family).tone})` }}><b className="text-h3">{m.title}</b><span>{m.about}</span><Level level={m.level} /></Link></li>)}</ul>
+  return <ul className="mlm-related">{all.map((m) => <li key={m.slug}><Link to={`/ml/${m.slug}`} className="ml-card" style={{ '--hue': `var(--ml-${familyOf(m.slug, m.family).tone})` }}><b className="text-h3">{m.title}</b><span>{plain(m.about)}</span><Level level={m.level} /></Link></li>)}</ul>
 }
 
 export const Sources = ({ page }) => <ul className="mlm-sources">{page.sources.map((s) => <li key={s.url}><a className="ml-link" href={s.url} target="_blank" rel="noopener noreferrer">{s.title}<span className="sr-only"> (opens in a new tab)</span></a> <span className="ml-small">{new URL(s.url).hostname.replace(/^www\./, '')}</span></li>)}</ul>

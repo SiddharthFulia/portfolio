@@ -5,6 +5,7 @@ import { Popover } from 'antd'
 import { Dices, Play, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import useMedia from '../../../hooks/useMedia'
+import { readable } from '../../core/fit.js'
 import { SCORES } from '../../core/metrics.js'
 import { Say, Transport, View } from '../../stage'
 import { words } from '../../stage/fmt.js'
@@ -13,6 +14,7 @@ import { shown } from '../parts/Param'
 import { Training, useRead } from '../run/training'
 import { Params, Ways } from './Controls'
 import { curveOf, endOf, valueOf } from './curves'
+import { percent } from '../parts/percent'
 import Sets from './Sets'
 import { onSet, paramsOf } from './setup'
 import { Together } from './together'
@@ -29,7 +31,7 @@ export function Curves({ runs, all, labels, high = 'fill' }) {
   return (
     <div className="mlm-curves">
       <View id="series" high={high} head title="Curves" view={{ x: lines.reduce((a, l) => (l.x.length > a.length ? l.x : a), []), lines, at, span: end ? [0, end] : undefined, axes: { x: 'Round', y: name } }} />
-      {end && <p className="ml-small">From round {end.toLocaleString('en-US')} on the curves are flat.</p>}
+      {end && <p className="ml-small">From round {readable(end)} on the curves are flat.</p>}
     </div>
   )
 }
@@ -44,7 +46,7 @@ function Duel({ runs, labels }) {
   put('Rounds', a.steps, b.steps, 'down')
   const on = a.scores.test && b.scores.test ? 'test' : 'train'
   for (const k of Object.keys(a.scores[on] ?? {}).slice(0, 4)) put(`${SCORES[k]?.label ?? words(k)}${on === 'test' ? ', unseen rows' : ''}`, a.scores[on][k], b.scores[on]?.[k], SCORES[k]?.better ?? 'up', SCORES[k]?.form)
-  const as = (v, form) => (form === 'percent' ? `${(v * 100).toFixed(1)} %` : shown(+v.toPrecision(4), 4))
+  const as = (v, form) => (form === 'percent' ? percent(v) : shown(+v.toPrecision(4), 4))
   return (
     <table className="mlm-duel">
       <caption className="sr-only">The two runs in numbers</caption>
@@ -72,7 +74,7 @@ function Half({ run, all, i, part, model, name, onChange, view, names, slim }) {
         </Popover>}
       </div>
       <div className="mlm-half-view">{error ? <p className="ml-small p-5" role="alert">{error}</p> : count > 0 && <View id={view.id ?? view} {...(typeof view === 'object' ? view : {})} small={slim} frames={run.frames} at={Math.min(at, count - 1)} names={names} />}</div>
-      <p className="mlm-half-say" hidden={slim}>{run.frames[Math.min(at, count - 1)]?.say}</p>
+      <p className="mlm-half-say" hidden={slim}>{readable(run.frames[Math.min(at, count - 1)]?.say ?? '')}</p>
     </section>
   )
 }
