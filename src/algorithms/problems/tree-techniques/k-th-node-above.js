@@ -79,6 +79,7 @@ export default {
     { name: 'Seven steps, all three jumps', in: { inside: [1, 2, 3, 4, 5, 6, 7, 8, -1], questions: [[0, 7], [1, 7], [2, 7]] } },
     { name: 'Two branches of equal depth', in: { inside: [-1, 0, 0, 1, 2, 3, 4, 5, 6], questions: [[7, 2], [8, 2], [8, 3], [7, 3]] } },
     { name: 'Questions from the bottom to the top', in: { inside: [-1, 0, 1, 1, 3, 0], questions: [[4, 1], [3, 1], [2, 2], [5, 1], [1, 1]] } },
+    { name: 'Only the outermost folder', in: { inside: [-1], questions: [[0, 1]] } },
   ],
   large: [1000, 50000],
   random(r, n) {

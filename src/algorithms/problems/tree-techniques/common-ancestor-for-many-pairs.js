@@ -22,7 +22,7 @@ export default {
   call: {
     name: 'whereTheyMeet',
     takes: {
-      flows: { type: 'int[]', label: 'Each river flows into', min: -1, max: 49999, least: 1, upTo: 50000, most: 9 },
+      flows: { type: 'int[]', label: 'Each river flows into', min: -1, max: 49998, least: 1, upTo: 50000, most: 9 },
       pairs: { type: 'int[][]', label: 'Pairs of rivers', min: 0, max: 49999, least: 1, upTo: 50000, most: 4 },
     },
     gives: 'int[]',

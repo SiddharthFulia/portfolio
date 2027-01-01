@@ -84,6 +84,7 @@ export default {
     { name: 'Groups with scattered numbers', in: { above: [-1, 0, 0, 0, 1, 2, 3, 1, 2, 3], staff: [1, 2, 4, 8, 16, 32, 64, 3, 5, 7], calls: [['total', 1], ['total', 2], ['total', 3], ['set', 5, 0], ['total', 2], ['total', 0]] } },
     { name: 'Everybody at work, then nobody', in: { above: [-1, 0, 1, 0, 3], staff: [99, 99, 99, 99, 99], calls: [['total', 0], ...range(0, 5).map((i) => ['set', i, 0]), ['total', 0], ['total', 3]] } },
     { name: 'All groups of nine stations', in: { above: [-1, 0, 1, 1, 0, 4, 2, 5, 5], staff: [3, 1, 4, 1, 5, 9, 2, 6, 5], calls: range(0, 9).map((i) => ['total', i]) } },
+    { name: 'One question and no change', in: { above: [-1], staff: [5], calls: [['total', 0]] } },
   ],
   large: [1000, 50000],
   random(r, n) {
