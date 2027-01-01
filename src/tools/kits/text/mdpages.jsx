@@ -71,18 +71,29 @@ function Sheet({ html, onLoad, ...rest }) {
   return <iframe title="Preview of your Markdown" sandbox="" {...(AT_ONCE ? { srcDoc: html, onLoad } : src ? { src, onLoad } : { src: "about:blank" })} {...rest} />;
 }
 
+// Two frames: the new page is loaded behind the old one, so that nothing flickers. `want` is the page
+// that should be seen. One that is behind already, after Ctrl+Z for example, loads no second time and
+// comes to the front by itself; one that is loaded too late stays behind.
+const FRAMES = { pages: ["", ""], ready: [false, false], front: 0, want: "" };
+const wish = (html) => (s) => {
+  const back = 1 - s.front, one = (list, v) => list.map((x, i) => (i === back ? v : x));
+  if (s.pages[s.front] === html) return { ...s, want: html };
+  if (s.pages[back] === html) return { ...s, want: html, front: s.ready[back] ? back : s.front };
+  return { ...s, want: html, pages: one(s.pages, html), ready: one(s.ready, false) };
+};
+const loaded = (at) => (s) => (s.pages[at] ? { ...s, ready: s.ready.map((x, i) => x || i === at), front: s.pages[at] === s.want ? at : s.front } : s);
+
 function Preview({ def, tool, work }) {
   // `look` stood beside the text in work saved before
   const { text = "", values, look = values?.look ?? "paper" } = work.state, box = useRef(null), file = useRef(null);
   const [caret, setCaret] = useState(0), shown = text || SAMPLE, slow = useDeferredValue(shown);
-  const [pages, setPages] = useState(["", ""]), [front, setFront] = useState(0);
+  const [{ pages, front }, setFrames] = useState(FRAMES);
   const [body, seen] = useMemo(() => { const said = {}; return [markdownToHtmlText(slow, { ids: true, seen: said }), said]; }, [slow]);
-  // Two frames: the new page is loaded behind the old one, so that nothing flickers
   useEffect(() => {
     const id = setTimeout(() => {
       const at = text ? Math.max(0, readMarkdown(slow.slice(0, caret)).kids.length - 1) : 0;
       const html = pageOf(markdownToHtmlText(slow, { ids: true, at }), { css: LOOKS[look][1], here: true }).replace("<head>", `<head>${SAFE}`);
-      setPages((p) => (p[front] === html ? p : p.map((x, i) => (i === 1 - front ? html : x))));
+      setFrames(wish(html));
     }, 120);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,7 +121,7 @@ function Preview({ def, tool, work }) {
       <div className="tl-panel">
         <Fields fields={def.fields} values={{ look }} onChange={(v) => work.set({ values: v, look: undefined })} />
         <div className="tx-sheet">
-          {pages.map((html, i) => <Sheet key={i} html={html} data-front={i === front || undefined} aria-hidden={i !== front} tabIndex={i === front ? 0 : -1} onLoad={() => { if (html && i !== front) setFront(i); }} />)}
+          {pages.map((html, i) => <Sheet key={i} html={html} data-front={i === front || undefined} aria-hidden={i !== front} tabIndex={i === front ? 0 : -1} onLoad={() => setFrames(loaded(i))} />)}
         </div>
         {text && <Sleeping body={body} seen={seen} />}
         <div className="tl-actions">
