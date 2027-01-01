@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import path from 'node:path'
+import { setFlagsFromString } from 'node:v8'
 import vm from 'node:vm'
 import { guard } from '../../src/algorithms/code/guard.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
@@ -23,7 +24,13 @@ const pool = async (jobs, work) => { const rest = [...jobs]; await Promise.all(A
 // times as long as in Chrome. Named once in the script itself they are as quick as there.
 const AT_HAND = 'const { Math, Number, String, Array, Object, Map, Set, JSON, BigInt } = globalThis'
 const HAS_CHANGED = (name) => `${name} is not as it was before the call`
+// What one solution leaves behind would be counted with the next one: above 300 MB it is cleared away first.
+setFlagsFromString('--expose-gc')
+const clear = vm.runInNewContext('gc'), rss = process.memoryUsage.rss
+let left = 0
+export const tidy = () => { if (rss() > Math.max(3e8, left * 1.2)) { clear(); left = rss() } }
 export function runJs(p, code, inputs, { ms = 3000 } = {}) {
+  tidy()
   const box = vm.createContext({ console: { log() {} } })
   vm.runInContext(AT_HAND, box)
   try { vm.runInContext(`${support('js', p)}\n${withoutMarks(code).text}`, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
@@ -38,6 +45,7 @@ export function runJs(p, code, inputs, { ms = 3000 } = {}) {
 
 /** The same for hundreds of small inputs: fifty in one run, because starting a run costs more than they do. */
 export function runJsAll(p, code, inputs, { ms = 300 } = {}) {
+  tidy()
   const box = vm.createContext({ console: { log() {} } })
   vm.runInContext(AT_HAND, box)
   try { vm.runInContext(`${support('js', p)}\n${withoutMarks(code).text}`, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }

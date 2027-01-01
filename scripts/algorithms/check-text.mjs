@@ -98,7 +98,7 @@ export function checkText(p, slugs) {
   if (!p.asks?.views || !p.asks.steps) bad('asks needs views and steps')
   else checkViews(p.asks.views).forEach((t) => bad(`asks: ${t}`))
   if (p.cases) {
-    if (p.cases.length < 3 || p.cases.length > 10) bad('3 to 10 cases')
+    if (p.cases.length < 3 || p.cases.length > 15) bad('3 to 15 cases')
     p.cases.forEach((c, i) => text(`name of case ${i + 1}`, c.name, 3, 40))
     if (new Set(p.cases.map((c) => c.name)).size !== p.cases.length) bad('two cases have the same name')
     if (p.large && (!p.large.length || p.large.length > 3)) bad('large has 1 to 3 sizes')

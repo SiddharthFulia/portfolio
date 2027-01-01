@@ -1,6 +1,6 @@
 // Runs one approach on the large tests of a problem, in a process of its own.
 import { inputOf, testsOf } from '../../src/algorithms/code/tests.js'
-import { runJs } from './run-code.mjs'
+import { runJs, tidy } from './run-code.mjs'
 
 // `ms` is there once for what takes longer than `then`. What is used up is missing for the
 // next one, but each gets `then` at least. Without `then` all behind the first late one are left out.
@@ -10,7 +10,9 @@ const tests = new Map(testsOf(p).map((t) => [t.name, t]))
 let most = ms
 for (const [i, name] of names.entries()) {
   if (!most) { await say({ i, error: 'left out', late: true }); continue }
-  const input = inputOf(tests.get(name)), start = performance.now(), had = most, [r] = runJs(p, p.approaches[way].code.js, [input], { ms: most }), late = /timed out/.test(r.error)
+  const input = inputOf(tests.get(name))
+  tidy() // not in the time of the solution
+  const start = performance.now(), had = most, [r] = runJs(p, p.approaches[way].code.js, [input], { ms: most }), late = /timed out/.test(r.error)
   if (/array length|allocation failed|maximum size exceeded|Invalid string length/.test(r.error)) r.fault = 'memory'
   if (/Maximum call stack/.test(r.error)) r.fault = 'deep'
   const took = performance.now() - start
