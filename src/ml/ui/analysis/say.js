@@ -25,8 +25,11 @@ export const bare = (name) => String(name ?? '').replace(UNIT, '').trim() || Str
 export const unitOf = (name) => String(name ?? '').match(UNIT)?.[1] ?? ''
 export const column = (name) => `“${bare(name)}”`
 const AMBIGUOUS = new Set(['yes', 'no', 'true', 'false', 'none', 'other', 'others', 'the', 'a', 'and', 'or', 'not', 'all', 'usual', 'left', 'right', 'up', 'down', 'high', 'low', 'good', 'bad'])
+const SIGNS = { ' ': 'space', '\u00a0': 'space', '\n': 'line break', '\r': 'line break', '\r\n': 'line break', '\t': 'tab' }, NAMELESS = 'no name', SPOKEN = { space: 'a space', 'line break': 'a line break', tab: 'a tab' }
+/** A class can be a sign that can't be seen. What stands for it in a cell, a list or a picture. */
+export const shown = (name) => { const s = String(name ?? ''); return s.trim() ? s : s ? SIGNS[s] ?? 'spaces' : NAMELESS }
 /** The name of a class inside a sentence. */
-export const named = (name) => { const s = String(name ?? '').trim(); return s === '' ? 'the class without a name' : /^[\d.,+−-]+$/.test(s) || s.length < 3 || AMBIGUOUS.has(s.toLowerCase()) ? `“${s}”` : s }
+export const named = (name) => { const s = shown(name).trim(); return s === NAMELESS ? 'the class without a name' : SPOKEN[s] ? SPOKEN[s] : /^[\d.,+−-]+$/.test(s) || s.length < 3 || AMBIGUOUS.has(s.toLowerCase()) ? `“${s}”` : s }
 export const plain = (v) => num(v)
 /** learningRate → Learning rate */
 export const nameOfId = (id) => words(id)

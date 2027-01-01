@@ -48,7 +48,7 @@ function Answer({ L }) {
       <dl>
         {shown.map(({ n, i }) => (
           <div key={i}>
-            <dt><Mark i={i} />{t.classes[i]}</dt>
+            <dt><Mark i={i} />{S.shown(t.classes[i])}</dt>
             <dd><span className="mla-len"><i style={{ width: `${(n / most) * 100}%`, '--tone': `var(--ml-${'abcdefgh'[i % 8]})` }} /></span><strong>{n.toLocaleString('en-US')}</strong><em>{S.percent(n / L.n, 0)}</em></dd>
           </div>
         ))}

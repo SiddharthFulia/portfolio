@@ -14,8 +14,8 @@ function few({ steps, values }) {
   return { step: thin(steps, on), ...Object.fromEntries(Object.entries(values).map(([id, v]) => [id, thin(v, on)])) }
 }
 
-export function runOf(source, { id = null, name = null, at = null, data = null, task = null, title = null } = {}) {
-  const result = source.result ?? source, job = source.job ?? source, slug = job.slug ?? result.slug ?? source.model, table = data ?? (job.data?.X ? job.data : null), f = factsOf({ task, data: table, result })
+export function runOf(source, { id = null, name = null, at = null, data = null, model = null, task = null, title = null } = {}) {
+  const result = source.result ?? source, job = source.job ?? source, slug = job.slug ?? result.slug ?? source.model, table = data ?? (job.data?.X ? job.data : null), f = factsOf({ model: model?.model ?? model, task, data: table, result })
   return {
     id: id ?? source.id ?? `${slug}-${result.seed}-${Math.round(result.ms ?? 0)}`, name: name ?? source.name ?? title ?? S.nameOfId(slug), model: slug, title, way: result.way ?? job.way ?? null, params: { ...(result.params ?? job.params) }, seed: result.seed ?? job.seed ?? null,
     where: source.where ?? job.where ?? 'browser', task, kind: f.kind, scores: result.scores ?? { train: {}, test: null }, curves: few(curvesOf(source.curves ?? result.curves ?? source.frames)), ms: result.ms ?? null, at: at ?? source.createdAt ?? null,

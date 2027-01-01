@@ -1,8 +1,9 @@
 // What a run is judged by (src/ml/ui/analysis/facts.js), for a real run of every model on the data its page begins with: the kind of task is
 // known, the numbers are those of the run, and every sentence can be read. Run by test-analysis.mjs; `node scripts/ml/test-analysis.mjs facts` alone.
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { problemWith, runModel } from '../../src/ml/core/run.js'
 import { AT_ONCE, curvesOf, factsOf, heldOf } from '../../src/ml/ui/analysis/facts.js'
+import { percent } from '../../src/ml/ui/parts/percent.js'
 
 const MODELS = new URL('../../src/ml/models/', import.meta.url), TRY = ['penguins', 'auto-mpg', 'blobs', 'flats', 'moons', 'messages', 'series', 'ratings', 'digits']
 
@@ -42,6 +43,40 @@ export default ({ A, is, yes, same, loadSet }) => {
         const { steps, values } = curvesOf(out.frames); for (const id in values) yes(`${where}: the curve ${id} has a place for every step`, values[id].length === steps.length)
       }
       yes(`models of every kind were seen (${Object.entries(kinds).map((e) => e.join(' ')).join(', ')})`, kinds.class > 5 && kinds.number > 5 && kinds.groups > 2)
+    },
+    // A yardstick or a score of our own may stand in the panel only where the answers of the model are answers to y.
+    'facts: no borrowed yardstick': async () => {
+      const seen = [], with1 = [], count = (list) => { const m = new Map(); for (const v of list) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1])[0] }
+      for (const slug of readdirSync(MODELS).filter((s) => !s.startsWith('_')).sort()) {
+        const model = await import(new URL(`${slug}/model.js`, MODELS)).then((m) => m.default, () => null), page = model && await import(new URL(`${slug}/page.js`, MODELS)).then((m) => m.default, () => null)
+        if (!model || (model.needs?.y ?? 'none') !== 'none') continue
+        const sets = model.needs ? [] : [null]
+        for (const id of model.needs ? page?.stage?.sets ?? [] : []) { try { const d = await loadSet(id); if (d.n <= 100000 && !problemWith(model, d)) sets.push(d) } catch { /* not a table of its own */ } }
+        seen.push(slug)
+        for (const data of sets) {
+          let result; try { result = (await train(model, data, { budget: { ms: 250 } })).result } catch { continue }
+          const own = result.scores?.test ?? result.scores?.train ?? {}, where = `${slug} on ${data?.id ?? 'no data'}`
+          for (const [how, f] of [['with its model', factsOf({ model, data, result })], ['without', factsOf({ task: model.task, data, result })]]) {
+            for (const s of f.scores) if (s.id !== 'groups') {
+              yes(`${where}, ${how}: ${s.id} is a score of the run`, s.id in own || (f.kind === 'class' && ['f1', 'auc', 'logLoss'].includes(s.id)))
+              if (s.id in own) same(`${where}, ${how}: ${s.id}`, s.value, own[s.id], slug === 'markov-chain' ? 0.002 : 1e-9) // the chain leaves out the last row, which nothing follows
+            }
+            const main = f.scores.find((s) => s.than); if (!main) continue
+            with1.push(`${slug} ${data.id}`); const rows = result.rows.test.length ? result.rows.test : result.rows.train, often = count(Array.from(result.rows.train, (i) => data.y[i]))[0]
+            yes(`${where}, ${how}: a yardstick only for an answer to y (${main.than.name})`, slug === 'markov-chain' ? [...rows].every((i) => i + 1 >= data.n || data.y[i] === data.X[i + 1]) : f.c ? Math.abs(f.c.accuracy - own.accuracy) < 1e-9 : false)
+            if (f.c) is(`${where}, ${how}: the head and the score count the same`, main.text, percent(f.c.hits / f.c.n))
+            same(`${where}, ${how}: what guessing gets`, main.than.share, [...rows].filter((i) => data.y[i] === often).length / rows.length, 1e-9)
+          }
+        }
+      }
+      yes(`models that learn without an answer: ${seen.length} (${seen.join(', ')})`, seen.length > 30); yes(`a yardstick stands at ${[...new Set(with1)].join(', ')}`, with1.length > 0 && !with1.some((w) => /neural-ode|markov-chain (dice|weather)/.test(w)))
+    },
+    'facts: whoever shows a run hands over its model': () => {
+      const UI = new URL('../../src/ml/ui/', import.meta.url); let n = 0
+      for (const name of readdirSync(UI, { recursive: true }).map((s) => String(s).replaceAll('\\', '/')).filter((s) => s.endsWith('.jsx') && !s.startsWith('analysis/'))) {
+        for (const m of readFileSync(new URL(name, UI), 'utf8').matchAll(/<(Scores|Verdict|Analysis|Report)\s[^>]*>/g)) { n++; yes(`${name}: ${m[0].slice(0, 90)}`, /\smodel=|\{\.\.\./.test(m[0])) }
+      }
+      yes(`places that show a run: ${n}`, n >= 3)
     },
     'facts: shapes': async () => {
       const data = await loadSet('penguins'), model = (await import(new URL('logistic-regression/model.js', MODELS))).default, { result, frames } = await train(model, data), here = factsOf({ model, data, result })

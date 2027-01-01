@@ -28,6 +28,21 @@ function part(answers, rows, data, k) {
   return { rows: ids, y, p, P, n }
 }
 
+/** Are the answers of a model that learns without an answer still answers to the column y? Then they give the scores the run has of its own. */
+function agrees(kind, at, sc, data) {
+  if (!at?.y) return false
+  const near = (a, b, by) => Math.abs(a - b) <= by, { n, p, y, rows } = at
+  if (kind === 'class') {
+    if (sc.accuracy === undefined) return false
+    const share = (f) => { let s = 0; for (let i = 0; i < n; i++) s += +f(i); return s / n }, next = (i) => data.X[rows[i] + 1]
+    // A chain says what comes next in its column. That is y only where y holds just that: the next letter, not the weather behind what was seen.
+    if (data?.d === 1 && rows && near(share((i) => p[i] === next(i)), sc.accuracy, 0.002 + 1.5 / n)) return share((i) => y[i] === next(i)) > 0.99 - 1 / n
+    return near(share((i) => p[i] === y[i]), sc.accuracy, 1e-6)
+  }
+  const r = A.residualsOf(y, p), own = ['rmse', 'mae', 'r2'].filter((id) => sc[id] !== undefined)
+  return own.length > 0 && own.every((id) => near(r[id], sc[id], 1e-3 * Math.max(Math.abs(sc[id]), 1e-3)))
+}
+
 export const shownScore = (v, form) => (form === 'percent' ? S.percent(v) : num(v))
 const WHAT = {
   accuracy: 'The share of right answers.',
@@ -42,20 +57,22 @@ const WHAT = {
 }
 
 export function factsOf({ model = null, task = null, data = null, result, names = null }) {
-  const classes = names?.classes ?? (Array.isArray(data?.classes) ? data.classes : null), sc = result.scores?.test ?? result.scores?.train ?? {}, has = (...ids) => ids.some((id) => sc[id] !== undefined)
+  const classes = (names?.classes ?? (Array.isArray(data?.classes) ? data.classes : null))?.map(S.shown) ?? null, sc = result.scores?.test ?? result.scores?.train ?? {}, has = (...ids) => ids.some((id) => sc[id] !== undefined)
   const aim = model?.needs ? aimOf(model, { classes: classes ?? result.classes }) : null
   task = model?.task ?? task
   // what the model learns; without the model what its scores say, since some can learn both; at last its task
-  const kind = aim === 'class' || aim === 'number' ? aim : task === 'clustering' || has('silhouette') ? 'groups' : aim ? 'other' : has('accuracy') ? 'class' : has('r2', 'mae', 'rmse') ? 'number' : { classification: 'class', regression: 'number' }[task] ?? 'other'
-  const k = kind === 'class' ? classes?.length || result.classes || 0 : 0
-  const held = part(result.held, result.rows?.test, data, k), seen = part(result.seen, result.rows?.train, data, k), at = held ?? seen
+  const supposed = aim === 'class' || aim === 'number' ? aim : task === 'clustering' || has('silhouette') ? 'groups' : aim ? 'other' : has('accuracy') ? 'class' : has('r2', 'mae', 'rmse') ? 'number' : { classification: 'class', regression: 'number' }[task] ?? 'other'
+  const partsOf = (k) => { const held = part(result.held, result.rows?.test, data, k), seen = part(result.seen, result.rows?.train, data, k); return { held, seen, at: held ?? seen } }, many = classes?.length || result.classes || 0
+  // Some models learn without an answer and are still measured against one. Whether theirs are answers to the column of the table shows in the scores: only then do both agree.
+  const kind = aim === 'class' || aim === 'number' || supposed === 'groups' ? supposed : ['class', 'number'].find((e) => agrees(e, partsOf(0).at, sc, data)) ?? (aim || partsOf(0).at?.y ? 'other' : supposed)
+  const k = kind === 'class' ? many : 0, { held, seen, at } = partsOf(k)
   const columns = names?.columns ?? (data?.columns ?? data?.names ?? []).map(nameOf), target = nameOf(names?.target ?? data?.target ?? 'y', 0)
   const f = {
     kind, task, held: !!held, at, seen, k, columns, target, classes: kind === 'class' ? classes ?? Array.from({ length: k }, (_, i) => `Class ${i + 1}`) : null, truth: classes,
-    options: (data?.columns ?? []).map((c) => (c?.kind === 'class' ? c.classes ?? null : null)), model, data, result,
+    options: (data?.columns ?? []).map((c) => (c?.kind === 'class' ? c.classes?.map(S.shown) ?? null : null)), model, data, result,
     rowName: (i) => `row ${((data?.rows?.[at?.rows?.[i]] ?? at?.rows?.[i] ?? i) + 1).toLocaleString('en-US')}`, c: null, guess: null, duel: null, r: null, g: null, head: '', note: '', scores: [],
   }
-  const score = (id, extra = {}) => { const v = sc[id] ?? extra.value, how = model?.scoreNames?.[id] ?? SCORES[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: how.label, value: v, form: how.form, text: shownScore(v, how.form), say: WHAT[id] ?? '', ...extra }) }
+  const score = (id, extra = {}) => { const v = extra.value ?? sc[id], how = model?.scoreNames?.[id] ?? SCORES[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: how.label, value: v, form: how.form, text: shownScore(v, how.form), say: WHAT[id] ?? '', ...extra }) }
   const trained = result.rows?.train && data?.y ? result.rows.train : null, ctx = { classes: f.classes, columns, target }
 
   if (kind === 'class' && at?.y && k > 1) {
@@ -89,6 +106,7 @@ export function factsOf({ model = null, task = null, data = null, result, names 
     f.head = result.steps ? `The training ended after ${S.count(result.steps, 'step')}.` : 'The training has ended.'
     if (kind !== 'other' && !at) f.note = 'The single answers of this run were not kept, so only its scores can be shown.'
   }
+  if (aim === 'none' && kind !== 'other' && kind !== 'groups') for (const id of Object.keys(sc)) if (f.scores.length < 4 && !f.scores.some((s) => s.id === id)) score(id)
   f.small = kind === 'class' || kind === 'number' ? (held ? S.small(at.n, { classes: kind === 'class' }) : at ? 'No rows were held back, so these numbers say nothing about new rows.' : '') : ''
   return f
 }

@@ -19,6 +19,8 @@ export default ({ A, is, yes, loadSet, makeRng }) => {
       is('lists', [[], ['a'], ['a', 'b'], ['a', 'b', 'c'], ['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd', 'e']].map((l) => S.listOf(l)).join(' · '), ' · a · a and b · a, b and c · a, b, c and d · a, b, c and 2 more')
       is('units', [S.bare('body mass (g)'), S.unitOf('body mass (g)'), S.unitOf('weight'), S.value(312.4, 'body mass (g)'), S.value(3, 'share (%)'), S.bare('(g)')].join(' · '), 'body mass · g ·  · 312.4 g · 3% · (g)')
       is('names that could be misread', ['Gentoo', '3', 'no', 'B', '', ' x y '].map(S.named).join(' · '), 'Gentoo · “3” · “no” · “B” · the class without a name · x y')
+      is('signs that can’t be seen', [' ', '\n', '\t', null].map(S.named).join(' · '), 'a space · a line break · a tab · the class without a name')
+      is('and in a cell', [' ', '\n', '\t', '   ', '', null, ' x', 7].map(S.shown).join(' · '), 'space · line break · tab · spaces · no name · no name ·  x · 7')
     },
     'say: classes': () => {
       is('the sentence of the order', S.mixups(conf([2, 2, 97], [2, 0, 3], [0, 0, 20], [1, 1, 5]), birds), 'Of 100 rows that are Gentoo, 97 were found; the 3 others were taken for Adelie.')

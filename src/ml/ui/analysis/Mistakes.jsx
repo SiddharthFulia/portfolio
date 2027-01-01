@@ -16,7 +16,7 @@ export function spreadOf(data, j) {
   if (!spreads.has(data)) spreads.set(data, new Map())
   const kept = spreads.get(data)
   if (kept.has(j)) return kept.get(j)
-  const { X, y, n, d, classes } = data, options = data.columns?.[j]?.kind === 'class' ? data.columns[j].classes ?? [] : null, k = Array.isArray(classes) && y ? classes.length : 0
+  const { X, y, n, d, classes } = data, options = data.columns?.[j]?.kind === 'class' ? data.columns[j].classes?.map(S.shown) ?? [] : null, k = Array.isArray(classes) && y ? classes.length : 0
   let lo = Infinity, hi = -Infinity
   for (let i = 0; i < n; i++) { const v = X[i * d + j]; if (v < lo) lo = v; if (v > hi) hi = v }
   const m = options ? Math.max(1, options.length) : BINS, place = (v) => (options ? v : hi > lo ? Math.min(m - 1, Math.floor(((v - lo) / (hi - lo)) * m)) : Math.floor(m / 2)), make = () => ({ n: 0, mean: 0, sum: 0, counts: new Float64Array(m) })
