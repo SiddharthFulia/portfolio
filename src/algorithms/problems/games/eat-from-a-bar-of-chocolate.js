@@ -82,12 +82,12 @@ export default {
     { name: 'Six rows of two pieces', in: { rows: 6, columns: 2 } },
     { name: 'Three rows of four', in: { rows: 3, columns: 4 } },
     { name: 'Three rows of five', in: { rows: 3, columns: 5 } },
-    { name: 'Four rows of four', in: { rows: 4, columns: 4 } },
+    { name: 'Four rows of five', in: { rows: 4, columns: 5 } },
     { name: 'Five rows of three', in: { rows: 5, columns: 3 } },
   ],
   large: [6, 8],
   random(r, n = 4) {
-    const least = n > 4 ? n - 3 : 1, rows = r.int(least, n), columns = r.int(least, n)
+    const least = n > 4 ? n - 2 : 1, rows = r.int(least, n), columns = r.int(least, n)
     return rows * columns > 1 ? { rows, columns } : { rows: 2, columns: 3 }
   },
   worst: (n) => ({ rows: Math.max(1, n - 1), columns: n }),

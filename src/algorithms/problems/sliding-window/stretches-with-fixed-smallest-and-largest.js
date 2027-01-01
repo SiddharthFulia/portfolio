@@ -64,7 +64,6 @@ export default {
     { name: 'Forbidden at both ends', in: { notes: [1, 3, 5, 3, 9], low: 3, high: 5 } },
     { name: 'Neighbouring values', in: { notes: [1, 2, 1, 2, 2, 1], low: 1, high: 2 } },
     { name: 'Everything is allowed', in: { notes: [50, 1, 100, 99], low: 1, high: 100 } },
-
     { name: 'One note is both', in: { notes: [1, 1, 1], low: 1, high: 1 } },
   ],
   large: [1000, 20000, 100000],

@@ -61,6 +61,7 @@ export default {
     { name: 'A sign is also a letter', in: { plain: 'abc', secret: 'bca' } },
     { name: 'A sign is taken by its own letter', in: { plain: 'badc', secret: 'baba' } },
     { name: 'All 26 letters moved by one', in: { plain: 'abcdefghijklmnopqrstuvwxyz', secret: 'bcdefghijklmnopqrstuvwxyza' } },
+    { name: 'As many letters, the pairs differ', in: { plain: 'bab', secret: 'eec' } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 9)) {

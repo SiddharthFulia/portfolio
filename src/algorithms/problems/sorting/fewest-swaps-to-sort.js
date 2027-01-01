@@ -72,7 +72,6 @@ export default {
     },
   },
   cases: [
-
     { name: 'One picture', in: { pictures: [5] } },
     { name: 'Already in order', in: { pictures: [11, 12, 15, 20, 31] } },
     { name: 'The largest hangs first', in: { pictures: [60, 10, 20, 30, 40, 50] } },

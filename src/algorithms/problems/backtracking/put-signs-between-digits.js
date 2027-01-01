@@ -82,7 +82,6 @@ export default {
   },
   cases: [
     { name: 'One digit that is the target', in: { digits: '7', target: 7 } },
-
     { name: 'Everything joined', in: { digits: '512', target: 512 } },
     { name: 'Only zeros', in: { digits: '000', target: 0 } },
     { name: 'A product behind a minus', in: { digits: '926', target: -3 } },

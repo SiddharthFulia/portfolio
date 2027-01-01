@@ -79,7 +79,6 @@ export default {
   },
   cases: [
     { name: 'One key, the new one is larger', in: { held: ring([5]), x: 9 } },
-
     { name: 'A new smallest number', in: { held: ring([11, 17, 4, 9]), x: 2 } },
     { name: 'A new smallest one, held at the smallest', in: { held: ring([4, 9, 11]), x: 1 } },
     { name: 'Two keys, the new one between them', in: { held: ring([9, 2]), x: 5 } },
@@ -89,6 +88,7 @@ export default {
     { name: 'As large as the held key', in: { held: ring([5, 5, 7, 2]), x: 5 } },
     { name: 'As large as the largest one', in: { held: ring([1000000, 1, 4]), x: 1000000 } },
     { name: '800 keys, the seam in the middle', in: { held: ring(turned(from(0, 800).map((i) => 10 + 3 * i), 400)), x: 2408 } },
+    { name: 'Held at the largest one', in: { held: ring([20, 3, 8]), x: 9 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 7)) {

@@ -55,7 +55,7 @@ export default {
     { name: 'Two pairs of equal cards', in: { cards: [1, 3, 3, 5, 5, 8] } },
     { name: 'Three equal cards', in: { cards: [4, 4, 4] } },
     { name: 'Both cards of the fall are wrong', in: { cards: [3, 9, 1, 5] } },
-
+    { name: 'Three cards, the last one too small', in: { cards: [3, 4, 1] } },
   ],
   large: [1000, 100000],
   random(r, n = null) {
