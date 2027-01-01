@@ -24,7 +24,7 @@ const API = 'https://www.themealdb.com/api/json/v1/1'
 // Categories are stable: the featured 8 are written down here.
 const CATEGORIES = ['Beef', 'Chicken', 'Dessert', 'Pasta', 'Seafood', 'Vegetarian', 'Breakfast', 'Pork']
 const KINDS = ['Chicken', ...CATEGORIES.filter((c) => c !== 'Chicken')] // the first one is what the plain address shows
-  .map((name) => ({ key: name, label: name }))
+const CHIPS = CATEGORIES.map((name) => ({ key: name, label: name }))
 
 const DOWN = { error: 'Recipe service is temporarily unavailable' }
 const list = async (url, signal) => {
@@ -225,7 +225,7 @@ const FoodGallery = () => {
           <SearchField className="sm:flex-1" value={search} onChange={setSearch} onSubmit={(v) => setQuery(v.trim())} label="Search recipes" placeholder="Curry, pie, pancakes" />
           <Button variant="secondary" className="min-h-[56px] !rounded-2xl !px-6 !text-base" onClick={loadRandom}>Eight at random</Button>
         </div>
-        <FilterChips label="Kind of dish" options={CATEGORIES} value={search ? null : category} onChange={pickCategory} />
+        <FilterChips label="Kind of dish" options={CHIPS} value={search ? null : category} onChange={pickCategory} />
       </div>
 
       <AutoLoad
