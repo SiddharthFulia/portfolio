@@ -210,7 +210,7 @@ vector<int> exploreCave(const vector<vector<int>>& near, int entrance) {
         'Put the neighbours on in falling order, so that the smallest lies on top. A chamber may be there several times. Mark it only when you take it off, and skip it if it carries a mark already.',
       ],
       right: 'What was put on last lies on top. So all neighbours of the latest chamber come before anything older, and that is just the rule of the walk. If a chamber is there twice, the upper entry comes from the later visit, and that is the one that counts. When the lower one turns up, the mark is set.',
-      use: 'Short, without deep calls, and nearly the same code as the walk in rings: only the queue is exchanged for a stack.',
+      use: 'Short, without deep calls, and close to the code of the walk in rings. But the queue becomes a stack, a chamber is checked and marked when you take it off, and the neighbours are put on in reverse.',
       views: { cave: { type: 'graph', label: 'chambers and passages' }, stack: { type: 'stack', label: 'still to visit' }, order: { type: 'row', label: 'seen, in this order', index: false } },
       *steps({ near, entrance }) {
         const nodes = nodesOf(near), edges = pairsOf(near), seen = new Set(), order = [], stack = [entrance]
@@ -537,7 +537,7 @@ function exploreCave(near, entrance) {
     { q: 'What is depth-first search good for?', a: 'For questions about ways and what lies behind them: is there a circle, what hangs together, in which order do things depend on each other, how does a maze go on. The short name is DFS.' },
     { q: 'Does it find the shortest way?', a: 'No. In the third sample it walks through the whole ring to get to 4, which lies next to the entrance. For the fewest steps you need the walk in rings.' },
     { q: 'Recursion or a stack of my own?', a: 'Recursion is shorter and good for graphs that are not deep, such as balanced trees. If the longest way can have many thousands of points, use your own stack. It is only limited by the memory.' },
-    { q: 'Do the two ways with a stack always give the same order?', a: 'Yes, if you mark on taking off and put the neighbours on in reverse. The first one holds everything that is still to be tried, the second one only the way back. That is why the second one needs less memory.' },
+    { q: 'Do the two ways with a stack always give the same order?', a: 'Yes, if you mark on taking off and put the neighbours on in reverse. The first one holds everything that is still to be tried, up to m entries. The second one holds only the way back, never more than n.' },
     { q: 'What if the graph has several parts?', a: 'Then start again from the next point without a mark, until every point has one. The number of starts is the number of parts.' },
   ],
   related: ['walk-a-graph-in-rings', 'is-there-a-circle-of-links', 'count-connected-groups', 'neighbour-lists-from-links'],

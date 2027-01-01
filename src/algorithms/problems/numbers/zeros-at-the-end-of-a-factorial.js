@@ -364,7 +364,7 @@ function zerosAtEnd(n) {
   ],
   mistakes: [
     { title: 'Stopping after the multiples of 5', text: '`n / 5` alone is right up to 24. From 25 on some factors hold two fives, from 125 on some hold three, and each one of them makes a zero.', wrong: 'Counts each multiple of 5 only once', shows: { n: 27 } },
-    { title: 'Counting only the tens', text: 'A zero does not need a 10 among the factors. 2 · 5 makes one, and so do 4 · 15 and 8 · 25. Up to 7 there is no 10, but the product 5,040 ends with a zero.', wrong: 'Counts one zero for every ten factors', shows: { n: 7 } },
+    { title: 'Counting only the tens', text: 'A zero does not need a 10 among the factors. 2 · 5 makes one, so does 4 · 15, and 8 · 25 even makes two. Up to 7 there is no 10, but the product 5,040 ends with a zero.', wrong: 'Counts one zero for every ten factors', shows: { n: 7 } },
     { title: 'Trusting the product of a double', text: 'JavaScript keeps about 16 digits of a number. From 23 on the product is only nearly right, and its last digits are rounded. In Java and C++ 64 bits run over from 21 on.', wrong: 'Multiplies with ordinary numbers', shows: { n: 27 } },
     { title: 'Counting zeros in the middle', text: 'Asked for are only the zeros after the last other digit. A count over all digits also finds the 0 in 5,040.', wrong: 'Counts all zeros, also those in the middle', shows: { n: 7 } },
     { title: 'Multiplying the power until it runs over', text: 'With `power *= 5` as a 32-bit number the step after 1,220,703,125 does not fit any more. Dividing `n` instead keeps all numbers small.' },

@@ -159,7 +159,7 @@ ListNode* turnAround(ListNode* head) {
       views: { list: { type: 'list', label: 'the list' }, calls: { type: 'stack', label: 'open calls' } },
       *steps({ head: cells }) {
         const n = cells.length, next = chain(n), open = []
-        const draw = (at, say, head, tone = {}) => ({ at, say, list: { cells, next, at: { head }, tone }, calls: { cells: open.map((i) => cells[i]) } })
+        const draw = (at, say, head, tone = {}, first = null) => ({ at, say, list: { cells, next, at: { head, first }, tone }, calls: { cells: open.map((i) => cells[i]) } })
         if (!n) { yield draw('last', 'There is no node, so the list is turned already.', null); return [] }
         const back = (i) => Array.from({ length: n - i }, (_, k) => i + k)
         for (let i = 0; i < n - 1; i++) {
@@ -174,7 +174,7 @@ ListNode* turnAround(ListNode* head) {
           yield draw('turn', `Back at ${cells[i]}: its neighbour ${cells[i + 1]} now points to it, and ${cells[i]} points nowhere.`, i, { kept: open.slice(0, -1), good: back(i) })
         }
         open.pop()
-        yield draw('back', `All calls are closed. The turned list begins with ${cells[n - 1]}.`, n - 1, { good: back(0) })
+        yield draw(n > 1 ? 'back' : 'last', `All calls are closed. The turned list begins with ${cells[n - 1]}.`, 0, { good: back(0) }, n > 1 ? n - 1 : null)
         return [...cells].reverse()
       },
       code: {
@@ -353,7 +353,7 @@ function turnAround(head) {
   questions: [
     { q: 'Why are three pointers needed?', a: 'One for the node whose arrow is bent, one for where the arrow shall lead, and one for where the walk goes on. The third cannot be left out, because the bent arrow was the only way there.' },
     { q: 'Can I walk backwards instead of turning the list?', a: 'Not in a list with single arrows, a node does not know who points to it. If you only need to read the values from the back, put them onto a stack and leave the list alone.' },
-    { q: 'How do I turn only a part of the list?', a: 'Walk to the node before the part and remember it. Turn the arrows inside the part as here. Then hang its new first node behind the remembered one, and what follows the part behind its new last node.' },
+    { q: 'How do I turn only a part of the list?', a: 'Walk to the node before the part and remember it. Turn the arrows inside the part as here. Then hang its new first node behind the remembered one, and what follows the part behind its new last node. If the part begins with the first node, none stands before it. Then put a node of your own in front, and at the end return the node behind it.' },
     { q: 'What is a turned list good for?', a: 'For example to compare the front half with the back half: turn the back half, then walk along both at once. That shows whether a list reads the same from both sides, without extra memory.' },
   ],
 }

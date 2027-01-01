@@ -338,7 +338,7 @@ function checkNumber(n) {
   ],
   mistakes: [
     { title: 'Seeing only half of the pattern', text: 'For 4 and 8 the result is `n`, and it is tempting to say that of all even numbers. But 2, 6 and 10 give one more than `n`. Work out at least eight results before you believe a pattern.', wrong: 'Gives n for every even n', shows: { n: 6 } },
-    { title: 'Beginning the groups at 1', text: 'The numbers 1 to 4 do not have the same beginning in base two: 4 is 100 and the others begin with 0. Only groups that begin with a multiple of four cancel, so the 0 belongs to it.', wrong: 'Lets the groups of four begin at 1', shows: { n: 2 } },
+    { title: 'Beginning the groups at 1', text: 'The numbers 1 to 4 do not have the same beginning in base two: 4 is 100 and the others begin with 0. They do not cancel, 4 is left over. A group that begins with a multiple of four always cancels, so put the 0 in front.', wrong: 'Lets the groups of four begin at 1', shows: { n: 2 } },
     { title: 'Adding instead of combining', text: 'XOR is like adding in base two without ever carrying. `1 + 2` and `1 ^ 2` are both 3, but `3 + 3` is 6 and `3 ^ 3` is 0.', wrong: 'Adds the numbers up', shows: { n: 6 } },
     { title: 'Using ^ on large numbers in JavaScript', text: '`5000000000 ^ 0` is 705032704, because everything above 32 bits is cut off. Either stay with `%` and `/`, or write the numbers as `BigInt`.' },
   ],

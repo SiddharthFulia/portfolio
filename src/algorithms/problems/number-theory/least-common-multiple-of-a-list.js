@@ -44,7 +44,7 @@ export default {
   limits: [
     { is: '1 to 100,000 rows', so: 'The answer grows from row to row, and it is needed only once at the end. Go through the list one time.' },
     { is: 'Boards from 1 to 1,000,000', so: 'A single length fits into an `int`. The answer does not.' },
-    { is: 'The answer has at most 15 digits', so: 'Laying board after board can take a quadrillion steps. Two large lengths multiplied go past 64 bits, so divide first.', met: ({ boards }) => boards.reduce((all, b) => all / common(all, b) * b, 1) >= 1e14 },
+    { is: 'The answer has at most 15 digits', so: 'Laying board after board can take a quadrillion steps. The length so far times the next board can go past 64 bits, so divide first.', met: ({ boards }) => boards.reduce((all, b) => all / common(all, b) * b, 1) >= 1e14 },
   ],
   hints: [
     'The product of all numbers is always a common multiple. For 4 and 6 it is 24, but 12 is enough. What is in 24 once too often?',

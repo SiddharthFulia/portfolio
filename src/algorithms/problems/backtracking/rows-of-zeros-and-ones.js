@@ -377,7 +377,7 @@ function allRows(n) {
   questions: [
     { q: 'What do these rows have to do with the selections of a list?', a: 'They are the same thing in another form. Let each switch stand for one element: 1 means that it is taken, 0 that it is left out. Then every row is one selection.' },
     { q: 'Can I go through the rows without storing them all?', a: 'Yes. Count upwards and handle each number at once, or hand the rows out one by one with a generator. Then only one row is in memory, however many there are.' },
-    { q: 'Is there an order in which only one switch changes from row to row?', a: 'Yes, it is called the Gray code. For two switches: 00, 01, 11, 10. The number of a row in this order follows from `x ^ (x >> 1)`.' },
+    { q: 'Is there an order in which only one switch changes from row to row?', a: 'Yes, it is called the Gray code. For two switches: 00, 01, 11, 10. Count x from 0 upwards: row number x is `x ^ (x >> 1)`, written in base two with n signs. Here `x >> 1` is x without its last binary digit, and `^` gives a 1 wherever the two numbers differ.' },
     { q: 'How far can I go?', a: 'Each switch more doubles the work. 20 switches give about a million rows, 30 already a billion. From there on you need an idea that does not look at every row.' },
   ],
   related: ['all-selections-of-a-list', 'move-a-tower-of-disks'],

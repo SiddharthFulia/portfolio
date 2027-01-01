@@ -348,7 +348,7 @@ function romanToNumber(numeral) {
   ],
   questions: [
     { q: 'Why do some clocks show IIII and not IV?', a: 'Both ways were in use for a long time, and the strict rule with IV came to stay only later. On a clock face IIII also balances the heavy VIII on the other side. This task uses the strict form.' },
-    { q: 'How do I check whether a numeral is written correctly?', a: 'Work out its value, turn the value back into a numeral and compare. If both texts are equal, it is correct. That is shorter than testing every rule.' },
+    { q: 'How do I check whether a numeral is written correctly?', a: 'Work out its value, turn the value back into a numeral and compare. If both texts are equal and the value is at most 3,999, it is correct. Without this limit MMMM would pass. This check is shorter than testing every rule.' },
     { q: 'How do I turn a number into a numeral?', a: 'Take the thirteen values from 1000 down to 1, with the pairs 900, 400, 90, 40, 9 and 4 among them. As long as the value fits into what is left, write its signs and take it off.' },
     { q: 'Why does the largest number end at 3,999?', a: 'M may stand three times at most, and 4,000 would need a sign for 5,000. In old times a line above a sign made it a thousand times larger, but that is not part of the seven signs.' },
     { q: 'Can I also walk from the right to the left?', a: 'Yes. Then remember the value of the sign you saw before. If the new one is smaller, take it off, else add it. It is the same rule, and there is no missing sign at the end to think of.' },

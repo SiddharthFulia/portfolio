@@ -401,9 +401,9 @@ function buildCells(litres) {
   questions: [
     { q: 'What is the table good for?', a: 'The sum of the first k days takes only a few cells: take cell k, go back by its width, take the cell there, and so on. For 100,000 days that is at most 16 cells. If one day is corrected, at most 17 cells change.' },
     { q: 'Why does i & -i give the width?', a: 'Write i in base two. Its lowest 1 stands for the largest power of two by which i can be divided. −i has the same digits from there to the end and the opposite ones before, so “and” keeps nothing but this single 1.' },
-    { q: 'Can I build it from running totals as well?', a: 'Yes, also in O(n): cell i is the total up to day i minus the total up to day i − width. That needs a second list for the totals, while passing on works inside the table.' },
+    { q: 'Can I build it from running totals as well?', a: 'Yes, also in O(n): cell i is the total up to day i minus the total up to day i − width. The totals can stand in the table itself if you then go from the last cell to the first, because the earlier total is still unchanged.' },
     { q: 'Does it work for the largest value instead of the sum?', a: 'Building does: pass on the larger value. The table then answers for beginnings of the list only, since a largest value cannot be taken away again as a sum can.' },
-    { q: 'Is it still worth it when I insert the days one by one?', a: 'If the days arrive one at a time, inserting is the right way, and it costs log n steps each. Passing on is for the case that the whole list is there already.' },
+    { q: 'Is it still worth it when I insert the days one by one?', a: 'If the days arrive one at a time, inserting is the right way, and it costs log n steps each. Make all cells at the start, with zeros for the days to come. A cell that is added later can miss the days before it. Passing on is for the case that the whole list is there already.' },
   ],
   related: ['cells-of-a-fenwick-tree-for-a-sum', 'range-sums-while-values-change'],
 }

@@ -95,7 +95,7 @@ def is_prime(n):
     if n < 2:
         return False              #@ small
     for d in range(2, n):         #@ look
-        if n % d == 0:
+        if n % d == 0: #@ look
             return False          #@ found
     return True                   #@ end
 `,
@@ -103,7 +103,7 @@ def is_prime(n):
 function isPrime(n) {
   if (n < 2) return false;        //@ small
   for (let d = 2; d < n; d++) {   //@ look
-    if (n % d === 0) return false;   //@ found
+    if (n % d === 0) return false; //@ look found
   }
   return true;                    //@ end
 }
@@ -113,7 +113,7 @@ class Solution {
   static boolean isPrime(long n) {
     if (n < 2) return false;      //@ small
     for (long d = 2; d < n; d++) {   //@ look
-      if (n % d == 0) return false;  //@ found
+      if (n % d == 0) return false; //@ look found
     }
     return true;                  //@ end
   }
@@ -123,7 +123,7 @@ class Solution {
 bool isPrime(long long n) {
   if (n < 2) return false;        //@ small
   for (long long d = 2; d < n; d++) {   //@ look
-    if (n % d == 0) return false; //@ found
+    if (n % d == 0) return false; //@ look found
   }
   return true;                    //@ end
 }
