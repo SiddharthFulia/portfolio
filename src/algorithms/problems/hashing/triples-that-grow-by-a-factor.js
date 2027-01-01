@@ -62,6 +62,7 @@ export default {
     { name: 'Good and bad order mixed', in: { weights: [1, 9, 3, 9, 1, 3, 9], r: 3 } },
     { name: 'The largest numbers', in: { weights: [1, 1000, 1000000, 1000000000, 1000000000], r: 1000 } },
     { name: 'A product beyond 32 bits', in: { weights: [171798692, 858993460, 4], r: 5 } },
+    { name: 'A single number', in: { weights: [7], r: 1 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(1, 9)) {
