@@ -429,5 +429,5 @@ function fewestBarrows(heights) {
     { q: 'Is there a way without the curve?', a: 'Yes. Put neighbours that have to end at the same height into a group. The best height of a group is its middle value. When a new group would end lower than the one before it, join the two. With heaps that can be joined quickly this takes O(n log n) as well.' },
     { q: 'What if a centimetre costs more on some terraces?', a: 'With a whole number w as price, a terrace sets w pins more at its height instead of one. So you don’t store single pins but heights with a number, and take as many from the top as needed.' },
   ],
-  related: ['trade-one-share-a-day', 'middle-value-of-a-stream', 'swap-between-two-rows-so-both-rise', 'longest-rising-row-with-steps-of-at-most-k'],
+  related: ['one-sack-of-grain-a-day', 'middle-value-of-a-stream', 'swap-between-two-rows-so-both-rise', 'longest-rising-row-with-steps-of-at-most-k'],
 }
