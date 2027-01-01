@@ -68,6 +68,8 @@ export default {
     { name: 'Only the first invoice', in: { invoices: [17, 30, 45, 60], paid: 17 } },
     { name: 'Every one twice as large', in: { invoices: [1, 2, 4, 8, 16, 32], paid: 45 } },
     { name: 'Huge amounts, exact to the cent', in: { invoices: [100000000000000, 99999999999999, 1, 50000000000000], paid: 200000000000000 } },
+    { name: 'The smallest invoice', in: { invoices: [1, 5], paid: 1 } },
+    { name: 'All forty, as large as they can be', in: { invoices: Array(40).fill(100000000000000), paid: 4000000000000000 } },
   ],
   large: [20, 40],
   random(r, size) {

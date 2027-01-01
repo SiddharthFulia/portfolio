@@ -101,6 +101,7 @@ export default {
     { name: 'All rules begin at the same mark', in: { rules: [[4, 30], [4, 6], [4, 12], [4, 20]], cars: [4, 6, 7, 13, 21] } },
     { name: 'All rules end at the same mark', in: { rules: [[1, 30], [28, 30], [15, 30]], cars: [30, 27, 14, 0] } },
     { name: 'The longest rule possible', in: { rules: [[0, 1000000000], [999999999, 1000000000]], cars: [1000000000, 0, 999999998] } },
+    { name: 'A single car where the rule begins', in: { rules: [[5, 9]], cars: [5] } },
   ],
   large: [1000, 50000],
   random(r, size) {

@@ -92,6 +92,7 @@ export default {
     { name: 'A square that joins four pieces', in: { heights: [[1, 8, 1], [7, 3, 6], [1, 9, 1]], levels: [3, 2, 6, 0] } },
     { name: 'The same level twice', in: { heights: [[4, 2, 4], [2, 2, 3]], levels: [2, 3, 2, 1, 3] } },
     { name: 'The largest heights', in: { heights: [[1000000, 0, 999999]], levels: [1000000, 999999, 999998, 0] } },
+    { name: 'A single level, just as high', in: { heights: [[3]], levels: [3] } },
   ],
   large: [40, 200],
   random(r, n) {

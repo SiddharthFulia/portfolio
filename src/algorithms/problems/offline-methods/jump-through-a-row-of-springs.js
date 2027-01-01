@@ -78,6 +78,7 @@ export default {
     { name: 'Two exchanges in the same line', in: { springs: [2, 1, 1, 2, 1, 1, 2, 1, 1, 3], calls: [[5, 4], [4, 1], [4], [0], [6, 1], [6], [0]] } },
     { name: 'The same power again', in: { springs: [2, 3, 1, 1, 2], calls: [[0], [2, 1], [0], [1]] } },
     { name: 'Only exchanges, no ball', in: { springs: [1, 2, 3], calls: [[0, 3], [1, 1]] } },
+    { name: 'A single ball', in: { springs: [1], calls: [[0]] } },
   ],
   large: [1000, 20000],
   random(r, size) {

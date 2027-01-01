@@ -80,6 +80,7 @@ export default {
     { name: 'Wide hops asked first', in: { berries: [5, 1, 1, 1, 7, 1, 1, 1, 9], hops: [[0, 8], [0, 4], [0, 2], [0, 1]] } },
     { name: 'Hops wider than the row', in: { berries: [6, 0, 8], hops: [[0, 3], [2, 50000], [1, 4]] } },
     { name: 'Many bushes on each field', in: { berries: Array(1000).fill(1000), hops: [[0, 1], [1, 2], [999, 1], [0, 999]] } },
+    { name: 'A single kangaroo', in: { berries: [4], hops: [[0, 1]] } },
   ],
   large: [1000, 50000],
   random(r, size) {
