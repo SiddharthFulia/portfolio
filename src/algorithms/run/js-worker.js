@@ -2,14 +2,26 @@
 // (src/lib/cage.js): no network, no storage, nothing of the page in reach.
 // Answers go through a port that only this function knows, so the code cannot
 // send one of its own.
+//
+// Two ways, by `careful`:
+//   false   the code as it was written, so the time is its own. Only the page can end it
+//   true    with a check in every loop (code/guard.js): slower, but it stops by itself and
+//           knows the line. Used for what the page had to end, to name that line
+//
+// Only the call is timed, neither making the input nor looking at the answer. Before each
+// one the page hears `start`, and takes the worker away when it lasts too long. A call
+// that is too short for the clock is told at once (`done` with more: true) and then timed
+// again and again; `time` has what came of that.
 self.onmessage = (first) => {
   self.onmessage = null
   const port = first.data.port
-  const { stringify } = JSON, { apply, ownKeys } = Reflect
+  const { parse, stringify } = JSON, { apply, ownKeys } = Reflect
   const now = performance.now.bind(performance), post = port.postMessage, Blobs = Blob, Workers = Worker, address = URL.createObjectURL.bind(URL)
   const send = (m) => apply(post, port, [m])
   const read = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data').get
   const wait = setTimeout.bind(self)
+  const FINE = 5 // ms
+  const middle = (all) => { const s = all.slice(all.length >> 1); return s.reduce((a, b) => a + b, 0) / s.length } // the later half, when the engine knows the code
 
   // What stays is the language itself.
   const KEEP = new Set(('Object Function Array Number parseFloat parseInt Infinity NaN undefined Boolean String Symbol Date Promise RegExp Error AggregateError EvalError RangeError ReferenceError '
@@ -35,7 +47,7 @@ self.onmessage = (first) => {
   class Late extends Error { constructor(at) { super('late'); this.at = at } }
   self.console = Object.freeze({ log: line, info: line, warn: line, error: line, debug: line, table: line })
 
-  // ── The check inside every loop (code/guard.js) ──
+  // ── The check inside every loop ──
   let end = Infinity, rounds = 0
   Object.defineProperty(self, '__loop', { value: (at) => { if ((++rounds & 1023) === 0 && now() > end) throw new Late(at); return true } })
 
@@ -60,49 +72,70 @@ self.onmessage = (first) => {
   })
 
   port.onmessage = async (e) => {
-    const { token, code, guard, support, call, inputs, limit, output, answer } = apply(read, e, [])
+    const { token, code, guard, support, call, inputs, limit, most, output, answer, careful, fine } = apply(read, e, [])
     const say = (m) => send({ token, ...m })
     const global = eval
-    let run
+    let given, plain, it, again
     try {
       const kit = global(`(() => { ${support}\nreturn { TreeNode: typeof TreeNode === 'undefined' ? 0 : TreeNode, ListNode: typeof ListNode === 'undefined' ? 0 : ListNode, plain, tree: typeof treeOf === 'undefined' ? 0 : treeOf, list: typeof listOf === 'undefined' ? 0 : listOf, ring: typeof ringOf === 'undefined' ? 0 : ringOf } })()`)
       if (kit.TreeNode) self.TreeNode = kit.TreeNode
       if (kit.ListNode) self.ListNode = kit.ListNode
-      const given = (type, v) => { const base = type.replace(/(\[\])+$/, ''); return base === 'ring' ? kit.ring(v.cells, v.back) : base !== 'tree' && base !== 'list' ? v : type === base ? kit[base](v) : v.map((x) => given(type.slice(0, -2), x)) }
-      const guarded = global(`(() => { ${guard}\nreturn guard })()`)(code, {})
+      plain = kit.plain
+      given = (type, v) => { const base = type.replace(/(\[\])+$/, ''); return base === 'ring' ? kit.ring(v.cells, v.back) : base !== 'tree' && base !== 'list' ? v : type === base ? kit[base](v) : v.map((x) => given(type.slice(0, -2), x)) }
+      const text = careful ? global(`(() => { ${guard}\nreturn guard })()`)(code, {}) : code
       room = output
+      say({ kind: 'start', i: -1 })
       end = now() + limit
-      const it = global(`${guarded}\n;typeof ${call.name} === "undefined" ? undefined : ${call.name}\n//# sourceURL=your-code.js`)
+      it = global(`${text}\n;typeof ${call.name} === "undefined" ? undefined : ${call.name}\n//# sourceURL=your-code.js`)
       if (typeof it !== 'function') return say({ kind: 'whole', fault: 'missing', printed })
-      run = (input) => {
-        const args = call.takes.map(([k, type]) => given(type, input[k]))
-        if (!call.calls) {
-          const held = call.stays.map((key) => { const x = args[call.takes.findIndex(([k]) => k === key)]; return [key, x, stringify(kit.plain(x))] })
-          const got = stringify(kit.plain(it(...args)))
-          return [got, held.find(([, x, was]) => stringify(kit.plain(x)) !== was)?.[0]]
-        }
-        const one = new it(...args)
-        return [stringify(input[call.calls].map(([verb, ...rest]) => kit.plain(one[verb](...rest))))]
-      }
     } catch (error) {
       if (error instanceof SyntaxError && !lineOf(error)) return say({ kind: 'whole', fault: 'spelling', text: `${error.message}`.slice(0, 300), line: await whereIsIt(code), printed })
       return say({ kind: 'whole', ...told(error), printed })
     }
-    for (let i = 0; i < inputs.length; i++) {
-      say({ kind: 'start', i })
+    // Everything the call needs is made before the clock starts.
+    const ready = (input) => {
+      const args = call.takes.map(([k, type]) => given(type, input[k]))
+      if (!call.calls) return { args, run: () => it(...args) }
+      const steps = input[call.calls].map(([verb, ...rest]) => [verb, rest])
+      return { args, run: () => { const made = new it(...args), got = []; for (const [verb, rest] of steps) got.push(made[verb](...rest)); return got } }
+    }
+    let spent = 0
+    const timed = (run) => { const start = now(); end = start + limit; try { return run() } finally { spent = now() - start; end = Infinity } }
+
+    for (let i = 0, copy; i < inputs.length; i++) {
       if (i) printed = '' // what was printed while the code was read belongs to the first test
       room = output
-      const start = now()
-      end = start + limit
+      spent = 0
       let out
       try {
-        const [text = 'null', changed] = run(inputs[i])
-        out = text.length > answer ? { fault: 'loud' } : { text, changed }
-      } catch (error) { out = told(error) }
-      const ms = now() - start
-      end = Infinity
-      say({ kind: 'done', i, ms, printed, ...out })
-      if (out.fault === 'slow') break
+        copy = stringify(inputs[i])
+        again = () => ready(parse(copy))
+        const one = ready(inputs[i]), held = call.calls ? [] : call.stays.map((key) => { const x = one.args[call.takes.findIndex(([k]) => k === key)]; return [key, x, stringify(plain(x))] })
+        say({ kind: 'start', i })
+        const got = timed(one.run), text = stringify(call.calls ? got.map(plain) : plain(got)) ?? 'null'
+        const ms = spent, changed = held.find(([, x, was]) => stringify(plain(x)) !== was)?.[0]
+        out = text.length > answer ? { fault: 'loud', ms } : { text, changed, ms }
+      } catch (error) { out = { ms: spent, ...told(error) } }
+      const first = { kind: 'done', i, printed, ...out }, { ms } = out
+      if (ms > limit && ms <= most && !careful) {
+        // Just over the limit: something else on this computer may have been in the way. The better one counts.
+        say({ kind: 'start', i, again: ms })
+        try { room = output; timed(again().run); first.ms = Math.min(ms, spent) } catch { /* it was too slow the first time */ }
+      }
+      if (first.ms > limit && first.fault !== 'deep') { say({ kind: 'done', i, printed: first.printed, line: first.line, ms: first.ms, fault: 'slow' }); break }
+      if (!fine || out.fault || ms >= FINE) { say(first); continue }
+      say({ ...first, more: true })
+      // Browsers round their clock to a tenth of a millisecond, so what is shorter is timed many at once.
+      const all = [], until = now() + FINE * 4, many = ms < 0.5 ? Math.min(500, 1 + Math.floor(2e5 / copy.length)) : 1
+      try {
+        while (all.length < 200 && now() < until) {
+          const some = Array.from({ length: many }, again)
+          room = output
+          timed(() => { for (const { run } of some) run() })
+          all.push(spent / many)
+        }
+      } catch { /* the first time is the one that counts */ }
+      say({ kind: 'time', i, ms: all.length > 2 ? Math.min(ms, middle(all)) : ms })
     }
     return say({ kind: 'end' })
   }

@@ -18,7 +18,7 @@ const raw = { name: 'raw', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'raw' }, (a) => ({ contents: readFileSync(decodeURIComponent(a.path), 'utf8'), loader: 'text' }))
 } }
 const { outputFiles } = await build({
-  stdin: { contents: `import { judge, faultSaid } from './src/algorithms/run/judge.js'; import { dropPython } from './src/algorithms/run/here.js'; import { typed, parse, problemWith } from './src/algorithms/code/values.js'; import problem from './src/algorithms/problems/hashing/pair-with-given-sum.js'; import { FIXTURES } from './scripts/algorithms/fixtures.mjs'; Object.assign(window, { made: Object.fromEntries(FIXTURES.map((p) => [p.slug, p])), judge, faultSaid, dropPython, typed, parse, problemWith, problem })`, resolveDir: process.cwd() },
+  stdin: { contents: `import { judge, dropPython } from './src/algorithms/run/judge.js'; import { faultSaid } from './src/algorithms/run/words.js'; import { typed, parse, problemWith } from './src/algorithms/code/values.js'; import problem from './src/algorithms/problems/hashing/pair-with-given-sum.js'; import { FIXTURES } from './scripts/algorithms/fixtures.mjs'; Object.assign(window, { made: { ...Object.fromEntries(FIXTURES.map((p) => [p.slug, p])), quick: { ...problem, time: 400 }, half: { ...problem, time: 200 } }, judge, faultSaid, dropPython, typed, parse, problemWith, problem })`, resolveDir: process.cwd() },
   bundle: true, write: false, format: 'iife', plugins: [raw], define: { 'import.meta.env': '{"VITE_BE_URL":"http://panel.test/api"}' },
 })
 const HOME = 'http://panel.test/', PY = process.env.PYODIDE
@@ -41,15 +41,15 @@ await page.evaluate(() => { localStorage.setItem('mine', 'secret'); document.coo
 let bad = 0
 const say = (ok, name, text) => { if (!ok) bad++; console.log(`${ok ? '  ok ' : 'FAIL '} ${name.padEnd(34)} ${text}`) }
 /** Runs code against two samples and gives back what the page would show. */
-const run = (lang, code, { stopAfter, task } = {}) => page.evaluate(async ([lang, code, stopAfter, task]) => {
+const run = (lang, code, { stopAfter, task, one } = {}) => page.evaluate(async ([lang, code, stopAfter, task, one]) => {
   gap = 0
   const problem = made[task] ?? window.problem
   const t = performance.now(), stop = new AbortController()
   if (stopAfter) setTimeout(() => stop.abort(), stopAfter)
-  const out = await judge({ lang, problem, code, signal: stop.signal, tests: problem.examples.slice(0, 2).map((e, i) => ({ name: `Sample ${i + 1}`, group: 'sample', input: e.in, want: e.out })) })
+  const out = await judge({ lang, problem, code, signal: stop.signal, only: one ? ['Sample 1'] : ['Sample 1', 'Sample 2'] })
   const first = out.fault ?? out.tests.find((t) => t.fault) ?? {}
-  return { changed: out.tests.map((t) => t.changed ?? '-').join(' '), status: out.tests.map((t) => t.status).join(' '), passed: !!out.passed, stopped: !!out.stopped, said: first.fault ? faultSaid(first, lang) : '', printed: (out.tests[0]?.printed ?? '').trim(), ms: Math.round(performance.now() - t), gap: Math.round(gap), frames: document.querySelectorAll('iframe').length }
-}, [lang, code, stopAfter, task])
+  return { changed: out.tests.map((t) => t.changed ?? '-').join(' '), status: out.tests.map((t) => t.status).join(' '), passed: out.verdict === 'accepted', verdict: out.verdict, times: out.tests.map((t) => t.ms), stopped: !!out.stopped, said: first.fault ? faultSaid(first, lang) : '', printed: (out.tests[0]?.printed ?? '').trim(), ms: Math.round(performance.now() - t), gap: Math.round(gap), frames: document.querySelectorAll('iframe').length }
+}, [lang, code, stopAfter, task, one])
 const workers = () => page.workers().length
 
 const right = { js: 'function findPair(nums, target) { const at = new Map(); for (let i = 0; i < nums.length; i++) { if (at.has(target - nums[i])) return [at.get(target - nums[i]), i]; at.set(nums[i], i) } return [] }',
@@ -79,19 +79,19 @@ const inputs = async (lang) => {
 await expect('js', 'the right solution', right.js, (r) => r.passed)
 await inputs('js')
 await expect('js', 'a wrong answer', 'function findPair() { return [0, 0] }', (r) => r.status === 'wrong wrong')
-await expect('js', 'endless loop', 'function findPair(a) {\n  let i = 0\n  while (true) {\n    i++\n  }\n}', has('Stopped after 3 seconds in line 3'))
-await expect('js', 'endless loop that catches', 'function findPair() { for (;;) { try { for (;;) {} } catch {} } }', has('Stopped after 3 seconds'))
-await expect('js', 'endless loop at the top', 'for (;;) {}\nfunction findPair() {}', has('Stopped after 3 seconds in line 1'))
+await expect('js', 'endless loop', 'function findPair(a) {\n  let i = 0\n  while (true) {\n    i++\n  }\n}', has('than the 2 seconds it may take, and was in line 3'))
+await expect('js', 'endless loop that catches', 'function findPair() { for (;;) { try { for (;;) {} } catch {} } }', has('than the 2 seconds it may take'))
+await expect('js', 'endless loop at the top', 'for (;;) {}\nfunction findPair() {}', has('than the 2 seconds it may take, and was in line 1'))
 await expect('js', 'loop hidden from the check', 'function findPair() { [...{ *[Symbol.iterator]() { yield* this } }]; const f = new Function("for(;;){}"); f() }', (r) => r.said !== '')
-await expect('js', 'loop inside new Function', 'function findPair() { new Function("for(;;){}")() }', has('Stopped after 3 seconds'))
+await expect('js', 'loop inside new Function', 'function findPair() { new Function("for(;;){}")() }', has('than the 2 seconds it may take'))
 await expect('js', 'endless recursion', 'function findPair(a, b) {\n  return findPair(a, b + 1)\n}', has('too deep in line 2'))
-await expect('js', 'an array that grows for ever', 'function findPair() { const a = []; for (;;) a.push(new Array(1000).fill(7)) }', (r) => /Stopped|memory/.test(r.said))
-await expect('js', 'a list of numbers for ever', 'function findPair() { const a = []; for (;;) a.push(1) }', (r) => /Stopped|memory/.test(r.said))
-await expect('js', 'a text that doubles', 'function findPair() { let s = "ab"; for (;;) s += s }', has('ran out of memory'))
+await expect('js', 'an array that grows for ever', 'function findPair() { const a = []; for (;;) a.push(new Array(1000).fill(7)) }', (r) => /longer|memory/.test(r.said))
+await expect('js', 'a list of numbers for ever', 'function findPair() { const a = []; for (;;) a.push(1) }', (r) => /longer|memory/.test(r.said))
+await expect('js', 'a text that doubles', 'function findPair() { let s = "ab"; for (;;) s += s }', has('more memory than it may have'))
 await expect('js', 'endless printing', 'function findPair() { for (;;) console.log("hello") }', has('printed or returned too much'))
 await expect('js', 'printing a megabyte', 'function findPair() { console.log("x".repeat(1e8)) }', has('printed or returned too much'))
 await expect('js', 'an answer of megabytes', 'function findPair() { return "x".repeat(1e7) }', has('printed or returned too much'))
-await expect('js', 'an answer that never ends', 'function findPair() { return { toJSON() { for (;;) {} } } }', has('Stopped'))
+await expect('js', 'an answer that never ends', 'function findPair() { return { toJSON() { for (;;) {} } } }', has('longer'))
 await expect('js', 'a circle as the answer', 'function findPair() { const a = []; a.push(a); return a }', (r) => r.said !== '')
 await expect('js', 'a mistake in the spelling', 'function findPair(a, b) {\n  const x = 1\n  return [x, )\n}', has('cannot be read in line 3'))
 await expect('js', 'an error with its line', 'function findPair(a, b) {\n  const x = null\n  return x.length\n}', has('in line 3'))
@@ -117,20 +117,36 @@ for (let i = 0; i < 10; i++) await run('js', i % 2 ? right.js : 'function findPa
 await page.waitForTimeout(400)
 say(workers() === 0 && (await run('js', right.js)).passed, 'js: ten runs in a row', `${workers()} workers left`)
 
+/* ── How exact the times are ── `half` and `quick` allow C++ 0.2 s and 0.4 s, so the limits here are short and there is time for many rounds. */
+const ROUNDS = +process.env.ROUNDS || 8
+const wait = { js: (ms) => `function findPair(nums, target) { const t = Date.now(); while (Date.now() - t < ${ms}) {} return [2, 5] }`, python: (ms) => `import time\ndef find_pair(nums, target):\n    t = time.time()\n    while time.time() - t < ${ms / 1000}:\n        pass\n    return [2, 5]` }
+const exact = async (lang, task, limit) => {
+  for (const [part, verdict] of [[0.9, 'accepted'], [1.3, 'time'], [2, 'time']]) {
+    const all = []
+    for (let i = 0; i < ROUNDS; i++) all.push(await run(lang, wait[lang](limit * part), { task, one: true }))
+    const ms = all.map((r) => r.times[0]), wrong = all.filter((r) => r.verdict !== verdict)
+    say(!wrong.length && (part > 1.9 || ms.every((m) => Math.abs(m - limit * part) < limit * 0.06)), `${lang}: ${part} of the limit`, `${ROUNDS} times ${verdict}${wrong.length ? `, but ${wrong.length} times not` : ''}; ${Math.min(...ms).toFixed(1)} to ${Math.max(...ms).toFixed(1)} ms, it takes ${limit * part}, ${limit} are allowed`)
+  }
+  const short = (await run(lang, right[lang])).times, waits = (await run(lang, wait[lang](20), { one: true })).times[0]
+  say(short.every((ms) => ms > 0 && ms < 0.2), `${lang}: a call of a few steps`, `${short.map((ms) => ms.toFixed(4)).join(' and ')} ms`)
+  say(Math.abs(waits - 20) < 2, `${lang}: a call of 20 ms`, `${waits.toFixed(2)} ms`)
+}
+await exact('js', 'quick', 800)
+
 /* ── Python ── */
 if (PY) {
   const py = (body) => `def find_pair(nums, target):\n${body.split('\n').map((l) => `    ${l}`).join('\n')}`
   await expect('python', 'the right solution', right.python, (r) => r.passed)
   await inputs('python')
   await expect('python', 'again, already loaded', right.python, (r) => r.passed && r.ms < 1500)
-  await expect('python', 'endless loop', py('while True:\n    pass'), has('Stopped after 6 seconds in line'))
-  await expect('python', 'endless loop that catches', py('while True:\n    try:\n        while True:\n            pass\n    except BaseException:\n        pass'), has('Stopped after 6 seconds'))
+  await expect('python', 'endless loop', py('while True:\n    pass'), has('than the 5 seconds it may take, and was in line'))
+  await expect('python', 'endless loop that catches', py('while True:\n    try:\n        while True:\n            pass\n    except BaseException:\n        pass'), has('than the 5 seconds it may take'))
   await expect('python', 'after a hard end', right.python, (r) => r.passed)
-  await expect('python', 'one step that never ends', py('return sum(iter(int, 1))'), has('Stopped after 6 seconds'))
+  await expect('python', 'one step that never ends', py('return sum(iter(int, 1))'), has('than the 5 seconds it may take'))
   await expect('python', 'endless recursion', py('return find_pair(nums, target)'), has('too deep in line 2'))
   await expect('python', 'recursion without a limit', `import sys\nsys.setrecursionlimit(10**9)\n${py('return find_pair(nums, target)')}`, (r) => r.said !== '')
   await expect('python', 'a recursion of 20,000', `import sys\nsys.setrecursionlimit(10**6)\ndef deep(n):\n    return 0 if n == 0 else 1 + deep(n - 1)\n${py('return [deep(20000)]')}`, (r) => r.status === 'wrong wrong' || /too deep/.test(r.said))
-  await expect('python', 'a list that grows for ever', py('a = []\nwhile True:\n    a.append([7] * 1000)'), (r) => /memory|Stopped/.test(r.said))
+  await expect('python', 'a list that grows for ever', py('a = []\nwhile True:\n    a.append([7] * 1000)'), (r) => /memory|longer/.test(r.said))
   await expect('python', 'after that', right.python, (r) => r.passed)
   await expect('python', 'endless printing', py('while True:\n    print("hello")'), has('printed or returned too much'))
   await expect('python', 'a mistake in the spelling', 'def find_pair(nums, target)\n    return []', has('cannot be read in line 1'))
@@ -155,6 +171,8 @@ ${right.python}`, never)
   await expect('python', 'after Stop', right.python, (r) => r.passed)
   for (let i = 0; i < 10; i++) await run('python', right.python)
   say(workers() <= 1, 'python: ten runs in a row', `${workers()} worker (it stays loaded)`)
+  await exact('python', 'half', 1000)
+  await expect('python', 'a class called Solution', `class Solution:\n${py('at = {}\nfor i, x in enumerate(nums):\n    if target - x in at:\n        return [at[target - x], i]\n    at[x] = i').replace('(nums', '(self, nums').split('\n').map((l) => `    ${l}`).join('\n')}`, (r) => r.passed)
   await page.evaluate(() => dropPython())
   await page.waitForTimeout(300)
   say(workers() === 0, 'python: leaving the page', `${workers()} workers left`)

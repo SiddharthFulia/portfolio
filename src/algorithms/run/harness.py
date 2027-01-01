@@ -1,8 +1,8 @@
-import builtins, json, sys
+import builtins, json, sys, time
 
 
 def _harness():
-    dumps, loads = json.dumps, json.loads
+    dumps, loads, now = json.dumps, json.loads, time.perf_counter
     first = dict(builtins.__dict__)
     modules = dict(sys.modules)
     path = list(sys.path)
@@ -103,7 +103,12 @@ def _harness():
                 if name in kit:
                     space[name] = kit[name]
             exec(compile(state["code"], "your-code", "exec"), space)
-            state["kit"], state["it"] = kit, space.get(state["call"]["name"])
+            it, call = space.get(state["call"]["name"]), state["call"]
+            # As on the platforms where a solution stands in a class of its own.
+            if it is None and not call.get("calls") and isinstance(space.get("Solution"), type):
+                it = getattr(space["Solution"](), call["name"], None)
+            state["kit"], state["it"] = kit, it
+            state["inputs"] = [dumps(x) for x in state["inputs"]]
             return {} if callable(state["it"]) else {"fault": "missing"}
 
         return guarded(work)
@@ -111,29 +116,85 @@ def _harness():
     def given(kind, value):
         if kind == "ring":
             return state["kit"]["ring_of"](value["cells"], value["back"])
-        if kind.endswith("[]") and kind.startswith(("tree", "list")):
+        if kind == "double":
+            return float(value)
+        if kind.endswith("[]") and kind.startswith(("tree", "list", "double")):
             return [given(kind[:-2], v) for v in value]
         return state["kit"][kind + "_of"](value) if kind in ("tree", "list") else value
 
-    def one(i):
+    # A test is made, called and looked at in three steps, so that only the call is timed.
+    def ready(i, first=True):
         def work():
-            call, data, plain = state["call"], state["inputs"][i], state["kit"]["plain"]
+            call, data, plain = state["call"], loads(state["inputs"][i]), state["kit"]["plain"]
             args = [given(kind, data[key]) for key, kind in call["takes"]]
-            held = [(key, x, dumps(plain(x))) for (key, _), x in zip(call["takes"], args) if key in call["stays"]]
-            it = state["it"](*args)
+            state["args"] = args
             if call.get("calls"):
-                got = [plain(getattr(it, call["does"][verb])(*rest)) for verb, *rest in data[call["calls"]]]
-            else:
-                got = plain(it)
-            text = dumps(got, separators=(",", ":"))
-            if len(text) > state["answer"]:
-                return {"fault": "loud"}
-            return {"text": text, "changed": next((key for key, x, was in held if dumps(plain(x)) != was), None)}
+                state["steps"] = [(call["does"][verb], rest) for verb, *rest in data[call["calls"]]]
+            elif first:
+                state["held"] = [(key, x, dumps(plain(x))) for (key, _), x in zip(call["takes"], args) if key in call["stays"]]
+            return {}
+
+        state["spent"] = 0
+        return guarded(work)
+
+    def call():
+        it, args, steps = state["it"], state["args"], state.get("steps")
+
+        def work():
+            start = now()
+            try:
+                if steps is None:
+                    got = it(*args)
+                else:
+                    one, got = it(*args), []
+                    for verb, rest in steps:
+                        got.append(getattr(one, verb)(*rest))
+            finally:
+                state["spent"] = (now() - start) * 1000
+            state["got"] = got
+            return {}
 
         return guarded(work)
 
-    return prepare, one
+    # The same test so many times, each with an input of its own. For calls that are too short for the clock.
+    def often(i, many):
+        def work():
+            runs = []
+            for _ in range(many):
+                ready(i, False)
+                runs.append((state["args"], state.get("steps")))
+            it = state["it"]
+            start = now()
+            for args, steps in runs:
+                if steps is None:
+                    it(*args)
+                else:
+                    one = it(*args)
+                    for verb, rest in steps:
+                        getattr(one, verb)(*rest)
+            state["spent"] = (now() - start) * 1000 / many
+            return {}
+
+        return guarded(work)
+
+    def size(i):
+        return len(state["inputs"][i])
+
+    def look():
+        def work():
+            plain, got = state["kit"]["plain"], state["got"]
+            text = dumps(plain(got) if state.get("steps") is None else [plain(x) for x in got], separators=(",", ":"))
+            if len(text) > state["answer"]:
+                return {"fault": "loud"}
+            return {"text": text, "changed": next((key for key, x, was in state.get("held", ()) if dumps(plain(x)) != was), None)}
+
+        return guarded(work)
+
+    def spent():
+        return state["spent"]
+
+    return prepare, ready, call, often, size, look, spent
 
 
-prepare, one = _harness()
+prepare, ready, call, often, size, look, spent = _harness()
 del _harness
