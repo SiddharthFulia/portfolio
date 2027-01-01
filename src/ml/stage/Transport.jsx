@@ -1,12 +1,14 @@
 // What moves a run: the bar with its buttons, the row of phases, and the sentence of the frame on show.
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { Button, Slider } from '../../components/ui'
+import { readable } from '../core/fit.js'
 import { words } from './fmt.js'
 import { frameOf, useRead, useSaid } from './read.js'
 import './stage.css'
 
 const SPEEDS = [1, 2, 4, 0.25, 0.5]
+const steps = (n) => (n >= 1e6 ? n.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 4 }) : readable(n))
 
 export function toEnd(run) { run.seek(run.count - 1); if (run.state === 'running') { if (!run.playing) run.play() } else if (run.playing) run.pause() }
 export function restart(run) { run.seek(0); if (!run.playing) run.play() }
@@ -31,7 +33,7 @@ export function Transport({ run, label = 'Training' }) {
       </div>
       <div className="mls-track" data-live={live || undefined}>
         <Slider accent="amber" min={0} max={Math.max(1, last)} step={1} value={at} disabled={!count} onChange={drag} onChangeComplete={let_go} tooltip={{ open: false }} ariaLabelForHandle="Step" ariaValueTextFormatterForHandle={() => `Step ${frameOf(run, at)?.step ?? at} of ${whole}`} />
-        <span className="mls-count">{count ? <><b>{step.toLocaleString('en-US')}</b><i>of {whole.toLocaleString('en-US')}</i></> : live ? 'Starting' : 'No run yet'}</span>
+        <span className="mls-count">{count ? <><b>{steps(step)}</b><i>of {steps(whole)}</i></> : live ? 'Starting' : 'No run yet'}</span>
       </div>
       <Button variant="subtle" className="mls-btn mls-speed" onClick={() => run.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label={`Speed ${speed}, press to change`} title="Speed">{speed}×</Button>
     </div>
@@ -58,16 +60,40 @@ export function Phases({ run, phases }) {
     last.current = at
     return on
   }, [run, at, run.frames]) // eslint-disable-line react-hooks/exhaustive-deps
-  const list = phases?.length ? phases : seen.map((id) => ({ id, title: words(id) }))
+  const over = useRead(run, (r) => r.count > 0 && r.state !== 'running' && r.state !== 'idle')
+  const list = phases?.length ? phases.filter((p) => !over || seen.includes(p.id)) : seen.map((id) => ({ id, title: words(id) })) // after the run only those that came
   if (list.length < 2) return null
   const go = (id) => { // the next one of its kind, and after the last the first again
     const { frames, count, at } = run
     for (let n = 1; n <= count; n++) { const i = (at + n) % count; if (frames[i]?.phase === id) { if (run.playing) run.pause(); run.seek(i); return } }
   }
+  return <Rail list={list} lit={lit} seen={seen} go={go} />
+}
+
+const STATION = 41, DOT = 44 // what a station needs beside its name, and the room of a dot without one
+// All phases in one line at every width: with their names where these fit, else as dots with one name behind them, or below where
+// there are many: the name of the phase that runs, or of the dot that is pointed at.
+function Rail({ list, lit, seen, go }) {
+  const box = useRef(null), all = useRef(null), [dot, setDot] = useState(0), [over, setOver] = useState(null), key = list.map((p) => p.title).join('\n')
+  useLayoutEffect(() => {
+    const look = () => {
+      const wide = [...all.current.children].map((e) => Math.ceil(e.getBoundingClientRect().width)), room = box.current.clientWidth + 14
+      setDot(wide.reduce((a, b) => a + b + STATION, 0) <= room ? 0 : Math.max(1, Math.min(DOT, Math.floor((room - Math.max(...wide) - 8) / wide.length) - 4)))
+    }
+    look()
+    const see = new ResizeObserver(look)
+    see.observe(box.current); see.observe(all.current)
+    return () => see.disconnect()
+  }, [key])
+  const point = (e) => setOver(e.target.closest?.('li')?.dataset.id ?? null), named = list.find((p) => p.id === over) ?? list.find((p) => p.id === lit.at(-1))
   return (
-    <ol className="mls-rail" aria-label="Phases">
-      {list.map((p) => <li key={p.id}><Button variant="bare" data-on={lit.includes(p.id) || undefined} aria-current={lit.includes(p.id) ? 'step' : undefined} disabled={!seen.includes(p.id)} onClick={() => go(p.id)} title={p.say || `To the next one: ${p.title}`}><i aria-hidden="true" /><span>{p.title}</span></Button></li>)}
-    </ol>
+    <div ref={box} className="mls-phases" data-tight={!dot ? undefined : dot < 32 ? 'below' : 'beside'} style={dot >= 32 ? { '--dot': `${dot}px` } : undefined}>
+      <span ref={all} className="mls-rail-all" aria-hidden="true">{list.map((p) => <span key={p.id}>{p.title}</span>)}</span>
+      <ol className="mls-rail" aria-label="Phases" onPointerOver={(e) => e.pointerType === 'mouse' && point(e)} onPointerLeave={() => setOver(null)} onFocus={(e) => e.target.matches(':focus-visible') && point(e)} onBlur={() => setOver(null)}>
+        {list.map((p) => <li key={p.id} data-id={p.id}><Button variant="bare" data-on={lit.includes(p.id) || undefined} aria-current={lit.includes(p.id) ? 'step' : undefined} aria-label={dot ? p.title : undefined} disabled={!seen.includes(p.id)} onClick={() => go(p.id)} title={p.say || `To the next one: ${p.title}`}><i aria-hidden="true" />{!dot && <span>{p.title}</span>}</Button></li>)}
+      </ol>
+      {dot > 0 && <span className="mls-phase" aria-hidden="true">{named?.title}</span>}
+    </div>
   )
 }
 
@@ -83,8 +109,8 @@ export function Say({ run }) {
   const say = frameOf(run, at)?.say ?? ''
   return (
     <div className="mls-say">
-      {long.map((t) => <p key={t} aria-hidden="true" className="mls-room">{t}</p>)}
-      <p aria-live={playing ? 'off' : 'polite'}>{say || ' '}</p>
+      {long.map((t) => <p key={t} aria-hidden="true" className="mls-room">{readable(t)}</p>)}
+      <p aria-live={playing ? 'off' : 'polite'}>{readable(say) || ' '}</p>
     </div>
   )
 }

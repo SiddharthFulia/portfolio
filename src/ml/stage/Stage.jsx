@@ -105,7 +105,8 @@ function Panel({ part, run, names, screens, view, high, area, tabs, hidden }) {
   )
 }
 
-const LEAST = { values: 168, bars: 128 }
+// How high a picture beside the large one has to be at least, with its name, its legend and the names of its axes.
+const LEAST = { values: 168, bars: 140, pictures: 180, tokens: 180, cells: 200, matrix: 200 }
 export default function Stage({ run: given, views = ['plane', 'values'], phases, math, names = NONE, fill = false, auto = true, label = 'Training run', className = '' }) {
   const run = useRun(given, auto)
   const key = JSON.stringify(views), parts = useMemo(() => (typeof key === 'string' ? JSON.parse(key) : []).map((v) => (typeof v === 'string' ? { id: v } : v)).filter((v) => v?.id), [key])
@@ -113,11 +114,11 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
   const over = useRead(run, (r) => r.count > 0 && r.state !== 'running' && r.state !== 'idle')
   const error = useRead(run, (r) => (r.state === 'failed' ? r.error || 'The run stopped with an error.' : ''))
   const shown = over ? parts.filter((p) => has.has(p.id)) : parts, [first, ...others] = shown.length ? shown : parts
-  const root = useRef(null), deck = useRef(null), [wide, setWide] = useState(null), [room, setRoom] = useState(0), [tab, setTab] = useState(null)
+  const root = useRef(null), deck = useRef(null), [wide, setWide] = useState(null), [room, setRoom] = useState(0), [tab, setTab] = useState({})
 
   useLayoutEffect(() => {
     const el = root.current, me = { el, run }
-    const look = () => { setWide(el.clientWidth >= 620 ? 'wide' : 'tall'); setRoom(deck.current?.clientHeight ?? 0) }
+    const look = () => { setWide(el.clientWidth >= 620 ? 'wide' : 'tall'); el.toggleAttribute('data-slim', el.clientWidth < 325); setRoom(deck.current?.clientHeight ?? 0) }
     const see = new ResizeObserver(look), near = new IntersectionObserver((list) => run.setSeen?.(list.at(-1).isIntersecting && !document.hidden))
     const tabbed = () => run.setSeen?.(!document.hidden && seenOf(el) > 0)
     look(); see.observe(el); if (deck.current) see.observe(deck.current); near.observe(el)
@@ -127,29 +128,30 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
     return () => { see.disconnect(); near.disconnect(); document.removeEventListener('visibilitychange', tabbed); stages.delete(me); if (!stages.size) window.removeEventListener('keydown', onKey) }
   }, [run])
 
-  // Beside the picture stands what fits: all others, or one at a time with tabs, or none, and then the tabs are over the large picture.
-  const side = wide === 'wide', need = others.reduce((n, p) => n + (LEAST[kindOf(p.id)] ?? 150) + 12, -12)
-  const fits = !side || need <= room ? 'all' : room >= 140 ? 'one' : 'none'
-  const choice = fits === 'one' ? others : fits === 'none' ? [first, ...others] : [], on = choice.find((p) => p.id === tab) ?? choice[0]
+  // Beside the picture stands what has room there: one under the other, or else one at a time with tabs. What is too large for that
+  // place goes to the large picture, which has tabs then.
+  const side = wide === 'wide', needs = (p) => LEAST[kindOf(p.id)] ?? 240
+  const deckOf = others.filter((p) => !side || needs(p) <= room), mainOf = [first, ...others.filter((p) => !deckOf.includes(p))].filter(Boolean)
+  const stacked = !side || deckOf.reduce((n, p) => n + needs(p) + 12, -12) <= room
   const nameOf = (p) => p.title ?? names?.views?.[p.id] ?? (kindOf(p.id) === 'values' ? null : view(p.id)?.title) ?? NAMES[kindOf(p.id)] ?? p.id
   // Each panel carries the tabs, so the focus goes along to the panel that comes.
-  const choose = (id) => { setTab(id); requestAnimationFrame(() => root.current?.querySelector('.mls-panel:not([hidden]) [role=tab][aria-selected=true]')?.focus({ preventScroll: true })) }
-  const tabs = choice.length > 1 && <Tabs list={choice.map((p) => ({ id: p.id, name: nameOf(p) }))} on={choice.indexOf(on)} onChoose={choose} />
-  const panel = (p) => {
-    const main = p === first, out = (fits === 'none' && p !== on) || (fits === 'one' && !main && p !== on)
-    return <Panel key={p.id} part={p} run={run} names={names} screens={screens} view={view} high={side ? 'fill' : 'auto'} area={main || fits === 'none' ? 'main' : 'deck'} hidden={out || undefined} tabs={(fits === 'none' || !main) && tabs ? tabs : undefined} />
+  const choose = (area) => (id) => { setTab((t) => ({ ...t, [area]: id })); requestAnimationFrame(() => root.current?.querySelector(`.mls-panel[data-area=${area}]:not([hidden]) [role=tab][aria-selected=true]`)?.focus({ preventScroll: true })) }
+  const panels = (area, list, all) => {
+    const on = list.find((p) => p.id === tab[area]) ?? list[0]
+    const tabs = !all && list.length > 1 ? <Tabs list={list.map((p) => ({ id: p.id, name: nameOf(p) }))} on={list.indexOf(on)} onChoose={choose(area)} /> : undefined
+    return list.map((p) => <Panel key={p.id} part={p} run={run} names={names} screens={screens} view={view} high={side ? 'fill' : 'auto'} area={area} hidden={(!all && p !== on) || undefined} tabs={tabs} />)
   }
 
   return (
     <div ref={root} className={`mls ${className}`} data-layout={wide ?? 'tall'} data-fill={(fill && side) || undefined} role="group" aria-label={label}>
       <div className="mls-in">
-        <div className="mls-main">{first && panel(first)}{fits === 'none' && others.map(panel)}</div>
+        <div className="mls-main">{panels('main', mainOf, false)}</div>
         <div className="mls-words">
           <Phases run={run} phases={phases} />
           {error ? <p className="mls-error" role="alert">{error}</p> : <Say run={run} />}
           {math?.length > 0 && <Quiet><Suspense fallback={null}><Formulas run={run} math={math} /></Suspense></Quiet>}
         </div>
-        <div ref={deck} className="mls-deck">{fits !== 'none' && others.map(panel)}</div>
+        <div ref={deck} className="mls-deck">{panels('deck', deckOf, stacked)}</div>
         <Transport run={run} label={label} />
       </div>
     </div>
