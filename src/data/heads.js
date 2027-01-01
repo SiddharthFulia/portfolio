@@ -131,7 +131,7 @@ const ABOUT = {
   "/osint": `${COUNTS.osint} free lookups for domains, addresses, phone numbers and names, without an account, and a directory of over 1,000 other OSINT tools.`,
   "/lab": `${COUNTS.lab} free web demos to play with, no account needed. Most give you their code to copy: HTML, React, Next.js, Vue, Svelte, Angular, or Python, Java and C++.`,
   "/algorithms": `${COUNTS.algorithms} algorithm lessons step by step, and practice problems with hints, tests and solutions in Python, JavaScript, Java and C++. Free, without an account.`,
-  "/ml": `${COUNTS.ml} machine learning models to train live in the browser. Watch every step, read the maths and the code behind it. Free, without an account.`,
+  "/ml": `${COUNTS.ml} machine learning models and methods to train live in the browser. Watch every step, read the maths and the code behind it. Free, without an account.`,
   "/ml/studio": "Drop a CSV file, choose what to predict and train a model in your browser. See how good it is on rows it has never seen. Free, without an account.",
   "/yt-dl": "Paste a YouTube link and save the video as an MP4, up to 4K, or only its sound as an MP3.",
 };

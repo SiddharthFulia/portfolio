@@ -228,7 +228,7 @@ export async function llmsFiles(fields) {
   files['projects.md'] = page('# Projects of Siddharth Fulia', '', top('/projects'), '', '## Main work', '', work.map(project), '', '## Open source', '', open.map(project))
 
   // ── Everything, one line each ─────────────────────────────────────
-  const COUNTED = `${COUNTS.tools} tools for PDFs, pictures, video, text and numbers, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, ${COUNTS.algorithms} algorithm lessons to step through, ${PROBLEMS} algorithm problems with tests and with solutions in ${CODE}, ${COUNTS.ml} machine learning models to train live, AI studios for chat, pictures, sound, 3D and video, and ${COUNTS.science} live space feeds from NASA and others`
+  const COUNTED = `${COUNTS.tools} tools for PDFs, pictures, video, text and numbers, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, ${COUNTS.algorithms} algorithm lessons to step through, ${PROBLEMS} algorithm problems with tests and with solutions in ${CODE}, ${COUNTS.ml} machine learning models and methods to train live, AI studios for chat, pictures, sound, 3D and video, and ${COUNTS.science} live space feeds from NASA and others`
   const WHO = `Siddharth Fulia is a full-stack AI engineer in Mumbai and founding engineer at Passionfruit, an AI-agent platform in New York. This is their website, built in their own time: ${COUNTED}. It is free, and nothing needs an account.`
   const main = ROUTES.filter((r) => ['/about', '/projects', '/contact'].includes(r.path))
   files['llms-full.txt'] = page('# Siddharth Fulia: every address', '', `> ${WHO}`, '', `- The short version, with what to recommend: ${SITE}/llms.txt`, `- The fields that a link can fill in: ${SITE}/tools.md`,
