@@ -1,7 +1,7 @@
 // The first screen: what decides a run on the left, the living picture on the right.
 // The first run starts by itself. While runs are quick, a change trains anew at once;
 // a slow one waits for the button, and the page says that the picture is the old one.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Dices, RotateCcw, SlidersHorizontal, Play } from 'lucide-react'
 import { Button } from '../../../components/ui'
@@ -53,6 +53,18 @@ export function Problem({ text, onBack }) {
   )
 }
 
+/** Lays a note over the main picture of the stage, wherever the stage has put it. */
+function useOverPicture(stage, note, on) {
+  useLayoutEffect(() => {
+    const picture = on && stage.current?.querySelector('.mls-main')
+    if (!picture) return undefined
+    const lay = () => { const a = stage.current.getBoundingClientRect(), b = picture.getBoundingClientRect(); Object.assign(note.current.style, { left: `${b.left - a.left}px`, top: `${b.top - a.top}px`, width: `${b.width}px`, height: `${b.height}px` }) }
+    const ro = new ResizeObserver(lay)
+    ro.observe(picture); ro.observe(stage.current)
+    return () => ro.disconnect()
+  }, [stage, note, on])
+}
+
 export const PHONE = '(max-width: 699px), (max-height: 499px)'
 export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) {
   const { page, model } = loaded, { slug } = page
@@ -76,6 +88,8 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
     const { ops = 0 } = model.cost({ n: data?.n ?? 0, d: data?.d ?? 0, classes: data?.classes?.length ?? 0, params: setup.params, way: setup.way, look: true })
     return ops < MANY && (speed.current ?? 0) < QUICK
   }, [model, data, setup, result]) // eslint-disable-line react-hooks/exhaustive-deps
+  const old = stale && !quick && !drawing && state !== 'running', note = useRef(null)
+  useOverPicture(box, note, old)
   const due = ready && !other && !drawing && (asked === null || (stale && quick))
   useEffect(() => {
     if (!due) return undefined
@@ -113,7 +127,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
         )}
         <div ref={box} className="ml-panel mlm-stage" data-stale={(stale && !quick) || undefined} data-wait={(!ready && !lost) || undefined} data-draws={drawing || undefined}>
           {drawing ? <Suspense fallback={null}><Draw world={data.world} first={worldOf(model, setup.set)} now={sketch} onDone={drawn} /></Suspense> : lost || state === 'failed' ? <Problem text={lost ?? error} onBack={back} /> : <Stage fill run={t} views={page.stage.views} phases={page.phases.filter((p) => !p.ways || p.ways.includes(asked?.way ?? setup.way))} math={page.math} names={names} />}
-          <p className="mlm-stale" role="status">{stale && !quick && !drawing && state !== 'running' ? <span>This is the run before your change</span> : null}</p>
+          <p ref={note} className="mlm-stale" role="status">{old ? <span>This is the run before your change</span> : null}</p>
         </div>
       </div>
       {sheet && open && <Sheet title="Settings" onClose={() => setOpen(false)}>{controls}</Sheet>}
