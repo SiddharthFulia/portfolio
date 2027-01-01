@@ -1,0 +1,22 @@
+/* Settings → Keep-alive. The rest is from the house: house.css, parts.css, table.css. */
+.ka-word { font-size: clamp(2.5rem, 5vw, 3.5rem); font-weight: 300; line-height: 1.05; letter-spacing: -0.05em; text-wrap: balance; }
+.ka-word[data-bad] { color: var(--pt-bad); }
+.ka-last > p:first-child { max-width: 58ch; font-size: 0.9375rem; line-height: 1.6; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+.ka-last h3 { margin: 26px 0 4px; font-size: 1rem; font-weight: 600; }
+.ka-why { margin-top: 10px; font-size: 0.875rem; color: var(--pt-bad); overflow-wrap: anywhere; }
+.ka-probes > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.45; }
+.ka-probes > li:first-child { border-top: 0; }
+.ka-probes b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ka-probes > li > :last-child { grid-column: 1 / -1; padding-left: 16px; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); overflow-wrap: anywhere; }
+.ka-more { display: grid; gap: 16px; }
+.ka-more .ka-probes > li:first-child { padding-top: 0; }
+
+.ka-maps { overflow: clip; padding-bottom: 10px; }
+.ka-maps .pt-top p { max-width: 60ch; }
+.ka-maps .pt-figures { padding: 6px 0 10px; }
+.ka-sweep { margin: 0 var(--hs-pad) 24px; padding: 18px 20px; border-radius: 18px; font-size: 0.9375rem; background: rgb(var(--accent-c) / 0.07); box-shadow: inset 0 0 0 1px rgb(var(--accent-c) / 0.22); font-variant-numeric: tabular-nums; }
+.ka-sweep b { font-weight: 600; }
+.ka-sweep .pt-meter { height: 4px; margin-top: 12px; }
+.ka-sweep ul { margin-top: 12px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.ka-sweep li { padding: 3px 0; overflow-wrap: anywhere; }
+.ka-sweep .pt-mark { margin-right: 8px; color: rgb(var(--ink-1-c)); }
