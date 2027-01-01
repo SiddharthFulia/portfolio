@@ -28,6 +28,16 @@ function slope(r, n, below) {
   }
   return { left, right }
 }
+// Full levels for up to half of the huts. From the last full one only few ways go on, each of them one hut wide.
+function plateau(r, n) {
+  let full = 1
+  while (2 * full + 1 <= n / 2) full = 2 * full + 1
+  return slope(r, n, (k) => {
+    if (k < full >> 1) return [true, true]
+    const on = k >= full || k === full >> 1 || k === full - 1 || r.chance(0.02), left = r.chance(0.5)
+    return [on && left, on && !left]
+  })
+}
 // The slope as a picture: a column for each hut in reading order, a line for each level.
 function hill({ left, right }) {
   const n = left.length, pos = Array.from({ length: n }, () => [0, 0])
@@ -68,7 +78,7 @@ export default {
     valid: problem,
   },
   examples: [
-    { in: { left: [4, 7, -1, -1, 1, -1, -1, -1], right: [2, -1, 3, 5, 6, -1, -1, -1] }, out: [-1, 6, -1, -1, 2, -1, 3, 5], why: 'The cable of hut 7 passes below hut 6, which has no paths down, and ends at hut 5. The cable of 6 ends at 3, although a different hut stands above it.' },
+    { in: { left: [4, 7, 6, -1, 1, -1, -1, -1], right: [2, -1, 3, 5, -1, -1, -1, -1] }, out: [-1, 6, -1, -1, 2, -1, 3, 5], why: 'The cable of hut 7 passes below hut 6, which has no paths down, and ends at hut 5. The cable of 1 ends at 6, although a different hut stands above it.' },
     { in: { left: [1, 2, -1], right: [-1, -1, -1] }, out: [-1, -1, -1], why: 'Each level has a single hut, so there is no cable at all.' },
     { in: { left: [2, -1, -1], right: [1, -1, -1] }, out: [-1, -1, 1], why: 'Hut 2 stands on the left and 1 on the right. The numbers do not tell who stands where.' },
   ],
@@ -88,7 +98,7 @@ export default {
       yield { say: 'Eight huts on four levels. Hut 0 is the top one, and the paths lead down.', huts: draw(some([])), next: { cells: cells([]) } }
       yield { say: 'On the second level hut 4 stands left of hut 2. So the cable of 4 ends at 2.', huts: draw(some([4]), { now: [4, 2] }, [4]), next: { cells: cells([4]), tone: { now: [4] } } }
       yield { say: 'Nothing stands right of 2, and nothing right of 0. Their entries are -1, drawn as a stroke.', huts: draw(some([4]), { bad: [0, 2] }), next: { cells: cells([0, 2, 4]), tone: { now: [0, 2] } } }
-      yield { say: 'The third level is 1, 6, 3. Hut 6 hangs below 4 and hut 3 below 2, but they are neighbours all the same.', huts: draw(some([4, 1, 6]), { now: [1, 6, 3] }, [1, 6]), next: { cells: cells([0, 1, 2, 3, 4, 6]), tone: { now: [1, 3, 6] } } }
+      yield { say: 'The third level is 1, 6, 3. Hut 1 stands below 4 and hut 6 below 2, but they are neighbours all the same.', huts: draw(some([4, 1, 6]), { now: [1, 6, 3] }, [1, 6]), next: { cells: cells([0, 1, 2, 3, 4, 6]), tone: { now: [1, 3, 6] } } }
       yield { say: 'Below 6 nothing is left. The next hut right of 7 is the 5, so the long cable joins them.', huts: draw(full, { now: [7, 5] }, [7]), next: { cells: cells(range(0, 8)), tone: { now: [5, 7] } } }
       yield { say: 'The list with all eight entries is the answer.', huts: draw(full), next: { cells: cells(range(0, 8)), tone: { good: range(0, 8) } } }
     },
@@ -97,17 +107,20 @@ export default {
     { name: 'One hut', in: { left: [-1], right: [-1] }, breaks: 'Code that takes a second level for granted. Hut 0 has no neighbour and nothing below it, so the answer is a single -1.' },
     { name: 'Cousins', in: { left: [1, -1, 4, -1, -1], right: [2, 3, -1, -1, -1] }, breaks: 'Cables only between two huts below the same hut. Huts 3 and 4 hang below 1 and 2 and are still neighbours.', catches: ['Joins only huts below the same hut'] },
     { name: 'Two empty huts in between', in: { left: [1, 3, 5, 7, -1, -1, -1, -1, -1], right: [2, 4, 6, -1, -1, -1, 8, -1, -1] }, breaks: 'Looking below the next hut and giving up there. Right of hut 3 stand 4 and 5 without paths, only 6 has one.', catches: ['Looks below one neighbour only', 'Hangs the left part before the right one'] },
+    { name: 'An empty hut beside the first one', in: { left: [1, 3, 5, 7, -1, 8, -1, -1, -1], right: [2, 4, 6, -1, -1, -1, -1, -1, -1] }, breaks: 'Looking below the next hut only. Hut 4 leads nowhere, but behind it 5 has a path down to 8.', catches: ['Looks below one neighbour only'] },
     { name: 'The first hut leads nowhere', in: { left: [1, -1, 3, 5, -1, -1, -1], right: [2, -1, 4, -1, 6, -1, -1] }, breaks: 'Finding the next level below the first hut of a level. Nothing lies below hut 1, so the walk ends there, and 5 never gets its cable to 6.', catches: ['Begins each level below its first hut'] },
     { name: 'One hut on each level', in: { left: [1, -1, 3, -1], right: [-1, 2, -1, -1] }, breaks: 'One long row of all huts. It joins the last hut of a level with the first one of the next, and here no cable is right at all.', catches: ['Joins the end of a level with the next level'] },
     { name: 'A whole level begins on the right', in: { left: [2, -1, -1, 4, -1, -1], right: [1, 3, -1, 5, -1, -1] }, breaks: 'Looking below the first hut only, once more on a level of two. Hut 2 is the end of its way, so 3 is found only from hut 1, and 4 and 5 below it.', catches: ['Begins each level below its first hut'] },
     { name: 'Numbers the other way round', in: { left: [6, -1, -1, -1, -1, 2, 4], right: [5, -1, -1, -1, -1, 1, 3] }, breaks: 'Taking the order of the numbers for the order of the huts. On the last level stand 4, 3, 2, 1 from left to right.', catches: ['Joins only huts below the same hut'] },
     { name: 'One empty hut in between', in: { left: [1, 3, 4, 6, -1, -1, -1, -1], right: [2, -1, 5, -1, -1, 7, -1, -1] }, breaks: 'Finishing the left part of the slope first. For hut 6 you have to go on from 4 to 5, but that cable belongs to the right part and is not hung yet.', catches: ['Hangs the left part before the right one'] },
-    { name: 'Largest size, by chance', size: 50000, make: 'random', breaks: 'Gaps of every width, thousands of them on a level. Whoever looks only one or two huts ahead hangs some cable wrong.', catches: ['Joins only huts below the same hut', 'Looks below one neighbour only'] },
+    { name: 'Four empty huts in between', in: { left: [1, 3, 5, 7, 9, 11, -1, 13, -1, -1, -1, -1, -1, -1, -1], right: [2, 4, 6, 8, 10, 12, -1, -1, -1, -1, -1, -1, 14, -1, -1] }, breaks: 'Looking a fixed number of huts ahead. Only the two outer huts of the level have a path down, and four stand between them.', catches: ['Gives up after two empty huts', 'Looks below one neighbour only'] },
+    { name: 'Largest size, by chance', size: 50000, make: 'random', breaks: 'Gaps of one hut nearly everywhere, and here and there some of three or more. One forgotten case is enough.', catches: ['Joins only huts below the same hut', 'Looks below one neighbour only', 'Gives up after two empty huts'] },
+    { name: 'Largest size, wide gaps', size: 50000, make: (r, n) => plateau(r, n), breaks: 'Giving up after some empty huts. On a level with 8,192 huts only about every fiftieth has a path down.', catches: ['Gives up after two empty huts'] },
     { name: 'Largest size, 50,000 levels', size: 50000, make: (r, n) => slope(r, n, (k) => [k % 3 > 0, k % 3 === 0]), want: ({ left }) => left.map(() => -1), breaks: 'A recursion that goes down from hut to hut. 50,000 open calls are more than the stack holds.', catches: ['Joins the end of a level with the next level'] },
     { name: 'Largest size, two long edges', size: 50000, make: (r, n) => slope(r, n, (k) => (k ? [k % 2 === 1, k % 2 === 0] : [true, true])), breaks: 'Climbing up from a hut until a way leads down to its neighbour. Here every cable spans the whole slope, and the two have only hut 0 in common.', catches: ['Joins only huts below the same hut'] },
   ],
   random(r, n = r.chance(0.3) ? r.int(1, 6) : r.int(7, 9)) {
-    const full = r.pick([0.45, 0.6, 0.85])
+    const full = n > 9 ? 0.6 : r.pick([0.45, 0.6, 0.85])
     return slope(r, n, (k, made) => {
       const pair = [r.chance(full), r.chance(full)]
       // The last hut so far has to have one below it, or the slope would end here.
@@ -236,14 +249,14 @@ vector<int> nextHuts(const vector<int>& left, const vector<int>& right) {
       views: { huts: { type: 'graph', label: 'the huts', directed: true }, last: { type: 'row', label: 'last: the hut met last on each level' }, next: { type: 'row', label: 'next: where the cable of each hut ends' } },
       *steps(input) {
         const { left, right } = input, draw = hill(input), n = left.length, next = left.map(() => -1), last = [], level = { 0: 0 }, open = [0], done = []
-        yield { at: 'begin', say: 'Begin at hut 0, on level 0. On no level has a hut been met yet.', vars: {}, huts: draw(next, { now: [0] }), last: { cells: levelsOf(left, right).map(() => '–') }, next: { cells: next.map(name) } }
+        yield { at: 'begin', say: 'Begin at the top hut. On no level has a hut been met yet. In the list the levels are counted from 0.', vars: {}, huts: draw(next, { now: [0] }), last: { cells: levelsOf(left, right).map(() => '–') }, next: { cells: next.map(name) } }
         const deep = levelsOf(left, right).length
         while (open.length) {
           const hut = open.pop(), at = level[hut], before = last[at] ?? -1
           next[hut] = before
           last[at] = hut
           for (const below of [left[hut], right[hut]]) if (below >= 0) { level[below] = at + 1; open.push(below) }
-          yield { at: ['hang', ...(left[hut] >= 0 ? ['left'] : []), ...(right[hut] >= 0 ? ['right'] : [])], say: `${hut} is on level ${at}. ${before < 0 ? 'It is the first one here, so nothing stands right of it.' : `The last one met here was ${before}, so its cable ends at ${before}.`}${right[hut] >= 0 && left[hut] >= 0 ? ` Go to ${right[hut]} first, ${left[hut]} waits.` : ''}`, vars: { hut, level: at }, huts: draw(next, { kept: done, now: [hut] }, [hut]), last: { cells: range(0, deep).map((i) => name(last[i] ?? -1)), tone: { now: [at] } }, next: { cells: next.map(name), tone: { now: [hut] } } }
+          yield { at: ['hang', ...(left[hut] >= 0 ? ['left'] : []), ...(right[hut] >= 0 ? ['right'] : [])], say: `${hut} ${at ? `stands ${at} ${at === 1 ? 'path' : 'paths'} below the top` : 'is the top hut'}. ${before < 0 ? 'It is the first one here, so nothing stands right of it.' : `The last one met here was ${before}, so its cable ends at ${before}.`}${right[hut] >= 0 && left[hut] >= 0 ? ` Go to ${right[hut]} first, ${left[hut]} waits.` : ''}`, vars: { hut, level: at }, huts: draw(next, { kept: done, now: [hut] }, [hut]), last: { cells: range(0, deep).map((i) => name(last[i] ?? -1)), tone: { now: [at] } }, next: { cells: next.map(name), tone: { now: [hut] } } }
           done.push(hut)
         }
         yield { at: 'end', say: `All ${n === 1 ? 'is' : `${n} huts are`} done, and the list is complete.`, vars: {}, huts: draw(next), next: { cells: next.map(name), tone: { good: range(0, n) } } }
@@ -370,7 +383,7 @@ vector<int> nextHuts(const vector<int>& left, const vector<int>& right) {
               seen.push(below)
               end = below
             }
-            const way = hut === first ? (level ? `Now walk along level ${level}, from hut ${hut}.` : `Look below hut ${hut}.`) : `The cable leads on to ${hut}.`
+            const way = hut === first ? (level ? `Go down to ${hut} and walk along its level.` : `Look below hut ${hut}.`) : `The cable leads on to ${hut}.`
             const text = said.length ? `${said[0][0].toUpperCase()}${said[0].slice(1)}${said[1] ? `, and ${said[1]}` : ''}.` : `Nothing lies below it${end === -1 ? '' : `, so ${end} keeps waiting`}.`
             yield { at: [...(hut === first ? ['enter'] : []), 'walk', ...(said[0]?.endsWith('level') ? ['start'] : []), ...(fresh.length ? ['link'] : []), ...(seen.length ? ['end'] : [])], say: `${way} ${text}`, vars: { hut, start, end }, huts: draw(next, { now: [hut], pair: seen }, fresh), next: { cells: next.map(name), tone: { now: fresh } } }
           }
@@ -495,6 +508,25 @@ function nextHuts(left, right) {
       if (left[hut] !== -1) next[left[hut]] = right[hut] !== -1 ? right[hut] : other;
       if (right[hut] !== -1) next[right[hut]] = other;
     }
+    row = row.flatMap((hut) => [left[hut], right[hut]]).filter((hut) => hut !== -1);
+  }
+  return next;
+}
+`,
+    },
+    {
+      name: 'Gives up after two empty huts',
+      js: `
+function nextHuts(left, right) {
+  const next = left.map(() => -1);
+  let row = [0];
+  while (row.length) {
+    row.forEach((hut, i) => {
+      const ahead = row.slice(i + 1, i + 4).find((on) => left[on] !== -1 || right[on] !== -1);
+      const other = ahead === undefined ? -1 : left[ahead] !== -1 ? left[ahead] : right[ahead];
+      if (left[hut] !== -1) next[left[hut]] = right[hut] !== -1 ? right[hut] : other;
+      if (right[hut] !== -1) next[right[hut]] = other;
+    });
     row = row.flatMap((hut) => [left[hut], right[hut]]).filter((hut) => hut !== -1);
   }
   return next;
