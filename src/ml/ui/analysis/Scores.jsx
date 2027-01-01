@@ -17,6 +17,8 @@ export default function Scores({ model = null, result, data = null, task = null,
   if (!f) return null
   if (!f.scores.length) return <div className="mla"><p className="ml-small">This run has no score.</p></div>
   const shown = f.scores.slice(0, compact ? 3 : 4)
+  // the sentence before it already says how many rows were held back
+  const small = f.held && f.small ? f.small.replace(/^Only [\d,]+ rows? (?:was|were) held back(?:\. |, and (\w))/, (_, first) => first?.toUpperCase() ?? '') : f.small
   return (
     <div className="mla mla-scores" data-compact={compact || undefined}>
       <dl>
@@ -27,7 +29,7 @@ export default function Scores({ model = null, result, data = null, task = null,
           </div>
         ))}
       </dl>
-      <p className="ml-small">{f.held || (!f.at && f.tested) ? `Measured on ${S.count(f.tested)} held back from the training.` : f.kind === 'groups' || !f.at ? '' : 'Measured on the rows it learned from: no rows were held back.'}{f.small && (f.held || f.from) ? ` ${f.small}` : ''}</p>
+      <p className="ml-small">{f.held || (!f.at && f.tested) ? `Measured on ${S.count(f.tested)} held back from the training.` : f.kind === 'groups' || !f.at ? '' : 'Measured on the rows it learned from: no rows were held back.'}{small && (f.held || f.from) ? ` ${small}` : ''}</p>
     </div>
   )
 }
