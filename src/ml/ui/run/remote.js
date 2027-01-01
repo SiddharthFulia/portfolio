@@ -13,7 +13,7 @@ import { wakeModel } from '../../core/client.js'
 import { again, keepRun, keptRun, leaveRun } from './kept.js'
 import { pack } from './pack.js'
 import { sender as sending } from './stream.js'
-import { framesOf, framesOfCurves, revive } from './revive.js'
+import { framesOf, framesOfCurves, onlyMeasured, revive } from './revive.js'
 
 const PACK = 7.5 * 1024 * 1024, SMALL = 4000 // bytes of numbers in one pack, and how many go as JSON
 
@@ -44,6 +44,7 @@ function make(slug, ears, begun = null) {
   let told = null // recipe and ranges of a file that this browser has read
   let id = begun, status = null, link = null, sender = null, model = null, over = false, gone = false, drawn = 0, known = -1
   let pace = null // where the steps began: { step, ms }, so that the time still to go can be told
+  const measured = onlyMeasured()
   let ending = false // told to stop: what still comes does not make it learn again
 
   const tell = (change) => { if (gone) return; status = change.status ?? status; ears.onRemote(change) }
@@ -75,7 +76,7 @@ function make(slug, ears, begun = null) {
       case 'run.feed': { const { type, at, ...feed } = e; wish = e; tell({ feed }); sender?.want(feed); break }
       case 'run.paused': forget(e); tell({ status: 'paused', position: null, why: e.why, until: e.until ?? null }); sender?.pause(e.why); break
       case 'run.progress': {
-        const list = framesOf(e)
+        const list = measured(framesOf(e))
         drawn += list.length
         tell({ status: ending ? 'stopping' : 'running', memory: e.memory ?? null, temperature: e.temperature ?? null, ms: e.ms ?? null, loads: !drawn, left: toGo(e) })
         if (e.pieces?.length) sender?.learned(e.pieces)
@@ -129,7 +130,7 @@ function make(slug, ears, begun = null) {
     /** Over for longer than its events are kept: what is left is the result and its curves. */
     remember(run) {
       id = run.id
-      const list = framesOfCurves(run.curves, run)
+      const list = measured(framesOfCurves(run.curves, run))
       if (list.length) ears.onFrames(list, { old: true })
       if (run.status === 'failed') { fail(new MlError(run.code ?? 'FAILED', run.error ?? '')); return }
       finish(most(run))
