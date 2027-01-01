@@ -2,8 +2,8 @@
 // and what pointer and theme do to it. `still` says that pictures are shown
 // instead: reduced motion, a weak device, or no WebGL.
 import { useEffect, useRef, useState } from 'react';
-import { hasWebGL } from '../../WebGLBoundary';
-import { afterPaint } from '../afterPaint';
+import { hasGL } from '../../../lib/webgl';
+import { whenSmooth } from '../afterPaint';
 import { CUES } from './cues';
 import { createSound } from './sound';
 
@@ -70,8 +70,8 @@ export function useMachine({ story, canvas, ring, labels, soundOn }) {
     let sizes, seen;
     const fail = () => { if (!signal.aborted) setFailed(true); };
 
-    const cancel = afterPaint(async () => {
-      if (!hasWebGL()) { fail(); return; }
+    const cancel = whenSmooth(async () => {
+      if (!hasGL()) { fail(); return; }
       try {
         const { createEngine } = await loadEngine();
         const phone = window.matchMedia('(pointer: coarse)').matches && Math.min(window.innerWidth, window.innerHeight) < 600;

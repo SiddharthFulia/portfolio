@@ -5,7 +5,8 @@
 // Reduced motion, the low device tier, or no WebGL: a still picture instead.
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../ui';
-import { afterPaint } from '../afterPaint';
+import { hasGL } from '../../../lib/webgl';
+import { whenSmooth } from '../afterPaint';
 import stillDark from './still-dark.webp';
 import stillLight from './still-light.webp';
 import './momentum.css';
@@ -14,18 +15,6 @@ const loadScene = () => import('./scene'); // brings three.js with it
 const root = () => document.documentElement;
 const readTheme = () => (root().dataset.theme === 'light' ? 'light' : 'dark');
 const readCalm = () => root().dataset.tier === 'low' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// Asked once, before the scene is built. The test context is given straight back.
-let webgl = null;
-const hasWebGL = () => {
-  if (webgl === null) {
-    const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2') || c.getContext('webgl');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    webgl = !!gl;
-  }
-  return webgl;
-};
 
 // theme + "should this stay still", both live
 function useRootState() {
@@ -78,7 +67,7 @@ export default function LabCluster({ focusIndex = -1, focusHue, className = '' }
 
     const load = async () => {
       if (abort.signal.aborted) return;
-      if (!hasWebGL()) { fail(); return; }
+      if (!hasGL()) { fail(); return; }
       try {
         const { createScene } = await loadScene();
         if (abort.signal.aborted) return;
@@ -102,7 +91,7 @@ export default function LabCluster({ focusIndex = -1, focusHue, className = '' }
     const seen = new IntersectionObserver((entries) => {
       onScreen = entries[entries.length - 1].isIntersecting;
       sceneRef.current?.setVisible(onScreen);
-      if (onScreen && !asked) { asked = true; cancel = afterPaint(load); }
+      if (onScreen && !asked) { asked = true; cancel = whenSmooth(load); }
     });
     seen.observe(stage);
 

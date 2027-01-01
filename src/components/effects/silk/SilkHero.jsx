@@ -6,7 +6,7 @@
 // only its colour goes once the silk wears the same words. Reduced motion, slow
 // devices and browsers without WebGL2 get a still picture of the silk.
 import { useEffect, useRef, useState } from 'react';
-import { afterPaint } from '../afterPaint';
+import { whenSmooth } from '../afterPaint';
 import { isCalm, useCalm } from '../calm';
 import './silk.css';
 
@@ -23,7 +23,7 @@ export default function SilkHero({ children }) {
     if (still) return undefined;
     let gone = false, takeDown = null;
     const giveUp = () => { if (!gone) setFailed(true); };
-    const cancel = afterPaint(async () => {
+    const cancel = whenSmooth(async () => {
       try {
         const { hangSilk } = await (engine || import('./engine'));
         if (gone) return;

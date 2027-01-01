@@ -18,7 +18,8 @@ import { pageNudge } from "../../ui/hintMoves";
 import { useLenis } from "../../redesign/motion/SmoothScroll";
 import { backTo } from "../../redesign/motion/usePlace";
 import { onThemeChange } from "../../redesign/theme";
-import { ambientFallbackStore } from "../../../lib/ambientCanvas";
+import { hasGL } from "../../../lib/webgl";
+import { isCalm } from "../calm";
 import { arrive } from "./arrive";
 import { createFlight } from "./engine";
 import { createWorld } from "./world";
@@ -116,7 +117,7 @@ export default function FlyThrough({ stageRef, layoutKey }) {
     const start = () => {
       if (landed.current || document.hidden) return;
       document.removeEventListener("visibilitychange", start);
-      if (window.scrollY > 40 || ambientFallbackStore.get()) { landed.current = true; return; }
+      if (window.scrollY > 40 || isCalm() || !hasGL()) { landed.current = true; return; }
       landing = arrive({ stage, world, onDone: () => { landed.current = true; setHello(window.scrollY <= 120); } });
       landingRef.current = landing;
     };

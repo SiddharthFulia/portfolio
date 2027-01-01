@@ -6,13 +6,11 @@ import { drawBack, drawFront, drawSpine, fontsReady } from './cartLabel'
 import { CART, scaleFor } from './cart'
 import { drawScenery } from './scenery'
 import { mix, paletteFor } from './palettes'
-import { afterPaint, breathe } from '../afterPaint'
+import { breathe, whenSmooth } from '../afterPaint'
+import { hasGL } from '../../../lib/webgl'
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
-const hasWebGL = () => {
-  try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g } catch { return false }
-}
 // Asked for by the hero while it renders, so it is there once the page has painted.
 export const loadCartScene = () => import('./cartScene') // brings three.js with it
 const GAP = 1.15 // sheets sit a little apart
@@ -189,7 +187,7 @@ export function createStage({ el, games, start, theme, calm, onShow, onSettle, o
   if (!calm) {
     const boot = async () => {
       if (dead) return
-      if (!hasWebGL()) { onFail(); return }
+      if (!hasGL()) { onFail(); return }
       try {
         const [{ createCartScene }] = await Promise.all([loadCartScene(), fontsReady()])
         if (dead) return
@@ -208,7 +206,7 @@ export function createStage({ el, games, start, theme, calm, onShow, onSettle, o
         measure(); onReady(); flip.hello(); wake(); warm(shown)
       } catch { if (!dead) onFail() }
     }
-    cancelBoot = afterPaint(boot)
+    cancelBoot = whenSmooth(boot)
   }
 
   return {

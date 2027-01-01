@@ -10,9 +10,9 @@
 // Reduced motion, slow devices and missing WebGL get a still.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { hasWebGL } from '../../WebGLBoundary'
 import { getTier } from '../../../lib/perfTier'
-import { afterPaint } from '../afterPaint'
+import { hasGL } from '../../../lib/webgl'
+import { whenSmooth } from '../afterPaint'
 import GestureHint from '../../ui/GestureHint'
 import loadGrains from './loadGrains'
 import './disintegrate.css'
@@ -25,7 +25,7 @@ const SPANS = [[0, 0.3], [0.3, 0.4], [0.7, 0.3]]
 
 function useCalm() {
   const [reduce, setReduce] = useState(() => window.matchMedia(REDUCE).matches)
-  const [slow] = useState(() => getTier() === 'low' || !hasWebGL())
+  const [slow] = useState(() => getTier() === 'low' || !hasGL())
   useEffect(() => {
     const mq = window.matchMedia(REDUCE)
     const on = () => setReduce(mq.matches)
@@ -118,7 +118,7 @@ export default function Disintegrate({ notes, children }) {
         .catch(() => !gone && setLost(true))
     }
     // Text paints first; the scene follows in the next task.
-    const cancel = afterPaint(start)
+    const cancel = whenSmooth(start)
 
     return () => {
       gone = true

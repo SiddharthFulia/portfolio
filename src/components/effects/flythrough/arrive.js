@@ -2,6 +2,7 @@
 // low over the runway, tip upright and set down in their places. The headings
 // never move, and the page keeps its layout: only transforms change.
 // Any input ends it on the spot, so nothing is ever kept from the visitor.
+import { whenSmooth } from "../afterPaint";
 import { camera, clamp, easeOutBack, lerp, matrixFor } from "./geometry";
 
 const TRIP = 1130; // ms in the air
@@ -78,6 +79,7 @@ export function arrive({ stage, world, onDone }) {
   function end() {
     if (over) return;
     over = true;
+    cancelStart();
     cancelAnimationFrame(raf);
     clearTimeout(guard);
     STOP.forEach((n) => window.removeEventListener(n, finish, true));
@@ -106,8 +108,14 @@ export function arrive({ stage, world, onDone }) {
   STOP.forEach((n) => window.addEventListener(n, finish, { capture: true, passive: true }));
   window.addEventListener("scroll", onScroll, { passive: true });
   document.addEventListener("visibilitychange", finish);
-  const guard = setTimeout(finish, 3200);
+  // The tiles wait out there until the frames come in time: before that the
+  // whole flight would pass without a picture of it.
+  let guard = setTimeout(finish, 4200);
   paint();
-  raf = requestAnimationFrame(step);
+  const cancelStart = whenSmooth(() => {
+    clearTimeout(guard);
+    guard = setTimeout(finish, 3200);
+    raf = requestAnimationFrame(step);
+  });
   return { finish, cancel: end };
 }

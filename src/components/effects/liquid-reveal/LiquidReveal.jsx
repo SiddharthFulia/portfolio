@@ -8,6 +8,7 @@
 // there is for reduced motion, slow devices and no WebGL.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import Button from '../../ui/Button';
+import { whenSmooth } from '../afterPaint';
 import { autoplay } from './autoplay';
 import { INK_SOLID as INK, PAPER, drawBlueprint, pictures, settled, signature } from './blueprint';
 import { trace } from './drawings';
@@ -171,7 +172,7 @@ export default function LiquidReveal({ children, className = '' }) {
 
   useEffect(() => {
     const root = rootRef.current, host = hostRef.current;
-    let gone = false, raf = 0;
+    let gone = false, cancel = () => {};
     const begin = (run) => { runRef.current = run; if (shownRef.current) run?.show(true, shownRef.current); };
     if (calm) begin(startStill(root, host));
     else {
@@ -183,9 +184,9 @@ export default function LiquidReveal({ children, className = '' }) {
           if (gone) run?.stop(); else begin(run);
         } catch { if (!gone) setNoGl(true); }
       };
-      raf = requestAnimationFrame(() => { raf = requestAnimationFrame(load); });
+      cancel = whenSmooth(load);
     }
-    return () => { gone = true; cancelAnimationFrame(raf); runRef.current?.stop(); runRef.current = null; };
+    return () => { gone = true; cancel(); runRef.current?.stop(); runRef.current = null; };
   }, [calm]);
 
   // shownRef holds the button the drawing spreads from while it is shown.

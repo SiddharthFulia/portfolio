@@ -7,7 +7,7 @@
 // Started after the first paint. Reduced motion, weak devices and browsers
 // without float textures get rings carved in stone instead.
 import { useEffect, useRef, useState } from 'react';
-import { afterPaint } from '../afterPaint';
+import { whenSmooth } from '../afterPaint';
 import { useCalm } from '../calm';
 import './pond.css';
 
@@ -21,7 +21,7 @@ export default function PondRipple() {
   useEffect(() => {
     if (calm) return undefined;
     let gone = false, stop = null;
-    const cancel = afterPaint(async () => {
+    const cancel = whenSmooth(async () => {
       try {
         const root = layer.current.parentElement, { startPond } = await import('./engine');
         if (gone) return;

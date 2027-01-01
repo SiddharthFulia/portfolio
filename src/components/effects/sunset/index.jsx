@@ -10,10 +10,10 @@
 // Only the scroll position counts, so a jump lands in the right hour at once.
 // Reduced motion, slow devices and missing WebGL get still pictures of it.
 import { useEffect, useRef, useState } from 'react'
-import { hasWebGL } from '../../WebGLBoundary'
 import { chosenTheme, holdTheme } from '../../../hooks/useTheme'
 import { getTier } from '../../../lib/perfTier'
-import { afterPaint } from '../afterPaint'
+import { hasGL } from '../../../lib/webgl'
+import { whenSmooth } from '../afterPaint'
 import day from './stills/day.webp'
 import red from './stills/red.webp'
 import dusk from './stills/dusk.webp'
@@ -33,7 +33,7 @@ const clamp = (v) => Math.min(1, Math.max(0, v))
 
 function useCalm() {
   const [reduce, setReduce] = useState(() => matchMedia(REDUCE).matches)
-  const [weak, setWeak] = useState(() => getTier() === 'low' || !hasWebGL())
+  const [weak, setWeak] = useState(() => getTier() === 'low' || !hasGL())
   useEffect(() => {
     const mq = matchMedia(REDUCE), on = () => setReduce(mq.matches)
     mq.addEventListener('change', on)
@@ -125,7 +125,7 @@ export default function SunsetSky({ sunset }) {
     const seen = new IntersectionObserver((entries) => { onScreen = entries.at(-1).isIntersecting; wake() })
     const size = new ResizeObserver(() => { resize(); drawn = '' })
     const lost = (e) => { e.preventDefault(); setWeak(true) }
-    const cancel = afterPaint(async () => {
+    const cancel = whenSmooth(async () => {
       const { createSky } = await loadSky()
       const made = gone ? null : await createSky(el, () => gone)
       if (gone) { made?.destroy(); return }
