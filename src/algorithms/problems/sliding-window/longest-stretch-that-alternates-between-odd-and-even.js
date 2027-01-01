@@ -86,7 +86,7 @@ export default {
           while (end + 1 < n && kind(floors[end]) !== kind(floors[end + 1])) end++
           const size = end - start + 1, better = size > best
           best = Math.max(best, size)
-          yield { at: ['run', ...(better ? ['best'] : [])], say: `From ${floors[start]}: ${floorsOf(size)}${better ? ', a new best' : ''}. ${end + 1 < n ? `Then ${floors[end]} and ${floors[end + 1]} are both ${kind(floors[end])}.` : 'The list ends here.'}`, vars: { start, best }, floors: { cells: floors, span: { stretch: [start, end] }, tone: { good: range(start, end + 1), bad: end + 1 < n ? [end + 1] : [], gone: range(0, start) } } }
+          yield { at: ['run', ...(size > 1 ? ['on'] : []), ...(better ? ['best'] : [])], say: `From ${floors[start]}: ${floorsOf(size)}${better ? ', a new best' : ''}. ${end + 1 < n ? `Then ${floors[end]} and ${floors[end + 1]} are both ${kind(floors[end])}.` : 'The list ends here.'}`, vars: { start, best }, floors: { cells: floors, span: { stretch: [start, end] }, tone: { good: range(start, end + 1), bad: end + 1 < n ? [end + 1] : [], gone: range(0, start) } } }
         }
         yield { at: 'end', say: `All starts are tried. The longest stretch has ${floorsOf(best)}.`, vars: { best }, floors: { cells: floors } }
         return best
@@ -98,7 +98,7 @@ def longest_turns(floors):
     for start in range(n):
         end = start                              #@ run
         while end + 1 < n and (floors[end] - floors[end + 1]) % 2 != 0:  #@ run
-            end += 1                             #@ run
+            end += 1                             #@ on
         if end - start + 1 > best:
             best = end - start + 1               #@ best
     return best                                  #@ end
@@ -109,7 +109,7 @@ function longestTurns(floors) {
   let best = 0;                                      //@ begin
   for (let start = 0; start < n; start++) {
     let end = start;                                 //@ run
-    while (end + 1 < n && (floors[end] - floors[end + 1]) % 2 !== 0) end++;  //@ run
+    while (end + 1 < n && (floors[end] - floors[end + 1]) % 2 !== 0) end++;  //@ run on
     if (end - start + 1 > best) best = end - start + 1;  //@ best
   }
   return best;                                       //@ end
@@ -121,7 +121,7 @@ class Solution {
     int n = floors.length, best = 0;                 //@ begin
     for (int start = 0; start < n; start++) {
       int end = start;                               //@ run
-      while (end + 1 < n && (floors[end] - floors[end + 1]) % 2 != 0) end++;  //@ run
+      while (end + 1 < n && (floors[end] - floors[end + 1]) % 2 != 0) end++;  //@ run on
       if (end - start + 1 > best) best = end - start + 1;  //@ best
     }
     return best;                                     //@ end
@@ -136,7 +136,7 @@ int longestTurns(const vector<int>& floors) {
   int n = floors.size(), best = 0;                   //@ begin
   for (int start = 0; start < n; start++) {
     int end = start;                                 //@ run
-    while (end + 1 < n && (floors[end] - floors[end + 1]) % 2 != 0) end++;  //@ run
+    while (end + 1 < n && (floors[end] - floors[end + 1]) % 2 != 0) end++;  //@ run on
     if (end - start + 1 > best) best = end - start + 1;  //@ best
   }
   return best;                                       //@ end
