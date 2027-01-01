@@ -135,7 +135,7 @@ self.onmessage = (first) => {
           all.push(spent / many)
         }
       } catch { /* the first time is the one that counts */ }
-      say({ kind: 'time', i, ms: all.length > 2 ? Math.min(ms, middle(all)) : ms })
+      say({ kind: 'time', i, ms: all.length > 2 ? (many > 1 ? middle(all) : Math.min(ms, middle(all))) : ms })
     }
     return say({ kind: 'end' })
   }

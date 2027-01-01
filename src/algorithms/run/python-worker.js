@@ -74,7 +74,8 @@ self.onmessage = async (first) => {
       const all = [], until = now() + FINE * 8, many = ms < 0.5 ? Math.min(500, 1 + Math.floor(5e4 / its.size(i))) : 1
       while (all.length < 100 && now() < until && !timed(() => its.often(i, many)).fault) all.push(its.spent())
       const late = all.slice(all.length >> 1)
-      say({ kind: 'time', i, ms: all.length > 2 ? Math.min(ms, late.reduce((a, b) => a + b, 0) / late.length) : ms })
+      const middle = late.reduce((a, b) => a + b, 0) / late.length
+      say({ kind: 'time', i, ms: all.length > 2 ? (many > 1 ? middle : Math.min(ms, middle)) : ms })
     }
     return say({ kind: 'end' })
   }

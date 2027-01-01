@@ -14,11 +14,11 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { LANGUAGES } from '../src/algorithms/code/languages.js'
-import { JUDGED } from '../src/algorithms/code/judged.js'
+import { JUDGED, reader, timeOf } from '../src/algorithms/code/judged.js'
 import { starter } from '../src/algorithms/code/starters.js'
 import { sameAnswer } from '../src/algorithms/code/values.js'
 import { FIXTURES } from './algorithms/fixtures.mjs'
-import { ECHO, FAULTS, HABITS, MEMORY, MISSING, SPELLING, TASKS } from './algorithms/judged-cases.mjs'
+import { CLOCK, ECHO, FAULTS, HABITS, MEMORY, MISSING, SPELLING, TASKS } from './algorithms/judged-cases.mjs'
 import { runInRoom } from './algorithms/judged-room.mjs'
 import { canRun, checksTypes, runJudged } from './algorithms/judged-run.mjs'
 
@@ -27,7 +27,7 @@ const ROOM = process.env.ROOM && await import(pathToFileURL(path.resolve(process
 const langs = (asked ?? LANGUAGES.map((l) => l.id)).filter((l) => JUDGED.includes(l)), ready = (l) => (ROOM ? state.ok && state.languages[l]?.length > 0 : canRun(l)), away = langs.filter((l) => !ready(l)), here = langs.filter(ready)
 // undefined stands for the usual version
 const named = args.find((a) => a.startsWith('--version'))?.split('=')[1]?.split(','), versions = (l) => (named ?? (ROOM && args.includes('--versions') ? state.languages[l] : [])).filter((v) => !ROOM || state.languages[l].includes(v))
-const FEW = /^(echo-(string|long|double|int\[\]\[\]|string\[\]|char)|mirror|front|ring|shelf|fixture-stays( spoils)?|faults|spelling|missing|memory-50|habit-.*)$/
+const FEW = /^(echo-(string|long|double|int\[\]\[\]|string\[\]|char)|mirror|front|ring|shelf|fixture-stays( spoils)?|faults|spelling|missing|memory-50|clock|habit-.*)$/
 const begin = performance.now(), jobs = [], bad = []
 const add = (job) => { if (!only || job.key.includes(only)) jobs.push(job) }
 const right = (p, skip = () => false) => (r, i) => (r.error === undefined && (skip(i) || sameAnswer(p, r.out, p.examples[i].out, p.examples[i].in)) ? null : `test ${i + 1} should give ${JSON.stringify(p.examples[i].out)}`)
@@ -42,6 +42,8 @@ for (const lang of here) for (const version of [undefined, ...versions(lang)]) {
     if (p.spoils?.[lang]) put({ key: `${p.slug} spoils`, p, code: p.spoils[lang], inputs, want: (r) => (r.changed ? null : 'an argument has changed, and nobody says so') })
   }
   if (ROOM) MEMORY.sizes.forEach((mb) => put({ key: `memory-${mb}`, p: MEMORY.p, code: MEMORY.code[lang], inputs: [{ mb }], want: (r) => (mb > 256 ? (r.fault === 'memory' ? null : 'should be too much memory') : r.out !== mb ? 'should fit' : r.memory < mb * 0.95 || r.memory > mb * 1.25 + 4 ? `should need about ${mb} MB` : null) }))
+  // A busy computer may hold a program up. In the room the processor's time says so, and is asked as well.
+  put({ key: 'clock', p: CLOCK.p, code: CLOCK.code[lang], inputs: CLOCK.times.map((ms) => ({ ms })), want: (r, i) => (r.out === CLOCK.times[i] && r.ms > CLOCK.times[i] * 0.97 - 1 && r.ms < CLOCK.times[i] * 1.03 + (ROOM ? 5 : 40) ? null : `should take ${CLOCK.times[i]} ms`) })
   put({ key: 'faults', p: FAULTS.p, code: FAULTS.code[lang], inputs: FAULTS.inputs, ms: 1500, want: (r, i) => (!FAULTS.wants[i](r) ? `kind ${i} is told wrongly` : i === 1 && FAULTS.line[lang] && r.line !== FAULTS.line[lang] ? `the mistake is in line ${FAULTS.line[lang]}` : null) })
   put({ key: 'spelling', p: FAULTS.p, code: SPELLING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'compile' && r.line === 3 ? null : 'should be a mistake in line 3') })
   if (ROOM || checksTypes(lang)) put({ key: 'missing', p: FAULTS.p, code: MISSING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'missing' || (r.fault === 'compile' && (r.ours || r.line === undefined)) ? null : 'should say that the function is missing') })
@@ -54,6 +56,18 @@ if (args.some((a) => a.startsWith('--starters'))) {
     if (!args.includes('--starters=all') && seen.size === seen.add(typesOf(p)).size) continue // one of each shape is enough
     for (const lang of here) add({ key: `${lang} ${p.slug} empty`, p, lang, code: starter(lang, p), inputs: [p.examples[0].in], want: (r) => (r.fault === 'compile' || r.fault === 'missing' ? 'the empty solution does not compile' : null) })
   }
+}
+
+/* ── What a program says arrives in pieces of any size, between all that the solution prints ── */
+{
+  const token = 'abcdefghijklmnopqrstuvwx', p = ECHO[0].p
+  const text = `loading\n@${token} ready\nhello\n@${token}x no\n\n@${token} 1500 2000 =[1,2]\n\r\n@${token} 1 2 ~nums\r\nlast words\n@${token} 7 8 !error 3 "a \\"b\\""\n${'p'.repeat(30000)}\n@${token} 1 1 =${JSON.stringify(Array(9000).fill(123456))}\ncut off`
+  const all = (size) => { const r = reader(p, token), out = []; for (let i = 0; i < text.length; i += size) out.push(...r.push(text.slice(i, i + size))); return [...out, ...r.end()] }
+  const whole = all(1e9), { length } = JSON.stringify(whole)
+  if (whole.map((e) => e.kind).join() !== 'ready,test,test,test,test,rest' || whole[1].out.length !== 2 || whole[2].changed !== 'nums' || whole[3].line !== 3 || whole[3].text !== 'a "b"' || whole[4].out.length !== 9000 || whole[5].printed.trim() !== 'cut off') bad.push(`reader: reads it wrongly, ${JSON.stringify(whole).slice(0, 300)}`)
+  for (const size of [1, 7, 26, 27, 28, 29, 1000]) if (JSON.stringify(all(size)).length !== length) bad.push(`reader: pieces of ${size} letters give something else`)
+  // 30 ms on the clock, of which the processor worked 20; and a clock that says less than the processor
+  if (timeOf({ wall: 30, whole: 60 }, 40) !== 20 || timeOf({ wall: 30, whole: 31 }, 31) !== 30) bad.push('timeOf: counts what the solution did not do')
 }
 
 const got = await (ROOM ? runInRoom(ROOM, jobs) : runJudged(jobs))

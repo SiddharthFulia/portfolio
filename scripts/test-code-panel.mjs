@@ -54,7 +54,9 @@ const workers = () => page.workers().length
 
 const right = { js: 'function findPair(nums, target) { const at = new Map(); for (let i = 0; i < nums.length; i++) { if (at.has(target - nums[i])) return [at.get(target - nums[i]), i]; at.set(nums[i], i) } return [] }',
   python: 'def find_pair(nums, target):\n    at = {}\n    for i, x in enumerate(nums):\n        if target - x in at:\n            return [at[target - x], i]\n        at[x] = i\n    return []' }
+const only = process.env.ONLY // a part of a name: nothing else is tried
 const expect = async (lang, name, code, look, options) => {
+  if (only && !`${lang}: ${name}`.includes(only)) return
   const r = await run(lang, code, options)
   say(look(r) && r.gap < 1200 && r.frames <= (lang === 'python' ? 1 : 0), `${lang}: ${name}`, `${r.status || '-'} | ${r.said || r.printed.slice(0, 90)} | ${r.ms} ms, longest pause of the page ${r.gap} ms`)
 }

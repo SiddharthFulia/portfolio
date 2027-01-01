@@ -153,3 +153,21 @@ export const MEMORY = {
     kotlin: 'fun hold(mb: Int): Int {\n    val all = Array(mb) { ByteArray(1048576) { 1 } }\n    return all.sumOf { it[9].toInt() }\n}',
   },
 }
+
+/** A solution that works for exactly so many ms: what the program says about its time has to be that, without the start and the reading. */
+export const CLOCK = {
+  p: { slug: 'clock', call: { name: 'workFor', takes: { ms: { type: 'int' } }, gives: 'int' } },
+  times: [0, 40, 150],
+  code: {
+    python: 'import time\ndef work_for(ms):\n    t = time.perf_counter()\n    while (time.perf_counter() - t) * 1000 < ms:\n        pass\n    return ms',
+    js: 'function workFor(ms) {\n  const t = performance.now()\n  while (performance.now() - t < ms);\n  return ms\n}',
+    ts: 'function workFor(ms: number): number {\n  const t = performance.now()\n  while (performance.now() - t < ms);\n  return ms\n}',
+    java: 'class Solution {\n  static int workFor(int ms) {\n    long t = System.nanoTime();\n    while (System.nanoTime() - t < ms * 1000000L);\n    return ms;\n  }\n}',
+    cpp: '#include <bits/stdc++.h>\nusing namespace std;\nint workFor(int ms) {\n  auto t = chrono::steady_clock::now();\n  while (chrono::steady_clock::now() - t < chrono::milliseconds(ms));\n  return ms;\n}',
+    c: '#include <time.h>\nint workFor(int ms) {\n  clock_t t = clock();\n  while ((clock() - t) * 1000.0 / CLOCKS_PER_SEC < ms);\n  return ms;\n}',
+    go: 'package main\n\nimport "time"\n\nfunc workFor(ms int) int {\n\tt := time.Now()\n\tfor time.Since(t) < time.Duration(ms)*time.Millisecond {\n\t}\n\treturn ms\n}',
+    rust: 'use std::time::{Duration, Instant};\n\nfn work_for(ms: i32) -> i32 {\n    let t = Instant::now();\n    while t.elapsed() < Duration::from_millis(ms as u64) {}\n    ms\n}',
+    csharp: 'using System.Diagnostics;\n\nclass Solution {\n  public static int WorkFor(int ms) {\n    var t = Stopwatch.StartNew();\n    while (t.Elapsed.TotalMilliseconds < ms) { }\n    return ms;\n  }\n}',
+    kotlin: 'fun workFor(ms: Int): Int {\n  val t = System.nanoTime()\n  while (System.nanoTime() - t < ms * 1000000L) { }\n  return ms\n}',
+  },
+}
