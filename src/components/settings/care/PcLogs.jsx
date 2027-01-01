@@ -116,7 +116,6 @@ export default function PcLogs({ pc, jobs }) {
     if (!at || seen.current.has(at) || !(open || hasKey())) return
     seen.current.add(at)
     if (!open) { setProgram('all'); setBad(false); setWord(''); setSelf(false); setOpen(true) }
-    requestAnimationFrame(() => box.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
   }, [at, open])
   // The list of orders forgets one that worked out. Here its steps stay until the logs are closed.
   useEffect(() => { setLast((was) => goesDown(jobs) ?? (was && jobs[was.id] ? { id: was.id, ...jobs[was.id] } : was)) }, [jobs])
@@ -125,7 +124,7 @@ export default function PcLogs({ pc, jobs }) {
   const again = () => setAsked((n) => n + 1)
   if (!open && !pc.on) return null // off or without a connection there is nothing to begin with
   return (
-    <div ref={box} className="pl" data-open={open || undefined}>
+    <div ref={box} id="pc-logs" className="pl" data-open={open || undefined}>
       <div className="pl-head">
         <Button variant={open ? 'subtle' : 'secondary'} className="pl-open" aria-expanded={open} aria-controls={id} icon={open ? <ChevronDown size={16} className="rotate-180" /> : <ScrollText size={16} />} onClick={press}>{open ? 'Hide the logs' : 'Show the logs'}</Button>
         {!open && <p>What the programs write, live. Lines are only sent while you look.</p>}

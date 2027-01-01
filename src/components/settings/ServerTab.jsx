@@ -148,6 +148,8 @@ export default function ServerTab({ onStorage }) {
   const busy = isTaken(state), open = (next) => { setMine(false); last.current = next; setAsk(next) }, onAsk = (next) => open({ order: next })
   const onRestart = (names, mode = 'normal') => open(work ? { restart: names, mode } : { order: restartOrder(names, care.processes, care.playing) })
   const toPc = (program) => document.getElementById(`pc-${program}`)?.focus({ preventScroll: true })
+  // Beside the steps are the logs, and they come into sight. Only once the question is gone: as long as it is there, the page can't be scrolled.
+  const toLogs = () => document.querySelector('#pc-logs[data-open]')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   // What was just restarted is watched in its rows.
   const toWork = () => { setMine(true); if (work && last.current.restart) document.getElementById('at-work')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
   // Starting takes nothing away from anybody, so with a good key it needs no question.
@@ -170,7 +172,7 @@ export default function ServerTab({ onStorage }) {
                   <Before jobs={jobs} items={care.items} />
                 </>}
       <Dock care={state} mine={mine} ending={work?.ending} low={!!work && isRestart(job)} onForce={() => open({ now: true })} />
-      <Question order={order} begin={order?.pc ? press : order?.force ? force : begin} onMode={(mode) => setAsk((was) => ({ ...was, mode, wrong: null }))} onInstead={() => open({ pc: ['restart', 'script'], mode: 'normal' })} onDone={() => { if (last.current.pc) toPc(last.current.pc[1]); else toWork() }} onClose={() => setAsk(null)} />
+      <Question order={order} begin={order?.pc ? press : order?.force ? force : begin} onMode={(mode) => setAsk((was) => ({ ...was, mode, wrong: null }))} onInstead={() => open({ pc: ['restart', 'script'], mode: 'normal' })} onDone={() => { if (last.current.pc) { toPc(last.current.pc[1]); if (last.current.pc[0] !== 'start') toLogs() } else toWork() }} onClose={() => setAsk(null)} />
     </div>
   )
 }
