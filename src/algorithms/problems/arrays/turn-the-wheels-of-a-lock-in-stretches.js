@@ -516,7 +516,7 @@ function fewestMoves(now, goal) {
   questions: [
     { q: 'What is a difference array?', a: 'A list that holds for each place how much it differs from the one before. Adding the same number to a whole stretch changes only two of its entries, the one where the stretch begins and the one right behind it.' },
     { q: 'Why can I send just the largest steps back?', a: 'Each step that goes back lowers the sum by exactly 10, so their number is fixed. It does not matter where in the row they stand, because any up can be joined with any down. So only their size counts.' },
-    { q: 'Can the lock need more than one full turn of a wheel?', a: 'Yes. If each wheel has to turn 4 further than its neighbour, the third one turns 12, which shows the same digit as 2. Turning it back to 2 would cost more.' },
+    { q: 'Can the lock need more than one full turn of a wheel?', a: 'Yes. From 00000 to 48284 the wheels turn by 4, 8, 12, 8 and 4 steps, and that takes 12 moves. The third one shows the same digit after 2 steps, but then it takes 14 moves: behind the dip the climb back to 8 has to be paid for again.' },
     { q: 'How do I get the moves themselves and not only their number?', a: 'Walk through the places and keep two lists, open ups and open downs. Whenever one of each is there, join them: a move over the wheels between the two places, forward when the up comes first, back when the down does.' },
   ],
   related: ['add-to-many-ranges', 'fewest-flips-of-k-neighbours'],
