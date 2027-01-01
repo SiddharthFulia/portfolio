@@ -441,7 +441,7 @@ function mostEuros(kinds, time) {
     { q: 'Does it matter which of the two loops is outside?', a: 'Not here. With the times outside each entry tries all kinds as the last one, with the kinds outside each kind goes through all times. Both find the same largest sum. It does matter when plans are counted instead of compared.' },
     { q: 'How do I find out what to fold?', a: 'Note for each time the kind that gave the largest sum. At the end look up the kind for the full time, subtract its minutes, and look up the next one, until no kind is noted any more.' },
     { q: 'What has this to do with cutting a rod?', a: 'It is the same question. The rod has a length, and each piece of a certain length sells for a certain price. You may cut as many pieces of one length as you like, and the pieces should bring as much as possible.' },
-    { q: 'Is it fast for a very long time?', a: 'The work grows with the number of minutes, not with its digits. For ten thousand minutes that is nothing, for ten thousand million there would be no room for the row. No method is known that is fast for all such inputs.' },
+    { q: 'Is it fast for a very long time?', a: 'The work grows with the number of minutes, not with its digits. For ten thousand minutes that is nothing, for ten billion there would be no room for the row. No method is known that is fast for all such inputs.' },
   ],
   related: ['pack-a-bag-with-single-items', 'pay-with-the-fewest-coins', 'ways-to-pay-an-amount', 'fill-a-bag-with-parts-of-items'],
 }
