@@ -11,7 +11,7 @@ export function Begin() {
   if (list.length < 3) return null
   return (
     <nav className="mlh-begin" aria-labelledby="begin-title">
-      <p id="begin-title">New to this? These {['three', 'four', 'five'][list.length - 3]} build on each other.</p>
+      <p id="begin-title">New to this? This is a good order for the first {['three', 'four', 'five'][list.length - 3]}.</p>
       <ol>{list.map(([m, what]) => <li key={m.slug}><Link to={`/ml/${m.slug}`}><b>{what}</b><span>{m.title}</span></Link></li>)}</ol>
     </nav>
   )

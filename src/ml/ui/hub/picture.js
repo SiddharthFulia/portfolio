@@ -2,7 +2,7 @@
 // of equal chance in it, and the points it learns from. Plain canvas, no React.
 //
 //   const p = new Picture(canvas, { cell: 9 })
-//   p.size(width, height, view)      view: { x0, x1, y0, y1 }, y1 is up
+//   p.size(width, height, view, clear)   view: { x0, x1, y0, y1 }, y1 is up. clear: px on the left where words stand, no line goes there
 //   p.setPoints(points) p.setField(field, w, h) p.paint(colours) p.on(true) p.end()
 const LEVELS = [1, 2.2, 3.8, 6, 9, 13, 18].flatMap((z) => [-z, z])
 const rgb = (text) => {
@@ -16,9 +16,9 @@ export class Picture {
   constructor(canvas, { still = false } = {}) {
     this.#c = canvas; this.#ctx = canvas.getContext('2d'); this.#small = document.createElement('canvas'); this.#still = still
   }
-  size(width, height, view) {
+  size(width, height, view, clear = 0) {
     const dpr = Math.min(2, window.devicePixelRatio || 1)
-    this.w = width; this.h = height; this.dpr = dpr; this.view = view
+    this.w = width; this.h = height; this.dpr = dpr; this.view = view; this.clear = clear
     this.#c.width = Math.round(width * dpr); this.#c.height = Math.round(height * dpr)
     this.#wake()
   }
@@ -111,8 +111,15 @@ export class Picture {
   #paintLines() {
     const ctx = this.#ctx, [A, B] = this.tones
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-    for (const z of LEVELS) { ctx.strokeStyle = `rgb(${(z > 0 ? B : A).join(' ')} / ${(this.dark ? 0.5 : 0.6) * (1 - Math.abs(z) / 24)})`; ctx.lineWidth = 1; this.#trace(z) }
-    ctx.strokeStyle = `rgb(${this.ink} / 0.92)`; ctx.lineWidth = 2; this.#trace(0)
+    for (const z of LEVELS) { ctx.strokeStyle = this.#fading((z > 0 ? B : A).join(' '), (this.dark ? 0.5 : 0.6) * (1 - Math.abs(z) / 24)); ctx.lineWidth = 1; this.#trace(z) }
+    ctx.strokeStyle = this.#fading(this.ink, 0.92); ctx.lineWidth = 2; this.#trace(0)
+  }
+  // a line comes out of nothing beside the words and never runs through them
+  #fading(colour, most) {
+    if (!this.clear) return `rgb(${colour} / ${most})`
+    const g = this.#ctx.createLinearGradient(this.clear, 0, this.clear + 120, 0)
+    g.addColorStop(0, `rgb(${colour} / 0)`); g.addColorStop(1, `rgb(${colour} / ${most})`)
+    return g
   }
   // marching squares between the middles of the cells
   #trace(level) {

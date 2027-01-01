@@ -6,7 +6,7 @@
 //         { add: [[x, y, c], …] }                more points, and it goes on learning
 //         { on }                                 false: rest (nobody is looking)
 //   out   { points: [[x, y, c], …] }             after a beginning or new points
-//         { field: Float32Array w × h, step, right, loss, rest }   what comes out in every cell before it is turned into a
+//         { field: Float32Array w × h, step, right, of, loss, rest }   what comes out in every cell before it is turned into a
 //                                                                chance: 0 on the border, above 0 for class 1. Row 0 is the lowest
 import { makeRng } from '../../core/rng.js'
 
@@ -51,12 +51,12 @@ function learn() {
   step++
   const fix1 = 1 - 0.9 ** step, fix2 = 1 - 0.999 ** step
   for (let i = 0; i < SIZE; i++) { m[i] = 0.9 * m[i] + 0.1 * g[i]; v[i] = 0.999 * v[i] + 0.001 * g[i] * g[i]; w[i] -= (rate * (m[i] / fix1)) / (Math.sqrt(v[i] / fix2) + 1e-8) + 2e-6 * w[i] }
-  return [loss, right / n]
+  return [loss, right]
 }
 function show(loss, right) {
   const field = new Float32Array(box.w * box.h)
   for (let r = 0, i = 0; r < box.h; r++) for (let c = 0; c < box.w; c++, i++) field[i] = out(box.x0 + ((c + 0.5) / box.w) * (box.x1 - box.x0), box.y0 + ((r + 0.5) / box.h) * (box.y1 - box.y0))
-  postMessage({ field, step, loss, right, rest: step >= until }, [field.buffer])
+  postMessage({ field, step, loss, right, of: points.length, rest: step >= until }, [field.buffer])
 }
 function beat() {
   timer = 0
