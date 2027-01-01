@@ -29,7 +29,8 @@ function Field({ page, t, ways, names, ours }) {
   const i = own ? -1 : runs.findIndex((r) => hasView(r, id))
   useNear(box, () => { if (!own) want() })
   usePlaysIn(box, own ? null : all)
-  const run = own ? t : runs[i], at = own ? t.at : all?.places[i] ?? 0
+  // The run above rests while it is out of sight. Whoever has seen less than a tenth of it gets its last frame.
+  const run = own ? t : runs[i], at = !own ? all?.places[i] ?? 0 : t.at < (t.count - 1) / 10 ? t.count - 1 : t.at
   const way = own ? null : ours[i]?.label
   return (
     <figure ref={box} className="mlm-field">
