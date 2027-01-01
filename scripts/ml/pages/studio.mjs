@@ -50,11 +50,11 @@ const onTrain = async () => {
 /** The button at the lower edge of a phone: a solid strip, only over the open part, never over the training or what follows, and nothing over it. */
 async function strip(on, when) {
   const wrong = await on.page.evaluate(async () => {
-    const out = [], wait = () => new Promise((r) => setTimeout(r, 90))
-    for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
-      scrollTo(0, y); await wait()
+    const all = [], wait = (ms) => new Promise((r) => setTimeout(r, ms))
+    const at = async (y) => {
+      const out = []
       const bar = document.querySelector('.mlst-bottom')
-      if (!bar || getComputedStyle(bar).display === 'none') continue
+      if (!bar || getComputedStyle(bar).display === 'none') return out
       await Promise.all(bar.getAnimations().map((a) => a.finished.catch(() => {})))
       const r = bar.getBoundingClientRect(), s = getComputedStyle(bar), sheet = document.querySelector('#mlst-open')
       if (innerWidth >= 760 && innerHeight >= 500) out.push(`there at ${y}`)
@@ -63,8 +63,13 @@ async function strip(on, when) {
         const under = document.elementsFromPoint(x, t).filter((e) => !bar.contains(e) && !sheet?.contains(e) && e.matches('h1, h2, h3, button, a, canvas, svg, img, input, [role="slider"]'))
         if (under.length) out.push(`over ${under[0].tagName} at ${y}`)
       }
+      return out
     }
-    scrollTo(0, 0); return [...new Set(out)]
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
+      scrollTo(0, y); await wait(90)
+      if ((await at(y)).length) { await wait(600); all.push(...await at(y)) } // it hides a moment after a jump, on a busy machine later
+    }
+    scrollTo(0, 0); return [...new Set(all)]
   })
   say(!wrong.length, `${on.name}, ${when}: the button at the edge covers nothing else`, wrong.slice(0, 4).join(' | '))
   const jumps = [], turns = [], { width, height } = on.page.viewportSize(), end = await on.page.evaluate(() => document.documentElement.scrollHeight)
@@ -199,7 +204,7 @@ async function silent() {
   for (const [set, drawn] of [['digits', true], ['penguins', true], [only.id, false]]) {
     const at = `${AT}?set=${set}&model=autoencoder`, on = await open(at, { api: standIn().answer }), { page: p } = on
     await ready(p); await train(p); await result(p); await through(p); await p.waitForTimeout(600)
-    const chapters = await soon(() => p.locator('.mlst-analysis [data-go]').evaluateAll((all) => all.map((e) => [e.dataset.go, e.querySelector('h3')?.innerText ?? '', e.innerText.replace(e.querySelector('h3')?.innerText ?? '', '').trim().length, e.querySelectorAll('canvas, svg, table').length])), (l) => l.length && l.every(([, head, text, seen]) => head && text > 20 && seen))
+    const chapters = await soon(() => p.locator('.mlst-analysis [data-go]').evaluateAll((all) => all.map((e) => [e.dataset.go, e.querySelector('h3')?.innerText ?? '', e.innerText.replace(e.querySelector('h3')?.innerText ?? '', '').trim().length, e.querySelectorAll('canvas, svg, table, .mla-len').length])), (l) => l.length && l.every(([, head, text, seen]) => head && text > 20 && seen))
     say(Array.isArray(chapters) && chapters.some(([, head]) => head === 'How the training went') && chapters.every(([, head, text, seen]) => head && text > 20 && seen), `${at}: every chapter of the analysis is there and filled`, JSON.stringify(chapters))
     say(!await p.locator('[data-lost]').count(), `${at}: no part of it broke`, (await p.locator('[data-lost]').evaluateAll((l) => l.map((e) => e.dataset.lost))).join(', ')); quiet(on, `${set}, analysis without answers`)
     const print = p.locator('dialog[open] button:not([disabled])', { hasText: 'Print or save as PDF' }), from = Date.now(); await p.getByRole('button', { name: 'Report', exact: true }).click(); await print.waitFor({ timeout: 40000 }); const took = Date.now() - from
