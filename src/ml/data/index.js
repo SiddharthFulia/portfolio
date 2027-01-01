@@ -16,7 +16,7 @@ const made = (id, title, task, rows, columns, classes, noise, about, more = {}) 
   const set = { id, title, about, task, also: [], rows, columns, classes, size: 0, source: { name: 'Made from a seed on this page', url: null }, licence: OWN, made: true, noise, rowsFrom: 10, rowsTo: 200000, ...more }
   set.load = async (options = {}) => {
     const { make } = await import('./made.js')
-    const wide = Number.isFinite(+options.noise) && options.noise !== null && options.noise !== undefined ? Math.min(100, Math.max(0, +options.noise)) : noise
+    const wide = Number.isFinite(+options.noise) && options.noise !== null && options.noise !== undefined ? Math.min(1000, Math.max(0, +options.noise)) : noise
     return make(id, title, { rows: whole(options.rows, set.rowsFrom, set.rowsTo, rows), seed: whole(options.seed, 0, 4294967295, 1), noise: wide })
   }
   return set
@@ -63,7 +63,7 @@ export const sets = [
   real('penguins', 'Palmer penguins', 'classification', 333, 4, 3, 2350, { name: 'Horst, Hill and Gorman: palmerpenguins', url: 'https://allisonhorst.github.io/palmerpenguins/' }, CC0,
     'Bill, flipper and weight of 333 penguins of three species, measured near Palmer Station, Antarctica.', () => import('./real/penguins.js'), { also: ['clustering', 'reduction', 'regression'] }),
   real('iris', 'Iris', 'classification', 150, 4, 3, 1000, { name: 'R. A. Fisher, UCI Machine Learning Repository', url: `${UCI}53/iris` }, BY,
-    'Leaf sizes of 150 iris flowers of three species, from a paper of 1936. Two misprints of the UCI copy are corrected, as in scikit-learn.', () => import('./real/iris.js'), { also: ['clustering', 'reduction'] }),
+    'Leaf sizes of 150 irises of three species, from a paper of 1936. Two misprints of the UCI copy are corrected.', () => import('./real/iris.js'), { also: ['clustering', 'reduction'] }),
   real('wine', 'Wine', 'classification', 178, 13, 3, 4290, { name: 'Aeberhard and Forina, UCI Machine Learning Repository', url: `${UCI}109/wine` }, BY,
     'Thirteen chemical measurements of 178 Italian wines from three growers. The columns have very different scales.', () => import('./real/wine.js'), { also: ['clustering', 'reduction'] }),
   real('breast-cancer', 'Breast cancer (diagnostic)', 'classification', 569, 30, 2, 41990, { name: 'Wolberg, Mangasarian, Street and Street, UCI Machine Learning Repository', url: `${UCI}17/breast+cancer+wisconsin+diagnostic` }, BY,

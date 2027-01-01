@@ -36,7 +36,7 @@ export function makeSet(id, { rows, seed, options } = {}) {
     return v
   }
   const noise = options?.noise ?? set.noise
-  if (typeof noise !== 'number' || !(noise >= 0 && noise <= 100)) throw friendly('The noise must be a number from 0 to 100.', 'SET')
+  if (typeof noise !== 'number' || !(noise >= 0 && noise <= 1000)) throw friendly('The noise must be a number from 0 to 1,000.', 'SET')
   return named(make(set.id, set.title, { rows: whole(rows, set.rowsFrom, set.rowsTo, set.rows, 'The number of rows'), seed: whole(seed, 0, 4294967295, 1, 'The seed'), noise }))
 }
 
