@@ -9,6 +9,7 @@
 //     c, guess, duel, r, g              confusion, the guess, both against each other; errors of the model and of the guess
 //     head, note, scores: [{ id, label, text, say, than }] }
 import * as A from '../../core/analysis.js'
+import { readable } from '../../core/fit.js'
 import { SCORES } from '../../core/metrics.js'
 import { aimOf } from '../../core/run.js'
 import { num, words } from '../../stage/fmt.js'
@@ -43,6 +44,9 @@ function agrees(kind, at, sc, data) {
   return own.length > 0 && own.every((id) => near(r[id], sc[id], 1e-3 * Math.max(Math.abs(sc[id]), 1e-3)))
 }
 
+/** What all scores are called and how they are written, those that models have of their own among them. The one place where their names are read. */
+export const scoresOf = (...models) => Object.assign({}, SCORES, ...models.map((m) => Object.fromEntries(Object.entries(m?.scoreNames ?? {}).map(([id, s]) => [id, { ...s, label: readable(s.label) }]))))
+
 export const shownScore = (v, form) => (form === 'percent' ? S.percent(v) : num(v))
 const WHAT = {
   accuracy: 'The share of right answers.',
@@ -72,7 +76,7 @@ export function factsOf({ model = null, task = null, data = null, result, names 
     options: (data?.columns ?? []).map((c) => (c?.kind === 'class' ? c.classes?.map(S.shown) ?? null : null)), model, data, result,
     rowName: (i) => `row ${((data?.rows?.[at?.rows?.[i]] ?? at?.rows?.[i] ?? i) + 1).toLocaleString('en-US')}`, c: null, guess: null, duel: null, r: null, g: null, head: '', note: '', scores: [],
   }
-  const score = (id, extra = {}) => { const v = extra.value ?? sc[id], how = model?.scoreNames?.[id] ?? SCORES[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: how.label, value: v, form: how.form, text: shownScore(v, how.form), say: WHAT[id] ?? '', ...extra }) }
+  const known = scoresOf(model), score = (id, extra = {}) => { const v = extra.value ?? sc[id], how = known[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: how.label, value: v, form: how.form, text: shownScore(v, how.form), say: WHAT[id] ?? '', ...extra }) }
   const trained = result.rows?.train && data?.y ? result.rows.train : null, ctx = { classes: f.classes, columns, target }
 
   if (kind === 'class' && at?.y && k > 1) {
@@ -103,7 +107,8 @@ export function factsOf({ model = null, task = null, data = null, result, names 
     score('silhouette'); score('rand')
   } else {
     for (const id of Object.keys(sc).slice(0, 4)) score(id)
-    f.head = result.steps ? `The training ended after ${S.count(result.steps, 'step')}.` : 'The training has ended.'
+    const main = f.scores[0], end = result.steps ? `The training ended after ${S.count(result.steps, 'step')}.` : ''
+    f.head = main ? `${main.label}: ${main.text}.` : end || 'The training has ended.'; if (main && end) f.note = end
     if (kind !== 'other' && !at) f.note = 'The single answers of this run were not kept, so only its scores can be shown.'
   }
   if (aim === 'none' && kind !== 'other' && kind !== 'groups') for (const id of Object.keys(sc)) if (f.scores.length < 4 && !f.scores.some((s) => s.id === id)) score(id)

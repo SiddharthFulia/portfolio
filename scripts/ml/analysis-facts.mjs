@@ -1,6 +1,7 @@
 // What a run is judged by (src/ml/ui/analysis/facts.js), for a real run of every model on the data its page begins with: the kind of task is
 // known, the numbers are those of the run, and every sentence can be read. Run by test-analysis.mjs; `node scripts/ml/test-analysis.mjs facts` alone.
 import { readdirSync, readFileSync } from 'node:fs'
+import { readable } from '../../src/ml/core/fit.js'
 import { problemWith, runModel } from '../../src/ml/core/run.js'
 import { AT_ONCE, curvesOf, factsOf, heldOf } from '../../src/ml/ui/analysis/facts.js'
 import { percent } from '../../src/ml/ui/parts/percent.js'
@@ -40,6 +41,7 @@ export default ({ A, is, yes, same, loadSet }) => {
           yes(`${where}: held back`, f.held === (out.result.rows.test.length > 0)); yes(`${where}: the class looked at is there`, f.c.each[f.focus]?.rows > 0)
         }
         if (f.kind === 'number' && f.r && out.result.scores.test?.mae !== undefined) same(`${where}: mean error`, f.r.mae, out.result.scores.test.mae, 1e-9)
+        for (const s of f.scores) is(`${where}: the name of ${s.id} is written as everywhere else`, s.label, readable(s.label))
         const { steps, values } = curvesOf(out.frames); for (const id in values) yes(`${where}: the curve ${id} has a place for every step`, values[id].length === steps.length)
       }
       yes(`models of every kind were seen (${Object.entries(kinds).map((e) => e.join(' ')).join(', ')})`, kinds.class > 5 && kinds.number > 5 && kinds.groups > 2)

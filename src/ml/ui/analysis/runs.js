@@ -1,7 +1,7 @@
 // Runs beside each other: one run as plain data that can be kept, and what several of them say when they are compared.
 //
 //   runOf(source, { id, name, at, data, model, task, title }) → a run for <SideBySide>; source: a Training (ui/run/training.js) or a run of the server
-//   compareRuns(runs, best, { target, scoreNames }) → { kind, score, list, best, next, duel, same, alike } (see below)
+//   compareRuns(runs, best, { target, scoreNames }) → { kind, score, list, best, next, duel, same, alike } (see below). scoreNames: scoresOf(…models) of facts.js
 import * as A from '../../core/analysis.js'
 import { SCORES } from '../../core/metrics.js'
 import { atOnce, curvesOf, factsOf, shownScore } from './facts.js'
@@ -36,10 +36,10 @@ const kindOf = (run) => run.kind ?? ({ classification: 'class', regression: 'num
  * list: for each run { run, value, text, low, high, beside (one against the best: duel or twoShares), rank }. score: { id, label, form, up }.
  * alike: all learned the same thing from the same table. twice: the best two are the same training. same: the best two were measured on the same rows. best, next: entries of the list or null.
  */
-export function compareRuns(runs, chosen = null, { target = '', scoreNames = {} } = {}) {
+export function compareRuns(runs, chosen = null, { target = '', scoreNames = SCORES } = {}) {
   const kind = kindOf(runs[0] ?? {}), first = runs[0]?.data ?? {}, alike = runs.every((r) => kindOf(r) === kind && ['title', 'n', 'd', 'target'].every((k) => r.data?.[k] === first[k]))
-  const ids = [...MAIN[kind], ...Object.keys(runs[0]?.scores?.test ?? runs[0]?.scores?.train ?? {})], id = ids.find((i) => (SCORES[i] ?? scoreNames[i]) && runs.every((r) => Number.isFinite(scoreOf(r, i)))) ?? ids.find((i) => SCORES[i] && runs.some((r) => Number.isFinite(scoreOf(r, i))))
-  const how = scoreNames[id] ?? SCORES[id], unit = ['mae', 'rmse'].includes(id), score = id ? { id, label: id === 'mae' ? 'Mean error' : how.label, form: how.form, up: how.better !== 'down' } : null
+  const ids = [...MAIN[kind], ...Object.keys(runs[0]?.scores?.test ?? runs[0]?.scores?.train ?? {})], id = ids.find((i) => scoreNames[i] && runs.every((r) => Number.isFinite(scoreOf(r, i)))) ?? ids.find((i) => scoreNames[i] && runs.some((r) => Number.isFinite(scoreOf(r, i))))
+  const how = scoreNames[id], unit = ['mae', 'rmse'].includes(id), score = id ? { id, label: id === 'mae' ? 'Mean error' : how.label, form: how.form, up: how.better !== 'down' } : null
   const list = runs.map((run) => { const value = score ? scoreOf(run, id) : NaN, n = run.held?.truth.length ?? 0, exact = id === 'mae' && n && A.residualsOf(run.held.truth, run.held.predictions).exact, range = id === 'accuracy' && n ? A.shareRange(Math.round(value * n), n) : null; return { run, value, text: !Number.isFinite(value) ? 'not measured' : exact ? 'about 0' : unit ? S.value(value, target) : shownScore(value, score.form), low: range?.[0], high: range?.[1], beside: null, rank: 0 } })
   const ranked = alike && score ? list.filter((e) => Number.isFinite(e.value)).sort((a, b) => (score.up ? b.value - a.value : a.value - b.value)) : []
   ranked.forEach((e, i) => { e.rank = i + 1 })
@@ -80,8 +80,7 @@ export function differences(runs, models = {}) {
   return rows
 }
 /** All scores in rows: [{ id, label, cells: [{ text, best }] }], on held-out rows, and how good the main one is on the rows they learned from. */
-export function scoreRows(runs, C, { target = '', scoreNames = {} } = {}) {
-  const known = { ...SCORES, ...scoreNames }
+export function scoreRows(runs, C, { target = '', scoreNames: known = SCORES } = {}) {
   const part = (r) => (r.scores?.test && Object.keys(r.scores.test).length ? r.scores.test : C.kind === 'class' || C.kind === 'number' ? {} : r.scores?.train ?? {}), ids = Object.keys(known).filter((id) => runs.some((r) => Number.isFinite(part(r)[id])))
   const write = (id, v) => (!Number.isFinite(v) ? '–' : id === 'mae' || id === 'rmse' ? S.value(v, target) : shownScore(v, known[id].form))
   const line = (id, label, values) => { const real = values.filter(Number.isFinite), top = C.alike && real.length > 1 ? (known[id].better === 'up' ? Math.max(...real) : Math.min(...real)) : NaN, all = real.every((v) => v === top); return { id: label === known[id].label ? id : `${id}-seen`, label, cells: values.map((v) => ({ text: write(id, v), best: !all && v === top && label === known[id].label })) } }

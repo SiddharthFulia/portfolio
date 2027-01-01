@@ -10,6 +10,7 @@ import { X } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import View from '../../stage/View.jsx'
 import { loadNumbers } from '../load.js'
+import { scoresOf } from './facts.js'
 import * as S from './say.js'
 import { Chapter, Say } from './parts.jsx'
 import { compareRuns, curvesBeside, differences, scoreRows } from './runs.js'
@@ -67,7 +68,7 @@ function Table({ runs, tones, scores, rest, onOpen, onDrop }) {
 
 export default function SideBySide({ runs: all = [], best = null, onOpen = null, onDrop = null }) {
   const runs = useMemo(() => all.slice(0, MOST), [all]), tones = useTones(runs), models = useModels(runs)
-  const target = runs[0]?.data?.target ?? '', scoreNames = useMemo(() => Object.assign({}, ...Object.values(models).map((m) => m.scoreNames)), [models]), C = useMemo(() => compareRuns(runs, best, { target, scoreNames }), [runs, best, target, scoreNames]), { head, note } = useMemo(() => S.runsHead(C), [C])
+  const target = runs[0]?.data?.target ?? '', scoreNames = useMemo(() => scoresOf(...Object.values(models)), [models]), C = useMemo(() => compareRuns(runs, best, { target, scoreNames }), [runs, best, target, scoreNames]), { head, note } = useMemo(() => S.runsHead(C), [C])
   const scores = useMemo(() => scoreRows(runs, C, { target, scoreNames }), [runs, C, target, scoreNames]), rest = useMemo(() => differences(runs, models), [runs, models])
   const curves = useMemo(() => curvesBeside(runs, tones), [runs, tones]), view = useMemo(() => curves && { title: curves.raw ? 'Loss over the steps' : 'Loss, from its first value to its lowest', lines: curves.lines, whole: curves.raw, ...(curves.raw ? {} : { span: [0, 1], range: [0, 1.02] }), axes: { x: curves.raw ? 'Step' : 'Share of the training' } }, [curves])
   if (runs.length < 2) return <div className="mla"><p className="mla-say">A comparison needs two runs or more.</p></div>

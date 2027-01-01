@@ -1,5 +1,6 @@
 // Several runs beside each other (src/ml/ui/analysis/runs.js and its sentences): real runs, and the cases where nothing may be ranked. Run by test-analysis.mjs.
 import { runModel } from '../../src/ml/core/run.js'
+import { scoresOf } from '../../src/ml/ui/analysis/facts.js'
 import { compareRuns, curvesBeside, differences, runOf, scoreRows, settingText } from '../../src/ml/ui/analysis/runs.js'
 import * as S from '../../src/ml/ui/analysis/say.js'
 
@@ -31,8 +32,8 @@ export default ({ A, is, yes, same, loadSet, makeRng }) => {
     'runs: numbers and groups': async () => {
       const stone = await loadSet('concrete'), a = await train('linear-regression', stone, 'Line'), b = await train('gradient-boosting', stone, 'Trees'), C = compareRuns([a, b], null, { target: a.data.target }), { head, note } = S.runsHead(C)
       is('boosting is best', C.best.run.name, 'Trees'); yes(`for sure (${note})`, C.duel.sure && /larger than chance/.test(note)); yes(`with its unit (${head})`, /^“Trees” is best: off by [\d.]+ MPa on average\.$/.test(head)); yes(`behind: ${S.behind(C.list[0], C.best, C, a.data.target)}`, /^[\d.]+ MPa more, more than luck$/.test(S.behind(C.list[0], C.best, C, a.data.target)))
-      const strays = await loadSet('strays'), { scoreNames } = (await import('../../src/ml/models/isolation-forest/model.js')).default, w = [await train('isolation-forest', strays, 'One'), await train('isolation-forest', strays, 'Two', { seed: 2 })], own = scoreRows(w, compareRuns(w, null, { scoreNames }), { scoreNames })
-      for (const id of Object.keys(w[0].scores.test ?? w[0].scores.train)) { const row = own.find((r) => r.id === id); yes(`a score of the model's own, ${id}, stands beside under its name`, !!row && row.label === (scoreNames[id]?.label ?? row.label) && row.cells.every((c) => /\d/.test(c.text)) && (scoreNames[id]?.form !== 'percent' || row.cells.every((c) => c.text.endsWith('%')))) }
+      const strays = await loadSet('strays'), scoreNames = scoresOf((await import('../../src/ml/models/isolation-forest/model.js')).default), w = [await train('isolation-forest', strays, 'One'), await train('isolation-forest', strays, 'Two', { seed: 2 })], own = scoreRows(w, compareRuns(w, null, { scoreNames }), { scoreNames })
+      for (const id of Object.keys(w[0].scores.test ?? w[0].scores.train)) { const row = own.find((r) => r.id === id); yes(`a score of the model's own, ${id}, stands beside under its name`, !!row && row.label === scoreNames[id].label && row.cells.every((c) => /\d/.test(c.text)) && (scoreNames[id]?.form !== 'percent' || row.cells.every((c) => c.text.endsWith('%')))) }
       const birds = await loadSet('penguins'), g = await train('k-means', birds, 'Three', { params: { k: 3 } }), h = await train('k-means', birds, 'Five', { params: { k: 5 } }), G = compareRuns([g, h]); is('groups go by the silhouette', G.score.id, 'silhouette'); word(S.runsHead(G).head, 'groups'); yes('which is not called luck', /clearly the groups are apart/.test(S.runsHead(G).note) && !/luck/.test(S.runsHead(G).note))
     },
     'runs: curves and settings': () => {
