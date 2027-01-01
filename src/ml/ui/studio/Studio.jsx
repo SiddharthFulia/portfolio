@@ -142,7 +142,7 @@ function Head({ slug }) {
 export default function Studio() {
   const [address, putAddress] = useAddress(), wanted = address.get('run'), [held, setHeld] = useState(!!wanted)
   const plan = usePlan({ set: address.get('set'), model: address.get('model'), held }), { stage, facts, open, model, entry, slug, put, read } = plan
-  const live = useRef(null), t = useTraining(live), [state, remoteId] = useRead(t, (r) => [r.state, r.remote?.id]), [job, setJob] = useState(null), [trouble, setTrouble] = useState(null), [busyOpen, setBusyOpen] = useState(!!wanted)
+  const live = useRef(null), t = useTraining(live), [state, remoteId, counted] = useRead(t, (r) => [r.state, r.remote?.id, r.flow?.rowsAll ?? null]), [job, setJob] = useState(null), [trouble, setTrouble] = useState(null), [busyOpen, setBusyOpen] = useState(!!wanted)
   const beside = useKept(t, job), compared = useMemo(() => (address.get('compare') ?? '').split(',').filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 6), [address])
   const panel = useRef(null), go = useRef(null), training = useRef(null), [near, setNear] = useState(true), [inside, setInside] = useState(false)
 
@@ -178,7 +178,7 @@ export default function Studio() {
 
   // the address keeps what a link can bring back
   useEffect(() => { if (stage !== 'reading' && !busyOpen && !first.current) putAddress({ set: plan.source?.kind === 'sample' ? plan.source.id : null, model: plan.liked }) }, [stage, busyOpen, plan.source, plan.liked]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (remoteId && job && !job.again) { putAddress({ run: remoteId }); keepForm(remoteId, job) } }, [remoteId, job]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (remoteId && job && !job.again) { if (state === 'running' || t.remote?.where !== 'browser') putAddress({ run: remoteId }); keepForm(remoteId, job) } }, [remoteId, job]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (state !== 'running' && t.remote?.where === 'browser' && address.get('run') === remoteId) putAddress({ run: null }) }, [state, remoteId]) // eslint-disable-line react-hooks/exhaustive-deps -- a run in this browser can be found again only until it ends
 
   const train = async (more = {}) => {
@@ -197,6 +197,12 @@ export default function Studio() {
   latest.current = train
   useEffect(() => { if (again) latest.current() }, [again]) // once the smaller number of rows stands in the plan
   const jumped = useRef(null)
+  // a large file has been counted to its end: the number that was an estimate is exact now
+  useEffect(() => {
+    if (!counted || !job?.large?.about) return
+    const exact = { ...job, rows: counted, large: { ...job.large, rows: counted, about: false } }
+    jumped.current = exact; setJob(exact); plan.counted(counted); if (remoteId) keepForm(remoteId, exact)
+  }, [counted, job]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (job && jumped.current !== job) { jumped.current = job; if (job.table) glide(training.current); else window.scrollTo({ top: 0 }) } }, [job])
   const key = stage === 'ready' ? keyOf(plan) : null, came = useRef(null)
   if (job?.again && model && came.current?.job !== job) came.current = { job, key } // a run found again: the plan as it came with it

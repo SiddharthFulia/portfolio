@@ -133,6 +133,8 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
     ask: useCallback((to) => put((old) => ({ touched: true, ...questionTo(old, to) })), []),
     use: useCallback((at, on) => put((old) => { const next = new Set(old.off); for (const a of [at].flat()) if (on) next.delete(a); else next.add(a); return { off: next, touched: true } }), []),
     choose: useCallback((to) => put({ slug: to, chosen: true, way: null }), []),
+    /** A large file was counted to its end: from now on its rows are known exactly. */
+    counted: useCallback((rows) => put((old) => (old.source?.large?.about ? { source: { ...old.source, large: { ...old.source.large, rows, about: false } } } : {})), []),
     set: useCallback((values) => put((old) => ({ settings: { slug, values: old.settings?.slug === slug ? { ...old.settings.values, ...values } : values } })), [slug]),
   }
 }
