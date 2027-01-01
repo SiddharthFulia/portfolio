@@ -32,7 +32,7 @@ const textOf = (v) => (typeof v === 'number' ? num(v, 4) : told(v))
 
 const Sign = memo(function Sign({ tex }) { const h = sign(tex); return h ? <span dangerouslySetInnerHTML={{ __html: h }} /> : <span>{tex}</span> })
 
-function LiveFormula({ tex, signs, put, title, ghost = false }) {
+function LiveFormula({ tex, signs, put, title, ghost = false, off = false }) {
   const list = useMemo(() => signsOf(put, signs), [put, signs]), keys = list.map((s) => s.key).join('\n')
   const [loose, setLoose] = useState(false), need = useRef(0)
   const inside = useMemo(() => drawn(tex ?? '', list, loose), [tex, keys, signs, loose]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -65,7 +65,7 @@ function LiveFormula({ tex, signs, put, title, ghost = false }) {
     return () => { see.disconnect(); el.removeEventListener('scroll', more) }
   }, [inside, ghost, loose])
   return (
-    <div className="mls-formula" data-ghost={ghost || undefined} aria-hidden={ghost || undefined}>
+    <div className="mls-formula" data-ghost={ghost || off || undefined} aria-hidden={ghost || off || undefined}>
       {title && <p className="mls-formula-name">{title}</p>}
       <div ref={box} className="mls-tex" data-loose={loose || undefined} dangerouslySetInnerHTML={{ __html: inside }} />
       {list.length > 0 && (
@@ -96,11 +96,15 @@ export function Formulas({ run, math = [] }) {
   const frame = frameOf(run, at), now = math.find((m) => m.id === frame?.eq)
   const room = used.map((u) => ({ ...u, m: math.find((m) => m.id === u.eq) })).filter((u) => u.m)
   useEffect(() => () => { if (made.size > 400) made.clear() }, [])
-  if (!room.length) return null
+  // Every formula stays in the page with its last numbers and is only shown or hidden: a new one each time would have to be measured each time.
+  const last = useRef({})
+  if (now) last.current[now.id] = frame.put
+  const all = now && !room.some((u) => u.eq === now.id) ? [...room, { eq: now.id, put: frame.put, m: now }] : room
+  if (!all.length) return null
   return (
     <div className="mls-formulas">
       {room.map(({ eq, put, m }) => <LiveFormula key={eq} tex={m.tex} signs={m.signs} put={put} title={m.title} ghost />)}
-      {now && <LiveFormula key={`now ${now.id}`} tex={now.tex} signs={now.signs} put={frame.put} title={now.title} />}
+      {all.map(({ eq, put, m }) => <LiveFormula key={`now ${eq}`} tex={m.tex} signs={m.signs} put={last.current[eq] ?? put} title={m.title} off={eq !== now?.id} />)}
     </div>
   )
 }

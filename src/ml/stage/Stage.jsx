@@ -114,7 +114,7 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
   const over = useRead(run, (r) => r.count > 0 && r.state !== 'running' && r.state !== 'idle')
   const error = useRead(run, (r) => (r.state === 'failed' ? r.error || 'The run stopped with an error.' : ''))
   const shown = over ? parts.filter((p) => has.has(p.id)) : parts, [first, ...others] = shown.length ? shown : parts
-  const root = useRef(null), deck = useRef(null), [wide, setWide] = useState(null), [room, setRoom] = useState(0), [tab, setTab] = useState({})
+  const root = useRef(null), deck = useRef(null), words = useRef(null), [wide, setWide] = useState(null), [room, setRoom] = useState(0), [tab, setTab] = useState({})
 
   useLayoutEffect(() => {
     const el = root.current, me = { el, run }
@@ -124,14 +124,20 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
       const stands = window.innerHeight >= 600 && (!fill || getComputedStyle(el).getPropertyValue('--mls-tall').trim() === '1')
       setWide(el.clientWidth >= (stands ? 780 : 620) ? 'wide' : 'tall')
       el.toggleAttribute('data-slim', el.clientWidth < 325); setRoom(deck.current?.clientHeight ?? 0)
+      const size = `${el.clientWidth} ${el.clientHeight}`
+      if (size !== el.dataset.size) { el.dataset.size = size; el.removeAttribute('data-low') } // denser words stay so until the stage gets another size
+      const box = words.current
+      if (box.scrollHeight > box.clientHeight + 2 && el.dataset.layout === 'wide') el.setAttribute('data-low', '')
     }
     const see = new ResizeObserver(look), near = new IntersectionObserver((list) => run.setSeen?.(list.at(-1).isIntersecting && !document.hidden))
     const tabbed = () => run.setSeen?.(!document.hidden && seenOf(el) > 0)
-    look(); see.observe(el); if (deck.current) see.observe(deck.current); near.observe(el)
+    look(); see.observe(el); if (deck.current) see.observe(deck.current); for (const e of words.current.children) see.observe(e)
+    const later = new MutationObserver((list) => { for (const m of list) for (const e of m.addedNodes) if (e.nodeType === 1) see.observe(e) }) // the formulas come when they are loaded
+    later.observe(words.current, { childList: true }); near.observe(el)
     document.addEventListener('visibilitychange', tabbed)
     if (!stages.size) window.addEventListener('keydown', onKey)
     stages.add(me)
-    return () => { see.disconnect(); near.disconnect(); document.removeEventListener('visibilitychange', tabbed); stages.delete(me); if (!stages.size) window.removeEventListener('keydown', onKey) }
+    return () => { see.disconnect(); later.disconnect(); near.disconnect(); document.removeEventListener('visibilitychange', tabbed); stages.delete(me); if (!stages.size) window.removeEventListener('keydown', onKey) }
   }, [run])
 
   // Beside the picture stands what has room there: one under the other, or else one at a time with tabs. What is too large for that
@@ -153,7 +159,7 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
     <div ref={root} className={`mls ${className}`} data-layout={wide ?? 'tall'} data-fill={(fill && side) || undefined} role="group" aria-label={label}>
       <div className="mls-in">
         <div className="mls-main">{panels('main', mainOf, false)}</div>
-        <div className="mls-words">
+        <div ref={words} className="mls-words">
           <Phases run={run} phases={phases} />
           {error ? <p className="mls-error" role="alert">{error}</p> : <Say run={run} />}
           {math?.length > 0 && <Quiet><Suspense fallback={null}><Formulas run={run} math={math} /></Suspense></Quiet>}

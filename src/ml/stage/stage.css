@@ -114,6 +114,15 @@
 .mls-error { margin: 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--ml-bad) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ml-bad) 45%, transparent); }
 .mls-formulas { display: grid; min-width: 0; padding: 10px 14px 12px; border-radius: 14px; background: rgb(var(--ink-1-c) / 0.035); }
 .mls-formulas > * { grid-area: 1 / 1; }
+/* Where the words are higher than the stage they stand closer together (Stage.jsx). */
+.mls[data-low] .mls-words { gap: 2px; }
+.mls[data-low] .mls-say { font-size: 1rem; line-height: 1.38; }
+.mls[data-low] .mls-formulas { padding: 7px 12px 8px; font-size: 0.875rem; }
+.mls[data-low] .mls-formula-name { font-size: 0.75rem; }
+.mls[data-low] .mls-tex { gap: 2px; padding-block: 2px; }
+.mls[data-low] .mls-line { row-gap: 2px; }
+.mls[data-low] .mls-tex[data-loose] .katex-display > .katex { line-height: 1.3; }
+.mls[data-low] .mls-puts { gap: 2px 12px; }
 .mls-formula { min-width: 0; }
 .mls-formula[data-ghost] { visibility: hidden; }
 .mls-formula-name { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
@@ -187,5 +196,9 @@
 .mls-bars[data-two] .mls-bar-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.15; overflow-wrap: break-word; }
 .mls-more { margin: 4px 0 0; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
 .mls-box[data-kind='bars'] { overflow: hidden auto; scrollbar-width: thin; }
+/* More lines than room: the lower edge is soft as long as there is more below. Without anything to scroll the timeline rests and nothing fades. */
+@property --mls-fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes mls-more { 0%, 82% { --mls-fade: 30px; } 100% { --mls-fade: 0px; } }
+@supports (animation-timeline: scroll()) { .mls-box[data-kind='bars'] { animation: mls-more linear both; animation-timeline: scroll(self y); mask-image: linear-gradient(#000 calc(100% - var(--mls-fade)), transparent); } }
 
 @media (prefers-reduced-motion: reduce) { .mls-bar-fill, .mls-bar-span, .mls-rail *, .mls-tex *, .mls-puts * { transition: none; } .mls-track[data-live] .mls-count::before { animation: none; } }
