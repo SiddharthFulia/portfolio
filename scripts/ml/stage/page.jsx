@@ -32,11 +32,21 @@ function Small() {
     </section>
   )
 }
+// For scripts/ml/test-stage.mjs: draws whatever it is told to.
+function Told() {
+  const [what, set] = useState(null)
+  window.tell = set
+  if (!what) return null
+  return what.frames !== undefined
+    ? <Stage key={what.key} run={what.frames} views={what.views} phases={what.phases} math={what.math} names={what.names} auto={false} />
+    : <div key={what.key} style={{ height: what.high ?? undefined }}><View id={what.id} view={what.view} names={what.names} high={what.high ? 'fill' : 'auto'} head small={what.small} glide={60} onMove={what.move ? () => {} : undefined} options={what.options} /></div>
+}
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <main style={{ maxWidth: Number(ask.get('wide') ?? 1248), margin: '0 auto', padding: Number(ask.get('pad') ?? 16), background: 'rgb(var(--bg-c))', color: 'rgb(var(--ink-1-c))' }}>
       {which.filter((d) => DEMOS[d]).map((d) => <One key={d} name={d} />)}
       {which.includes('small') && <Small />}
+      {which.includes('told') && <Told />}
     </main>
   </React.StrictMode>,
 )

@@ -1,0 +1,143 @@
+// Every drawing of src/ml/stage with empty, tiny, huge and strange data, one after the other in the same picture, so that each
+// also has to turn into the next. Nothing may fail, say NaN or undefined, or be wider than the window.
+//   node scripts/ml/test-stage.mjs            CACHE=<folder> PORT=4211 VIEWS=plane,tree
+import { chromium } from 'playwright'
+import { serve } from './stage/serve.mjs'
+
+const PORT = Number(process.env.PORT || 4211), only = process.env.VIEWS?.split(',')
+
+// Runs in the page: typed lists and NaN don't survive the way from here to there.
+const cases = () => {
+  const list = (n, f) => Float64Array.from({ length: n }, (_, i) => f(i)), many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), wave = (s) => (i) => s * Math.sin(i * 12.9898) * Math.cos(i * 4.1)
+  const LONG = 'A very long name that nobody can read in one line on a telephone, and it goes on', E9 = 1e9, N = NaN, axes = { x: LONG, y: LONG }
+  const pts = (n, s, k = 3) => ({ x: list(n, wave(s)), y: list(n, (i) => wave(s)(i + 99)), c: Uint8Array.from({ length: n }, (_, i) => i % k) })
+  const grid = (w, h, f) => Float32Array.from({ length: w * h }, (_, i) => f(i % w, Math.floor(i / w)))
+  return {
+    plane: {
+      empty: {}, 'empty lists': { points: { x: [], y: [] }, lines: [], marks: [], rings: [], links: [], lit: [] }, 'one point': { points: { x: [3], y: [4] }, lit: [0] },
+      'all equal': { points: { x: list(50, () => 7), y: list(50, () => 7), c: new Uint8Array(50) } }, 'no numbers': { points: { x: list(40, () => N), y: list(40, (i) => (i % 2 ? Infinity : N)), v: list(40, () => N), size: list(40, () => N) }, lines: [{ points: [[N, N], [1, N]] }], marks: [{ x: N, y: 2, label: 'Lost' }], links: [[N, 1, 2, 3]], rings: [{ x: N, y: N, rx: N, ry: 1, turn: N }] },
+      tiny: { points: pts(30, 1e-12), axes }, huge: { points: pts(2000, E9, 12), lines: [{ points: [[-E9, -E9], [E9, E9]], label: LONG, tone: 'main' }], marks: many(12, (i) => ({ x: wave(E9)(i), y: wave(E9)(i + 5), label: LONG, tone: 'abcdefgh'[i % 8] })) },
+      'numbers as colour': { points: { ...pts(200, 2), c: undefined, v: list(200, wave(3)), size: list(200, (i) => i) } }, field: { points: pts(200, 2, 2), field: { w: 40, h: 30, x0: -2, x1: 2, y0: -2, y1: 2, c: Uint8Array.from({ length: 1200 }, (_, i) => (i % 40 > 20 ? 1 : 0)), p: list(1200, (i) => 0.5 + (i % 40) / 80) } },
+      'field of numbers': { field: { w: 20, h: 20, x0: 0, x1: 1, y0: 0, y1: 1, v: grid(20, 20, (a, b) => a - b) } }, 'broken field': { field: { w: 5, h: 5, x0: 0, x1: 0, y0: 0, y1: 1, v: list(25, () => N) } }, 'negative class': { points: { x: [1, 2, 3], y: [1, 2, 3], c: Int8Array.from([-1, 0, 40]) } },
+      equal: { equal: true, box: [0, 10, 0, 1], points: { x: [], y: [] }, lines: [{ points: [[0, 0], [10, 1]], wide: 8 }], rings: [{ x: 5, y: 0.5, rx: 1, ry: 1, turn: 0 }] },
+    },
+    surface: { empty: {}, flat: { x: [0, 1], y: [0, 1], w: 5, h: 5, z: new Float32Array(25).fill(2), at: [0.5, 0.5], path: [[0, 0]] }, bowl: { x: [-1, 1], y: [-1, 1], w: 31, h: 31, z: grid(31, 31, (a, b) => (a - 15) ** 2 + (b - 15) ** 2), path: many(40, (i) => [1 / (i + 1), -1 / (i + 1)]), others: [{ label: LONG, path: [[0, 0], [5, 5]] }], axes }, 'no numbers': { x: [-1, 1], y: [-1, 1], w: 6, h: 6, z: new Float32Array(36).fill(N), path: [[N, N]], at: [N, 1] }, huge: { x: [-E9, E9], y: [-1e-9, 1e-9], w: 9, h: 9, z: grid(9, 9, (a, b) => E9 * a * b), path: [[E9 * 9, 0], [0, 0]] }, holes: { x: [0, 1], y: [0, 1], w: 8, h: 8, z: grid(8, 8, (a, b) => (a > 5 ? N : a * b)) } },
+    flow: { empty: {}, still: { x: [0, 1], y: [0, 1], arrows: { w: 3, h: 3, dx: new Float32Array(9), dy: new Float32Array(9) } }, turning: { x: [-1, 1], y: [-1, 1], arrows: { w: 21, h: 15, dx: grid(21, 15, (a, b) => b - 7), dy: grid(21, 15, (a) => 10 - a) }, paths: [{ points: many(200, (i) => [Math.cos(i / 9), Math.sin(i / 9)]), label: LONG, dash: true }, { points: [[0, 0]], tone: 'b', label: 'One' }], at: [0, 0], axes }, 'no numbers': { x: [-1, 1], y: [-1, 1], arrows: { w: 2, h: 2, dx: [N, N, 1, Infinity], dy: [1, N, 0, 1] }, paths: [{ points: [[N, 1], [1, N]] }, { points: [] }], at: [N, N] }, huge: { x: [0, E9], y: [0, 1e-9], arrows: { w: 4, h: 4, dx: new Float32Array(16).fill(E9), dy: new Float32Array(16).fill(1e-9) } } },
+    tree: { empty: {}, 'no nodes': { nodes: [] }, root: { nodes: [{ id: 0, label: 'All', n: 10 }], lit: [0], path: [0] }, deep: { nodes: many(18, (i) => ({ id: i, parent: i ? i - 1 : null, label: LONG, split: i < 17 ? LONG : undefined, n: 18 - i, share: [i, 18 - i] })), path: [0, 1, 2] }, wide: { nodes: many(300, (i) => ({ id: `n${i}`, parent: i ? `n${Math.floor((i - 1) / 3)}` : null, label: `L${i}`, n: 300 - i, value: wave(E9)(i) })) }, strange: { nodes: [{ id: 'a', parent: 'nobody' }, { id: 'b', parent: 'a', n: N, value: N, share: [N, N] }, { id: 'c', parent: 'a', share: [] }, { id: 'd', parent: 'c', share: [0, 0] }], lit: ['gone'], path: ['gone'] } },
+    net: { empty: {}, 'no layers': { layers: [] }, one: { layers: [{ label: 'Only', size: 1, act: [0] }] }, big: { layers: [{ label: LONG, size: 500, act: many(32, wave(2)) }, { label: 'H', size: 128, act: many(32, wave(1e-6)) }, { label: 'Out', size: 10, act: many(10, () => 0.1) }], weights: [{ from: 0, to: 1, rows: 32, cols: 32, values: list(1024, wave(1)) }, { from: 1, to: 2, rows: 32, cols: 10, values: list(320, wave(E9)) }], pass: 'forward', lit: 1 }, back: { layers: [{ size: 2, act: [1e-9, -1e-9] }, { size: 3, act: [0, 0, 0] }], weights: [{ from: 0, to: 1, rows: 2, cols: 3, values: [0, 0, 0, 0, 0, 0] }], pass: 'backward', lit: 0 }, strange: { layers: [{ label: 'A', size: 3, act: [N, Infinity, 1] }, { label: 'B', size: 0 }, { label: 'C', size: 4 }], weights: [{ from: 0, to: 9, rows: 3, cols: 1, values: [1, N, 2] }, { from: 0, to: 2, rows: 3, cols: 4, values: [] }], pass: 'forward' }, seven: { layers: many(7, (i) => ({ label: `Layer ${i}`, size: 64, act: many(32, wave(1)) })) } },
+    matrix: { empty: {}, one: { rows: 1, cols: 1, values: [5], tone: 'one-sided', numbers: true }, equal: { rows: 4, cols: 4, values: new Float32Array(16).fill(3), tone: 'two-sided', numbers: true, lit: [[0, 0], [9, 9]] }, zero: { rows: 3, cols: 2, values: new Float32Array(6), tone: 'one-sided', numbers: true }, names: { rows: 12, cols: 12, values: list(144, wave(1)), rowNames: many(12, () => LONG), colNames: many(12, () => LONG), tone: 'two-sided', axes, numbers: true }, large: { rows: 400, cols: 300, values: list(120000, wave(1)), tone: 'two-sided' }, row: { rows: 1, cols: 200, values: list(200, wave(E9)), tone: 'two-sided' }, column: { rows: 60, cols: 1, values: list(60, wave(1e-9)), tone: 'one-sided', numbers: true }, 'no numbers': { rows: 3, cols: 3, values: [N, 1, Infinity, N, N, -Infinity, 1, 2], tone: 'two-sided', numbers: true } },
+    pictures: { empty: {}, one: { w: 1, h: 1, count: 1, values: new Uint8Array([200]) }, digits: { w: 28, h: 28, count: 40, values: new Uint8Array(40 * 784).map((_, i) => i % 255), captions: many(40, (i) => LONG + i), lit: [0, 39, 99] }, map: { w: 8, h: 8, count: 225, cols: 15, values: new Uint8Array(225 * 64).map((_, i) => i % 200) }, pair: { w: 8, h: 8, count: 20, cols: 10, values: new Uint8Array(1280) }, most: { w: 28, h: 28, count: 400, values: new Uint8Array(400 * 784) }, short: { w: 8, h: 8, count: 4, values: new Uint8Array(10) }, flat: { w: 64, h: 2, count: 3, values: new Uint8Array(384) } },
+    cells: { empty: {}, one: { w: 1, h: 1, kinds: ['free'], agent: [0, 0], trail: [[0, 0]] }, maze: { w: 20, h: 14, kinds: many(280, (i) => ['free', 'wall', 'start', 'goal', 'cliff', 'hole', 'ice', 'wind', 'gale', 'moon'][i % 10]), values: list(280, wave(-5)), arrows: many(280, (i) => ['n', 'e', 's', 'w', null][i % 5]), agent: [3, 3], trail: many(200, (i) => [i % 20, i % 14]) }, equal: { w: 4, h: 4, kinds: many(16, () => 'free'), values: new Float32Array(16), arrows: many(16, () => 'n') }, strange: { w: 12, h: 4, kinds: [], values: list(48, (i) => (i % 2 ? N : E9)), agent: [99, -3], trail: [[0, 0], [99, 99]] }, 'no numbers': { w: 3, h: 3, kinds: many(9, () => 'free'), values: list(9, () => N) } },
+    tokens: { empty: {}, 'no words': { rows: [{ label: 'Nothing', items: [] }] }, one: { rows: [{ items: [{ text: 'a', value: 1 }] }] }, text: { rows: [{ label: LONG, items: many(80, (i) => ({ text: ['the', 'river', '', '\n', 'Donaudampfschifffahrtsgesellschaft'][i % 5], value: wave(1)(i), tone: [undefined, 'main', 'c', 'quiet'][i % 4] })) }, { label: 'To', items: many(80, (i) => ({ text: `w${i}` })) }], links: many(900, (i) => [0, i % 80, 1, (i * 7) % 80, i % 50]) }, strange: { rows: [{ items: [{ text: LONG.repeat(3), value: N }, { value: E9 }, {}] }], links: [[0, 0, 0, 1, N], [5, 5, 5, 5, 1], [0, 0, 0, 2]] } },
+    series: { empty: {}, one: { x: [5], lines: [{ label: 'One', y: [5] }], at: 5 }, equal: { x: many(50, (i) => i), lines: [{ label: 'Same', y: many(50, () => 4) }], at: 10, band: { low: many(50, () => 4), high: many(50, () => 4) } }, usual: { x: many(300, (i) => i), lines: [{ label: LONG, y: list(300, wave(4)), tone: 'quiet' }, { label: 'B', y: list(300, (i) => (i > 100 ? N : i)), tone: 'main', dash: true }, { label: 'Mute', y: list(300, wave(1)), mute: true }], band: { low: list(300, () => -1), high: list(300, (i) => (i % 7 ? 1 : N)) }, at: 40, rug: [1, 5, 900], whole: true, axes }, 'no numbers': { x: [N, N], lines: [{ label: 'x', y: [N, Infinity] }], at: N }, huge: { x: [0, E9], lines: [{ label: 'h', y: [-E9, E9] }, { label: 'short', y: [1] }, { label: 'dots', dots: true, x: [1, 2, 3], y: [1, 2, 3] }], mark: [5, 5], diagonal: true }, tiny: { x: [0, 1e-12], lines: [{ label: 't', y: [1, 1 + 1e-13] }] } },
+    graph: { empty: {}, one: { nodes: [{ id: 1, x: 0, y: 0, label: 'Alone' }], edges: [[1, 1, 1]], lit: [1] }, same: { nodes: many(5, (i) => ({ id: i, x: 3, y: 3, label: LONG })), edges: [[0, 1], [1, 2, 0], [7, 8, 1]] }, many: { nodes: many(200, (i) => ({ id: `n${i}`, x: wave(E9)(i), y: wave(1e-9)(i + 7), label: `N${i}\n∂ ${i}`, tone: 'abcdefgh'[i % 8], value: i })), edges: many(600, (i) => [`n${i % 200}`, `n${(i * 13) % 200}`, wave(1)(i), i % 3 ? undefined : 'b']), directed: true, lit: ['n3', 'n5', 'gone'] }, strange: { nodes: [{ id: 'a', x: N, y: N, value: N }, { id: 'b', x: 1, y: Infinity, value: 'text' }], edges: [['a', 'b', N]] } },
+    bars: { empty: {}, one: { items: [{ label: 'One', value: 0 }] }, equal: { items: many(5, (i) => ({ label: `B${i}`, value: 3 })) }, signs: { items: many(20, (i) => ({ label: LONG, value: wave(E9)(i), low: wave(E9)(i) - 1e8, high: wave(E9)(i) + 1e8 })), line: { value: 5e8, label: 'Limit' } }, strange: { items: [{ label: 'a', value: N }, { value: Infinity, low: N, high: 2 }, { label: '', value: 1e-12 }], limit: 1 }, many: { items: many(200, (i) => ({ label: String(i), value: i })) } },
+    values: {
+      empty: { frames: [], count: 0, at: 0 }, 'no values': { frames: [{ step: 0 }, { step: 1 }], count: 2, at: 1 }, one: { frames: [{ step: 0, values: { loss: 1 } }], count: 1, at: 0 },
+      usual: (() => { const frames = many(300, (i) => ({ step: i * 2, values: { loss: 1 / (i + 1), held: 2 / (i + 1), accuracy: i / 300, accuracyHeld: i / 400, a: i, b: -i, c: 0 } })); return { frames, count: 300, at: 120 } })(),
+      strange: { frames: [{ values: { loss: N } }, { values: { loss: Infinity } }, null, { values: { loss: E9, x: 1e-12 } }, {}, { step: 5, values: { loss: -E9 } }], count: 6, at: 3 }, equal: { frames: many(9, (i) => ({ step: i, values: { loss: 3 } })), count: 9, at: 8 }, long: (() => { const frames = many(6000, (i) => ({ step: i, values: { loss: wave(1)(i) } })); return { frames, count: 6000, at: 5999 } })(),
+    },
+  }
+}
+const runs = () => {
+  const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), LONG = 'Thequickbrownfoxjumpsoverthelazydogwithoutasinglespaceinit'
+  return {
+    'no frames': { frames: [], views: ['plane', 'values'] }, 'one bare frame': { frames: [{}], views: ['plane'] }, 'no views': { frames: many(5, (i) => ({ step: i, say: `Step ${i}`, values: { loss: 5 - i } })), views: ['plane', 'values', 'bars:x'] },
+    'strange words': { frames: many(4, (i) => ({ phase: ['a', 'b', 'nobody', undefined][i], step: 1e9 + i, say: i % 2 ? `${LONG} ${LONG}` : undefined, eq: ['one', 'gone', 'bad', undefined][i], put: { x: NaN, y: null, [LONG]: LONG }, values: { loss: i }, views: { 'bars:x': { title: `${LONG} ${LONG}`, items: [{ label: LONG, value: i }] } } })), views: ['bars:x', 'values', 'nonsense', { id: 'bars:y', title: LONG }], phases: [{ id: 'a', title: LONG }, { id: 'b', title: 'B' }, { id: 'never', title: 'Never' }], math: [{ id: 'one', title: LONG, tex: '\\sum_{i=1}^{n} \\bigl(x_i - y\\bigr)^2 + \\lambda \\lVert w \\rVert_1 + \\frac{1}{2}\\beta \\lVert w \\rVert_2^2 + \\cdots + \\int_0^1 f(t)\\,dt', signs: [['x', 'x']] }, { id: 'bad', tex: '\\frac{1', signs: [] }] },
+    'many frames': { frames: many(3000, (i) => ({ phase: 'abcdefgh'[i % 8], step: i, say: `Round ${i}.`, values: { loss: 1 / (i + 1) }, views: { plane: { points: { x: [i, 1], y: [1, i] } } } })), views: ['plane', 'values'] },
+    'nine phases': { frames: many(18, (i) => ({ phase: `p${i % 9}`, step: i, say: 'The mean is -216000 now.', values: { loss: i } })), views: ['plane', 'values'], phases: ['Start', 'Add up the scores', 'Turn scores into shares', 'Compare with the truth', 'Measure the slope', 'Step downhill', 'Jump with the curvature', 'Step with a guessed curvature', 'Arrived'].map((title, i) => ({ id: `p${i}`, title })) },
+    'many pictures': { frames: [{ step: 0, say: 'One.', views: { ...Object.fromEntries(many(7, (i) => [`bars:${i}`, { title: `Picture number ${i}`, items: [{ label: 'a', value: 1 }] }])) } }], views: many(7, (i) => `bars:${i}`) },
+  }
+}
+
+const server = await serve({ port: PORT }), browser = await chromium.launch({ channel: 'chrome', headless: true })
+let bad = 0, good = 0
+const fail = (...what) => { bad++; console.log('FAIL', ...what) }
+try {
+  const page = await browser.newPage({ viewport: { width: 744, height: 800 } }), errors = []
+  page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) errors.push(m.text().slice(0, 500)) }); page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 500)))
+  await page.addInitScript(() => { window.WebSocket = class { addEventListener() {} send() {} close() {} } }) // the server may not load the page again while it is tested
+  const check = (name) => { if (errors.length) fail(name, errors.splice(0).slice(0, 2).join('\n     ')); else good++ }
+  await page.goto(`http://localhost:${PORT}/scripts/ml/stage/index.html?demo=told`, { waitUntil: 'load', timeout: 180000 })
+  await page.waitForFunction(() => window.tell, null, { timeout: 180000 })
+  const kinds = await page.evaluate(`window.cases = (${cases})(); window.runs2 = (${runs})(); Object.fromEntries(Object.entries(window.cases).map(([k, v]) => [k, Object.keys(v)]))`)
+  // 1. Every view: each case after the other in the same picture, pointed at everywhere, described, and as a table
+  for (const [id, names] of Object.entries(kinds)) {
+    if (only && !only.includes(id)) continue
+    for (const small of [false, true]) for (const name of [...names, ...[...names].reverse()]) {
+      const r = await page.evaluate(async ([id, name, small]) => {
+        const wait = (ms) => new Promise((f) => setTimeout(f, ms))
+        window.tell({ key: `${id} ${small}`, id, view: window.cases[id][name], small, high: small ? 120 : 0 })
+        await wait(25) // the next case comes while this one is still on its way
+        const box = document.querySelector('.mls-box'), host = box?.host, out = { broken: box?.dataset.broken !== undefined, words: '', tips: [] }
+        for (let t = 0; !host && t < 100; t++) { await wait(30); if (document.querySelector('.mls-box')?.host) break }
+        if (small || !box?.host) return out
+        const h = box.host, W = box.clientWidth, H = box.clientHeight, say = (q) => { if (q) out.tips.push([q.title, ...(q.rows ?? []).flat()].join(' ')) }
+        h.safe(() => { for (let y = 2; y < H; y += Math.max(9, H / 14)) for (let x = 2; x < W; x += Math.max(9, W / 14)) { const q = h.pane.at?.(x, y, 30); say(q); if (q) { h.pane.hover = q.key; h.pane.point?.(); h.pane.draw(0.4); h.pane.draw(1); h.pane.hover = null } } })
+        h.safe(() => { out.words = h.def.words(h.view, {}); const t = h.def.table(h.view, {}); out.head = t.head.length; for (let i = 0; i < Math.min(t.count, 30); i++) { const row = t.row(i); if (row.length !== t.head.length) out.uneven = `${row.length} cells under ${t.head.length} names`; out.tips.push(row.join(' ')) } h.def.legend?.(h.view, {}); h.def.modes?.(h.view, h.pane) })
+        out.broken = box.dataset.broken !== undefined
+        out.tips = out.tips.filter((t) => /NaN|undefined|\[object/.test(t)).slice(0, 2)
+        out.wide = document.documentElement.scrollWidth - innerWidth
+        return out
+      }, [id, name, small])
+      const what = `${id}, ${name}${small ? ', small' : ''}`
+      if (r.broken) fail(what, 'could not be drawn'); if (r.tips?.length) fail(what, r.tips.join(' | ')); if (r.uneven) fail(what, r.uneven); if (r.wide > 0) fail(what, `${r.wide} px too wide`)
+      if (!small && (!r.words || /NaN|undefined|Infinity/.test(r.words))) fail(what, 'says', r.words)
+      check(what)
+    }
+  }
+  // The names beside a plot change with the frame, also where the range stays as it was.
+  for (const [id, name] of [['plane', 'usual'], ['series', 'usual'], ['surface', 'bowl'], ['flow', 'turning']]) {
+    if (only && !only.includes(id)) continue
+    const said = await page.evaluate(async ([id, name]) => {
+      const view = window.cases[id][name] ?? window.cases[id].tiny, out = []
+      for (const x of ['first', 'second']) { window.tell({ key: `names ${id}`, id, view: { ...view, axes: { x: `${x} across`, y: `${x} up` } } }); await new Promise((f) => setTimeout(f, 150)); const a = document.querySelector('.mls-box').host.pane.axes; out.push(a.nameX, a.nameY) }
+      return out.join(', ')
+    }, [id, name])
+    if (said !== 'first across, first up, second across, second up') fail(`${id}: the names of the axes stay`, said); else good++
+  }
+  // A frame that is like the one before, in new lists, has to draw as much as that one did.
+  for (const [id, name] of Object.entries({ plane: 'huge', surface: 'bowl', flow: 'turning', tree: 'deep', net: 'big', matrix: 'names', pictures: 'digits', cells: 'maze', tokens: 'text', series: 'usual', graph: 'many', values: 'usual' })) {
+    if (only && !only.includes(id)) continue
+    const ink = await page.evaluate(async ([id, name]) => {
+      const out = [], wait = (ms) => new Promise((f) => setTimeout(f, ms)), seen = () => { const c = document.querySelector('.mls-box canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 40; return n }
+      for (let i = 0; i < 3; i++) { window.tell({ key: `ink ${id}`, id, view: structuredClone(window.cases[id][name]) }); await wait(i ? 200 : 350); out.push(seen()) }
+      return out
+    }, [id, name])
+    if (!(ink[0] > 500) || ink.some((n) => Math.abs(n - ink[0]) > ink[0] * 0.05)) fail(`${id}, ${name}: the same frame again draws something else`, ink.join(', ')); else good++
+  }
+  check('the same frame again')
+  // 2. Every width: nothing reaches over the window
+  for (const width of [288, 320, 390, 744, 1024, 1366, 1600, 1920]) for (const height of width === 744 ? [320, 900] : [800]) {
+    await page.setViewportSize({ width, height })
+    const over = () => page.evaluate(() => { const R = document.querySelector('.mls, .mls-view')?.getBoundingClientRect(), out = []; if (document.documentElement.scrollWidth > innerWidth) out.push('the page'); for (const e of document.querySelectorAll('.mls *, .mls-view *')) { const r = e.getBoundingClientRect(); if (r.width && r.right > R.right + (e.closest('.mls-view > .mls-head .mls-acts') ? 13 : 1) && !e.closest('.mls-tex, .mls-table, .mls-tabs-all, .mls-rail-all, .mls-room, [data-ghost], svg, .mls-tip, .ant-slider')) out.push(`${e.tagName}.${String(e.className).slice(0, 40)}`) } return out.slice(0, 3) })
+    for (const [id, names] of Object.entries(kinds)) {
+      if (only && !only.includes(id)) continue
+      for (const name of names) {
+        await page.evaluate(([id, name]) => new Promise((f) => { window.tell({ key: id, id, view: window.cases[id][name] }); requestAnimationFrame(() => setTimeout(f)) }), [id, name])
+        const o = await over(); if (o.length) fail(`${id}, ${name} at ${width}`, o.join(', ')); else good++ // the button for the numbers may hang 12 px over the edge, so that its sign stands on it
+      }
+    }
+    check(`views at ${width}`)
+    if (only) continue
+    for (const name of await page.evaluate(() => Object.keys(window.runs2))) {
+      await page.evaluate((name) => window.tell({ key: name, ...window.runs2[name] }), name); await page.waitForTimeout(160)
+      for (const key of ['End', 'ArrowLeft', 'Home', 'ArrowRight']) await page.keyboard.press(key)
+      await page.waitForTimeout(60)
+      const o = await over(); if (o.length) fail(`run ${name} at ${width}x${height}`, o.join(', '))
+      const text = await page.evaluate(() => document.querySelector('.mls')?.innerText ?? ''); if (/NaN|undefined|\[object/.test(text)) fail(`run ${name} at ${width}`, text.match(/.{0,30}(NaN|undefined|\[object).{0,20}/)?.[0])
+      if (name === 'nine phases') {
+        if (!text.includes('−216,000')) fail(`run ${name} at ${width}`, 'the number in the sentence', text.slice(0, 200))
+        const highs = new Set()
+        for (let i = 0; i < 9; i++) {
+          const [cut, high, lit] = await page.evaluate(async (i) => { document.querySelectorAll('.mls-rail button')[i].click(); await new Promise((f) => setTimeout(f, 30)); const e = document.querySelector('.mls-phase'), b = document.querySelector('.mls-phases'); return [e ? e.scrollWidth > e.clientWidth : b.querySelector('ol').scrollWidth > b.clientWidth, b.clientHeight, e?.textContent ?? ''] }, i)
+          highs.add(high); if (cut) fail(`run ${name} at ${width}`, `the name of phase ${i + 1} is cut: ${lit}`)
+        }
+        if (highs.size > 1) fail(`run ${name} at ${width}`, 'the row of phases changes its height', [...highs].join(', '))
+      }
+      check(`run ${name} at ${width}x${height}`)
+    }
+  }
+} finally { await browser.close(); await server.close() }
+console.log(bad ? `${bad} failed, ${good} good` : `All ${good} checks of the stage are good.`)
+process.exit(bad ? 1 : 0)

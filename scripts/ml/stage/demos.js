@@ -148,4 +148,16 @@ export function graph() {
   return { frames, views: ['graph', 'values'], names: {}, phases: [], math: [] }
 }
 
-export const DEMOS = { kmeans, network, line, tree, matrices, pictures, grid, series, graph }
+// A small calculation from left to right, with the slopes that come back: names of two lines.
+export function calculation() {
+  const N = [['x1', 0, 3, 'x₁', 0.8], ['x2', 0, 1, 'x₂', -0.4], ['w1', 0, 4, 'w₁', 0.5], ['w2', 0, 0, 'w₂', -1.1], ['b', 1, 0, 'b', 0.2], ['p1', 1, 3.5, 'w₁x₁', 0.4], ['p2', 1, 1, 'w₂x₂', 0.44], ['s', 2, 2.2, 'sum', 1.04], ['h', 3, 2.2, 'tanh', 0.778], ['v', 3, 4, 'v', 1.5], ['o', 4, 2.9, 'v·h', 1.167], ['y', 4, 0.8, 'y', 1], ['e', 5, 2, 'error', 0.167], ['l', 6, 2, 'loss', 0.0279]]
+  const E = [['x1', 'p1', 0.5], ['w1', 'p1', 0.8], ['x2', 'p2', -1.1], ['w2', 'p2', -0.4], ['p1', 's', 1], ['p2', 's', 1], ['b', 's', 1], ['s', 'h', 0.395], ['h', 'o', 1.5], ['v', 'o', 0.778], ['o', 'e', 1], ['y', 'e', -1], ['e', 'l', 0.334]]
+  const back = { l: 1, e: 0.334, o: 0.334, y: -0.334, v: 0.26, h: 0.501, s: 0.198, b: 0.198, p1: 0.198, p2: 0.198, w1: 0.158, x1: 0.099, w2: -0.079, x2: -0.218 }, order = ['x1', 'w1', 'x2', 'w2', 'p1', 'p2', 'b', 's', 'h', 'v', 'o', 'y', 'e', 'l'], frames = []
+  for (let step = 0; step < order.length * 2; step++) {
+    const there = step < order.length, id = there ? order[step] : order[order.length * 2 - 1 - step], done = (q) => (there ? order.indexOf(q) <= step : true), slope = (q) => !there && order.indexOf(q) >= order.length * 2 - 1 - step, n = N.find((q) => q[0] === id)
+    frames.push({ phase: there ? 'forward' : 'backward', step, of: order.length * 2 - 1, say: there ? `${n[3]} is ${f2(n[4])}.` : `The loss changes by ${f2(back[id])} for each unit of ${n[3]}.`, eq: 'chain', put: there ? { a: n[4] } : { '\\partial L/\\partial a': back[id] }, values: { loss: 0.0279 }, views: { graph: { directed: true, nodes: N.map(([k, x, y, label, v]) => ({ id: k, x, y, label: `${label}${done(k) ? ` = ${f2(v)}` : ''}${slope(k) ? `\n∂ ${f2(back[k])}` : ''}`, tone: /^[xyb]|w|v/.test(k) && k !== 'y' ? 'a' : k === 'l' || k === 'e' ? 'b' : 'c', value: v })), edges: E, lit: [id] } } })
+  }
+  return { frames, views: ['graph'], names: {}, phases: [{ id: 'forward', title: 'Forward' }, { id: 'backward', title: 'Backward' }], math: [{ id: 'chain', title: 'The chain rule', tex: '\\frac{\\partial L}{\\partial a} = \\sum_{b} \\frac{\\partial L}{\\partial b}\\,\\frac{\\partial b}{\\partial a}', signs: [['a', 'one value']] }] }
+}
+
+export const DEMOS = { kmeans, network, line, tree, matrices, pictures, grid, series, graph, calculation }
