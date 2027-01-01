@@ -43,7 +43,7 @@ export default {
     },
   },
   examples: [
-    { in: { boards: 8, painters: [[5, 4, 3], [2, 3, 2], [6, 2, 5]] }, out: 23, why: 'Boards 1 and 2 for 2 each, 3 to 5 for 3 each, 6 and 7 for 5 each: 4 + 9 + 10. Nobody gets to board 8.' },
+    { in: { boards: 7, painters: [[5, 4, 4], [2, 3, 3], [6, 1, 9]] }, out: 27, why: 'Boards 1 and 2 for 3 each, 3 to 5 for 4 each, and board 6 for 9: 6 + 12 + 9. Nobody gets to board 7.' },
     { in: { boards: 4, painters: [[2, 4, 1], [3, 4, 6]] }, out: 24, why: 'The second one paints the whole wall. The first would only take boards away from him and does nothing.' },
     { in: { boards: 3, painters: [[2, 5, 7]] }, out: 21, why: 'He could paint five boards, but the wall has only three.' },
   ],
@@ -60,12 +60,12 @@ export default {
   asks: {
     views: { wall: { type: 'grid', label: 'buckets, and pay for each board' } },
     *steps() {
-      const draw = (say, paid, tone) => ({ say, wall: { rows: [['', 2, '', '', 3, 5, '', ''], paid.map((x) => x || '')], top: between(1, 9), left: ['bucket', 'pay'], tone } })
-      yield draw('Eight boards and three painters, at boards 2, 5 and 6. They take 2, 3 and 5 for a board.', Array(8).fill(0), { now: [[0, 1], [0, 4], [0, 5]] })
-      yield draw('The one at board 6 is the dearest, but he paints two boards at most: 6 and 7.', [0, 0, 0, 0, 0, 5, 5, 0], { now: [[0, 5]], good: [[1, 5], [1, 6]] })
-      yield draw('The one at board 5 can paint four boards. He has to stop at his own one, because 6 is taken: 2 to 5 for 3 each.', [0, 3, 3, 3, 3, 5, 5, 0], { now: [[0, 4]], good: between(1, 5).map((c) => [1, c]) })
-      yield draw('Now the first one cannot work at all: his own board is painted already. That makes 22.', [0, 3, 3, 3, 3, 5, 5, 0], { bad: [[0, 1], [1, 1]] })
-      yield draw('Better leave him boards 1 and 2. That makes 4 + 9 + 10 = 23. Board 8 stays as it is.', [2, 2, 3, 3, 3, 5, 5, 0], { good: between(0, 7).map((c) => [1, c]), gone: [[1, 7]] })
+      const draw = (say, paid, tone) => ({ say, wall: { rows: [['', 3, '', '', 4, 9, ''], paid.map((x) => x || '')], top: between(1, 8), left: ['bucket', 'pay'], tone } })
+      yield draw('Seven boards and three painters, at boards 2, 5 and 6. They take 3, 4 and 9 for a board.', Array(7).fill(0), { now: [[0, 1], [0, 4], [0, 5]] })
+      yield draw('The one at board 6 is the dearest, but he paints a single board at most: his own.', [0, 0, 0, 0, 0, 9, 0], { now: [[0, 5]], good: [[1, 5]] })
+      yield draw('The one at board 5 can paint four boards. He has to stop at his own one, because 6 is taken: 2 to 5 for 4 each.', [0, 4, 4, 4, 4, 9, 0], { now: [[0, 4]], good: between(1, 5).map((c) => [1, c]) })
+      yield draw('Now the first one cannot work at all: his own board is painted already. That makes 25.', [0, 4, 4, 4, 4, 9, 0], { bad: [[0, 1], [1, 1]] })
+      yield draw('Better leave him boards 1 and 2. That makes 6 + 12 + 9 = 27. Board 7 stays as it is.', [3, 3, 4, 4, 4, 9, 0], { good: between(0, 6).map((c) => [1, c]), gone: [[1, 6]] })
     },
   },
   hidden: [
