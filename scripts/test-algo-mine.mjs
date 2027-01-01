@@ -155,6 +155,6 @@ test('the words', async () => {
   assert.deepEqual([null, 0.4, 12.6, 999.6, 1234, 12_345].map(it.timeSaid), [null, 'under 1 ms', '13 ms', '1000 ms', '1.23 s', '12.3 s'])
   assert.deepEqual([null, 4.25, 18.4, 256].map(it.memorySaid), [null, '4.3 MB', '18 MB', '256 MB'])
   const noon = new Date(2027, 0, 5, 12).getTime()
-  assert.deepEqual([0, 61e3, 3 * 3600e3, 20 * 3600e3].map((ago) => it.whenSaid(noon - ago, noon).split(',')[0]), ['just now', '1 minute ago', 'today', 'yesterday'])
+  assert.deepEqual([0, 61e3, 3 * 3600e3, 20 * 3600e3].map((ago) => it.whenSaid(noon - ago, false, noon).split(',')[0]), ['just now', '1 minute ago', 'today', 'yesterday'])
   assert.deepEqual([it.daySaid(noon, noon), it.daySaid(noon - 864e5, noon), it.daySaid(noon - 6 * 864e5, noon)], ['Today', 'Yesterday', 'Wednesday, 30 December 2026'])
 })

@@ -44,14 +44,15 @@ function DeleteIt({ onDelete }) {
 }
 
 function Opened({ run, title, onOpen, onDelete }) {
-  const [full, setFull] = useState(run.code === undefined ? null : run), [failed, setFailed] = useState(null), [turn, setTurn] = useState(0)
+  const whole = run.code !== undefined || (run.hasCode === false && !run.hasError)
+  const [full, setFull] = useState(whole ? run : null), [failed, setFailed] = useState(null), [turn, setTurn] = useState(0)
   useEffect(() => {
-    if (run.code !== undefined) { setFull(run); return undefined }
+    if (whole) { setFull(run); return undefined }
     const mine = new AbortController()
     setFailed(null)
     getRun(run.id, mine.signal).then(setFull, (e) => { if (!mine.signal.aborted) setFailed(e.code === 'NOT_FOUND' ? 'This run is no longer there.' : e.message) })
     return () => mine.abort()
-  }, [run, turn])
+  }, [run, whole, turn])
   const facts = [run.kind === 'submit' ? 'Submitted' : 'Run with the samples', `${langSaid(run.lang)}${run.version ? ` ${run.version}` : ''}`, `${run.passed} of ${many(run.total, 'test')} right`].join(' · ')
   return (
     <div className="am-open">
@@ -72,16 +73,19 @@ function Opened({ run, title, onOpen, onDelete }) {
   )
 }
 
-export default memo(function Run({ run, title, note, onOpen, onDelete }) {
+/** underDay: the day stands above it, the time of day is enough. */
+export default memo(function Run({ run, title, note, underDay = false, onOpen, onDelete }) {
   const [open, setOpen] = useState(false), v = verdictOf(run.verdict), head = useRef(null)
-  const figures = [langSaid(run.lang), timeSaid(run.ms), memorySaid(run.memory)].filter(Boolean)
+  const figures = { lang: langSaid(run.lang), ms: timeSaid(run.ms), memory: memorySaid(run.memory) }
   return (
     <li className="am-run" data-open={open || undefined}>
       <Button ref={head} variant="bare" className="am-run-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Sign verdict={run.verdict} />
         <span className="am-run-what">{title ? <><b>{title}</b><span>{v.name}{note ? <>{' · '}{note}</> : null}</span></> : <b>{v.name}</b>}</span>
-        <span className="am-run-figures">{figures.map((f) => <span key={f}>{f}</span>)}</span>
-        <time dateTime={new Date(run.at).toISOString()}>{NOT[run.not] ?? (run.not && run.not !== 'old' ? 'Not saved' : whenSaid(run.at))}</time>
+        <span className="am-run-figures">
+          {Object.entries(figures).map(([k, f]) => f && <span key={k} data-of={k}>{f}</span>)}
+          <time dateTime={new Date(run.at).toISOString()}>{NOT[run.not] ?? (run.not && run.not !== 'old' ? 'Not saved' : whenSaid(run.at, underDay))}</time>
+        </span>
         <ChevronDown size={18} aria-hidden />
       </Button>
       {open && <Opened run={run} title={title} onOpen={onOpen} onDelete={onDelete} />}
