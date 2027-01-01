@@ -55,7 +55,7 @@ export default {
   known: ['Floyd-Warshall algorithm', 'offline deletion by divide and conquer'],
   also: ['all pairs shortest paths with one vertex removed', 'Floyd-Warshall with a deleted vertex', 'all-but-one divide and conquer'],
   level: 'very hard',
-  time: 3500,
+  time: 2500,
   sections: ['offline-methods', 'dp-advanced'],
   parts: { 'shortest-paths': 'all-pairs' },
   tags: ['shortest path', 'divide and conquer', 'dynamic programming'],
@@ -70,8 +70,8 @@ export default {
   call: {
     name: 'sumsWithoutOneTown',
     takes: {
-      n: { type: 'int', label: 'Towns', min: 1, max: 300, most: 6 },
-      roads: { type: 'int[][]', label: 'Roads (two towns, length)', min: 0, max: 10000, least: 0, upTo: 44850, most: 9 },
+      n: { type: 'int', label: 'Towns', min: 1, max: 240, most: 6 },
+      roads: { type: 'int[][]', label: 'Roads (two towns, length)', min: 0, max: 10000, least: 0, upTo: 28680, most: 9 },
     },
     gives: 'long[]',
     valid({ n, roads }) {
@@ -89,9 +89,9 @@ export default {
     { in: { n: 5, roads: [[0, 1, 2], [3, 2, 6], [1, 0, 5]] }, out: [1, 1, -3, -3, 4], why: 'Two roads join 0 and 1, and the shorter one counts. Without town 4 the pairs 0-1 and 2-3 have 2 and 6, and the other four have no way: 2 + 6 - 4 = 4.' },
   ],
   limits: [
-    { is: '1 to 300 towns', so: 'One table for all pairs takes 27 million steps. A new one for each town makes 8.1 billion.' },
-    { is: '0 to 44,850 roads', so: 'There can be a road between any two towns. Searching from every town looks at all of them each time.' },
-    { is: 'Lengths from 1 to 10,000', met: ({ roads }) => roads.some((x) => x[2] === 10000), so: 'A single way is at most 2,980,000 long, but a sum over 44,551 pairs is more than fits into 32 bits.' },
+    { is: '1 to 240 towns', so: 'One table for all pairs takes 14 million steps. A new one for each town makes 3.3 billion.' },
+    { is: '0 to 28,680 roads', so: 'There can be a road between any two towns. Searching from every town looks at all of them each time.' },
+    { is: 'Lengths from 1 to 10,000', met: ({ roads }) => roads.some((x) => x[2] === 10000), so: 'A single way is at most 2,380,000 long, but a sum over 28,441 pairs is more than fits into 32 bits.' },
   ],
   hints: [
     'Think of the table for all pairs: it opens the towns one by one, and after each of them the entries are right for all ways through opened towns. Does the order in which they are opened matter?',
@@ -123,11 +123,11 @@ export default {
     { name: 'A ring of six', in: { n: 6, roads: [[0, 1, 1], [1, 2, 2], [2, 3, 3], [3, 4, 4], [4, 5, 5], [5, 0, 6]] }, breaks: 'Calling a pair lost when its shortest way is closed. On a ring there is always the other way round.', catches: ['Finds no way round'] },
     { name: 'A shortcut through each town', in: { n: 6, roads: [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1], [4, 5, 1], [0, 2, 9], [1, 3, 9], [2, 4, 9], [3, 5, 9]] }, breaks: 'Going on with a table in which the closed town was opened before. Each half needs a copy of its own.', catches: ['Uses one table for both halves'] },
     { name: 'The last town of a half', in: { n: 4, roads: [[3, 0, 1], [3, 1, 1], [3, 2, 1], [0, 1, 50], [1, 2, 50]] }, breaks: 'Opening the towns from `mid` to `hi` without the last one. Town 3 is on all short ways.', catches: ['Forgets the last town of a half'] },
-    { name: 'Every pair has a road', size: 300, make: 'random', breaks: 'Filling a new table for each town. That is a fourth power.', catches: ['anew'] },
-    { name: 'Few roads', size: 300, make: (r, n) => ({ n, roads: [...range(1, n).map((v) => [v, r.int(Math.max(0, v - 9), v - 1), r.int(1, 10000)]), ...range(0, n).map((v) => [v, (v + r.int(1, n - 1)) % n, r.int(5000, 10000)])] }), breaks: 'Filling a new table for each town. With few roads a table takes as long as with many.', catches: ['anew'] },
-    { name: 'A chain of long roads', size: 300, make: (r, n) => ({ n, roads: r.shuffle(range(1, n).map((v) => [v - 1, v, 10000])) }), want: ({ n }) => range(0, n).map((t) => { const all = (m) => ((m * (m * m - 1)) / 6) * 10000, left = t, right = n - 1 - t; return all(left) + all(right) - left * right }), breaks: 'Adding up in 32 bits. Without an end of the chain the sum is 44,551,000,000.', catches: ['anew', 'Adds up in 32 bits'] },
-    { name: 'A large ring', size: 300, make: (r, n) => ({ n, roads: range(0, n).map((v) => [(v * 7 + 7) % n, (v * 7) % n, 10000]).filter((x) => x[0] !== x[1]) }), breaks: 'Calling pairs lost that only have to go round the other way. The way round has up to 298 roads.', catches: ['anew', 'Adds up in 32 bits'] },
-    { name: 'Two halves that never meet', size: 300, make: (r, n) => { const half = n >> 1, side = (from, to) => range(from + 1, to).flatMap((v) => [[v, r.int(from, v - 1), r.int(9000, 10000)], [v, from + ((v - from) >> 1), r.int(9000, 10000)]]); return { n, roads: [...side(0, half), ...side(half, n)] } }, breaks: 'Leaving out the pairs without a way. More than 22,000 pairs count -1 here.', catches: ['anew', 'Says 0 if there is no way'] },
+    { name: 'Every pair has a road', size: 240, make: 'random', breaks: 'Filling a new table for each town. That is a fourth power.', catches: ['anew'] },
+    { name: 'Few roads', size: 240, make: (r, n) => ({ n, roads: [...range(1, n).map((v) => [v, r.int(Math.max(0, v - 9), v - 1), r.int(1, 10000)]), ...range(0, n).map((v) => [v, (v + r.int(1, n - 1)) % n, r.int(5000, 10000)])] }), breaks: 'Filling a new table for each town. With few roads a table takes as long as with many.', catches: ['anew'] },
+    { name: 'A chain of long roads', size: 240, make: (r, n) => ({ n, roads: r.shuffle(range(1, n).map((v) => [v - 1, v, 10000])) }), want: ({ n }) => range(0, n).map((t) => { const all = (m) => ((m * (m * m - 1)) / 6) * 10000, left = t, right = n - 1 - t; return all(left) + all(right) - left * right }), breaks: 'Adding up in 32 bits. Without an end of the chain the sum is 22,752,800,000.', catches: ['anew', 'Adds up in 32 bits'] },
+    { name: 'A large ring', size: 240, make: (r, n) => ({ n, roads: range(0, n).map((v) => [(v * 7 + 7) % n, (v * 7) % n, 10000]).filter((x) => x[0] !== x[1]) }), breaks: 'Calling pairs lost that only have to go round the other way. The way round has up to 238 roads.', catches: ['anew', 'Adds up in 32 bits'] },
+    { name: 'Two halves that never meet', size: 240, make: (r, n) => { const half = n >> 1, side = (from, to) => range(from + 1, to).flatMap((v) => [[v, r.int(from, v - 1), r.int(9000, 10000)], [v, from + ((v - from) >> 1), r.int(9000, 10000)]]); return { n, roads: [...side(0, half), ...side(half, n)] } }, breaks: 'Leaving out the pairs without a way. More than 14,000 pairs count -1 here.', catches: ['anew', 'Says 0 if there is no way'] },
   ],
   random(r, n) {
     if (n) return { n, roads: range(1, n).flatMap((a) => range(0, a).map((b) => (r.chance(0.5) ? [a, b, r.int(1, 10000)] : [b, a, r.int(1, 10000)]))) }
@@ -141,7 +141,7 @@ export default {
       id: 'anew',
       name: 'A new table for each town',
       time: 'O(n⁴)', space: 'O(n²)',
-      cost: 'One table takes n steps for each of its n² entries, and there are n tables. With 300 towns that is 8.1 billion steps.',
+      cost: 'One table takes n steps for each of its n² entries, and there are n tables. With 240 towns that is 3.3 billion steps.',
       idea: [
         'For each town `t` begin with a table that knows only the direct roads. Then open the towns one by one: whoever is allowed to stop over in town `k` may get from `a` to `b` in `table[a][k] + table[k][b]`. Keep the shorter length.',
         'Open all towns but `t`. Then add up the entries of all pairs without `t`.',
@@ -291,7 +291,7 @@ vector<long long> sumsWithoutOneTown(int n, const vector<vector<int>>& roads) {
       id: 'halve',
       name: 'Open one half, go down with the other',
       time: 'O(n³ log n)', space: 'O(n² log n)',
-      cost: 'On each of the 9 floors of the halving tree every town is opened at most once, in n² steps. That makes about 220 million steps for 300 towns, and half of them if only one direction of each pair is kept. At any time there is one table for each floor.',
+      cost: 'On each of the 9 floors of the halving tree every town is opened at most once, in n² steps. That makes about 110 million steps for 240 towns, and half of them if only one direction of each pair is kept. At any time there is one table for each floor.',
       idea: [
         'The order in which towns are opened does not matter. So look at a group of towns, and at a table in which all towns **outside** of this group are open. For the group of all towns this is the table with the direct roads.',
         'Halve the group. For the left half make a copy of the table, open all towns of the right half in it, and go on with the left half. For the right half do it the other way round, with a new copy of the old table.',
@@ -560,9 +560,9 @@ function sumsWithoutOneTown(n, roads) {
   ],
   questions: [
     { q: 'Does the order of opening not matter at all?', a: 'The table in between depends on which towns are open, but not on their order: each entry is the shortest length over ways through open towns. Two orders with the same towns end in the same table.' },
-    { q: 'Why is a row one long number in the Python code?', a: 'Python takes many times as long for a single small step as the other languages. Its whole numbers can have any length, though. With 40 bits for each town, one addition adds to 300 entries at once, and a bit that is borrowed or not tells which entry is smaller.' },
-    { q: 'How much memory do the copies need?', a: 'While we are at one group, only the tables on the way down to it are kept. That is one for each floor, 10 with 300 towns. The tables of finished groups can go.' },
-    { q: 'Could I search from every town instead?', a: 'For one closed town that means 299 searches, and with 44,850 roads each of them looks at every road twice. For all towns together that is about 8 billion looks, no better than a new table each time. With few roads it would be a good way.' },
+    { q: 'Why is a row one long number in the Python code?', a: 'Python takes many times as long for a single small step as the other languages. Its whole numbers can have any length, though. With 40 bits for each town, one addition adds to 240 entries at once, and a bit that is borrowed or not tells which entry is smaller.' },
+    { q: 'How much memory do the copies need?', a: 'While we are at one group, only the tables on the way down to it are kept. That is one for each floor, 9 with 240 towns. The tables of finished groups can go.' },
+    { q: 'Could I search from every town instead?', a: 'For one closed town that means 239 searches, and with 28,680 roads each of them looks at every road twice. For all towns together that is about 3 billion looks, no better than a new table each time. With few roads it would be a good way.' },
     { q: 'What if roads are closed instead of towns?', a: 'A road can also be added to a finished table in n² steps: from a to one end, over the road, and on from the other end. So the same halving works with the list of roads, but the tree then has as many leaves as there are roads.' },
   ],
   related: ['shortest-paths-between-all-pairs', 'if-one-road-of-the-best-way-is-closed'],
