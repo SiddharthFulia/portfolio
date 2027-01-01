@@ -98,13 +98,14 @@ export default {
     { name: 'Two tombs', in: { enter: [1, 2, 3, 4], leave: [2, 1, 4, 3] }, breaks: 'Going in again after everybody has come out. 1 and 2 fit together, and so do 3 and 4, but nothing joins the two halves.', catches: ['Allows a second chamber at the entrance'] },
     { name: 'Just more than the remainder', size: 31, make: (r, n) => notes(r, n, () => 1), want: single, breaks: 'Forgetting the remainder. 30 single doors make 1,073,741,824 plans, a little more than the divisor.', catches: ['try-every-split', 'Returns the number without the remainder'] },
     { name: 'Largest size, one line', size: 50000, make: (r, n) => notes(r, n, () => 1), want: single, breaks: 'Trying both sides of every door. And a recursion of 50,000 calls, one inside the other.', catches: ['try-every-split', 'Returns the number without the remainder'] },
-    { name: 'Largest size, by chance', size: 50000, make: 'random', want: single, breaks: 'Searching the next chamber in the whole second list, and numbers that lose their last digits above 9,007,199,254,740,991.', catches: ['try-every-split', 'Returns the number without the remainder', 'Doubles at every dead end'] },
+    { name: 'Largest size, by chance', size: 50000, make: 'random', want: single, breaks: 'Trying both sides of every single door, with more than 2,000 of them behind each other. And numbers that lose their last digits above 9,007,199,254,740,991.', catches: ['try-every-split', 'Returns the number without the remainder', 'Doubles at every dead end'] },
     { name: 'Largest size, fits nearly', size: 50000, make: (r, n) => spoil(notes(r, n, (k) => r.pick([1, 2, 2]))), want: () => 0, breaks: 'Counting first and never looking at the end of the second list. Only its last two entries are exchanged.', catches: ['Does not check whether the lists fit'] },
     { name: 'Largest size, two halves', size: 50000, make: (r, n) => { const a = notes(r, n >> 1, () => r.pick([1, 2])), b = notes(r, n - (n >> 1), () => r.pick([1, 2])), on = (list) => list.map((x) => x + (n >> 1)); return { enter: [...a.enter, ...on(b.enter)], leave: [...a.leave, ...on(b.leave)] } }, want: () => 0, breaks: 'Two tombs of 25,000 chambers, one list behind the other. Everything fits until you stand outside in the middle of the lists.', catches: ['Allows a second chamber at the entrance'] },
     { name: 'Largest size, one door too many', size: 50000, make: (r, n) => notes(r, n, (k) => (k === (n >> 2) ? 3 : 2)), want: () => 0, breaks: 'Believing that lists which can be played through always fit. One chamber in the middle has three doors.', catches: ['Accepts a third door'] },
   ],
   random(r, n = r.int(1, 8)) {
-    if (n > 8) return notes(r, n, () => r.pick([0, 1, 1, 2, 2, 2]))
+    // Hundreds of levels: every chamber with one door doubles the work of whoever tries both sides.
+    if (n > 8) return notes(r, n, () => r.pick([0, 1, 1, 1, 2]))
     const kind = r.int(0, 99), lists = notes(r, n, () => r.pick(kind < 12 ? [0, 1, 2, 3, 3] : [0, 1, 1, 2, 2]))
     if (kind < 85 || n < 2) return lists
     const leave = [...lists.leave], i = r.int(0, n - 2)
@@ -255,7 +256,7 @@ int countPlans(const vector<int>& enter, const vector<int>& leave) {
         leave.forEach((x, i) => { place[x] = i })
         const draw = (at, say, span = {}, tone = {}, vars = {}, look = {}) => ({ at, say, vars, enter: { cells: enter, span: span.enter ?? {}, tone: tone.enter ?? {} }, leave: { cells: leave, span: span.leave ?? {}, tone: tone.leave ?? {} }, plan: { cells: enter, kids: kids.map((k) => [...k]), root: 0, tone: look } })
         let plans = 1
-        yield draw('begin', 'Write down for each chamber at which place of the second list it stands. One part waits: everything.', {}, {}, { plans })
+        yield draw('begin', 'Write down for each chamber at which place of the second list it stands, counted from 0. One part waits: everything.', {}, {}, { plans })
         const parts = [[0, 0, n]]
         while (parts.length) {
           const [a, b, size] = parts.pop(), x = enter[a], last = leave[b + size - 1]
@@ -264,13 +265,13 @@ int countPlans(const vector<int>& enter, const vector<int>& leave) {
           if (x !== last) { yield draw('misfit', `In this part ${x} is entered first, but ${last} is left last. No plan fits: 0.`, whole, { enter: { bad: [a] }, leave: { bad: [b + size - 1] } }, { plans }, { bad: [a] }); return 0 }
           if (size === 1) { yield draw('front', `${x} is alone in its part, no doors.`, whole, { enter: { good: [a] }, leave: { good: [b] } }, { plans }, { now: [a] }); continue }
           const next = enter[a + 1], first = place[next] - b + 1
-          if (first < 1 || first >= size) { yield draw('outside', `Right behind ${x} comes ${next}, but it is left at place ${place[next]}, outside of this part. No plan fits: 0.`, whole, { enter: { bad: [a + 1] }, leave: { bad: [place[next]] } }, { plans }, { bad: [a] }); return 0 }
+          if (first < 1 || first >= size) { yield draw('outside', `Right behind ${x} comes ${next}, but it is left at place ${place[next]}, counted from 0, and that is outside of this part. No plan fits: 0.`, whole, { enter: { bad: [a + 1] }, leave: { bad: [place[next]] } }, { plans }, { bad: [a] }); return 0 }
           const two = first < size - 1
           kids[a] = two ? [a + 1, a + 1 + first] : [a + 1]
           if (!two) { plans = (plans * 2) % MOD; alone.push(a) }
           const span = { enter: { left: [a + 1, a + first, two ? 'pair' : 'good'], ...(two ? { right: [a + 1 + first, a + size - 1, 'kept'] } : {}) }, leave: { left: [b, b + first - 1, two ? 'pair' : 'good'], ...(two ? { right: [b + first, b + size - 2, 'kept'] } : {}) } }
           if (!two) for (const k of ['enter', 'leave']) { span[k] = { 'either side': span[k].left } }
-          yield draw(two ? ['front', 'next', 'two'] : ['front', 'next', 'one'], `In front is ${x}. The next one, ${next}, is left at place ${place[next]}${two ? `, so ${first === 1 ? 'only it lies' : `${first} chambers lie`} behind the first door and ${size - 1 - first} behind the second.` : '. Nothing remains after it: one door, on either side. Twice as many plans.'}`, span, { enter: { now: [a] }, leave: { now: [b + size - 1] } }, { plans }, { now: [a], kept: seen.slice(0, -1) })
+          yield draw(two ? ['front', 'next', 'two'] : ['front', 'next', 'one'], `In front is ${x}. The next one, ${next}, is left at place ${place[next]}, counted from 0${two ? `, so ${first === 1 ? 'only it lies' : `${first} chambers lie`} behind the first door and ${size - 1 - first} behind the second.` : '. Nothing remains after it: one door, on either side. Twice as many plans.'}`, span, { enter: { now: [a] }, leave: { now: [b + size - 1] } }, { plans }, { now: [a], kept: seen.slice(0, -1) })
           if (two) parts.push([a + 1 + first, b + first, size - 1 - first])
           parts.push([a + 1, b, first])
         }
