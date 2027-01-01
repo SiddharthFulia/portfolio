@@ -4,7 +4,7 @@
   load('mixture-large', rows=1_000_000, seed=3)   made sets take rows, seed and noise
   load('iris')                                    real sets are read from src/ml/data/real (not there on the worker)
 
-Gives a dict: X (n × d, float64), y (float64), names, classes (or None), and hidden for some. made.js and this file change together.
+Gives a dict: X (n × d, float64), y (float64), names, classes (or None), and for some hidden, texts or text. made.js and this file change together.
 """
 import json, os, re
 import numpy as np
@@ -110,6 +110,7 @@ DENSE = [[-3, -2, 0.3, 0, 0, 0.3], [-1, 2.5, 0.7, 0, 0, 0.7], [3.5, 0, 1.7, 0, 0
 SIX = [[-6, -2, 1, 0, 0, 1], [-2.5, 3.5, 0.8, 0.3, 0, 0.8], [2.5, 4, 1.1, 0, 0, 0.7], [6, 0, 0.8, 0, 0, 1.2], [2, -4, 1, -0.4, 0, 0.8], [-3, -6, 0.9, 0, 0.4, 0.9]]
 SHARE = [0.18, 0.34, 0.48, 0.6, 0.7, 0.79, 0.87, 0.93, 0.97]
 WEIGHTS = [3, -2, 0, 0, 1.5, 0, -0.5, 0, 0.8, 0.25]
+FLAT = ['floor area (m²)', 'rooms', 'windows', 'minutes to the centre', 'minutes to work', 'stops to the centre', 'age of the house', 'storey', 'house number', 'letters in the street name', 'day of the advert', 'photos in the advert']
 PEOPLE = 60
 FILMS = np.array([
     [0.9, -0.4], [0.7, 0.1], [1, -0.7], [0.9, -0.2], [0.8, -0.5], [0.9, 0.3], [0.7, -0.8], [0.6, 0.2], [1, -0.6], [0.9, -0.3],
@@ -162,6 +163,17 @@ def counts(i, seed, noise):
         left, k = np.where(more, left - p, left), np.where(more, k + 1, k)
         p = np.where(more, p * mean / np.maximum(k, 1), p)
     return x[:, None], k, ['hours of sun'], None
+
+
+def flats(i, seed, noise):
+    big, far, o, u = Chance(seed, 'size').normal(i), Chance(seed, 'far').normal(i), Chance(seed, 'own'), Chance(seed, 'even')
+    near = lambda v: np.maximum(1, np.floor(v + 0.5))
+    pick = lambda j, low, count: low + np.floor(count * u.even(6 * i + j))
+    X = np.stack([near(72 + 20 * big), near(3 + big + 0.35 * o.normal(4 * i)), near(5 + 1.6 * big + 0.5 * o.normal(4 * i + 1)),
+                  near(28 + 9 * far), near(31 + 9 * far + 3.5 * o.normal(4 * i + 2)), near(9 + 3 * far + o.normal(4 * i + 3)),
+                  pick(0, 0, 91), pick(1, 0, 9), pick(2, 1, 140), pick(3, 5, 14), pick(4, 1, 28), pick(5, 2, 19)], 1)
+    y = np.floor(650 + 8 * X[:, 0] + 30 * X[:, 1] - 6 * X[:, 3] - 2 * X[:, 6] + noise * Chance(seed, 'noise').normal(i) + 0.5)
+    return X, y, FLAT, None
 
 
 def blobs(i, seed, noise):
@@ -291,7 +303,7 @@ def mixture_large(i, seed, noise):
 # The rows and the noise that index.js gives when nothing is asked for.
 MADE = {
     'line': (line, 80, 1), 'line-outliers': (line_outliers, 80, 0.6), 'line-widening': (line_widening, 200, 0.6), 'curve': (curve, 120, 0.35),
-    'counts': (counts, 200, 0), 'blobs': (blobs, 300, 1), 'blobs-stretched': (blobs_stretched, 300, 0.8), 'blobs-density': (blobs_density, 300, 1),
+    'counts': (counts, 200, 0), 'flats': (flats, 60, 120), 'blobs': (blobs, 300, 1), 'blobs-stretched': (blobs_stretched, 300, 0.8), 'blobs-density': (blobs_density, 300, 1),
     'strays': (strays, 300, 1), 'moons': (moons, 300, 0.1), 'circles': (circles, 300, 0.06), 'spirals': (spirals, 500, 0.02), 'xor': (xor, 300, 0.05),
     'swiss-roll': (swiss_roll, 800, 0.2), 's-curve': (s_curve, 800, 0.03), 'mixed-signals': (mixed_signals, 500, 0.05), 'series': (series, 192, 2),
     'random-walk': (random_walk, 200, 1.5), 'weather': (weather, 300, 0), 'ratings': (ratings, 900, 0.3), 'line-large': (line_large, 10000, 1),
@@ -310,11 +322,44 @@ def load(name, rows=None, seed=1, noise=None):
     return out
 
 
+# --- words.js ---------------------------------------------------------------------------------------------------------
+def words_of(text):
+    parts = re.findall(r"(?:[^\W_]|')+", text.replace('\u2018', "'").replace('\u2019', "'").lower())
+    return [w for w in (p.strip("'") for p in parts) if w]
+
+
+def vocabulary_of(texts, least=2, most=300):
+    times = {}
+    for text in texts:
+        for word in words_of(text):
+            times[word] = times.get(word, 0) + 1
+    often = sorted((w for w in times if times[w] >= least), key=lambda w: (-times[w], w))
+    return sorted(often[:most])
+
+
+def counts_of(texts, vocabulary):
+    place, X = {w: j for j, w in enumerate(vocabulary)}, np.zeros((len(texts), len(vocabulary)))
+    for i, text in enumerate(texts):
+        for word in words_of(text):
+            if word in place:
+                X[i, place[word]] += 1
+    return X
+
+
 def _real(name):
     if not re.fullmatch(r'[a-z0-9-]{1,40}', name):
         raise ValueError('no such data set')
     with open(os.path.join(REAL, name + '.js'), encoding='utf-8') as f:
         text = f.read()
+    if name == 'messages':
+        texts = [json.loads(line) for line in re.findall(r'^    (".*"),$', text, re.M)]
+        labels, words = re.search(r'^  y: "(\d+)"', text, re.M).group(1), vocabulary_of(texts)
+        return dict(X=counts_of(texts, words), y=np.array([float(v) for v in labels]), names=words, classes=['usual', 'spam'], texts=texts)
+    if name == 'sonnets':
+        poems = json.loads(re.search(r'^  text: (".*"),$', text, re.M).group(1))
+        alphabet = sorted(set(poems.lower()))
+        at = np.array([alphabet.index(c) for c in poems.lower()], dtype=np.float64)
+        return dict(X=at[:-1, None].copy(), y=at[1:].copy(), names=['letter'], classes=alphabet, text=poems)
     field = lambda key: (lambda m: json.loads(m.group(1)) if m else None)(re.search(rf'^  {key}: (.*),$', text, re.M))
     names, target, labels, points = field('columns'), field('target'), field('y'), field('points')
     y = np.array([float(v) for v in (labels.split(' ') if ' ' in labels else labels)])

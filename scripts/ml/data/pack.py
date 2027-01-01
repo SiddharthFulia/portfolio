@@ -89,3 +89,32 @@ keys = ['bill_length_mm', 'bill_depth_mm', 'flipper_length_mm', 'body_mass_g']
 table('penguins', 'Palmer penguins, Allison Horst, Alison Hill and Kristen Gorman, CC0 1.0, https://allisonhorst.github.io/palmerpenguins/. The 333 rows without a gap.',
       ['bill length (mm)', 'bill depth (mm)', 'flipper length (mm)', 'body mass (g)'], [[r[k] for k in keys] for r in full],
       [kinds.index(r['species']) for r in full], kinds, 'species')
+
+full = [r for r in read('mpg', 'data.csv') if r['horsepower'] not in ('', '?', 'NaN')]
+keys = ['cylinders', 'displacement', 'horsepower', 'weight', 'acceleration', 'model_year']
+table('auto-mpg', f'Auto MPG, R. Quinlan, 1993. {UCI}10.24432/C5859H. The 392 rows without a gap, without the name and the origin of the car.',
+      ['cylinders', 'engine size (cubic inches)', 'horsepower', 'weight (lb)', 'seconds to 60 mph', 'model year (19..)'],
+      [[r[k] for k in keys] for r in full], [r['mpg'] for r in full], target='miles per gallon')
+
+rows = read('concrete', 'data.csv')
+keys = list(rows[0])
+table('concrete', f'Concrete Compressive Strength, I-Cheng Yeh, 1998. {UCI}10.24432/C5PK67.',
+      ['cement (kg/m³)', 'slag (kg/m³)', 'fly ash (kg/m³)', 'water (kg/m³)', 'plasticizer (kg/m³)', 'gravel (kg/m³)', 'sand (kg/m³)', 'age (days)'],
+      [[r[k] for k in keys[:-1]] for r in rows], [r[keys[-1]] for r in rows], target='strength (MPa)')
+
+# The poems alone: no numbers, no indents, straight quotes, one empty line between two poems.
+with open(os.path.join(FROM, 'sonnets', 'pg1041.txt'), encoding='utf-8-sig') as f:
+    text = f.read()
+text = text.split("SHAKESPEARE'S SONNETS ***")[1].split('*** END OF')[0].split('\nI\n', 1)[1]
+for curly, plain in (('‘', "'"), ('’', "'"), ('“', '"'), ('”', '"'), ('—', '-')):
+    text = text.replace(curly, plain)
+poems, lines = [], []
+for line in text.split('\n') + ['CLV']:
+    line = line.strip()
+    if line and set(line) <= set('IVXLC'):
+        poems.append('\n'.join(lines))
+        lines = []
+    elif line:
+        lines.append(line)
+assert len(poems) == 154 and '\n\n'.join(poems).isascii()
+write('sonnets', "Shakespeare's Sonnets, 1609, in the public domain. The poems alone, with straight quotes and without their numbers.", text='\n\n'.join(poems) + '\n')

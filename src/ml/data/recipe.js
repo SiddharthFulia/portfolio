@@ -9,7 +9,7 @@
 // table   { n, columns: [{ name, kind, classes?, use?, slot? }], values }     values: n rows, NaN = missing, a class is its place in `classes`
 // wish    { target: null | name | index | { name, as: 'class' | 'number' }, features: null | [the same], missing: 'drop' | 'mean' | 'median' | 'most',
 //           encode: 'one-hot' | 'order', scale: 'none' | 'standard' | 'range' }
-// recipe  { v: 1, missing, encode, scale, columns: [{ name, at, kind: 'number' | 'date' | 'class', classes?, hot?, fill, mean, scale }],
+// recipe  { v: 1, missing, encode, scale, columns: [{ name, at, kind: 'number' | 'date' | 'class', classes?, hot?, order?, fill, mean, scale }],
 //           target: null | { name, at, kind: 'number' | 'class', classes?, values? } }
 // x = (value - mean) / scale. hot: the places in `classes` that get a 0/1 column of their own. fill: null means that a row with a gap is left out.
 import { dateIn, isMissing, numberIn } from './cells.js'
@@ -58,7 +58,7 @@ function reader(table, { column, slot, as }, { what = 'column' } = {}) {
     return { name: column.name, at, kind: 'number', get: (i) => numbers[values[i * width + slot]] ?? NaN }
   }
   const number = (i) => { const v = values[i * width + slot]; return good(v) ? v : NaN }
-  if (as !== 'class') return { name: column.name, at, kind: column.kind === 'date' || column.unit === 'date' ? 'date' : 'number', get: number }
+  if (as !== 'class') return { name: column.name, at, kind: column.kind === 'date' || column.unit === 'date' ? 'date' : 'number', order: column.order, get: number }
   const seen = new Set()
   for (let i = 0; i < table.n && seen.size <= LIMITS.classes; i++) { const v = number(i); if (!Number.isNaN(v)) seen.add(v === 0 ? 0 : v) }
   if (seen.size > LIMITS.classes) throw friendly(`The column ${quoted(column.name)} has more than ${LIMITS.classes} different values. That is too many for classes: use it as a number.`, 'CLASSES')
@@ -134,6 +134,7 @@ function fit(table, wish) {
 
   const columns = readers.map((r) => {
     const out = { name: r.name, at: r.at, kind: r.kind }
+    if (r.kind === 'date') out.order = r.order || 'dmy'                // which comes first in 3/4/2021
     if (r.kind === 'class') {
       out.classes = r.classes
       if (r.values) out.values = r.values
@@ -258,7 +259,7 @@ export function rowOf(recipe, given, { decimal = '.' } = {}) {
       if (at < 0) unknown.push(c.name)
       return at
     }
-    const v = c.kind === 'date' && Number.isNaN(numberIn(text)) ? dateIn(text) : numberIn(text, typeof raw === 'number' ? '.' : decimal)
+    const v = c.kind === 'date' && Number.isNaN(numberIn(text)) ? dateIn(text, c.order) : numberIn(text, typeof raw === 'number' ? '.' : decimal)
     if (!Number.isFinite(v) || Math.abs(v) > LIMITS.largest) { unknown.push(c.name); return NaN }
     return v
   })

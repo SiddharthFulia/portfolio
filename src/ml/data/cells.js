@@ -84,6 +84,18 @@ export function sortClasses(names) {
   return list.every((v) => Number.isFinite(as.get(v))) ? list.sort((a, b) => as.get(a) - as.get(b) || (a < b ? -1 : 1)) : list.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
+// Names of `width` columns: none or empty becomes "column 3", one that comes twice "x (2)". What a file says is cleaned of control characters.
+export function namesOf(names, width) {
+  const used = new Set(), out = []
+  for (let j = 0; j < width; j++) {
+    const base = String(names?.[j] ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\s]+/g, ' ').trim().slice(0, LIMITS.nameChars - 8) || `column ${j + 1}`
+    let name = base
+    for (let k = 2; used.has(name); k++) name = `${base} (${k})`
+    used.add(name); out.push(name)
+  }
+  return out
+}
+
 // Takes a text apart into rows of cells, piece by piece. row(cells, count) gets the same array each time: copy what you keep.
 // separator ' ' means any run of spaces and tabs. A cell in quotes may hold separators, line ends and "" for one quote.
 export function makeCutter(separator, row, { most = LIMITS.columns * 2, quote = true } = {}) {

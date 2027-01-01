@@ -34,6 +34,7 @@ export const sets = [
   made('line-widening', 'Line with widening noise', 'regression', 200, 1, 0, 0.6, 'The same line, with more noise the further right you go. Made for models that predict a range.'),
   made('curve', 'Curve', 'regression', 120, 1, 0, 0.35, 'A wave on a slope. No straight line fits it, so it shows underfitting and overfitting.'),
   made('counts', 'Visitors by hours of sun', 'regression', 200, 1, 0, 0, 'Whole numbers that are never negative and grow by a factor with each hour of sun. Made for Poisson regression.'),
+  made('flats', 'Flats and their rent', 'regression', 60, 12, 0, 120, 'Rent of invented flats by 12 columns. Three say how large, three how far, one how old, and five say nothing.'),
   // Groups in the plane
   made('blobs', 'Three blobs', 'clustering', 300, 2, 3, 1, 'Three round groups that hardly touch. Easy on purpose: every method should find them.', { also: ['classification'] }),
   made('blobs-stretched', 'Stretched blobs', 'clustering', 300, 2, 3, 0.8, 'Three long, leaning groups. Methods that measure plain distance cut them across.', { also: ['classification'] }),
@@ -69,6 +70,15 @@ export const sets = [
     'Thirty measurements of cell nuclei in 569 samples, benign or malignant. For learning only, never for a diagnosis.', () => import('./real/breast-cancer.js'), { also: ['reduction', 'anomaly'] }),
   real('digits', 'Handwritten digits, 8 × 8', 'pictures', 1797, 64, 10, 44690, { name: 'Alpaydin and Kaynak, UCI Machine Learning Repository', url: `${UCI}80/optical+recognition+of+handwritten+digits` }, BY,
     '1,797 digits written by 13 people, as pictures of 8 × 8 points with 17 shades of grey.', () => import('./real/digits.js'), { also: ['classification', 'clustering', 'reduction', 'generation'] }),
+  real('auto-mpg', 'Cars and their fuel', 'regression', 392, 6, 0, 3670, { name: 'R. Quinlan, UCI Machine Learning Repository', url: `${UCI}9/auto+mpg` }, BY,
+    'How far 392 cars of 1970 to 1982 get with a gallon, by weight, power and four more columns.', () => import('./real/auto-mpg.js')),
+  real('concrete', 'Strength of concrete', 'regression', 1030, 8, 0, 9600, { name: 'I-Cheng Yeh, UCI Machine Learning Repository', url: `${UCI}165/concrete+compressive+strength` }, BY,
+    'Pressure that 1,030 samples of concrete withstood, by their recipe and age. Age and water do not work in a straight line.', () => import('./real/concrete.js')),
+  // Words
+  real('messages', 'Short messages', 'classification', 256, 300, 2, 5820, { name: 'Written for this page', url: null }, OWN,
+    '256 invented messages, 96 of them like spam. The columns count the words that occur at least twice.', () => import('./real/messages.js')),
+  real('sonnets', 'Shakespeare\'s sonnets', 'sequence', 93983, 1, 38, 39080, { name: 'W. Shakespeare, 1609, text of Project Gutenberg no. 1041', url: 'https://www.gutenberg.org/ebooks/1041' }, { name: 'Public domain', url: 'https://creativecommons.org/publicdomain/mark/1.0/' },
+    'All 154 sonnets, letter by letter. y is the letter that follows.', () => import('./real/sonnets.js'), { also: ['generation'] }),
   // Too large for a page: it lies where the graphics card is, and only runs there can use it.
   {
     id: 'fashion-mnist', title: 'Fashion-MNIST', task: 'pictures', also: ['classification', 'generation', 'reduction'], rows: 70000, columns: 784, classes: 10, size: 0, made: false, only: 'gpu',

@@ -12,7 +12,7 @@ function rows(n, d, put) {
   const y = new Float64Array(n)
   const row = new Float64Array(d)
   for (let i = 0; i < n; i++) { y[i] = put(i, row); for (let j = 0; j < d; j++) X[i * d + j] = row[j] }
-  return { X, y, n }
+  return { X, y, n, put }
 }
 
 // Groups in the plane. Each group: middle x, y, then the 2 × 2 table that turns a round cloud into its shape.
@@ -39,6 +39,9 @@ const SIX = [[-6, -2, 1, 0, 0, 1], [-2.5, 3.5, 0.8, 0.3, 0, 0.8], [2.5, 4, 1.1, 
 // The large mixture: ten groups of different size in eight columns, the last two of which say nothing.
 const SHARE = [0.18, 0.34, 0.48, 0.6, 0.7, 0.79, 0.87, 0.93, 0.97]
 const WEIGHTS = [3, -2, 0, 0, 1.5, 0, -0.5, 0, 0.8, 0.25]
+
+// Three columns say how large a flat is, three how far away, one how old, and five say nothing about its rent.
+const FLAT = ['floor area (m²)', 'rooms', 'windows', 'minutes to the centre', 'minutes to work', 'stops to the centre', 'age of the house', 'storey', 'house number', 'letters in the street name', 'day of the advert', 'photos in the advert']
 
 const PEOPLE = ('Aarav Ada Amina Anders Anika Arjun Astrid Ayo Beatriz Bilal Carla Chen Chidi Clara Dana Diego Elif Emil Esra Farah Finn Freya Gita Hana '
   + 'Hugo Ines Ivan Jaya Jonas Jun Kavya Kofi Lars Leila Linh Lucia Mads Maya Mei Milan Nadia Nils Noor Olga Omar Paulo Priya Quinn Rafael Ravi '
@@ -87,6 +90,20 @@ const MAKERS = {
         let left = u.even(i), p = exp(-mean), k = 0
         while (left >= p && k < 200) { left -= p; k += 1; p = p * mean / k }
         return k
+      }),
+    }
+  },
+  flats: (n, seed, noise) => {
+    const s = chance(seed, 'size'), f = chance(seed, 'far'), o = chance(seed, 'own'), u = chance(seed, 'even'), e = chance(seed, 'noise')
+    const near = (v) => Math.max(1, Math.floor(v + 0.5)), from = (i, j, low, count) => low + Math.floor(count * u.even(6 * i + j))
+    return {
+      columns: FLAT, target: number('rent'), truth: { weights: [8, 30, 0, -6, 0, 0, -2, 0, 0, 0, 0, 0], bias: 650 },
+      ...rows(n, 12, (i, row) => {
+        const big = s.normal(i), far = f.normal(i)
+        row[0] = near(72 + 20 * big); row[1] = near(3 + big + 0.35 * o.normal(4 * i)); row[2] = near(5 + 1.6 * big + 0.5 * o.normal(4 * i + 1))
+        row[3] = near(28 + 9 * far); row[4] = near(31 + 9 * far + 3.5 * o.normal(4 * i + 2)); row[5] = near(9 + 3 * far + o.normal(4 * i + 3))
+        row[6] = from(i, 0, 0, 91); row[7] = from(i, 1, 0, 9); row[8] = from(i, 2, 1, 140); row[9] = from(i, 3, 5, 14); row[10] = from(i, 4, 1, 28); row[11] = from(i, 5, 2, 19)
+        return Math.floor(650 + 8 * row[0] + 30 * row[1] - 6 * row[3] - 2 * row[6] + noise * e.normal(i) + 0.5)
       }),
     }
   },
@@ -268,5 +285,15 @@ const MAKERS = {
 MAKERS['moons-large'] = MAKERS.moons
 
 export function make(id, title, { rows: n, seed, noise }) {
-  return shape({ id, title, seed, noise, ...MAKERS[id](n, seed, noise) })
+  const { put, ...made } = MAKERS[id](n, seed, noise)
+  return shape({ id, title, seed, noise, ...made })
+}
+
+// The rows of a set one at a time, without the set: put(i, row) writes the columns of row i and gives back its y, the same bits as in make().
+// Only for sets whose rows stand alone, not for a walk or the weather. Chance repeats after 2^32 draws, line-large after 107 million rows.
+export function makePart(id, { seed = 1, noise }) {
+  if (['random-walk', 'weather', 'ratings', 'mixed-signals'].includes(id)) throw new Error(`The rows of ${id} hang together.`)
+  const { put, X, y, n, ...made } = MAKERS[id](0, seed, noise)
+  const { columns, target, d, classes } = shape({ X, y, n, ...made })
+  return { columns, target, d, classes, put }
 }
