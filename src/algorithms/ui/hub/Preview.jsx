@@ -11,12 +11,14 @@ import { namedParts, partPath } from './find.js'
 
 export default function Preview({ s, levels, play }) {
   const parts = namedParts(s.id)
+  // Many solved make long numbers, and then the card has no room for the stairs beside them.
+  const signs = LEVELS.reduce((n, l, i) => n + (BY_LEVEL[s.id][i] ? `${levels?.[i] || ''}${BY_LEVEL[s.id][i]}`.length + (levels?.[i] > 0) : 0), 0)
   return (
     <div className="tp-hub-look" style={{ '--hue': s.hue }}>
       <Link to={sectionPath(s.id)} className="alg-picture" tabIndex={-1} aria-hidden><SectionPicture key={s.id} id={s.id} play={play} /></Link>
       <div key={s.id} className="tp-hub-look-text">
         <p className="tp-hub-look-title">{s.name}</p>
-        <ul className="tp-hub-look-levels">{LEVELS.map((l, i) => BY_LEVEL[s.id][i] > 0 && <li key={l.id}><Link to={`${sectionPath(s.id)}?level=${l.path}`}><Stair id={l.id} /><span>{l.name}</span><span>{levels?.[i] > 0 && <b>{levels[i]}/</b>}{BY_LEVEL[s.id][i]}<span className="sr-only">{levels?.[i] > 0 ? ' solved' : ''}</span></span></Link></li>)}</ul>
+        <ul className="tp-hub-look-levels" data-long={signs > 9 || undefined}>{LEVELS.map((l, i) => BY_LEVEL[s.id][i] > 0 && <li key={l.id}><Link to={`${sectionPath(s.id)}?level=${l.path}`}><Stair id={l.id} /><span>{l.name}</span><span>{levels?.[i] > 0 && <b>{levels[i]}/</b>}{BY_LEVEL[s.id][i]}<span className="sr-only">{levels?.[i] > 0 ? ' solved' : ''}</span></span></Link></li>)}</ul>
         {parts.length ? (
           <ul className="tp-hub-look-parts">{parts.map((p) => <li key={p.id}><Link to={partPath(s.id, p.id)}>{p.title}<span>{p.count}</span></Link></li>)}</ul>
         ) : <p className="tp-hub-look-about">{s.about}</p>}
