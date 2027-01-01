@@ -18,6 +18,7 @@ import { ground, lost, photoOf, shuffled, twinsOf } from './Influence.jsx'
 import { mainCurve } from './Learning.jsx'
 import { fileName, partOf, reportOf } from './report.js'
 import * as S from './say.js'
+import { drawnOf } from './drawn.jsx'
 import { typeface } from './typeface.js'
 import './analysis.css'
 
@@ -47,9 +48,9 @@ export default function Report({ model, data, run, result, names = null, name = 
       if (main) main.innerHTML = partOf(all); else setPage(text.current) // what is read already stays where it is
     }
     const go = async () => {
-      const [katex, font, made] = await Promise.all([import('katex').then((m) => m.default, () => null), typeface(), credit ?? import('../../data/index.js').then((m) => m.creditOf?.(data?.id) ?? '', () => '')]) // a licence that asks for its name gets it, also when a page forgets to hand it on
+      const [katex, font, drawn, made] = await Promise.all([import('katex').then((m) => m.default, () => null), typeface(), (f.kind !== 'other' && f.at?.y) || f.kind === 'groups' ? null : drawnOf({ page: model?.page, frames: run?.frames, names: f.truth && { classes: f.truth } }).catch(() => null), credit ?? import('../../data/index.js').then((m) => m.creditOf?.(data?.id) ?? '', () => '')]) // a licence that asks for its name gets it, also when a page forgets to hand it on
       const all = {
-        facts: f, model: model?.model, page: model?.page, data, result, run, name, font, credit: made, from: window.location.host ? `${window.location.host}/ml` : '', curve: mainCurve(run, result, f.kind, model?.model),
+        facts: f, model: model?.model, page: model?.page, data, result, run, name, font, drawn, credit: made, from: window.location.host ? `${window.location.host}/ml` : '', curve: mainCurve(run, result, f.kind, model?.model),
         date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), tex: katex && ((t, block) => katex.renderToString(t, { throwOnError: false, displayMode: block, strict: 'ignore', output: 'mathml' })),
       }
       if (f.kind === 'groups' && f.at && data?.X && f.groups.groups.length > 1) {
