@@ -66,7 +66,7 @@ const Meter = ({ name, text, part }) => (
 function Meters({ run, problem, lang, version }) {
   const limit = limitsOf(problem, lang, version), slowest = run.tests.reduce((a, t) => ((t.ms ?? -1) > (a?.ms ?? -1) ? t : a), null)
   const most = slowest?.limit ?? limit.time, late = run.verdict === 'time'
-  if (!slowest || (slowest.ms === null && !late)) return null
+  if (!slowest && !late) return null // stopped in the first test: nobody knows its time, only that it was too long
   return (
     <dl className="alg-meters">
       <Meter name={run.where === 'here' ? 'Time on this computer' : 'Time'} text={late ? `over ${allowed(most)}` : `${timeSaid(slowest.ms)} of ${allowed(most)}`} part={late ? 1 : slowest.ms / most} />

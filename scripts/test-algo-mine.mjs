@@ -176,6 +176,10 @@ test('the words', async () => {
   const it = await visitor()
   assert.deepEqual(['Wrong answer', 'wrong_answer', 'Time Limit Exceeded', 'time-limit', 'accepted', 'Compile error'].map(it.verdictId), ['wrong-answer', 'wrong-answer', 'time-limit', 'time-limit', 'accepted', 'compile-error'])
   assert.deepEqual([null, 0.4, 12.6, 999.6, 1234, 12_345].map(it.timeSaid), [null, 'under 1 ms', '12 ms', '999 ms', '1.23 s', '12.3 s'])
+  // What was stopped has no time, what came to its end too late has one
+  const off = await visitor(), late = (fault, ms) => run({ lang: 'js', verdict: 'time', ms, passed: 1, tests: [{ name: 'one', group: 'sample', status: 'right', ms: 4 }, { name: 'two', group: 'sample', status: 'slow', fault, ms }] })
+  state.say = { down: true }; off.start(); await until('away', () => off.mineNow().phase === 'away'); state.say = {}
+  off.keepRun('a', late('cut', 3100), 'x'); off.keepRun('a', late('slow', 2400), 'x'); assert.deepEqual(off.mineNow().fresh.map((r) => [r.verdict, r.ms]), [['time-limit', 2400], ['time-limit', null]])
   // One table for the result beside the editor and for the history
   assert.deepEqual(it.VERDICTS.map((v) => [it.verdictId(v.short), it.verdictId(v.name), it.verdictSaid(v.short), v.tone]), it.VERDICTS.map((v) => [v.id, v.id, v.name, v.id === 'accepted' ? 'good' : 'bad']))
   assert.deepEqual([undefined, 'stopped', 'unknown'].map(it.verdictSaid), ['Not run', 'Stopped', 'It ran'])

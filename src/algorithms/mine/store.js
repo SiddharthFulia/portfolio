@@ -155,10 +155,10 @@ export function keepRun(slug, result, code) {
     // A try with input of one's own, where nobody knows the right answer, is not kept.
     if (!result || result.stopped || !VERDICTS.some((v) => v.id === verdictId(result.verdict))) return
     const when = Date.now(), accepted = verdictId(result.verdict) === 'accepted', solves = accepted && result.kind === 'submit'
-    const error = errorOf(result)
+    const error = errorOf(result), cut = result.tests?.some((t) => t.fault === 'cut') // stopped: how long it would have taken nobody knows, the server says no time either
     const run = {
       key: `new-${nth += 1}`, id: result.id ?? null, slug, kind: result.kind, lang: result.lang, version: result.version ?? null, verdict: verdictId(result.verdict),
-      passed: result.passed ?? 0, total: result.total ?? 0, ms: Number.isFinite(result.ms) ? Math.round(result.ms * 10) / 10 : null, memory: Number.isFinite(result.memory) ? Math.round(result.memory * MB) : null,
+      passed: result.passed ?? 0, total: result.total ?? 0, ms: Number.isFinite(result.ms) && !cut ? Math.round(result.ms * 10) / 10 : null, memory: Number.isFinite(result.memory) ? Math.round(result.memory * MB) : null,
       failed: result.failed ?? failedIn(result.tests), error: error ? String(error).slice(0, 4000) : null, code: String(code ?? '').slice(0, MOST_CODE), by: result.id ? 'judge' : 'browser', where: result.where ?? null, at: when, tries: 0, not: null,
     }
     const langs = [...new Set([...(now.solved[slug]?.langs ?? []), run.lang])]

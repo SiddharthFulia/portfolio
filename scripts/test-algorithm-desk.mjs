@@ -203,6 +203,17 @@ if (due('results')) {
   // An answer that is far too long to read: only the part around the first difference
   await page.getByRole('tab', { name: 'My runs' }).click(); await page.waitForSelector('.am-runs')
   say(await page.locator('.am-runs li').count() >= 3, `my runs: ${await page.locator('.am-runs li').count()} of this visit`)
+  // The same run beside the editor and in the history: one name, one colour, one way to write its time
+  const colour = (of) => of.evaluate((el) => getComputedStyle(el).color), colours = {}
+  for (const [code, name] of [[good, 'Accepted'], [WRONG, 'Wrong answer'], ['function findPair() { for (;;); }', 'Time limit exceeded']]) {
+    await page.code.fill(code); await page.press('Submit'); await page.ends(`^${name}`)
+    const row = page.locator('.am-runs li').first(); await row.filter({ hasText: name }).waitFor()
+    const meter = (await page.locator('.alg-meter dd').first().innerText()).split(' of ')[0], listed = await row.locator('[data-of=ms]').allInnerTexts()
+    colours[name] = [await page.status.getAttribute('data-kind'), await colour(row.locator('.am-sign'))]
+    await row.locator('.am-run-head').click(); const facts = await row.locator('.am-open p').first().innerText(); await page.shot(`runs-${name.split(' ')[0].toLowerCase()}`); await row.locator('.am-run-head').click()
+    say(name.startsWith('Time') ? /^over 2 s/.test(meter) && !listed.length && !/timed/.test(facts) : listed[0] === meter && /timed in the browser, not on our server$/.test(facts), `${name}: “${meter}” beside the editor, “${listed.join()}” in the history, ${facts}`)
+  }
+  say(colours['Wrong answer'].join() === colours['Time limit exceeded'].join() && colours.Accepted.join() !== colours['Wrong answer'].join(), `one colour for everything that failed: ${JSON.stringify(colours)}`)
   await page.end('results')
 
   const primes = await open({ path: '/algorithms/all-primes-up-to-n?lang=js' })
@@ -269,6 +280,9 @@ if (due('server')) {
   say(/^Time over 1 s$/.test(meters[0]) && /^Memory 31 of 256 MB$/.test(meters[1]) && await page.locator('.alg-meter[data-full]').count() === 1, `time and memory against their limits: ${meters.join(', ')}`); await page.shot('server-time')
   const sent = asked.find((x) => x.slug)
   say(sent.lang === 'rust' && sent.version === '2021' && sent.kind === 'submit' && sent.code === 'struct Solution;' && !sent.open, `the order: ${JSON.stringify(sent)}`)
+  // Stopped in the first test: no time at all comes, and the bar says so
+  play = { events: () => [{ seq: 1, type: 'compiling', total }, 60, end({ verdict: 'time', passed: 0, ms: null, memory: null, tests: tests.map((_, n) => out(n, { status: n ? 'skipped' : 'slow', ms: null, memory: null, ...(!n && { fault: { fault: 'cut' } }) })) })] }
+  await page.press('Submit'); say(await page.ends(`^Time limit exceeded 0 of ${total}`) && /^Time\s+over 1 s$/.test((await page.locator('.alg-meter').allInnerTexts()).join('|').trim()), `stopped in the first test: ${(await page.locator('.alg-meter').allInnerTexts()).join('|').replace(/\s+/g, ' ')}, ${await page.locator('.alg-detail').textContent()}`)
   // It begins anew there
   play = { events: () => [{ seq: 1, type: 'compiling', total }, 60, one(10, 0), one(10, 1), one(10, 2), 'go', { type: 'queued', position: 1, estimateMs: 2000, again: true }, 'go', { seq: 500, type: 'compiling', total, again: true }, 250, one(510, 0), 400, ...tests.slice(1).map((_, i) => one(510, i + 1)), end()] }
   await page.press('Submit'); await until('^Running Test 4'); go()
