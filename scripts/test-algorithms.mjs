@@ -231,11 +231,12 @@ const placed = (parts) => { try { for (const [wide, high] of SIZES) { arrange(pa
 const jobs = { python: [], java: [], cpp: [] }
 // A loop without end in steps, random or worst would hang this script without a word, and
 // a list without end would take all its memory. A second thread watches: it names the
-// place when nothing moves for 30 s, or when the script comes near to what it may take.
-const watch = new Worker(`const { parentPort, workerData } = require('node:worker_threads'), fs = require('node:fs'); let t, place
+// place when 30 s of the processor are used up there, or when the script comes near to what it may take.
+const watch = new Worker(`const { parentPort, workerData } = require('node:worker_threads'), fs = require('node:fs'); let place, since
+const used = () => { const { user, system } = process.cpuUsage(); return (user + system) / 1e6 }
 const end = (why) => { fs.writeSync(1, place + ': ' + why + '\\n'); process.kill(process.pid) }
-parentPort.on('message', (at) => { clearTimeout(t); place = at; if (at) t = setTimeout(end, 30000, 'does not come to an end. Is there a loop that never ends?') })
-setInterval(() => { if (place && process.memoryUsage.rss() > workerData * 1e6) end('too much memory, more than ' + workerData + ' MB. Is there a list, a Map or a Set that grows without end?') }, 100)`, { eval: true, workerData: Math.round(EACH * 0.75) })
+parentPort.on('message', (at) => { place = at; since = used() })
+setInterval(() => { if (place && used() - since > 30) end('does not come to an end. Is there a loop that never ends?'); if (place && process.memoryUsage.rss() > workerData * 1e6) end('too much memory, more than ' + workerData + ' MB. Is there a list, a Map or a Set that grows without end?') }, 100)`, { eval: true, workerData: Math.round(EACH * 0.75) })
 watch.unref()
 const now = (at) => watch.postMessage(at)
 const counts = { answers: 0, steps: 0, unproved: [] }
