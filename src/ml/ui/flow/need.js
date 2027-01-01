@@ -5,7 +5,7 @@
 //     status   the answer of GET /api/ml/status, null while it is asked, { error } when it did not come
 //     speed    of this browser, run/speed.js. The server and the card say their own pace
 //     can      false with `code` and `say`: why not. fit: { rows } that would do
-//     need     { rows, bytes, ms }      ms: null for a file that is learned in pieces, cost() counts training with all rows in memory
+//     need     { rows, bytes, ms, send }      ms: null for a file that is learned in pieces, cost() counts training with all rows in memory. send: bytes that go there
 //     cut      let in, although it is expected to take longer than a run may: it may end early
 //     most: the same of the place, null where there is no limit
 //     sample   so many rows are taken from a file that is larger than the model can hold
@@ -76,8 +76,8 @@ export function placeFor(id, job, model, status, speed) {
   const sample = large && !streams && n > most ? most : null, used = sample ?? n, all = weigh(used)
   const passes = streams ? passesOf(model, job) : 1
   const out = {
-    id, can: true, code: null, say: null, fit: null, sample, streams,
-    need: { rows: plain ? null : used, bytes: streams ? PIECE * 0.6 : all.bytes, ms: all.ops && !streams ? all.ms : null, passes },
+    id, can: true, code: null, say: null, fit: null, sample, streams, sent: sent && !here,
+    need: { rows: plain ? null : used, bytes: streams ? PIECE * 0.6 : all.bytes, ms: all.ops && !streams ? all.ms : null, passes, send: streams && !here ? n * (d + 1) * 4 * passes : all.pack },
     most: { rows: plain || streams ? null : whole ? Math.max(most, n) : most, bytes: here ? (streams ? PIECE : HERE) : limit.bytes, ms: here ? null : streams ? limit.streamMs : limit.ms },
     cut: false, state: { tone: 'good', word: 'Ready' }, wait: null,
   }
@@ -87,11 +87,11 @@ export function placeFor(id, job, model, status, speed) {
     const s = status?.[id]
     if (!status) out.state = { tone: 'quiet', word: 'Asking' }
     else if (status.error) { out.state = { tone: 'bad', word: 'No answer' }; return not(status.error.code ?? 'AWAY', 'The server does not answer right now. This browser works as always.') }
-    else if (!s?.on) { out.state = { tone: 'quiet', word: 'Off right now' }; return not(id === 'gpu' ? 'GPU_OFF' : 'NOT_AVAILABLE', id === 'gpu' ? 'The PC with the card is not on all day. Look again later.' : 'The server takes no runs right now.') }
+    else if (!s?.on) { out.state = { tone: 'quiet', word: 'Off right now' }; return s?.closed ? not('PLACE_OFF', 'It was switched off for a while. This browser works as always.') : not(id === 'gpu' ? 'GPU_OFF' : 'NOT_AVAILABLE', id === 'gpu' ? 'The PC with the card is not on all day. Look again later.' : 'The server takes no runs right now.') }
     else {
-      const ahead = (s.waiting ?? 0) + (s.running ?? (s.busy === 'ml' ? 1 : 0)), ms = s.estimateMs ?? null
-      out.wait = { ahead, ms }
-      out.state = s.warm ? { tone: 'warm', word: 'Cooling down' } : s.busy === 'other' ? { tone: 'warm', word: 'Busy with other work' } : ahead ? { tone: 'warm', word: ms ? `Free in ${about(ms)}` : 'At work' } : { tone: 'good', word: 'Free now' }
+      const ahead = (s.waiting ?? 0) + Number(s.running ?? (s.busy === 'ml' ? 1 : 0)), ms = s.estimateMs ?? null, free = ms === null ? !ahead : ms < 1000 // one may work and another still find room
+      out.wait = { ahead, ms: ms ?? (ahead || s.busy === 'other' || s.warm ? null : 0) }
+      out.state = s.warm ? { tone: 'warm', word: 'Cooling down' } : s.busy === 'other' ? { tone: 'warm', word: 'Busy with other work' } : !free ? { tone: 'warm', word: ms ? `Free in ${about(ms)}` : 'At work' } : { tone: 'good', word: 'Free now' }
     }
     if (model && !(model.where ?? ['browser']).includes(id)) return not('NO_MODEL', id === 'gpu' ? 'This model gains nothing from a graphics card, so it is not offered there.' : 'This model is only trained in the browser.')
     if (id === 'gpu' && s?.models && job.slug && !s.models.includes(job.slug)) return not('NO_MODEL', 'This model does not run on the card yet.')
@@ -108,7 +108,7 @@ export function placeFor(id, job, model, status, speed) {
     const less = model.params?.some((p) => p.id === 'rounds') ? 'rounds' : 'smaller settings', fit = `ith these settings ${count(most)} rows fit.`
     return most ? not('TOO_BIG', `${why} ${long ? `Fewer rows or ${less} help: w${fit}` : `W${fit}`}`, { rows: most }) : not('TOO_BIG', `${why} Smaller settings help.`)
   }
-  const left = status?.you?.pieceBytesLeft, heavy = streams ? n * (d + 1) * 4 * passes : 0 // as the server counts it, before the pieces are compressed
+  const left = status?.you?.pieceBytesLeft, heavy = streams && !here ? out.need.send : 0 // as the server counts it, before the pieces are compressed
   // The rows of a file are a guess until it was read to its end: near the limit the server decides, which counts exactly.
   if (!here && Number.isFinite(left) && heavy > left * 1.1) return not('PIECES_USED', `${job.file ? 'This file' : 'These rows'} would be ${passes > 1 ? `sent ${passes} times, about ${size(heavy)} in all` : `about ${size(heavy)} to send`}. You have ${size(left)} left for today. In this browser nothing has to be sent.`)
   const fair = sample ? `Learns from a fair sample of ${many(sample)} rows out of ${many(n)}.` : ''
@@ -119,4 +119,5 @@ export function placeFor(id, job, model, status, speed) {
   if (out.cut) out.say = `${out.say ?? ''} It may need longer than ${time(limit.ms)}. Then it ends there, with what it has learned by then.`.trim()
   return out
 }
+export const LONG = 10 * MINUTE // whoever would wait longer reads first that this browser can begin at once (auto.js, Waiting.jsx)
 export const placesFor = (job, model, status, speed) => ['browser', 'server', 'gpu'].map((id) => placeFor(id, job, model, status, speed))

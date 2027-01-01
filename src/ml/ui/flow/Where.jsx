@@ -1,19 +1,16 @@
-// Where a run happens, as one switch: this browser, the server, the graphics card.
+// Where a run happens, as one switch: by itself (auto.js), this browser, the server, the graphics card.
 //
 //   <Where job={{ slug, rows, columns, classes?, bytes?, file?, large?, from?, dataset?, params, way, model? }}
-//          value="browser | server | gpu" onChange={(place) => …} onFit={({ rows, where }) => …} />
+//          value="auto | browser | server | gpu" onChange={(place) => …} onFit={({ rows, where }) => …} />
 //
-// Each place says how things stand there, and what this run would need of what it can give.
+// Automatic says which place it takes now and why, and marks it. Each place says how things stand there, and what this run would need of what it can give.
 // A place that can't take the run stays readable and says why; with `onFit` it offers the
 // number of rows that would fit. `model`: the numbers of the model, else they are loaded by `slug`.
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useId, useRef } from 'react'
 import { Button } from '../../../components/ui'
-import { loadNumbers } from '../load.js'
-import { speed } from '../run/speed.js'
 import { PICTURE } from './art.jsx'
+import { usePlaces } from './auto.js'
 import { about, many, PLACE, rows, size, time } from './fmt.js'
-import { placesFor } from './need.js'
-import { useStatus } from './status.js'
 import './flow.css'
 
 function Need({ name, value, most, share }) {
@@ -49,10 +46,10 @@ function Warmth({ gpu }) {
   )
 }
 
-function Place({ place, on, tab, gpu, onPick, onKey, onFit, join }) {
+function Place({ place, on, its, tab, gpu, onPick, onKey, onFit, join }) {
   const id = useId(), Picture = PICTURE[place.id], works = place.id === 'gpu' ? gpu?.busy : place.wait?.ahead > 0
   return (
-    <div className="mlf-place" data-on={on || undefined} data-can={place.can || undefined}>
+    <div className="mlf-place" data-on={on || undefined} data-its={its || undefined} data-can={place.can || undefined}>
       <Button variant="bare" className="mlf-pick" role="radio" aria-checked={on} aria-disabled={!place.can} aria-labelledby={`${id}n ${id}s`} aria-describedby={`${id}d`} tabIndex={tab ? 0 : -1} ref={join}
         onClick={() => place.can && onPick(place.id)} onKeyDown={onKey} />
       <span className="mlf-place-head">
@@ -71,26 +68,40 @@ function Place({ place, on, tab, gpu, onPick, onKey, onFit, join }) {
   )
 }
 
-export default function Where({ job, value = 'browser', onChange, onFit }) {
-  const status = useStatus(), [loaded, setLoaded] = useState(null), box = useRef([])
-  const model = job.model ?? (loaded?.slug === job.slug ? loaded : null)
-  useEffect(() => { let on = true; if (!job.model && job.slug) loadNumbers(job.slug).then((m) => on && setLoaded(m), () => {}); return () => { on = false } }, [job.model, job.slug])
-  const places = useMemo(() => placesFor(job, model, status, speed()), [job, model, status])
-  const at = Math.max(0, places.findIndex((p) => p.id === value))
+/** The first choice: a line of its own above the places it picks from. */
+function Automatic({ auto, on, onPick, onKey, onFit, join }) {
+  const id = useId(), { Automatic: Picture } = PICTURE
+  return (
+    <div className="mlf-place mlf-auto" data-on={on || undefined} data-can="">
+      <Button variant="bare" className="mlf-pick" role="radio" aria-checked={on} aria-labelledby={`${id}n`} aria-describedby={`${id}d`} tabIndex={on ? 0 : -1} ref={join} onClick={onPick} onKeyDown={onKey} />
+      <span className="mlf-pic"><Picture /></span>
+      <span className="mlf-auto-words">
+        <span className="mlf-name" id={`${id}n`}>Automatic</span>
+        <span className="mlf-say" id={`${id}d`}>{auto.say ?? 'Takes the place where your model is ready first.'}{auto.note && <span className="mlf-goes"> {auto.note}</span>}</span>
+      </span>
+      <span className="mlf-mark" aria-hidden="true" />
+      {on && !auto.can && auto.fit && onFit && <Button variant="secondary" className="mlf-fit" onClick={() => onFit({ rows: auto.fit.rows, where: 'auto' })}>Take {rows(auto.fit.rows)} rows</Button>}
+    </div>
+  )
+}
 
+export default function Where({ job, value = 'auto', onChange, onFit }) {
+  const { status, places, auto } = usePlaces(job), box = useRef([]), at = places.findIndex((p) => p.id === value), all = ['auto', ...places.map((p) => p.id)]
   const key = (i) => (e) => {
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
     if (!by) return
     e.preventDefault()
-    const to = (i + by + places.length) % places.length
+    const to = (i + by + all.length) % all.length
     box.current[to]?.focus()
-    if (places[to].can) onChange?.(places[to].id)
+    if (!to || places[to - 1].can) onChange?.(all[to])
   }
+  const join = (i) => (el) => { box.current[i] = el }
   return (
     <div className="mlf-where">
-      <div className="mlf-places" role="radiogroup" aria-label="Where to train" data-can={places[at].can || undefined} style={{ '--at': at }}>
+      <div className="mlf-places" role="radiogroup" aria-label="Where to train" data-can={(at < 0 ? auto.can : places[at].can) || undefined} data-auto={at < 0 || undefined} style={{ '--at': Math.max(0, at) }}>
+        <Automatic auto={auto} on={at < 0} onPick={() => onChange?.('auto')} onKey={key(0)} onFit={onFit} join={join(0)} />
         <span className="mlf-thumb" aria-hidden="true" />
-        {places.map((p, i) => <Place key={p.id} place={p} on={i === at} tab={i === at} gpu={status?.gpu} onPick={(id) => onChange?.(id)} onKey={key(i)} onFit={onFit} join={(el) => { box.current[i] = el }} />)}
+        {places.map((p, i) => <Place key={p.id} place={p} on={i === at} its={at < 0 && auto.can && auto.where === p.id} tab={i === at} gpu={status?.gpu} onPick={(id) => onChange?.(id)} onKey={key(i + 1)} onFit={onFit} join={join(i + 1)} />)}
       </div>
     </div>
   )

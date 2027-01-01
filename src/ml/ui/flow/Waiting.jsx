@@ -7,7 +7,8 @@ import { Button } from '../../../components/ui'
 import { useRead } from '../run/training.js'
 import { about, IN } from './fmt.js'
 import { useStatus } from './status.js'
-import { QUEUED } from './words.js'
+import { LONG } from './need.js'
+import { MOVED, QUEUED } from './words.js'
 import './flow.css'
 
 const SHOWN = 9
@@ -48,22 +49,25 @@ function Line({ position, inLine }) {
 export default function Waiting({ run: t, onHere, stays = false }) {
   const remote = useRead(t, (x) => x.remote), waits = remote && ['queued', 'feeding'].includes(remote.status) && remote.position > 0
   const left = useEstimate(waits ? remote.estimateMs : null), status = useStatus(Boolean(waits))
-  const [moving, setMoving] = useState(false)
-  if (!waits) return null
-  const { position, inLine, where, why } = remote, other = where === 'gpu' ? 'server' : 'gpu', there = status?.[other]
-  const faster = !stays && there?.on && !there.warm && !there.busy && !there.waiting && !there.running && (left ?? 0) > 20_000 && (other !== 'gpu' || there.models?.includes(t.job?.slug))
+  const [moving, setMoving] = useState(false), long = useRef(false) // once said it stays: nothing moves when the wait gets shorter
+  if (!waits) { long.current = false; return null }
+  if (left > LONG && onHere) long.current = true
+  const { position, inLine, where, why, auto } = remote, other = where === 'gpu' ? 'server' : 'gpu', there = status?.[other], slots = status?.[where]?.slots ?? 0, word = why === 'moved' && auto ? MOVED : QUEUED[why]
+  // Whoever left the choice to us is moved without a button.
+  const faster = !auto && !stays && there?.on && !there.warm && there.busy !== 'other' && there.estimateMs === 0 && (left ?? 0) > 20_000 && (other !== 'gpu' || there.models?.includes(t.job?.slug))
   const move = async () => { setMoving(true); try { await t.move(other) } catch { /* its turn has just come */ } setMoving(false) }
   return (
     <section className="ml-panel mlf-waiting" aria-label="Your place in the line">
       <div className="mlf-waiting-words" role="status">
         <h3 className="text-h3">{position === 1 ? 'You are next' : `You are ${nth(position)} in the line`}</h3>
         <p>{left === null ? 'How long it takes is not known yet.' : left < 4000 ? 'Your turn comes any moment.' : `Your turn comes in ${about(left)}.`} {inLine > position ? `${inLine - position} more behind you.` : ''}</p>
-        {QUEUED[why] && <p>{QUEUED[why]}</p>}
+        {long.current && <p>You don’t have to wait: this browser can begin at once.</p>}
+        {word && <p>{word}</p>}
       </div>
       <Line position={position} inLine={inLine} />
-      <p className="ml-small">One run at a time works {IN[where]}. Everybody gets one turn before anybody gets a second.</p>
+      <p className="ml-small">{slots > 0 && `${slots === 1 ? 'One run at a time works' : `Up to ${slots} runs work at the same time`} ${IN[where]}. `}Everybody gets one turn before anybody gets a second.</p>
       <div className="mlf-acts">
-        {onHere && <Button variant="secondary" onClick={onHere}>Train in this browser instead</Button>}
+        {onHere && <Button variant={long.current ? 'primary' : 'secondary'} onClick={onHere}>Train in this browser instead</Button>}
         {faster && <Button variant="secondary" loading={moving} onClick={move}>{other === 'server' ? 'Go to the server, it is free' : 'Go to the card, it is free'}</Button>}
         <Button variant="subtle" onClick={() => t.stop()}>Leave the line</Button>
       </div>

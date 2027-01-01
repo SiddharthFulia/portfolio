@@ -37,4 +37,15 @@ export function Card({ works }) {
     </svg>
   )
 }
-export const PICTURE = { browser: Browser, server: Server, gpu: Card }
+/** One way in, three out, and the one that is taken. */
+export function Automatic() {
+  return (
+    <svg viewBox="0 0 64 44" aria-hidden="true">
+      <path d="M24 22h6c8 0 6-14 14-14h3M30 22c8 0 6 14 14 14h3" data-faint="" />
+      <path d="M17 22h30" data-hot="" />
+      <circle cx="11" cy="22" r="5.500" />
+      <circle cx="53" cy="8" r="4" data-faint="" /><circle cx="53" cy="36" r="4" data-faint="" /><circle cx="53" cy="22" r="4" data-hot="" />
+    </svg>
+  )
+}
+export const PICTURE = { browser: Browser, server: Server, gpu: Card, Automatic }

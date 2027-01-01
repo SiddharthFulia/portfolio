@@ -1,7 +1,7 @@
 /* Where a run happens, the line, the pieces of a large file, saved work, and what to do when
    something goes wrong. Sizes follow the box these parts stand in, not the window. */
 
-/* ── The switch: three places on one sunk sheet, the chosen one lies raised ── */
+/* ── The switch: Automatic above three places on one sunk sheet, the chosen one lies raised ── */
 .mlf-where { container: mlf-where / inline-size; min-width: 0; }
 .mlf-places { --gap: 6px; position: relative; display: grid; gap: var(--gap); padding: var(--gap); border-radius: var(--ml-round); background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line); }
 .mlf-thumb { display: none; }
@@ -56,14 +56,30 @@ svg[data-works] .mlf-fan { animation: mlf-turn 2.4s linear infinite; }
 .mlf-scale > b { position: absolute; top: -3px; left: 0; width: 6px; height: 10px; border-radius: 3px; background: rgb(var(--ink-1-c)); box-shadow: 0 0 0 2px var(--ml-panel); transition: transform 320ms var(--ease-out); }
 .mlf-fit.ant-btn { position: relative; z-index: 2; align-self: flex-start; height: auto; min-height: 44px; margin-top: 12px; }
 
+/* Automatic: a line of its own, and a ring on the place that it takes */
+.mlf-auto { display: grid; grid-template-columns: 64px minmax(0, 1fr) 20px; align-items: center; column-gap: 14px; }
+.mlf-auto > .mlf-pic { grid-row: auto; } .mlf-auto > .mlf-mark { grid-row: auto; }
+.mlf-auto-words { display: grid; gap: 2px; min-width: 0; }
+.mlf-auto .mlf-say { min-height: 6em; } /* as many lines as the longest reason needs: another one moves nothing below */
+.mlf-auto .mlf-fit.ant-btn { grid-column: 2; justify-self: start; }
+.mlf-place[data-its] .mlf-mark { box-shadow: inset 0 0 0 1.5px var(--ml-main); }
+.mlf-place[data-its] .mlf-pic [data-hot] { stroke: var(--ml-main); }
+
+@container mlf-where (min-width: 320px) { .mlf-auto .mlf-say { min-height: 4.5em; } }
+@container mlf-where (max-width: 519.98px) { .mlf-auto-words { display: contents; } .mlf-auto .mlf-name { align-self: center; } .mlf-auto .mlf-say { grid-column: 1 / -1; grid-row: 2; margin-top: 10px; } .mlf-auto .mlf-fit.ant-btn { grid-column: 1 / -1; } }
+@container mlf-where (min-width: 520px) { .mlf-auto .mlf-say { min-height: 3em; } }
 @container mlf-where (min-width: 520px) and (max-width: 719.98px) { .mlf-needs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 20px; } .mlf-note { grid-column: 1 / -1; } }
 @container mlf-where (min-width: 720px) {
   .mlf-places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mlf-place { padding: 18px 18px 18px; }
   .mlf-place[data-on] { background: none; box-shadow: none; }
+  .mlf-auto { grid-column: 1 / -1; } .mlf-goes { display: none; } /* the place beside it says it */
   .mlf-place > * { position: relative; }
   .mlf-place > .mlf-pick { position: absolute; }
-  .mlf-thumb { position: absolute; inset: var(--gap) auto var(--gap) var(--gap); display: block; width: calc((100% - var(--gap) * 4) / 3); background: var(--ml-panel); box-shadow: var(--mlf-raised); transform: translateX(calc(var(--at) * (100% + var(--gap)))); transition: transform 380ms var(--ease-out); }
+  .mlf-thumb { position: relative; grid-row: 2; grid-column: 1; display: block; background: var(--ml-panel); box-shadow: var(--mlf-raised); transform: translateX(calc(var(--at) * (100% + var(--gap)))); transition: transform 380ms var(--ease-out), opacity 200ms; }
+  .mlf-place:nth-of-type(2) { grid-row: 2; grid-column: 1; } .mlf-place:nth-of-type(3) { grid-row: 2; grid-column: 2; } .mlf-place:nth-of-type(4) { grid-row: 2; grid-column: 3; }
+  .mlf-places[data-auto] > .mlf-thumb { opacity: 0; }
+  .mlf-auto[data-on] { background: var(--ml-panel); box-shadow: var(--mlf-raised); }
   .mlf-place .mlf-place-body { display: flex; flex: 1; }
   .mlf-place-head { grid-template-columns: 64px minmax(0, 1fr) 20px; }
   .mlf-warmth { margin-top: auto; }
@@ -72,10 +88,11 @@ svg[data-works] .mlf-fan { animation: mlf-turn 2.4s linear infinite; }
   .mlf-need { font-size: 0.8125rem; }
   .mlf-place { padding: 16px 14px; }
   .mlf-place-head { grid-template-columns: minmax(0, 1fr) 20px; row-gap: 2px; }
-  .mlf-pic { grid-row: 1; grid-column: 1; margin-bottom: 10px; }
-  .mlf-mark { grid-column: 2; grid-row: 1; align-self: start; }
-  .mlf-name { grid-row: 2; grid-column: 1 / -1; } .mlf-state { grid-row: 3; grid-column: 1 / -1; }
+  .mlf-place-head > .mlf-pic { grid-row: 1; grid-column: 1; margin-bottom: 10px; }
+  .mlf-place-head > .mlf-mark { grid-column: 2; grid-row: 1; align-self: start; }
+  .mlf-place-head > .mlf-name { grid-row: 2; grid-column: 1 / -1; } .mlf-state { grid-row: 3; grid-column: 1 / -1; }
 }
+@container mlf-where (min-width: 861px) { .mlf-auto .mlf-say { min-height: 1.5em; } }
 
 /* ── What went wrong ── */
 .mlf-trouble { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; }
@@ -208,3 +225,35 @@ svg[data-works] .mlf-fan { animation: mlf-turn 2.4s linear infinite; }
 /* A result whose model was not kept */
 .mlf-notkept { max-width: 68ch; text-wrap: pretty; }
 .mlf-notkept .ml-link { min-height: 44px; }
+
+/* ── The log: the time, a dot that says what kind of line it is, and a sentence ── */
+.mlf-log { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: clamp(18px, 2.4vw, 28px); }
+.mlf-log > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; }
+.mlf-log-turn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-inline: -8px; padding-inline: 8px; border-radius: 12px; font: inherit; letter-spacing: inherit; color: inherit; }
+.mlf-log-turn > svg { color: rgb(var(--ink-2-c)); transition: rotate 220ms var(--ease-out); } .mlf-log[data-open] .mlf-log-turn > svg { rotate: 180deg; }
+.mlf-log-turn > i { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--ink-1-c) / 0.26); }
+.mlf-log-turn > i[data-live] { background: var(--ml-main); animation: mlf-live 2.4s var(--ease-in-out) infinite; }
+@keyframes mlf-live { 50% { opacity: 0.35; } }
+.mlf-log-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; } .mlf-log-tools > span { display: flex; gap: 2px; }
+.mlf-log-tools > span .ant-btn { height: auto; min-height: 44px; }
+.mlf-log-newest { flex: 1 1 100%; min-height: 3em; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; color: rgb(var(--ink-2-c)); }
+.mlf-log-newest > time { margin-right: 6px; font-size: 0.8125rem; }
+.mlf-log-body { position: relative; }
+.mlf-log-box { height: 296px; overflow: hidden auto; padding-block: 12px; border-radius: 16px; background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line); scrollbar-width: thin; }
+.mlf-log-box[data-follows] { overflow-anchor: none; }
+.mlf-log-box:focus-visible { outline: 2px solid var(--ml-main); outline-offset: 3px; }
+.mlf-log-heap { content-visibility: auto; contain-intrinsic-size: auto 3050px; }
+.mlf-log-heap > li { display: grid; grid-template-columns: max-content 7px minmax(0, 1fr); align-items: baseline; column-gap: 14px; padding: 4px 18px; font-size: 0.9375rem; line-height: 1.5; }
+.mlf-log-heap time { font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.mlf-log-heap > li > i { align-self: start; width: 7px; height: 7px; margin-top: 0.5em; border-radius: 50%; background: rgb(var(--ink-3-c)); }
+.mlf-log-heap > li[data-kind='training'] > i { background: var(--ml-main); }
+.mlf-log-heap > li[data-kind='data'] > i { background: var(--ml-cool); }
+.mlf-log-heap > li[data-kind='done'] > i { background: var(--ml-good); }
+.mlf-log-heap > li[data-kind='failed'] > i { background: var(--ml-bad); }
+.mlf-log-heap > li > span { overflow-wrap: anywhere; text-wrap: pretty; }
+.mlf-log-heap > li[data-quiet] > span { color: rgb(var(--ink-2-c)); }
+.mlf-log-heap > li > b { grid-column: 1 / -1; padding-block: 12px 4px; font-size: 0.8125rem; font-weight: 600; color: rgb(var(--ink-2-c)); }
+.mlf-log-gone { padding: 4px 18px; font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
+.mlf-log-down.ant-btn { position: absolute; right: 14px; bottom: 12px; height: auto; min-height: 44px; background: var(--ml-panel) !important; box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.6); }
+@media (max-width: 639px) { .mlf-log-tools { width: 100%; justify-content: space-between; } .mlf-log-box { height: 320px; } .mlf-log-heap > li { column-gap: 10px; padding-inline: 14px; } .mlf-log-heap { contain-intrinsic-size: auto 4200px; } }
+@media (prefers-reduced-motion: reduce) { .mlf-log-turn > svg { transition: none; } .mlf-log-turn > i[data-live] { animation: none; } }
