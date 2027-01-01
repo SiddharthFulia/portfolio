@@ -100,12 +100,12 @@ export default {
             i++
           }
           if (k < m) {
-            yield { at: ['walk', 'stop'], say: `From place ${start} on, ${k ? `“${word.slice(0, k)}” is found, but no ${word[k]} behind it` : `there is no ${word[k]}`}. Later beginnings see even less text, so stop.`, vars: { start, size: size > n ? '–' : size }, text: { cells: text, at: { start }, tone: { gone: range(0, start), now: found } }, word: { cells: word, tone: { good: range(0, k), bad: [k] } } }
+            yield { at: ['walk', 'stop'], say: `From place ${start} on (counted from 0), ${k ? `“${word.slice(0, k)}” is found, but no ${word[k]} behind it` : `there is no ${word[k]}`}. Later beginnings see even less text, so stop.`, vars: { start, size: size > n ? '–' : size }, text: { cells: text, at: { start }, tone: { gone: range(0, start), now: found } }, word: { cells: word, tone: { good: range(0, k), bad: [k] } } }
             break
           }
           const better = i - start < size
           if (better) { first = start; size = i - start }
-          yield { at: better ? ['walk', 'best'] : 'walk', say: `From place ${start}, ${m === 1 ? `the ${word} comes at ${found[0]}` : `the letters come at ${list(found)}`}. That makes ${signs(i - start)}${better ? ', the shortest piece so far.' : `, not fewer than ${size}.`}`, vars: { start, size }, text: { cells: text, at: { start }, span: { piece: [start, i - 1] }, tone: { gone: range(0, start), [better ? 'good' : 'pair']: found } }, word: { cells: word, tone: { good: range(0, m) } } }
+          yield { at: better ? ['walk', 'best'] : 'walk', say: `From place ${start} (counted from 0), ${m === 1 ? `the ${word} comes at ${found[0]}` : `the letters come at ${list(found)}`}. That makes ${signs(i - start)}${better ? ', the shortest piece so far.' : `, not fewer than ${size}.`}`, vars: { start, size }, text: { cells: text, at: { start }, span: { piece: [start, i - 1] }, tone: { gone: range(0, start), [better ? 'good' : 'pair']: found } }, word: { cells: word, tone: { good: range(0, m) } } }
         }
         const none = size > n
         yield { at: 'end', say: none ? 'The word is hidden nowhere, so the answer is an empty text.' : `The shortest piece is “${text.slice(first, first + size)}”.`, vars: { size: none ? '–' : size }, text: { cells: text, span: none ? {} : { piece: [first, first + size - 1] }, tone: { good: none ? [] : range(first, first + size) } }, word: { cells: word } }
@@ -205,7 +205,7 @@ string shortestPiece(const string& text, const string& word) {
       ],
       right: 'A piece that hides “pan” and ends with this n is a piece that hides “pa” before it, plus the way to this n. For a fixed end the latest beginning is the shortest piece, and the latest beginning for “pan” is that for “pa”. So each number is right if the one on its left was.',
       use: 'When the text comes in sign by sign and cannot be read twice, or when a worst case without luck matters.',
-      views: { text: { type: 'row', label: 'text' }, word: { type: 'row', label: 'word', index: false }, start: { type: 'row', label: 'latest beginning for the word up to here', index: false } },
+      views: { text: { type: 'row', label: 'text' }, word: { type: 'row', label: 'word', index: false }, start: { type: 'row', label: 'latest beginning up to here, counted from 0', index: false } },
       *steps({ text, word }) {
         const n = text.length, m = word.length, start = Array(m + 1).fill(-1)
         let first = 0, size = n + 1
@@ -221,7 +221,7 @@ string shortestPiece(const string& text, const string& word) {
             const before = start[k]
             start[k] = start[k - 1]
             hit.push(k - 1)
-            if (k === 1) says.push(`“${word[0]}” can begin right here, at ${i}`)
+            if (k === 1) says.push(`“${word[0]}” can begin right here`)
             else if (start[k] < 0) says.push(`“${word.slice(0, k)}” would need “${word.slice(0, k - 1)}” in front, which has not come`)
             else if (start[k] === before) says.push(`“${word.slice(0, k)}” still begins at ${before} at the latest`)
             else says.push(`“${word.slice(0, k)}” takes over the ${start[k]} from “${word.slice(0, k - 1)}”`)
@@ -229,10 +229,10 @@ string shortestPiece(const string& text, const string& word) {
           if (!hit.length) { skipped.push(i); continue }
           const whole = hit.includes(m - 1) && start[m] >= 0, better = start[m] >= 0 && i - start[m] + 1 < size
           if (better) { first = start[m]; size = i - first + 1 }
-          yield { at: ['pass', ...(better ? ['best'] : [])], say: `${text[i]} at ${i}: ${says.slice(0, 2).join(', and ')}.${whole ? ` A piece of ${signs(i - start[m] + 1)}${better ? ', the best so far.' : ', not shorter.'}` : ''}`, vars: vars(i), text: { cells: text, at: { i }, span: whole ? { piece: [start[m], i] } : {}, tone: { now: [i], gone: skipped } }, word: { cells: word, tone: { now: hit } }, start: show({ now: hit, ...(whole && better ? { good: [m - 1] } : {}) }) }
+          yield { at: ['pass', ...(better ? ['best'] : [])], say: `${text[i]} at place ${i}, counted from 0: ${says.slice(0, 2).join(', and ')}.${whole ? ` A piece of ${signs(i - start[m] + 1)}${better ? ', the best so far.' : ', not shorter.'}` : ''}`, vars: vars(i), text: { cells: text, at: { i }, span: whole ? { piece: [start[m], i] } : {}, tone: { now: [i], gone: skipped } }, word: { cells: word, tone: { now: hit } }, start: show({ now: hit, ...(whole && better ? { good: [m - 1] } : {}) }) }
         }
         const none = size > n
-        yield { at: 'end', say: none ? 'The whole word never got a beginning. It is hidden nowhere.' : `The text is read. The shortest piece begins at ${first} and has ${signs(size)}: “${text.slice(first, first + size)}”.`, vars: { size: none ? '–' : size }, text: { cells: text, span: none ? {} : { piece: [first, first + size - 1] }, tone: { good: none ? [] : range(first, first + size) } }, word: { cells: word }, start: show() }
+        yield { at: 'end', say: none ? 'The whole word never got a beginning. It is hidden nowhere.' : `The text is read. The shortest piece has ${signs(size)}: “${text.slice(first, first + size)}”.`, vars: { size: none ? '–' : size }, text: { cells: text, span: none ? {} : { piece: [first, first + size - 1] }, tone: { good: none ? [] : range(first, first + size) } }, word: { cells: word }, start: show() }
         return none ? '' : text.slice(first, first + size)
       },
       code: {
@@ -342,12 +342,12 @@ string shortestPiece(const string& text, const string& word) {
             if (text[i] === word[k]) {
               there.push(i)
               k++
-              yield draw('ahead', `${k === 1 ? `The first ${word[0]} from place ${from} on` : `The next ${word[k - 1]}`} stands at ${i}.${k === m ? ' That was the last letter: no piece from here can end earlier.' : ''}`, { pair: [...there] }, { pair: range(0, k) }, { i })
+              yield draw('ahead', `${k === 1 ? `Here is the first ${word[0]}${from ? ' behind the last beginning' : ''}` : `Here is the next ${word[k - 1]}`}.${k === m ? ' That was the last letter: no piece from here can end earlier.' : ''}`, { pair: [...there] }, { pair: range(0, k) }, { i })
             }
             i++
           }
           if (k < m) {
-            yield draw(['ahead', 'stop'], `From place ${from} on, ${k ? `no ${word[k]} comes any more` : `there is no ${word[0]}`}. So no further piece hides the word.`, { pair: [...there] }, { pair: range(0, k), bad: [k] }, { i: n - 1 })
+            yield draw(['ahead', 'stop'], `${k ? `No ${word[k]} comes any more` : from ? `No ${word[0]} comes behind the last beginning` : `There is no ${word[0]}`}. So no ${from ? 'further ' : ''}piece hides the word.`, { pair: [...there] }, { pair: range(0, k), bad: [k] }, { i: n - 1 })
             break
           }
           const end = i - 1, back = []
@@ -356,12 +356,12 @@ string shortestPiece(const string& text, const string& word) {
             if (text[i] === word[k - 1]) {
               back.push(i)
               k--
-              yield draw('back', i === end ? `Turn round at ${end}. The ${word[m - 1]} here stays the end.` : k ? `Going back, the ${word[k]} nearest to the end stands at ${i}.` : `And the nearest ${word[0]} at ${i}. ${i > there[0] ? `That is ${i - there[0]} closer than the ${word[0]} at ${there[0]} from the way there.` : `It is the one from the way there.`}`, { good: [...back] }, { good: range(k, m) }, { i, end })
+              yield draw('back', i === end ? `Turn round here. This ${word[m - 1]} stays the end.` : k ? `Going back, this is the first ${word[k]} that comes.` : `And this is the first ${word[0]} on the way back. ${i > there[0] ? `It is ${i - there[0]} ${i - there[0] === 1 ? 'place' : 'places'} closer than the one from the way there.` : 'It is the one from the way there.'}`, { good: [...back] }, { good: range(k, m) }, { i, end })
             }
           }
           const long = end - i + 1, better = long < size
           if (better) { first = i; size = long }
-          yield draw([...(better ? ['best'] : []), 'next'], `“${text.slice(i, end + 1)}” has ${signs(long)}${better ? ', the shortest so far' : `, not fewer than ${size}`}. ${i + 1 < n ? `Every beginning up to ${i} is done, go on at ${i + 1}.` : 'The text ends here.'}`, { [better ? 'good' : 'kept']: range(i, end + 1) }, {}, { i }, [i, end])
+          yield draw([...(better ? ['best'] : []), 'next'], `“${text.slice(i, end + 1)}” has ${signs(long)}${better ? ', the shortest so far' : `, not fewer than ${size}`}. ${i + 1 < n ? 'Every beginning up to this one is done, go on right behind it.' : 'The text ends here.'}`, { [better ? 'good' : 'kept']: range(i, end + 1) }, {}, { i }, [i, end])
           i++
           from = i
         }

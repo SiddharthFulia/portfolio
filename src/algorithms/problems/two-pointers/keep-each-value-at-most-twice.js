@@ -53,7 +53,7 @@ export default {
     { name: 'No books', in: { books: [] }, breaks: 'Code that puts the first two entries on the shelf without looking whether there are any.', catches: ['Takes the first two without looking'] },
     { name: 'One book', in: { books: [7] }, breaks: 'The same once more: the first entry exists, but a second one does not.', catches: ['Takes the first two without looking'] },
     { name: 'Five copies of one title', in: { books: [6, 6, 6, 6, 6] }, breaks: 'Deleting a book and stepping on at once. The next copy has moved up to this very place and is never looked at.', catches: ['Steps on after a deletion'] },
-    { name: 'A pair behind three copies', in: { books: [1, 1, 1, 2, 2] }, breaks: 'Comparing with the entry two places before the one you read. The first 2 has been copied there already, so the second 2 looks like a third one.', catches: ['Compares with the list instead of the result'] },
+    { name: 'A pair behind three copies', in: { books: [4, 4, 4, 9, 9] }, breaks: 'Comparing with the entry two places before the one you read. The first 9 has been copied there already, so the second 9 looks like a third one.', catches: ['Compares with the list instead of the result'] },
     { name: 'Nothing but pairs', in: { books: [1, 1, 2, 2, 3, 3] }, breaks: 'A counter for repeats that is not set back when a new title begins. From the second pair on it is too high.', catches: ['Never sets the counter back'] },
     { name: 'Too many copies at the end', in: { books: [2, 4, 9, 9, 9] }, breaks: 'Throwing out a title altogether because it comes too often. Two copies of 9 have to stay.', catches: ['Throws out the whole title'] },
     { name: 'Smallest and largest number', in: { books: [1, 1, 1, 1000000000, 1000000000, 1000000000] }, breaks: 'Java code that compares Integer objects with ==. From 128 on, two equal numbers are usually two different objects.', catches: ['Compares with the list instead of the result'] },
@@ -81,13 +81,13 @@ export default {
       *steps({ books }) {
         let size = books.length, i = 2
         const draw = (at, say, tone, where = { i }) => ({ at, say, vars: { i, size }, books: { cells: books, at: where, tone: { gone: range(size, books.length), ...tone } } })
-        yield draw('start', size > 2 ? `The first two books can stay in any case. Begin at place 2.` : `With ${copies(size).replace('copy', 'book').replace('copies', 'books')} there can be no third copy.`, { kept: range(0, Math.min(2, size)) }, size > 2 ? { i } : {})
+        yield draw('start', size > 2 ? 'The first two books can stay in any case. Begin with the third one.' : `With ${copies(size).replace('copy', 'book').replace('copies', 'books')} there can be no third copy.`, { kept: range(0, Math.min(2, size)) }, size > 2 ? { i } : {})
         while (i < size) {
           const x = books[i]
           if (x === books[i - 2]) {
             for (let j = i; j < size - 1; j++) books[j] = books[j + 1]
             size--
-            yield draw('delete', i < size ? `A third ${x} stood at place ${i}. Take it out: ${size - i === 1 ? 'the book behind it moves' : `the ${size - i} books behind it move`} up, and now ${books[i]} stands here.` : `A third ${x} stood at place ${i}, the last one. Take it out, nothing has to move.`, { kept: range(0, i), now: i < size ? [i] : [] }, i < size ? { i } : {})
+            yield draw('delete', i < size ? `A third ${x} stood here. Take it out: ${size - i === 1 ? 'the book behind it moves' : `the ${size - i} books behind it move`} up, and now ${books[i]} is in this place.` : `The last book was a third ${x}. Take it out, nothing has to move.`, { kept: range(0, i), now: i < size ? [i] : [] }, i < size ? { i } : {})
           } else {
             yield draw('stays', `${x} is not the same title as ${books[i - 2]} two places before. It stays.`, { kept: range(0, i), pair: [i - 2], good: [i] })
             i++
@@ -179,7 +179,7 @@ vector<int>& keepTwo(vector<int>& books) {
           let end = start
           while (end < n && books[end] === value) end++
           const stay = Math.min(2, end - start)
-          yield { at: 'run', say: `Title ${value} goes from place ${start} to ${end - 1}: ${copies(end - start)}. ${end - start > 2 ? 'Two of them may stay.' : end - start === 2 ? 'Both may stay.' : 'It stays.'}`, vars: { write, start, end }, books: { cells: books, at: { write }, span: { run: [start, end - 1] }, tone: { kept: range(0, write), gone: range(write, start), pair: range(start, end) } } }
+          yield { at: 'run', say: `${start ? 'Next comes' : 'First comes'} title ${value} with ${copies(end - start)}. ${end - start > 2 ? 'Two of them may stay.' : end - start === 2 ? 'Both may stay.' : 'It stays.'}`, vars: { write, start, end }, books: { cells: books, at: { write }, span: { run: [start, end - 1] }, tone: { kept: range(0, write), gone: range(write, start), pair: range(start, end) } } }
           for (let copy = 0; copy < stay; copy++) books[write + copy] = value
           const moved = write < start
           write += stay
@@ -282,7 +282,7 @@ vector<int>& keepTwo(vector<int>& books) {
         const n = books.length
         let write = 0
         const draw = (at, say, read, tone, shown = { read, write }) => ({ at, say, vars: { read, write }, books: { cells: books, at: Object.fromEntries(Object.entries(shown).filter(([, i]) => i < n)), span: write ? { shelf: [0, write - 1] } : {}, tone } })
-        yield { at: 'begin', say: n ? 'The shelf will grow at the front of the same list. Its first free place is 0.' : 'There are no books.', vars: { write }, books: { cells: books, at: n ? { write } : {} } }
+        yield { at: 'begin', say: n ? 'The shelf will grow at the front of the same list. Its first free place is the very first one.' : 'There are no books.', vars: { write }, books: { cells: books, at: n ? { write } : {} } }
         for (let read = 0; read < n; read++) {
           const x = books[read]
           if (write < 2) {
@@ -431,7 +431,7 @@ function keepTwo(books) {
     },
   ],
   mistakes: [
-    { title: 'Comparing with the wrong “two before”', text: 'As soon as one book has been passed over, the front of the list has changed. `books[read - 2]` may hold a copy that was just written there. Count back from the end of the result: `books[write - 2]`.', wrong: 'Compares with the list instead of the result', shows: { books: [1, 1, 1, 2, 2] } },
+    { title: 'Comparing with the wrong “two before”', text: 'As soon as one book has been passed over, the front of the list has changed. `books[read - 2]` may hold a copy that was just written there. Count back from the end of the result: `books[write - 2]`.', wrong: 'Compares with the list instead of the result', shows: { books: [4, 4, 4, 9, 9] } },
     { title: 'Going on after a deletion', text: 'When a book is taken out, the next one moves to its place. A loop that steps on anyway jumps over it, so four equal books leave three. Step on only when nothing was deleted.', wrong: 'Steps on after a deletion', shows: { books: [4, 4, 4, 4] } },
     { title: 'A counter that runs on', text: 'If you count repeats, the counter belongs to one title. It has to go back to 1 when the title changes, or the second pair in the list loses a book.', wrong: 'Never sets the counter back', shows: { books: [1, 1, 2, 2] } },
     { title: 'Two free places that do not exist', text: 'The first two books always stay, but the list may have only one book or none. `write < 2` in the condition takes care of that, without a case of its own.', wrong: 'Takes the first two without looking', shows: { books: [5] } },
