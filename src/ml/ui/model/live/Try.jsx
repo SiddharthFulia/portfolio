@@ -5,17 +5,17 @@ import { useNear } from '../useWayRuns'
 import { useTrained } from './useTrained'
 import './live.css'
 
-const Play = lazy(() => import('./Play')), Make = lazy(() => import('./Make')), Message = lazy(() => import('./Message')), Ask = lazy(() => import('./Ask'))
+const Play = lazy(() => import('./Play')), Make = lazy(() => import('./Make')), Pad = lazy(() => import('./Pad')), Message = lazy(() => import('./Message')), Ask = lazy(() => import('./Ask'))
 
 /** Which boxes a model has on this data. */
 export function boxesOf(model, data) {
   const sorts = model.task === 'classification' && !!model.proba
-  return [model.play && 'play', model.make && data?.n && 'make', sorts && data?.texts && 'message', ...(model.ask ?? []).map((q) => q.id)].filter(Boolean)
+  return [model.play && 'play', model.make && data?.n && 'make', sorts && data?.picture && 'pad', sorts && data?.texts && 'message', ...(model.ask ?? []).map((q) => q.id)].filter(Boolean)
 }
-const BOX = { play: Play, make: Make, message: Message }
+const BOX = { play: Play, make: Make, pad: Pad, message: Message }
 
 export default function Try({ loaded, t, data, names }) {
-  const { model } = loaded, box = useRef(null), [near, setNear] = useState(false), got = useTrained(t, loaded.page.slug, data)
+  const { model } = loaded, box = useRef(null), [near, setNear] = useState(false), got = useTrained(t, loaded.page.slug, data, near)
   useNear(box, useRef(() => setNear(true)).current)
   return (
     <div ref={box} className="mlm-try">
