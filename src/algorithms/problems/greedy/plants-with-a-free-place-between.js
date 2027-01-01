@@ -436,7 +436,7 @@ function mostNewPlants(bed) {
   questions: [
     { q: 'Why is it never wrong to plant as early as possible?', a: 'Every new plant blocks the place behind it. The earlier it stands, the earlier that place lies, and the more is left for the others. Places before the first possible one cannot be used in any case, so nothing is lost there.' },
     { q: 'What if I only want to know whether m more plants fit?', a: 'Do the same walk and stop as soon as `more` has reached m. If the walk ends before that, the answer is no.' },
-    { q: 'What if two free places are needed between plants?', a: 'The rule stays: plant at the first possible place. Only the look at the neighbours goes two places in each direction. In the formula 2 becomes 3, and the imagined places at the edges have to be adjusted.' },
+    { q: 'What if two free places are needed between plants?', a: 'The rule stays: plant at the first possible place. Only the look at the neighbours goes two places in each direction. The formula becomes (g - 2) / 3, and two free places are imagined outside each edge instead of one.' },
     { q: 'What if some places are worth more than others?', a: 'Then the first possible place may be a poor one, and the swap costs something. Keep the best for both cases as in the first solution and add the value of the place in place of 1.' },
     { q: 'Would it work from right to left too?', a: 'Yes, by the same argument with the sides changed. The number is the same, but the places may be others: in a bed with four free places you get 1 and 3 in place of 0 and 2.' },
   ],

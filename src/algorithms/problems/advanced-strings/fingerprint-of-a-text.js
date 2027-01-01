@@ -243,7 +243,7 @@ int fingerprint(const string& text, int base, int m) {
       idea: [
         'Think of typing a number into a calculator: after 2, 5 and 1 it shows 251. If you type 4, everything moves up one place and the 4 is added. That is 251 · 10 + 4.',
         'Do the same with the letters. For each one multiply the value so far by the base and add the new digit.',
-        'After each step take the remainder by m. So the value never gets larger than m times the base.',
+        'After each step take the remainder by m. So the value never gets larger than m times the base, plus 26.',
       ],
       right: 'After each letter `value` is the fingerprint of the beginning read so far. It starts right with 0 for nothing. One more letter gives every digit before it one place more, and that is the multiplication by the base. Its own digit stands in the ones, so it is added as it is. Taking the remainder in between does not change the last one.',
       use: 'The usual way. It reads the text once from the front, so it also works while the text is still coming in.',
@@ -362,7 +362,7 @@ function fingerprint(text, base, m) {
     { title: 'Using 32 bits for the product', text: 'The value can be nearly a billion, and it is multiplied by the base before the remainder is taken. In Java and C++ this product needs `long` or `long long`, also if the answer fits into an int.' },
   ],
   questions: [
-    { q: 'Can two different texts have the same fingerprint?', a: 'Yes, because there are more texts than remainders. With a prime m near a billion it is rare: for two texts that have nothing to do with it, the chance is about n to a billion. So a different fingerprint proves that the texts differ, an equal one is only a strong hint.' },
+    { q: 'Can two different texts have the same fingerprint?', a: 'Yes, because there are more texts than remainders. With a prime m near a billion it is rare: for two long texts that have nothing to do with it, the chance is about one in a billion. So a different fingerprint proves that the texts differ, an equal one is only a strong hint.' },
     { q: 'Why does a count as 1 and not as 0?', a: 'With 0 an a in front would change nothing. “a”, “aa” and “aaa” would all have the fingerprint 0, just as 007 is the same number as 7.' },
     { q: 'Which base and which m should I take?', a: 'A prime for m, as large as the products allow, and a base larger than the largest digit. If somebody could choose texts to annoy you, draw the base by chance when the program starts.' },
     { q: 'What does this have to do with searching?', a: 'When a piece of a text moves on by one letter, its fingerprint can be corrected in a few steps, without reading the piece again. That is why it is called rolling. The search of Rabin and Karp is built on it.' },

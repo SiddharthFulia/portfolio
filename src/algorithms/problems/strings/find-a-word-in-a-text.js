@@ -177,7 +177,7 @@ int findWord(const string& text, const string& word) {
       idea: [
         'Turn each piece of text into a number, its fingerprint: read the letters as digits of a large number and keep only the remainder after dividing by a prime. If the numbers of two pieces differ, the pieces differ too, so one comparison replaces m.',
         'When the piece moves on by one, its fingerprint need not be worked out anew. Take away the share of the letter that leaves, multiply by the base and add the letter that comes in.',
-        'The drawing takes the remainder by 101 so that the numbers stay short. The code uses a prime near a billion, where equal numbers for different pieces are very rare.',
+        'The drawing counts a as 1, b as 2 and so on, with the base 31 and the remainder by 101, so that the numbers stay short. The code uses a prime near a billion, where equal numbers for different pieces are very rare.',
       ],
       right: 'Equal pieces always have equal fingerprints, so the word cannot be missed. Different pieces can share one by chance, because there are more pieces than remainders. That is why the letters are compared once more before the place is returned. So the answer is right in any case, chance only touches the time.',
       use: 'When many words of the same length are searched at once: put all their fingerprints into a set and make a single walk.',
@@ -286,8 +286,8 @@ int findWord(const string& text, const string& word) {
   const long long prime = 1000000007, base = 256;
   long long wanted = 0, current = 0, high = 1;
   for (int i = 0; i < m; i++) {
-    wanted = (wanted * base + word[i]) % prime;                  //@ first
-    current = (current * base + text[i]) % prime;                //@ first
+    wanted = (wanted * base + (unsigned char)word[i]) % prime;   //@ first
+    current = (current * base + (unsigned char)text[i]) % prime; //@ first
     if (i > 0) high = high * base % prime;
   }
   for (int place = 0; place + m <= n; place++) {
@@ -295,9 +295,9 @@ int findWord(const string& text, const string& word) {
       return place;                                              //@ found
     }
     if (place + m < n) {
-      long long share = text[place] * high % prime;              //@ roll
+      long long share = (unsigned char)text[place] * high % prime;   //@ roll
       current = (current - share + prime) % prime;               //@ roll
-      current = (current * base + text[place + m]) % prime;      //@ roll
+      current = (current * base + (unsigned char)text[place + m]) % prime;   //@ roll
     }
   }
   return -1;                                                     //@ none
@@ -509,7 +509,7 @@ function findWord(text, word) {
   questions: [
     { q: 'Do I need this when every language has a search built in?', a: 'For your own programs take the built-in one, it is well tested and quick. Knowing the idea pays off when the task changes a little: counting overlapping copies, searching in a stream, finding repeats inside a word.' },
     { q: 'What is the border table good for apart from searching?', a: 'It tells how a text repeats itself. From its last entry you can read off whether a word consists of equal pieces, and with it you can find the largest overlap of two words.' },
-    { q: 'Which way is the fastest in practice?', a: 'For ordinary text the first one, since most places are given up after one or two letters. The other two are safe against bad cases, such as long runs of the same letter or texts that somebody made slow on purpose.' },
+    { q: 'Which way is the fastest in practice?', a: 'For ordinary text the first one, since most places are given up after one or two letters. The other two are safe against bad cases such as long runs of the same letter. If somebody makes a text slow on purpose, only the third stays fast: whoever knows the prime and the base of the second can make every fingerprint equal to that of the word.' },
     { q: 'How do I find all places and not only the first?', a: 'Do not return at a hit, but write the place down. In the third way set `k` to the last entry of the table afterwards, so that copies that overlap are found too.' },
     { q: 'Why a prime for the fingerprint?', a: 'With a prime the remainders spread evenly over all possible values. If base and divisor had a common factor, the first letters of a long word would lose their influence on the number.' },
   ],

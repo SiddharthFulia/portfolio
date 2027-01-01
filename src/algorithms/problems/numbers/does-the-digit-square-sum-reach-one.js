@@ -88,7 +88,7 @@ export default {
         'Press the button and write down each number in a set. If the 1 comes, the lamp goes on. If a number comes that is in the set already, the toy runs in a circle, and the 1 is not in it.',
       ],
       right: 'What comes next depends only on the number that is shown. So once a number comes back, everything after it comes back too, in the same order. If 1 were ahead, it would have come in the first round. And a repeat must come, because there are only finitely many numbers up to 1,215.',
-      use: 'As the first idea, and whenever you also want to know the numbers on the way or the length of the circle.',
+      use: 'As the first idea, and whenever you also want to know the numbers on the way. For the length of the circle, note with each number after how many presses it came. When one repeats, subtract its note from the presses so far.',
       views: { way: { type: 'graph', directed: true, label: 'numbers on the display' }, seen: { type: 'set', label: 'written down' } },
       *steps({ n }) {
         const way = walk(n), look = picture(way), { shown, back } = way, seen = []

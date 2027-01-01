@@ -429,7 +429,7 @@ function emptyPlaces(stickers) {
     { q: 'How many places usually stay empty?', a: 'More than most people think: about 37 of 100 if you buy 100 stickers at random. To fill all 100 places you need about 519 stickers on average. This is known as the coupon collector’s problem.' },
     { q: 'Why does it matter that the numbers go from 1 to n?', a: 'Because then every number is also a place of the list. With larger numbers there would be no place to turn over, and you would need a set.' },
     { q: 'Is a list that I may change really no extra memory?', a: 'It is memory that is there anyway. The trick uses one bit of each number that nobody needs, the sign. If the list belongs to somebody else, take off the signs at the end or use a sheet of ticks.' },
-    { q: 'Can I find the numbers that are there twice in the same way?', a: 'Yes. When a sticker tells you to turn over a place that is turned over already, its number has come before. Note it at that moment.' },
+    { q: 'Can I find the numbers that are there twice in the same way?', a: 'Yes. When a sticker tells you to turn over a place that is turned over already, its number has come before. Note it at that moment. A number that is there three times gets noted twice, so take out repeats at the end.' },
     { q: 'What if a 0 can occur?', a: 'A 0 has no minus sign. Say the numbers go from 0 to n − 1. Then mark a place by adding n to it, once. A number of n or more is a mark, and its remainder when divided by n is the old number.' },
   ],
   related: ['smallest-missing-positive-number', 'missing-number-from-zero-to-n', 'find-the-repeated-number'],

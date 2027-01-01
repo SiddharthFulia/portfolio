@@ -90,7 +90,7 @@ export default {
         'One entry says: `fewest[a]` is the smallest number of coins that pay the amount `a`. For 0 it is 0.',
         'Work from small to large. The last coin you lay down has one of the values in `coins`. Before it, the amount was smaller by just that value, and for this smaller amount the answer is in the table. Take the best of these entries and add 1.',
       ],
-      right: 'Every payment has a last coin, and what lies there before it is a payment for a smaller amount. That one has to be a best one, or it could be exchanged for a shorter one. Every coin is tried as the last one, so the best payment is among them. Nothing here depends on the coins being friendly.',
+      right: 'Every payment has a last coin, and what lies there before it is a payment for a smaller amount. That one has to be a best one, or it could be exchanged for a shorter one. Every coin is tried as the last one, so the best payment is among them. Nothing here depends on the coins being friendly, as long as there is a coin of 1: the code begins with `best = a`, that is paying with ones alone.',
       use: 'When the coins are not friendly, as with 1, 4 and 6. There this table is needed, and the quick ways below can be wrong.',
       views: { coins: { type: 'set', label: 'coins' }, fewest: { type: 'grid', label: 'fewest coins for each amount' } },
       *steps({ coins, amount }) {

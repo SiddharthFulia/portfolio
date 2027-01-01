@@ -191,7 +191,7 @@ TreeNode* buildTree(const vector<int>& nums) {
         'Build the left side first. After that, the next number that was not used yet belongs on top, because all smaller ones are placed. Then build the right side with the rest.',
       ],
       right: 'The nodes get their numbers in the order left side, top, right side. In a search tree that is just the rising order, and the list is in rising order. So each node gets the number that belongs there. The counts on both sides differ by at most one, which keeps the tree low.',
-      use: 'When you cannot jump to the middle: the numbers come from a linked list, from a file or one at a time from somewhere else.',
+      use: 'When you cannot jump to the middle: the numbers come from a linked list, from a file or one at a time from somewhere else. Only how many there are has to be known from the start.',
       views: { nums: { type: 'row', label: 'nums, read from left to right' }, tree: { type: 'tree', label: 'tree, empty nodes wait for their number' } },
       *steps({ nums }) {
         const cells = [], kids = []

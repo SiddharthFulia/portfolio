@@ -153,7 +153,7 @@ int firstDark(const vector<bool>& dark) {
           seen.add(hi)
           lo = hi
           hi = next
-          yield draw('jump', `Lamp ${was} burns, so the break is behind it. The next jump, twice as long, leads to place ${next}${next >= n ? ', which is behind the end' : ''}.`, {}, { at: { lo, ...(hi <= n && { hi }) }, tone: { kept: range(0, was), now: [was] } })
+          yield draw('jump', `Lamp ${was} burns, so the break is behind it. ${was ? 'The next jump, twice as long, leads' : 'The first jump is one step long and leads'} to place ${next}${next >= n ? ', which is behind the end' : ''}.`, {}, { at: { lo, ...(hi <= n && { hi }) }, tone: { kept: range(0, was), now: [was] } })
         }
         if (hi < n) seen.add(hi)
         const past = hi >= n
@@ -377,9 +377,9 @@ function firstDark(dark) {
   questions: [
     { q: 'Why does this work without a sorted list?', a: 'All that halving needs is one point where the answer changes from no to yes. A search in a sorted list is a special case: there the question is “is the number at this place at least as large as the one I look for?”' },
     { q: 'What if the answers are mixed, with a no after a yes?', a: 'Then one look no longer speaks for all lamps on one side. The method still ends at a place where a no is followed by a yes, but that need not be the first yes.' },
-    { q: 'How few questions can be enough?', a: 'For n lamps there are n + 1 possible answers, and each look splits them into two groups. So at least log n looks, rounded up, are needed in the worst case. Halving reaches that number.' },
+    { q: 'How few questions can be enough?', a: 'For n lamps there are n + 1 possible answers, and each look splits them into two groups. So at least log₂(n + 1) looks, rounded up, are needed in the worst case. Halving reaches that number: 4 looks for 8 lamps.' },
     { q: 'How do I find the last no instead?', a: 'It stands directly before the first yes. At the end of the loop it is `lo`, and -1 means that there is none.' },
-    { q: 'What if the question is a calculation and not a list?', a: 'Put a function in the place of `dark[middle]`. Nothing else changes. That is how the smallest rate, the largest distance or the shortest limit is found that is just good enough.' },
+    { q: 'What if the question is a calculation and not a list?', a: 'Put a function in the place of `dark[middle]`, and begin with a `lo` that is surely no and a `hi` that is surely yes. For the smallest rate or the shortest limit that is enough, the answer is `hi`. For the largest distance that still works ask “is it too far?”, then the answer is `lo`.' },
   ],
   related: ['find-a-number-in-a-sorted-list', 'first-and-last-place-of-a-value', 'slowest-rate-that-finishes-in-time'],
 }
