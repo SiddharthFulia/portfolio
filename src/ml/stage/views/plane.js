@@ -33,7 +33,7 @@ class Plane extends Pane {
     const { lines, marks, rings, links, lit } = this.view
     // what was there and glides, what comes, and what goes
     const old = this.lines
-    this.lines = (lines ?? NONE).map((l, i) => { const was = old[i], p = was && was.label === l.label ? was.poly : new Poly(); return { poly: p.to(l.points, k), tone: l.tone ?? 'main', dash: l.dash, label: l.label ?? '', wide: l.wide } })
+    this.lines = (lines ?? NONE).map((l, i) => { const last = old[i], was = last && last.label === (l.label ?? '') ? last : null; return { poly: (was?.poly ?? new Poly()).to(l.points, k), tone: l.tone ?? 'main', dash: l.dash, label: l.label ?? '', wide: l.wide, rank: was?.rank } })
     this.marks = (marks ?? NONE).map((m, i) => { const was = this.marks[i]; return { fx: was ? was.fx + (was.x - was.fx) * k : m.x, fy: was ? was.fy + (was.y - was.fy) * k : m.y, x: m.x, y: m.y, label: label(m.label), tone: m.tone ?? toneOf(i), born: !was } })
     this.rings = (rings ?? NONE).map((r, i) => {
       const was = this.rings[i], at = (f) => (was ? was.from[f] + (was[f] - was.from[f]) * k : f === 'rx' || f === 'ry' ? r[f] * 0.6 : r[f])
@@ -200,9 +200,11 @@ class Plane extends Pane {
       const old = fits && !was.classes ? was.layers[0] : null, to = wider(f.v, f.w, f.h), from = old ? old.from : to.slice()
       if (old) for (let i = 0; i < to.length; i++) from[i] += (old.to[i] - from[i]) * k
       next.layers.push({ from, to })
-      // The heights of the lines hold for the whole run as long as they still cut the field.
-      const keep = old && was.levels?.some((l) => l > lo && l < hi) && hi - lo > (was.levels.at(-1) - was.levels[0]) * 0.5
+      // The heights of the lines hold as long as they lie well in the field. Where it has grown or shrunk, the old lines fade while the new ones come.
+      const cut = old ? was.levels.reduce((n, l) => n + (l > lo && l < hi ? 1 : 0), 0) : 0, size = old ? (hi - lo) / (was.made || 1) : 0
+      const keep = cut >= 5 && size < 1.35 && size > 0.6
       next.levels = keep ? was.levels : hi > lo ? Array.from({ length: 7 }, (_, i) => lo + ((i + 1) / 8) * (hi - lo)) : NONE
+      next.made = keep ? was.made : hi - lo; next.past = keep || !old ? null : was.levels
     }
     this.field = next
     this.#tint()
@@ -244,9 +246,14 @@ class Plane extends Pane {
     g.lineJoin = g.lineCap = 'round'
     if (F.levels) {
       const L = F.layers[0]
-      g.strokeStyle = theme.css('ink1', 0.2); g.lineWidth = 1; g.beginPath()
-      for (const level of F.levels) contour(g, L.from, L.to, k, w, h, level, ox, oy, dx, dy)
-      g.stroke()
+      g.lineWidth = 1
+      for (const levels of [F.past, F.levels]) {
+        const seen = 0.2 * (!F.past ? 1 : levels === F.past ? 1 - k : k)
+        if (!levels || seen < 0.01) continue
+        g.strokeStyle = theme.css('ink1', seen); g.beginPath()
+        for (const level of levels) contour(g, L.from, L.to, k, w, h, level, ox, oy, dx, dy)
+        g.stroke()
+      }
       if (F.two) { g.strokeStyle = theme.css('ink1', 0.8); g.lineWidth = 1.75; g.beginPath(); contour(g, L.from, L.to, k, w, h, 0, ox, oy, dx, dy); g.stroke() }
       return
     }
@@ -318,7 +325,7 @@ class Plane extends Pane {
     g.setLineDash(NONE); g.globalAlpha = 1
     for (const m of this.marks) this.#drawMark(g, m, k)
     if (this.hover) this.#drawHover(g, k)
-    if (!this.env.small) for (const l of this.lines) if (l.label && l.poly.n) this.#lineName(g, l, k)
+    if (!this.env.small) this.#lineNames(k)
     g.restore()
   }
   #px(i, k) { return this.axes.X(this.fx[i] + (this.tx[i] - this.fx[i]) * k) }
@@ -365,16 +372,34 @@ class Plane extends Pane {
     g.strokeStyle = theme.css('ink1', 0.95); g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 12.5 * (m.born ? 0.5 + 0.5 * k : 1), 0, TAU); g.stroke()
     if (m.side) tag(this, m.label, x + m.side[0], y + m.side[1], TAG)
   }
-  #lineName(g, l, k) {
-    const a = this.axes, p = l.poly, end = Math.floor(p.upTo(k))
-    for (let i = end; i >= 0; i--) { // the last point of the line that is inside
+  /** Where the name of a line stands: above its last point that is inside, or where it crosses when both ends are outside. */
+  #lineEnd(l, k, out) {
+    const a = this.axes, p = l.poly
+    for (let i = Math.floor(p.upTo(k)); i >= 0; i--) {
       const x = a.X(p.nowX(i, k)), y = a.Y(p.nowY(i, k))
-      if (a.holds(x, y, 1)) { tag(this, l.label, x - 6, y - 14, { align: x > a.left + a.pw * 0.3 ? 'right' : 'left', bound: a }); return }
+      if (a.holds(x, y, 1)) { out.x = x > a.left + a.pw * 0.3 ? x - 6 - out.w : x - 6; out.y = y - 14; return true }
     }
-    if (p.n >= 2) { // both ends are outside: where it crosses the middle
-      const x = a.left + a.pw * 0.78, v = a.backX(x), x0 = p.nowX(0, k), x1 = p.nowX(p.n - 1, k), q = (v - x0) / (x1 - x0), y = a.Y(p.nowY(0, k) + (p.nowY(p.n - 1, k) - p.nowY(0, k)) * q)
-      if (p.n === 2 && ok(y) && a.holds(x, y)) tag(this, l.label, x, y - 14, { align: 'center', bound: a })
+    if (p.n !== 2) return false
+    const x = a.left + a.pw * 0.78, x0 = p.nowX(0, k), x1 = p.nowX(1, k), y = a.Y(p.nowY(0, k) + (p.nowY(1, k) - p.nowY(0, k)) * ((a.backX(x) - x0) / (x1 - x0)))
+    out.x = x - out.w / 2; out.y = y - 14
+    return ok(y) && a.holds(x, y)
+  }
+  /** The names of all lines. Where two would lie on each other the lower one moves down, and they change places only when it is clear. */
+  #lineNames(k) {
+    const a = this.axes, list = this.ends ??= [], font = this.font(12.5, 500), top = a.top + 13, low = a.top + a.ph - 13
+    let n = 0
+    for (const l of this.lines) {
+      if (!l.label || !l.poly.n) continue
+      const e = list[n] ??= { x: 0, y: 0, w: 0, key: 0, line: null }
+      e.w = this.wide(label(l.label), font) + 12
+      if (!this.#lineEnd(l, k, e)) continue
+      e.x = clamp(e.x, a.left + 2, Math.max(a.left + 2, a.left + a.pw - e.w - 2)); e.y = clamp(e.y, top, low); e.line = l; e.key = e.y + (l.rank ?? n) * 12
+      for (let i = n++; i > 0 && list[i - 1].key > list[i].key; i--) { const other = list[i]; list[i] = list[i - 1]; list[i - 1] = other }
     }
+    const meet = (p, q) => p.x < q.x + q.w && q.x < p.x + p.w
+    for (let i = 0; i < n; i++) { list[i].line.rank = i; for (let j = 0; j < i; j++) if (meet(list[i], list[j])) list[i].y = Math.max(list[i].y, list[j].y + 22) }
+    for (let i = n - 1, floor = low; i >= 0; i--) { list[i].y = Math.min(list[i].y, floor); for (let j = i + 1; j < n; j++) if (meet(list[i], list[j])) list[i].y = Math.min(list[i].y, list[j].y - 22) }
+    for (let i = 0; i < n; i++) tag(this, list[i].line.label, list[i].x, list[i].y)
   }
   #drawHover(g, k) {
     const { theme } = this, h = this.hover, x = h.mark ? this.axes.X(h.mark.x) : this.#px(h.i, k), y = h.mark ? this.axes.Y(h.mark.y) : this.#py(h.i, k)
