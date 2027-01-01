@@ -69,6 +69,13 @@ export const sets = [
     'Thirty measurements of cell nuclei in 569 samples, benign or malignant. For learning only, never for a diagnosis.', () => import('./real/breast-cancer.js'), { also: ['reduction', 'anomaly'] }),
   real('digits', 'Handwritten digits, 8 × 8', 'pictures', 1797, 64, 10, 44690, { name: 'Alpaydin and Kaynak, UCI Machine Learning Repository', url: `${UCI}80/optical+recognition+of+handwritten+digits` }, BY,
     '1,797 digits written by 13 people, as pictures of 8 × 8 points with 17 shades of grey.', () => import('./real/digits.js'), { also: ['classification', 'clustering', 'reduction', 'generation'] }),
+  // Too large for a page: it lies where the graphics card is, and only runs there can use it.
+  {
+    id: 'fashion-mnist', title: 'Fashion-MNIST', task: 'pictures', also: ['classification', 'generation', 'reduction'], rows: 70000, columns: 784, classes: 10, size: 0, made: false, only: 'gpu',
+    about: '70,000 grey pictures of clothes, 28 × 28 points, in ten kinds. Only for training on the graphics card.',
+    source: { name: 'Zalando Research: Fashion-MNIST', url: 'https://github.com/zalandoresearch/fashion-mnist' }, licence: { name: 'MIT', url: 'https://github.com/zalandoresearch/fashion-mnist/blob/master/LICENSE' },
+    load: async () => { throw Object.assign(new Error('Fashion-MNIST is only on the computer with the graphics card. Choose "Graphics card" to train on it.'), { friendly: true, code: 'input' }) },
+  },
 ]
 
 const byId = new Map(sets.map((s) => [s.id, s]))
