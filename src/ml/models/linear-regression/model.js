@@ -183,6 +183,83 @@ function landscape(Z, y, n, d, start, { columns, show, rate, rounds, on }) {
   };
 }
 
+/* ── In pieces: rows that never lie in memory together ──
+   exact    the triangle of QR takes one piece after the other and keeps its size: the same weights as with all rows at once
+   descent  the slope needs only the sums H = ZᵀZ and g = Zᵀy. They are added up in one pass, then every round is taken on them, the same rounds as on all rows
+   batch    small batches out of each piece, as in `descend` */
+const many = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ',');
+const stream = {
+  passes: ({ way }) => (way === 'batch' ? [1, 20, 3] : [1, 1]),
+  exact: ({ way }) => way !== 'batch',
+  rows: ({ d }) => [1, Math.max(256, Math.min(8192, Math.floor(1e8 / ((d + 1) * (d + 1)))))],
+  begin({ d, columns, target, params, way, stats, look, show, sample }) {
+    const c = d + 1, on = way === 'exact' || params.scale, S = { mean: on ? Float64Array.from(stats.mean) : new Float64Array(d), scale: on ? Float64Array.from(stats.scale) : new Float64Array(d).fill(1) };
+    const s = { way, d, params, S, columns, target, n: 0, squares: 0, middle: 0, loss: null, theta: new Float64Array(c), t: 0 };
+    if (way === 'exact') s.q = gather(c);
+    if (way === 'descent') { s.H = new Float64Array(c * c); s.g = new Float64Array(c); }
+    if (look && sample?.n) s.paint = painter({ X: sample.X, y: sample.y, n: sample.n, d, columns, target, show });
+    return s;
+  },
+  first: (s, { rows }) => ({ phase: 'start', values: {}, say: `${many(rows)} rows come piece by piece. Nothing is known about the weights yet.`, ...(s.paint ? { views: { plane: s.paint.plane(plain(s.theta, s.S, s.d), true), bars: s.paint.bars(s.theta) } } : {}) }),
+  piece(s, { X, y, n }, { look, rng, step, steps, pass }) {
+    const { d, S: { mean, scale }, params } = s, c = d + 1, Z = new Float64Array(n * c);
+    for (let i = 0; i < n; i++) { for (let j = 0; j < d; j++) Z[i * c + j] = (X[i * d + j] - mean[j]) / scale[j]; Z[i * c + d] = 1; }
+    if (s.way !== 'batch') {
+      for (let i = 0; i < n; i++) { const e = y[i] - s.middle; s.middle += e / (s.n + i + 1); s.squares += e * (y[i] - s.middle); }      // y around its mean, for the loss
+      s.n += n;
+      if (s.way === 'exact') s.q.add(Z, y.subarray(0, n), n);
+      else for (let i = 0; i < n; i++) for (let a = 0, p = i * c; a < c; a++) { const v = Z[p + a]; s.g[a] += v * y[i]; for (let b = a; b < c; b++) s.H[a * c + b] += v * Z[p + b]; }
+      const now = s.way === 'exact' ? s.q.solve() : null, loss = now ? now.rss / (2 * s.n) : s.squares / (2 * s.n);
+      const out = { phase: now ? 'turn' : 'slope', values: { loss } };
+      if (look) {
+        Object.assign(out, now ? { say: `After ${many(s.n)} rows half the mean square error is ${say(loss)}. The triangle has kept its size.`, eq: 'qr', put: { n: s.n, d } } : { say: `The sums for the slope hold ${many(s.n)} rows now. The rounds follow when all are in.` });
+        if (now && s.paint) out.views = { plane: s.paint.plane(plain(now.x, s.S, d)), bars: s.paint.bars(now.x) };
+      }
+      return out;
+    }
+    const grad = new Float64Array(c), order = rng.order(n), size = Math.min(n, params.size), all = Math.ceil(n / size);
+    let sum = 0;
+    for (let k = 0; k < all; k++) {
+      const rows = order.subarray(k * size, Math.min(n, (k + 1) * size));
+      sum += slopeOf(Z, y, c, s.theta, grad, rows) * rows.length;      // the error of rows the weights have not been changed by yet, in this pass
+      axpy(-(params.fall ? schedules.cosine(step + k / all, steps, params.rate) : params.rate), grad, s.theta);
+    }
+    s.n += n; s.t += all; s.loss = sum / n;
+    const out = { phase: 'step', values: { loss: s.loss } };
+    if (look) {
+      Object.assign(out, { say: `Pass ${pass + 1}: ${many(s.t)} steps so far, each on ${size} rows. Half the mean square error of the newest rows is ${say(s.loss)}.`, eq: 'batch', put: { eta: params.rate } });
+      if (s.paint) out.views = { plane: s.paint.plane(plain(s.theta, s.S, d)), bars: s.paint.bars(s.theta) };
+    }
+    return out;
+  },
+  end(s) {
+    const c = s.d + 1;
+    if (s.way === 'exact') return plain(s.q.solve().x, s.S, s.d);
+    if (s.way === 'descent') {
+      const { H, g, theta } = s, { rate, rounds } = s.params, next = new Float64Array(c);
+      for (let a = 0; a < c; a++) for (let b = a; b < c; b++) H[b * c + a] = H[a * c + b];
+      for (let r = 0; r < rounds; r++) {
+        matVec(H, theta, c, c, next);
+        let size = 0;
+        for (let j = 0; j < c; j++) { next[j] = theta[j] - (rate * (next[j] - g[j])) / s.n; size = Math.max(size, Math.abs(next[j])); }
+        if (!(size < 1e12)) break;                                     // the steps are too long: the last weights that made sense stay
+        theta.set(next);
+      }
+    }
+    return plain(s.theta, s.S, s.d);
+  },
+  keep: ({ q, paint, params, columns, target, S, ...s }) => ({ ...s, ...(q ? { triangle: q.triangle(), rows: q.rows } : {}) }),
+  back(json, context) { const s = { ...stream.begin(context), ...json }; if (json.triangle) { s.q = gather(s.d + 1, json); delete s.triangle; delete s.rows; } return s; },
+};
+// J and its slope for rows that carry their 1 for b in the last column
+function slopeOf(Z, y, c, theta, grad, rows) {
+  let sum = 0;
+  grad.fill(0);
+  for (const r of rows) { const p = r * c; let e = -y[r]; for (let j = 0; j < c; j++) e += theta[j] * Z[p + j]; sum += e * e; for (let j = 0; j < c; j++) grad[j] += e * Z[p + j]; }
+  for (let j = 0; j < c; j++) grad[j] /= rows.length;
+  return sum / (2 * rows.length);
+}
+
 export default {
   slug: 'linear-regression',
   task: 'regression',
@@ -210,4 +287,5 @@ export default {
   predict,
   save: ({ w, b }) => ({ w: Array.from(w), b }),
   load: ({ w, b }) => ({ w: Float64Array.from(w), b, d: w.length }),
+  stream,
 };
