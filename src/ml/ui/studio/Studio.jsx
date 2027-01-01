@@ -1,6 +1,6 @@
 // /ml/studio: a table becomes a trained model. The plan of the visitor is one sentence (Sentence.jsx), each part of it unfolds
 // right below; then the training, how good it is, and the model at work.
-//   ?set= sample   ?model= slug   ?run= a run that goes on or is over   ?compare=a,b
+//   ?set= sample   ?model= slug   ?run= a run that goes on or is over   ?table= a saved table, once   ?compare=a,b
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Select } from 'antd'
@@ -166,7 +166,7 @@ function Strip({ children }) {
 export default function Studio() {
   const [address, putAddress] = useAddress(), wanted = address.get('run'), [held, setHeld] = useState(!!wanted)
   const plan = usePlan({ set: address.get('set'), model: address.get('model'), held }), { stage, facts, open, model, entry, slug, put, read } = plan
-  const live = useRef(null), t = useTraining(live), [state, remoteId, counted, runs] = useRead(t, (r) => [r.state, r.remote?.id, r.flow?.rowsAll ?? null, r.remote?.where ?? r.job?.where]), [job, setJob] = useState(null), [trouble, setTrouble] = useState(null), [busyOpen, setBusyOpen] = useState(!!wanted)
+  const live = useRef(null), t = useTraining(live), [state, remoteId, counted, runs] = useRead(t, (r) => [r.state, r.remote?.id, r.flow?.rowsAll ?? null, r.remote?.where ?? r.job?.where]), [job, setJob] = useState(null), [trouble, setTrouble] = useState(null), asked = useRef(wanted ? null : address.get('table')), [busyOpen, setBusyOpen] = useState(!!(wanted || asked.current))
   const beside = useKept(t, job), compared = useMemo(() => (address.get('compare') ?? '').split(',').filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 6), [address])
   const place = useMemo(() => (stage === 'ready' ? placeJob(plan) : null), [stage, facts, plan.source, slug, plan.params, plan.way, model, entry, plan.most, plan.plain]) // eslint-disable-line react-hooks/exhaustive-deps -- of the plan only what it reads
   const byItself = plan.where === 'auto', auto = useAuto(byItself ? place : null)
@@ -204,6 +204,8 @@ export default function Studio() {
   const first = useRef(wanted)
   useEffect(() => { const id = first.current; first.current = null; if (id) openRun(id) }, [openRun])
   const openTable = async (x) => { setTrouble(null); try { const { openDataset } = await flow(); clear(); plan.bring(await openDataset(x.id)) } catch (e) { setTrouble(e) } }
+  // A link to a saved table (/player) opens it once. After that the address is as it would be after opening it here.
+  useEffect(() => { const id = asked.current; asked.current = null; if (id) openTable({ id }).then(() => { putAddress({ table: null }); setBusyOpen(false) }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // the address keeps what a link can bring back; a sample also while it loads, and when it did not arrive
   useEffect(() => { if (!busyOpen && !first.current) putAddress({ ...(stage !== 'empty' && { set: plan.source?.kind === 'sample' ? plan.source.id : null }), model: plan.liked }) }, [stage, busyOpen, plan.source, plan.liked]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -293,7 +295,7 @@ export default function Studio() {
             </Sheet>
           )}
         </>
-      ) : busyOpen ? <><Head /><p className="ml-lead mlst-opening" role="status">Looking for your run</p></>
+      ) : busyOpen ? <><Head /><p className="ml-lead mlst-opening" role="status">Looking for your {address.get('table') ? 'table' : 'run'}</p></>
         : alone ? (
           <header className="mlst-head">
             <h1 ref={followText} className="text-title">{job.name}</h1>
