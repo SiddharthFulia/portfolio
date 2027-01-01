@@ -55,7 +55,7 @@ export default {
         if (!c || Math.abs(c) > functions) return `There is no function ${Math.abs(c)}.`
         if (i && times[i] < times[i - 1]) return 'The times of a log never go back.'
         if (c > 0) open.push(c)
-        else if (open.pop() !== -c) return `In line ${i} function ${-c} ends, but it is not the one that was called last.`
+        else if (open.pop() !== -c) return `In line ${i}, counted from 0, function ${-c} ends, but it is not the one that was called last.`
       }
       return open.length ? `Function ${open.at(-1)} never ends.` : undefined
     },
