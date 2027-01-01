@@ -37,6 +37,7 @@ const server = createServer(async (req, res) => {
     return undefined
   }
   if (one === 'GET /live' && how.live === 'busy') return json(503, { code: 'BUSY', message: 'Too many people are watching right now.', retryAfterMs: how.wait ?? 30_000 })
+  if (how.events && /\/events$/.test(one)) { res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.write(how.events.map((e) => event(...e)).join('')); open.add(res); res.on('close', () => open.delete(res)); return undefined }
   if (how.live === 'full') return json(429, { code: 'RATE_MINUTE', message: 'Too many.', retryAfterMs: 5000 })
   return json(404, { code: 'NOT_FOUND', message: 'There is nothing here.' })
 })
@@ -50,10 +51,10 @@ globalThis.addEventListener = (k, f) => (winEars[k] ??= new Set()).add(f); globa
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {}, removeItem() {} }, configurable: true })
 const line = (yes) => { Object.defineProperty(globalThis, 'navigator', { value: { onLine: yes }, configurable: true }); winEars[yes ? 'online' : 'offline']?.forEach((f) => f()) }
 line(true); globalThis.noFiles = () => ({})
-const bundle = async (paths, clock = '') => {
+const bundle = async (paths, clock = '', more = {}) => {
   const made = await build({
     stdin: { contents: paths.map((p) => `export * from ${JSON.stringify(src(p))}`).join('\n'), resolveDir: root },
-    bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', external: ['react', 'react-dom'], loader: { '.css': 'empty' },
+    bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', external: ['react', 'react-dom'], loader: { '.css': 'empty', '.png': 'empty' }, ...more,
     define: { 'import.meta.env': JSON.stringify({ VITE_BE_URL: `http://127.0.0.1:${server.address().port}` }), 'import.meta.glob': 'noFiles' },
     banner: { js: `import { createRequire as __r } from 'node:module'; const require = __r(${JSON.stringify(join(root, 'package.json'))});${clock}` },
   })
@@ -76,6 +77,8 @@ const plain = await bundle(['ml/ui/run/facts.js', 'ml/ui/run/waits.js', 'ml/ui/f
   same('a minute of listening asks for nothing more', calls, { 'GET /live': 1 }); same('each change arrived, and the rest stayed', [it.statusNow().server.waiting, it.statusNow().server.slots, it.statusNow().gpu.temperature, looks.length], [11, 2, 40, 13])
   tellAll('live.run', { run: { id: 'a', status: 'running' } }); tellAll('live.run', { id: 'a', gone: true }); await comes(() => heard.length > 3)
   same('runs are told one by one, and when they are deleted', heard.slice(2), [{ run: { id: 'a', status: 'running' } }, { id: 'a', gone: true }])
+  tellAll('live.status', { server: { slots: 1, running: 1 } }); await comes(() => it.statusNow().server.slots === 1); const one = plain.atOnce(it.statusNow(), 'server'); tellAll('live.status', { server: { slots: 2 } }); await comes(() => it.statusNow().server.slots === 2)
+  same('how many run at once changes as soon as the server says another number', [one, plain.atOnce(it.statusNow(), 'server')], ['Right now one run at a time works on the server.', 'Up to 2 runs work at the same time on the server.'])
 
   tab.hide(true); await pass(2000); same('a tab that is out of view for a moment keeps it', open.size, 1); await comes(() => !open.size); same('then it lets go', open.size, 0); await pass(60_000); same('and is silent', calls, { 'GET /live': 1 })
   tab.hide(false); await comes(() => open.size); await pass(1000); same('back in view it opens again, with one question', [open.size, calls], [1, { 'GET /live': 2 }])
@@ -142,6 +145,37 @@ const made = (where, more) => ({ json: { run: { id: 'r', where, status: 'queued'
 {
   const opened = async (run) => { reset({ answer: (one) => (one === 'GET /runs/r' ? { json: { run: { id: 'r', model: 'k-means', where: 'gpu', status: 'running', ...run } } } : null) }); const at = it.findRun('r'); await pass(500); return (await at).job }
   same('a run that is opened again knows whether its place was left to us', [(await opened({ auto: true })).auto, (await opened({ auto: false })).auto, (await opened({})).auto], [true, false, false])
+}
+
+/* ── A run that goes to the other place ── */
+{
+  const queued = (seq, where, why) => ['run.queued', { seq, where, why, position: 2, inLine: 2, estimateMs: 60_000 }]
+  const went = await order({}, (one, body) => { if (one === 'POST /runs') { how.events = [queued(1, 'server', 'new')]; return made('server') } if (one === 'POST /runs/r/move') { sent.push(JSON.parse(body)); return made('gpu', { position: 1, inLine: 1 }) } return null })
+  sent.length = 0; await comes(() => open.size && went.remote.position === 2); same('a run that waits is where it was ordered', [went.remote.where, went.remote.position], ['server', 2])
+  await went.run.move('gpu'); same('after "Go to the card" it is there as soon as the server has said yes', [sent, went.remote.where, went.remote.position, went.remote.auto], [[{ where: 'gpu' }], 'gpu', 1, false])
+  tellAll('run.place', { position: 1, inLine: 3, estimateMs: 9000 }); await comes(() => went.remote.inLine === 3); same('its place in the line says nothing about where', [went.remote.where, went.remote.inLine], ['gpu', 3])
+  tellAll(...queued(2, 'gpu', 'moved')); tellAll('run.started', { seq: 3, attempt: 1 }); await comes(() => went.remote.status === 'running'); same('and it stays there when its turn comes', [went.remote.where, went.remote.status], ['gpu', 'running'])
+
+  // The head of a run, drawn once with what the page knows of it.
+  const fakes = { 'training.js': 'export const useRead = (t, pick) => pick(t)', ui: 'export const Button = ({ children }) => children' }
+  const still = { name: 'still', setup(b) { b.onResolve({ filter: /\/run\/training\.js$|\/components\/ui$/ }, (f) => ({ path: f.path.split('/').at(-1), namespace: 'still' })); b.onLoad({ filter: /./, namespace: 'still' }, (f) => ({ contents: fakes[f.path] })) } }
+  const { createElement } = await import(import.meta.resolve('react')), { renderToStaticMarkup } = await import(import.meta.resolve('react-dom/server')), { Running } = await bundle([], '', { plugins: [still], stdin: { contents: `export { default as Running } from ${JSON.stringify(src('ml/ui/studio/Running.jsx'))}`, resolveDir: root } })
+  const head = (where, remote, state = 'running') => renderToStaticMarkup(createElement(Running, { run: { state, remote, count: 0, frames: [] }, job: { where, entry: { title: 'K-means' }, page: {}, data: null, task: 'clustering', rows: 333, d: 4, names: ['Length', 'Depth'], show: [0, 1] }, on: {} })).match(/<p class="ml-lead[^>]*>(.*?)<\/p>/)[1]
+  same('the page says so above the run, also when it has learned', [head('server', { ...went.remote, status: 'queued', position: 2 }), head('server', { ...went.remote, loads: false }), head('server', { ...went.remote, status: 'over' }, 'done')].map((t) => t.match(/, on (.*)\.$/)?.[1]), Array(3).fill('the graphics card')); went.run.end()
+  same('and a run that stays is where it was ordered', [head('server', { where: 'server', status: 'running' }), head('browser', null)].map((t) => t.match(/, (in|on) (.*)\.$/)?.[2]), ['the server', 'this browser'])
+
+  // The sentence of the studio: where the run is while there is one, and after it what is picked.
+  const shown = (picked, now = {}) => plain.placeShown({ picked, best: 'browser', ...now }), on = (ordered, at) => ({ busy: true, ordered, at })
+  same('a place picked by hand, and the run has gone to the other one', [shown('server', on('server', 'server')), shown('server', on('server', went.remote.where)), shown('gpu', on('gpu', 'server'))], ['server', 'gpu', 'server'])
+  same('with Automatic it has the place of the run too, also when that changes', [shown('auto', on('server', 'server')), shown('auto', on('server', 'gpu')), shown('auto', on('gpu', undefined))], ['server', 'gpu', 'gpu'])
+  same('whoever picks another place while one runs sees that one', [shown('browser', on('server', 'gpu')), shown('gpu', on('server', 'server')), shown('server', on('gpu', 'gpu'))], ['browser', 'gpu', 'server'])
+  same('after the run it is what was picked, or what Automatic would take', [shown('server', { ordered: 'server', at: 'gpu' }), shown('auto', { ordered: 'server', at: 'gpu' }), shown('gpu')], ['server', 'browser', 'gpu'])
+
+  // How many are at work at once, as the server says it now.
+  const says = (server, gpu) => ['server', 'gpu'].map((where) => plain.atOnce({ server, gpu }, where))
+  same('the number belongs to the place where the run waits', says({ slots: 2, running: 2 }, { slots: 1, running: 1 }), ['Up to 2 runs work at the same time on the server.', 'Right now one run at a time works on the graphics card.'])
+  same('a place less ends nobody: two at work are never called one', says({ slots: 1, running: 2 }, { slots: 1, running: 0 }), ['Up to 2 runs work at the same time on the server.', 'Right now one run at a time works on the graphics card.'])
+  same('nothing is said that nobody knows', [...says({ slots: 0, running: 0 }, { on: true }), plain.atOnce(null, 'server'), plain.atOnce({ error: {} }, 'gpu')], [null, null, null, null])
 }
 
 /* ── The facts of a run in this browser ── */

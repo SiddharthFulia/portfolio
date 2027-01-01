@@ -59,6 +59,15 @@ function chosen(job, places) {
   return auto
 }
 
+/**
+ * The place a page names beside the choice. While a run is at work (busy) that is where it is now (at), also when it has gone over to the other
+ * place after it was ordered, until the visitor picks another one for the next run.
+ */
+export const placeShown = ({ picked, best, busy, ordered, at }) => {
+  const byItself = picked === 'auto'
+  return busy && (byItself || picked === ordered) ? at ?? ordered ?? best : byItself ? best : picked
+}
+
 const NONE = { where: 'browser', can: true, ms: null, say: null, note: null, fit: null }
 export function useAuto(job) {
   const model = useNumbers(job), here = useMemo(() => (job && model ? placeFor('browser', job, model, null, speed()) : null), [job, model])

@@ -5,10 +5,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../components/ui'
 import { useRead } from '../run/training.js'
-import { about, IN } from './fmt.js'
+import { about } from './fmt.js'
 import { useStatus } from './status.js'
 import { LONG } from './need.js'
-import { MOVED, QUEUED } from './words.js'
+import { atOnce, MOVED, QUEUED } from './words.js'
 import './flow.css'
 
 const SHOWN = 9
@@ -61,7 +61,7 @@ export default function Waiting({ run: t, onHere, stays = false }) {
   if (!waits) long.current = false
   if (!really) return null
   if (left > LONG && onHere) long.current = true
-  const { position, inLine, where, why, auto } = remote, other = where === 'gpu' ? 'server' : 'gpu', there = status?.[other], slots = status?.[where]?.slots ?? 0, word = why === 'moved' && auto ? MOVED : QUEUED[why]
+  const { position, inLine, where, why, auto } = remote, other = where === 'gpu' ? 'server' : 'gpu', there = status?.[other], most = atOnce(status, where), word = why === 'moved' && auto ? MOVED : QUEUED[why]
   // Whoever left the choice to us is moved without a button.
   const faster = !auto && !stays && there?.on && !there.warm && there.busy !== 'other' && there.estimateMs === 0 && (left ?? 0) > 20_000 && (other !== 'gpu' || there.models?.includes(t.job?.slug))
   const move = async () => { setMoving(true); try { await t.move(other) } catch { /* its turn has just come */ } setMoving(false) }
@@ -74,7 +74,7 @@ export default function Waiting({ run: t, onHere, stays = false }) {
         {word && <p>{word}</p>}
       </div>
       <Line position={position} inLine={inLine} />
-      <p className="ml-small">{slots > 0 && `${slots === 1 ? 'One run at a time works' : `Up to ${slots} runs work at the same time`} ${IN[where]}. `}Everybody gets one turn before anybody gets a second.</p>
+      <p className="ml-small">{most && `${most} `}Everybody gets one turn before anybody gets a second.</p>
       <div className="mlf-acts">
         {onHere && <Button variant={long.current ? 'primary' : 'secondary'} onClick={onHere}>Train in this browser instead</Button>}
         {faster && <Button variant="secondary" loading={moving} onClick={move}>{other === 'server' ? 'Go to the server, it is free' : 'Go to the card, it is free'}</Button>}

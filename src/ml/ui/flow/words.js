@@ -6,7 +6,7 @@
 //   say     a sentence or two, or a function of what came with it: { data, message, where }
 //   own     the sentence that came with it knows more than we do, so it is said instead
 //   ways    the ways out, the best one first: see WAYS. Shown are those that the page can offer.
-import { rows, size } from './fmt.js'
+import { IN, rows, size } from './fmt.js'
 
 /** What a button says. `fewer` knows how many rows would fit. */
 export const WAYS = {
@@ -125,6 +125,12 @@ export const QUEUED = {
 }
 /** It went to the other line by itself, because nobody had picked a place by hand. */
 export const MOVED = 'Its turn comes sooner here, so your run went over by itself.'
+
+/** How many runs are at work at once where this one waits, as the server says it now: it has fewer places while it is short of room. Null while nobody knows. */
+export const atOnce = (status, where) => {
+  const { slots = 0, running = 0 } = status?.[where] ?? {}, n = slots > 0 ? Math.max(slots, running) : 0 // a place that is gone ends nobody: who is at work there stays to the end
+  return n > 1 ? `Up to ${n} runs work at the same time ${IN[where]}.` : n ? `Right now one run at a time works ${IN[where]}.` : null
+}
 
 /** The page could not note what it needs to go on with this run on another day (`t.remote.unkept`). */
 export const SLOW = 'Your file arrives more slowly than the model learns, so others learn in between. Your run goes on by itself whenever its next parts are here.'

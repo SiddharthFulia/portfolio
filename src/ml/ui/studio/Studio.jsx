@@ -10,7 +10,7 @@ import { followText } from '../../../components/effects/follow-text'
 import { still } from '../../../components/redesign/motion'
 import SupportLine from '../../../components/support/Line'
 import { setOf } from '../../data/index.js'
-import { useAuto } from '../flow/auto.js'
+import { placeShown, useAuto } from '../flow/auto.js'
 import { IN } from '../flow/fmt.js'
 import { useRead, useTraining } from '../run/training.js'
 import { MODELS } from '../../list.js'
@@ -170,7 +170,7 @@ export default function Studio() {
   const beside = useKept(t, job), compared = useMemo(() => (address.get('compare') ?? '').split(',').filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 6), [address])
   const place = useMemo(() => (stage === 'ready' ? placeJob(plan) : null), [stage, facts, plan.source, slug, plan.params, plan.way, model, entry, plan.most, plan.plain]) // eslint-disable-line react-hooks/exhaustive-deps -- of the plan only what it reads
   const byItself = plan.where === 'auto', auto = useAuto(byItself ? place : null)
-  const busy = state === 'running' && job?.source.kind !== 'model', where = !byItself ? plan.where : busy ? runs ?? auto.where : auto.where // a run fills the lines itself: while it trains the sentence has its place
+  const busy = state === 'running' && job?.source.kind !== 'model', where = placeShown({ picked: plan.where, best: auto.where, busy, ordered: t.job?.where, at: runs }) // a run fills the lines itself: while it trains the sentence has its place
   const panel = useRef(null), go = useRef(null), training = useRef(null), [near, setNear] = useState(true), [inside, setInside] = useState(false), [card, setCard] = useState({ can: false, word: null })
 
   /** What was trained leaves the page. A run that goes on somewhere else goes on there. */
