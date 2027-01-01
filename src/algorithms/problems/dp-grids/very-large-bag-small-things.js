@@ -45,7 +45,7 @@ export default {
 
   task: [
     'You have won a prize: fill one bag in a warehouse of small things. Each kind is a pair `[grams, points]`, what one piece weighs and how many points it is worth. Every kind is there in any number, and two kinds may weigh the same.',
-    'The bag carries up to `limit` grams, and that can be ten thousand million. It need not be full.',
+    'The bag carries up to `limit` grams, and that can be ten billion. It need not be full.',
     'Return the most points you can take home.',
   ],
   call: {
@@ -108,7 +108,7 @@ export default {
       id: 'gram-by-gram',
       name: 'Gram by gram with a short memory',
       time: 'O(n + limit · k)', space: 'O(w)', growth: false,
-      cost: 'n is the number of kinds, k the number of different weights and w the largest one. Every gram of room looks at k earlier numbers. With 10 thousand million grams that takes minutes even for a single kind.',
+      cost: 'n is the number of kinds, k the number of different weights and w the largest one. Every gram of room looks at k earlier numbers. With 10 billion grams that takes minutes even for a single kind.',
       idea: [
         'Ask for the most points in a bag with room for 1 gram, then for 2 grams and so on. The thing packed last weighs some `g`, and before it the best bag for `g` grams less was packed. Try every kind as the last one.',
         'No thing weighs more than 100 grams. So the last 100 numbers are enough, and they can lie in a ring where the newest one overwrites the oldest.',
@@ -208,7 +208,7 @@ long long mostPoints(const vector<vector<int>>& things, long long limit) {
       id: 'halve-the-bag',
       name: 'Cut the bag into two halves',
       time: 'O(n + w² · log limit)', space: 'O(w · log limit)', growth: false,
-      cost: 'w is the largest weight. Each cut halves the room, so 27 cuts lead from 10 thousand million grams down to 100. On each level only about 2 · w rooms are asked for, each with up to w / 2 places for the cut. That is less than half a million sums.',
+      cost: 'w is the largest weight. Each cut halves the room, so 27 cuts lead from 10 billion grams down to 100. On each level only about 2 · w rooms are asked for, each with up to w / 2 places for the cut. That is less than half a million sums.',
       idea: [
         'A packed bag can be divided into two smaller bags. If the two rooms are known, the best for both together is the sum of the two bests.',
         'And the cut can always be close to the middle. No thing weighs more than `w`, so some border between two things lies at most `w / 2` grams away from it. Try all cuts in this range.',

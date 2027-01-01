@@ -87,7 +87,7 @@ export default {
       id: 'every-way',
       name: 'Try every way down',
       time: 'O(c · 3^r)', space: 'O(r)', growth: false,
-      cost: 'r is the number of rows and c the number of columns. From every field there are up to three ways on, so each row makes the work three times as large. With 20 rows there are more than a thousand million ways.',
+      cost: 'r is the number of rows and c the number of columns. From every field there are up to three ways on, so each row makes the work three times as large. With 20 rows there are more than a billion ways.',
       idea: [
         'The score from a field to the end is its own number plus the score of the rest. The rest begins on one of the two or three fields below, so ask for all of them and take the smallest answer. In the last row there is no rest.',
         'Do that for every field of the top row and keep the lowest score.',

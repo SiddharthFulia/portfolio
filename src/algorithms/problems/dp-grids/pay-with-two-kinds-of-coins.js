@@ -46,7 +46,7 @@ export default {
     { in: { red: 7, blue: 2, amount: 0 }, out: 0, why: 'There is nothing to pay, and no token does it.' },
   ],
   limits: [
-    { is: 'Amounts up to 100,000', so: 'A table with a place for every amount is small. But all pairs of numbers of red and blue tokens can be 5 thousand million.' },
+    { is: 'Amounts up to 100,000', so: 'A table with a place for every amount is small. But all pairs of numbers of red and blue tokens can be 5 billion.' },
     { is: 'Tokens worth 1 to 1,000 points', so: 'With tokens of 1 point the answer can be as large as the amount.' },
   ],
   hints: [
@@ -74,7 +74,7 @@ export default {
     { name: 'Too small for any token', in: { red: 4, blue: 3, amount: 2 }, breaks: 'Giving back the large start value of the search when nothing fits. The task asks for -1.', catches: ['Gives back the start value'] },
     { name: 'Two equal tokens', in: { red: 5, blue: 5, amount: 15 }, breaks: 'Sorting out the larger and the smaller value with two strict comparisons. If both are equal, neither is found.' },
     { name: 'Not as many of each', in: { red: 9, blue: 6, amount: 21 }, breaks: 'Dividing by the sum of both values. 21 is no multiple of 15, but 9 + 6 + 6 pays it.' },
-    { name: 'Largest amount, tokens of 1', size: 100000, make: (r, n) => ({ red: 1, blue: 1, amount: n }), want: ({ amount }) => amount, breaks: 'Trying every pair of numbers. There are 5 thousand million pairs that stay within the amount.', catches: ['every-pair'] },
+    { name: 'Largest amount, tokens of 1', size: 100000, make: (r, n) => ({ red: 1, blue: 1, amount: n }), want: ({ amount }) => amount, breaks: 'Trying every pair of numbers. There are 5 billion pairs that stay within the amount.', catches: ['every-pair'] },
     { name: 'Largest amount, no way to pay it', size: 100000, make: (r, n) => ({ red: 20, blue: 30, amount: n - 1 }), breaks: 'Ending the search only when something fits. Every sum is a multiple of 10 here, and the amount is not.', catches: ['Gives back the start value'] },
     { name: 'Largest amount, 1 and 1,000', size: 100000, make: (r, n) => ({ red: 1, blue: 1000, amount: n }), want: ({ amount }) => Math.floor(amount / 1000) + (amount % 1000), breaks: 'Counting the valuable tokens from 0 upwards. 100,000 tokens of 1 point fit at once, but 100 of the others are enough.', catches: ['Begins with the cheap ones', 'Thinks that red is worth more'] },
     { name: 'Only the smaller ones fit', size: 98901, make: (r, n) => ({ red: 1000, blue: 999, amount: n }), breaks: 'Giving up after the first few tries. Only the very last one, without a token of 1,000, works out.', catches: ['Takes as many valuable ones as fit'] },
@@ -88,7 +88,7 @@ export default {
       id: 'every-pair',
       name: 'Try every pair of numbers',
       time: 'O(n²)', space: 'O(1)',
-      cost: 'n is the amount. There can be up to n red and up to n blue tokens, and every pair that does not go beyond the amount is looked at. For 100,000 and tokens of 1 point those are 5 thousand million pairs.',
+      cost: 'n is the amount. There can be up to n red and up to n blue tokens, and every pair that does not go beyond the amount is looked at. For 100,000 and tokens of 1 point those are 5 billion pairs.',
       idea: [
         'A payment is nothing but two numbers: how many red tokens and how many blue ones. Go through all numbers of red ones that fit into the amount, and for each of them through all numbers of blue ones.',
         'Whenever the two together make the amount exactly, compare the number of tokens with the best one so far.',

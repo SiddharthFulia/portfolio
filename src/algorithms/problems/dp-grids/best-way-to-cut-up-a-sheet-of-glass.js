@@ -79,7 +79,7 @@ export default {
   ],
   limits: [
     { is: 'A sheet of up to 200 by 200', so: 'There are 40,000 sizes a piece can have, and up to 200 cuts for each of them without the mirror images.' },
-    { is: '1 to 10,000 panes with prices from 1 to 1,000,000', so: '40,000 small panes can bring in 40 thousand million. That does not fit into 32 bits.' },
+    { is: '1 to 10,000 panes with prices from 1 to 1,000,000', so: '40,000 small panes can bring in 40 billion. That does not fit into 32 bits.' },
   ],
   hints: [
     'After the first cut there are two pieces. Does it matter for one of them what happens to the other?',
@@ -107,7 +107,7 @@ export default {
     { name: 'Four around the middle', in: { width: 5, height: 5, panes: [[3, 2, 7], [2, 3, 7], [1, 1, 1]] }, breaks: 'Placing panes where no straight cut can set them free. Four large ones and a small one in the middle would fill the sheet, but the first cut would break one.', catches: ['Fills the area like a bag', 'Uses only one kind of pane'] },
     { name: 'Best for its size, but in the way', in: { width: 4, height: 4, panes: [[3, 3, 20], [2, 2, 8]] }, breaks: 'Beginning with the pane that brings in the most for its area. It stands in the way of four others, which bring in 32.', catches: ['Takes the best price for the area first'] },
     { name: 'Nothing left beside it', in: { width: 5, height: 2, panes: [[3, 2, 13], [5, 1, 10]] }, breaks: 'Cutting out the pane with the best price for its area. What is left beside it, 2 by 2, is worth nothing, while two long ones use all the glass.', catches: ['Takes the best price for the area first'] },
-    { name: 'Largest size, small panes', size: 200, make: (r, n) => ({ width: n, height: n, panes: [[1, 1, 1000000]] }), want: ({ width, height }) => width * height * 1000000, breaks: 'Adding up in 32 bits. 40,000 panes for a million each are 40 thousand million.', catches: ['Adds up in 32 bits', 'every-cut'] },
+    { name: 'Largest size, small panes', size: 200, make: (r, n) => ({ width: n, height: n, panes: [[1, 1, 1000000]] }), want: ({ width, height }) => width * height * 1000000, breaks: 'Adding up in 32 bits. 40,000 panes for a million each are 40 billion.', catches: ['Adds up in 32 bits', 'every-cut'] },
     { name: 'Largest size, by chance', size: 200, make: 'random', breaks: 'Working out the same piece again for every way that leads to it. And with 10,000 panes nobody can try them all for each of the 40,000 sizes.', catches: ['every-cut'] },
     { name: 'Largest size, only large panes', size: 200, make: (r, n) => { const least = Math.max(1, n >> 2); return { width: n, height: n, panes: r.shuffle(upTo((n - least + 1) ** 2)).slice(0, 30).map((i) => { const w = least + (i % (n - least + 1)), h = least + Math.floor(i / (n - least + 1)); return [w, h, w * h * 20 + r.int(0, 5000)] }) } }, breaks: 'Asking for cuts without a rest. With thirty large panes there is always glass left over.', catches: ['Allows nothing to be left over', 'every-cut'] },
     { name: 'A long strip', size: 200, make: (r, n) => ({ width: n, height: 1, panes: upTo(Math.min(40, n)).map((i) => [i + 1, 1, 30 * (i + 1) + r.int(0, 60)]) }), breaks: 'Recursion without a memory. Even with a height of 1 the same lengths come up again more often than anybody can count.', catches: ['every-cut'] },

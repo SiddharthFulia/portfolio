@@ -191,7 +191,7 @@ int longestStairs(const vector<int>& first, const vector<int>& second) {
       id: 'look-back',
       name: 'For each pair look back',
       time: 'O(n · m²)', space: 'O(m)', growth: false,
-      cost: 'n and m are the lengths of the rows. Only pairs of equal height look back, and each of them over up to m places. With all heights different that is little. With 3,000 equal blocks in both rows it is 13 thousand million looks.',
+      cost: 'n and m are the lengths of the rows. Only pairs of equal height look back, and each of them over up to m places. With all heights different that is little. With 3,000 equal blocks in both rows it is 13.5 billion looks.',
       idea: [
         'Keep a number for each block of the second row: how long the best common stairs are that end at this block. At first all are 0.',
         'Bring in the blocks of the first row one by one. A new block of height `x` can only be paired with blocks of height `x` in the second row.',
