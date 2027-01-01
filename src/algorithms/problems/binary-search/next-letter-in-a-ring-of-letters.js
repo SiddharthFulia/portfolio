@@ -171,7 +171,7 @@ char nextTurn(const string& initials, char last) {
           yield { at: later ? 'left' : 'right', say: `${x} in the middle ${later ? `comes later than ${last}. It may be the first one, so keep it and drop all behind it` : x === last ? 'had its turn yesterday. Everything up to here is out' : `comes before ${last}. Everything up to here is out`}. ${left}.`, vars: { last, lo, middle, hi }, initials: { cells: initials, at: { lo, middle, hi }, tone: { ...known(middle), now: [middle] } } }
         }
         const place = lo % n
-        yield { at: 'done', say: lo === n ? `The border is behind the list: no letter comes later. ${n} divided by ${n} leaves 0, so the round begins again with ${initials[0]}.` : `Up to here no letter comes later than ${last}, from here on all do. The first of them is ${initials[place]}.`, vars: { last, lo }, initials: { cells: initials, at: { lo }, tone: { kept: range(0, lo).filter((i) => i !== place), good: [place], pair: range(lo + 1, n) } } }
+        yield { at: 'done', say: lo === n ? `The border is behind the list: no letter comes later. ${n} divided by ${n} leaves 0, so the round begins again with ${initials[0]}.` : `Before this place no letter comes later than ${last}, from here on all do. The first of them is ${initials[place]}.`, vars: { last, lo }, initials: { cells: initials, at: { lo }, tone: { kept: range(0, lo).filter((i) => i !== place), good: [place], pair: range(lo + 1, n) } } }
         return initials[place]
       },
       code: {
