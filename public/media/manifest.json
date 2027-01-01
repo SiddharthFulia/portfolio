@@ -2221,5 +2221,27 @@
       "dark": "/media/ml-batch-norm-and-dropout.dark-400.webp",
       "light": "/media/ml-batch-norm-and-dropout.light-400.webp"
     }
+  },
+  "ml": {
+    "title": "Machine Learning",
+    "poster": {
+      "dark": "/media/ml.dark.webp",
+      "light": "/media/ml.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml.dark-400.webp",
+      "light": "/media/ml.light-400.webp"
+    }
+  },
+  "ml-studio": {
+    "title": "ML Studio",
+    "poster": {
+      "dark": "/media/ml-studio.dark.webp",
+      "light": "/media/ml-studio.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-studio.dark-400.webp",
+      "light": "/media/ml-studio.light-400.webp"
+    }
   }
 }

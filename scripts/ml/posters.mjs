@@ -3,7 +3,7 @@
 //
 //   node scripts/ml/posters.mjs              those that are missing
 //   node scripts/ml/posters.mjs k-means …    these again      --all   every one
-//   node scripts/ml/posters.mjs --pages=http://localhost:4173      /ml and /ml/studio as they look there
+//   node scripts/ml/posters.mjs --pages=http://localhost:4173      /ml, and /ml/studio with a sample, as they look there
 //
 // public/media/ml-<slug>.{dark,light}.webp is 1600 × 1000, the same with -400 is 400 × 250
 // and at most 8 KB, because a search loads many of them. Needs playwright; the browser writes
@@ -54,10 +54,13 @@ const drawings = {}
 try {
   for (const [slug, path, title] of site ? [['ml', '/ml', 'Machine Learning'], ['ml-studio', '/ml/studio', 'ML Studio']] : []) {
     for (const theme of THEMES) {
-      const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, colorScheme: theme }), own = await context.newPage()
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.25, colorScheme: theme }), own = await context.newPage()
       await own.addInitScript((t) => localStorage.setItem('sid-theme', t), theme)
       await own.goto(site + path, { waitUntil: 'load', timeout: 90000 })
-      await own.waitForSelector('.ml h1'); await own.waitForTimeout(9000) // the field on /ml has learned by then
+      await own.waitForSelector('.ml h1')
+      await own.addStyleTag({ content: '.kn-box { display: none }' }) // the cards that look out of the Workbench come and go
+      if (slug === 'ml-studio') { await own.locator('.mlst-sample', { hasText: 'Palmer penguins' }).click(); await own.waitForSelector('[data-train]') } // with a table it says what it is for
+      await own.waitForTimeout(slug === 'ml' ? 9000 : 2500) // the field on /ml has learned by then
       await save(`${OUT}/${slug}.${theme}`, await own.screenshot())
       await context.close()
     }
