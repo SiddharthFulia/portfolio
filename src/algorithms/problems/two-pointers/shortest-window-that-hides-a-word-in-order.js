@@ -347,7 +347,7 @@ string shortestPiece(const string& text, const string& word) {
             i++
           }
           if (k < m) {
-            yield draw(['ahead', 'stop'], `${k ? `No ${word[k]} comes any more` : from ? `No ${word[0]} comes behind the last beginning` : `There is no ${word[0]}`}. So no ${from ? 'further ' : ''}piece hides the word.`, { pair: [...there] }, { pair: range(0, k), bad: [k] }, { i: n - 1 })
+            yield draw(['ahead', 'stop'], `${k ? `No ${word[k]} comes any more` : from ? `No ${word[0]} comes behind the last beginning` : `There is no ${word[0]}`}. So no ${from ? 'further ' : ''}piece hides the word.`, { pair: [...there] }, { pair: range(0, k), bad: [k] })
             break
           }
           const end = i - 1, back = []

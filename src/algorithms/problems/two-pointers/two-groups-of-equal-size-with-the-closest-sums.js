@@ -99,7 +99,7 @@ export default {
         for (const left of splits(n)) {
           const right = range(0, 2 * n).filter((i) => !left.includes(i)), sum = add(left.map((i) => off[i])), tilt = Math.abs(total - 2 * sum), better = tilt < best
           if (better) { best = tilt; kept = [left, right] }
-          yield { at: ['place', 'full', ...(better ? ['better'] : [])], say: `${n > 1 ? `${sumOf(left.map((i) => off[i]))} = ${text(sum)}` : text(sum)} on the left leaves ${text(total - sum)} for the right. The difference is ${tilt}${better ? ', the best so far.' : '.'}`, vars: { total, best }, off: { cells: off, tone: { good: left, pair: right } }, sides: { pairs: [['left', sum], ['right', total - sum]], tone: better ? { good: ['left', 'right'] } : {} } }
+          yield { at: [...(n > 1 ? ['place'] : []), 'full', ...(better ? ['better'] : [])], say: `${n > 1 ? `${sumOf(left.map((i) => off[i]))} = ${text(sum)}` : text(sum)} on the left leaves ${text(total - sum)} for the right. The difference is ${tilt}${better ? ', the best so far.' : '.'}`, vars: { total, best }, off: { cells: off, tone: { good: left, pair: right } }, sides: { pairs: [['left', sum], ['right', total - sum]], tone: better ? { good: ['left', 'right'] } : {} } }
         }
         yield { at: 'end', say: `All ways are tried. The smallest difference is ${best}.`, vars: { total, best }, off: { cells: off, tone: { good: kept[0], pair: kept[1] } }, sides: { pairs: [['left', add(kept[0].map((i) => off[i]))], ['right', add(kept[1].map((i) => off[i]))]] } }
         return best
