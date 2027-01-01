@@ -7,7 +7,9 @@ import { LENS_LONG } from "./lens";
 function drawMap(width, height, at) {
   const c = document.createElement("canvas");
   c.width = width; c.height = height;
-  const g = c.getContext("2d");
+  // Read back right away, so it is drawn without the graphics card: fetching it
+  // from there held up the page for half a second while the card was starting.
+  const g = c.getContext("2d", { willReadFrequently: true });
   const img = g.createImageData(width, height);
   for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i += 4) {
     const [sx, sy] = at(x + 0.5, y + 0.5);
