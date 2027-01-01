@@ -136,7 +136,7 @@ export function standSays({ asking, away, lost, back, can, runs, held, gone }, n
   if (away) return { tone: 'wait', say: `${away.offline ? 'This device has been offline' : 'The server hasn\'t answered'} since ${since(away.since, now)}. The lines go on by themselves as soon as it is back.` }
   if (lost) return { tone: 'wait', say: `The PC has no connection${lost.since === null ? '' : ` since ${since(lost.since, now)}`}. It goes on by itself as soon as it is back.` }
   if (!runs) return { tone: 'wait', say: 'The script isn\'t running right now. Its lines come here by themselves as soon as it does.' }
-  if (!can) return { tone: 'wait', say: 'The script on the PC is older than this page and can\'t send its lines yet.' }
+  if (!can) return { tone: 'wait', say: 'The script on the PC is older than this page and can\'t send its lines yet. Once the newer one runs there, they show up here by themselves.' }
   if (asking) return { tone: 'wait', say: 'Asking the PC for its lines' }
   return { tone: 'live', say: back === null ? 'Live' : `Live, connected again since ${since(back, now)}` }
 }

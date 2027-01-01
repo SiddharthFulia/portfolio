@@ -108,7 +108,7 @@ export default function PcLogs({ pc, jobs }) {
   const [asked, setAsked] = useState(0), [last, setLast] = useState(null), seen = useRef(new Set()), box = useRef(null), id = useId()
   const shown = useShown(box, open), [watch, state] = useLogs(open && shown && hasKey(), program, asked), { book, gone } = state
   const rows = useMemo(() => rowsOf(book, { program, bad, word }), [book, program, bad, word]), names = useMemo(() => namesOf(pc.programs), [pc.programs])
-  const shut = open && (!hasKey() || gone?.code === 'CARE_KEY'), stand = standSays(state), some = book.lines.length > 0
+  const shut = open && (!hasKey() || gone?.code === 'CARE_KEY'), stand = standSays(state), some = book.lines.length > 0, none = !state.can && !some // an older script: no tools for lines that can't come
 
   // What is shut down or restarted is watched: once for each order, and not again when somebody has closed it.
   const now = goesDown(jobs), at = now?.id, job = now ?? last
@@ -127,23 +127,23 @@ export default function PcLogs({ pc, jobs }) {
     <div ref={box} id="pc-logs" className="pl" data-open={open || undefined}>
       <div className="pl-head">
         <Button variant={open ? 'subtle' : 'secondary'} className="pl-open" aria-expanded={open} aria-controls={id} icon={open ? <ChevronDown size={16} className="rotate-180" /> : <ScrollText size={16} />} onClick={press}>{open ? 'Hide the logs' : 'Show the logs'}</Button>
-        {!open && <p>What the programs write, live. Lines are only sent while you look.</p>}
+        {!open && <p>{pc.on && pc.script === null ? 'The script on the PC is from before this page, so its lines may not come yet.' : 'What the programs write, live. Lines are only sent while you look.'}</p>}
         {open && !shut && <p className="pl-stand" data-tone={stand.tone} role="status"><i aria-hidden /><span>{stand.say}</span></p>}
         {open && gone?.code === 'VAULT' && <Button className="!min-h-11" onClick={async () => { if (await openVault()) again() }}>Open the vault</Button>}
       </div>
       <div id={id} hidden={!open}>
         {shut && <Password key={gone ? 'over' : 'new'} why={gone} self={self && !gone} onOpen={again} />}
-        {open && (!shut || some) && (
-          <div className="pl-in" data-steps={job ? '' : undefined}>
-            <div className="pl-tools">
+        {open && (!shut || some) && (!none || job) && (
+          <div className="pl-in" data-steps={job && !none ? '' : undefined}>
+            {!none && <div className="pl-tools">
               <Select size="large" aria-label="Lines of" value={program} onChange={setProgram} options={[{ value: 'all', label: 'All programs' }, { value: 'script', label: names.script }, ...pc.programs.map((p) => ({ value: p.name, label: p.label }))]} />
               <Input size="large" allowClear aria-label="Find a word" placeholder="Find a word" prefix={<Search aria-hidden size={16} />} value={word} onChange={(e) => setWord(e.target.value)} />
               <Button className="pl-bad" variant={bad ? 'tonal' : 'secondary'} aria-pressed={bad} icon={<TriangleAlert size={16} />} onClick={() => setBad(!bad)}>Only warnings and errors</Button>
               <Take rows={rows} names={names} />
-            </div>
+            </div>}
             {job && <Order key={job.id} job={job} />}
-            <LogLines rows={rows} names={names} word={word} few={bad || !!word.trim()} older={book.older} newest={book.lines.at(-1)?.n ?? 0} onReading={watch.reading} onAll={() => { setBad(false); setWord('') }}
-              empty={state.on || some ? nothingSays({ asked: stand.tone === 'live', kept: book.lines.length, bad, word }) : ''} sum={sumSays(rows, { bad, word })} />
+            {!none && <LogLines rows={rows} names={names} word={word} few={bad || !!word.trim()} older={book.older} newest={book.lines.at(-1)?.n ?? 0} onReading={watch.reading} onAll={() => { setBad(false); setWord('') }}
+              empty={state.on || some ? nothingSays({ asked: stand.tone === 'live', kept: book.lines.length, bad, word }) : ''} sum={sumSays(rows, { bad, word })} />}
           </div>
         )}
       </div>
