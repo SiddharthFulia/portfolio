@@ -85,7 +85,7 @@ export default {
   hidden: [
     { name: 'Two clearings', in: { paths: [[1, 0]] }, breaks: 'Using the only path for both trails. One trail has it, and for the other one nothing is left: 0.' },
     { name: 'All around one clearing', in: { paths: [[3, 0], [3, 1], [2, 3], [3, 4], [5, 3]] }, breaks: 'Counting the clearings. Every trail with a path goes through clearing 3, so the answer is 0.', catches: ['Takes the longest trail of all for one side'] },
-    { name: 'Both trails make a bend', in: { paths: [[0, 1], [0, 2], [0, 3], [3, 4], [3, 5], [6, 3]] }, breaks: 'Looking only for trails that begin at the free path. Here both pass by it: 1, 0, 2 and 4, 3, 5.', catches: ['Cuts the longest trail in two'] },
+    { name: 'Both trails make a bend', in: { paths: [[0, 1], [0, 2], [0, 3], [3, 4], [3, 5], [6, 4]] }, breaks: 'Looking only for trails that begin at the free path. Here both pass by it: 1, 0, 2 and 5, 3, 4, 6.', catches: ['Cuts the longest trail in two'] },
     { name: 'Two arms of later branches', in: { paths: [[0, 1], [1, 2], [3, 1], [0, 4], [5, 0], [6, 5]] }, breaks: 'Joining only an arm from before with one from after. If the branch of 1 is left out, both arms at clearing 0 come later: 4, 0, 5, 6.', catches: ['Takes the longest trail first'] },
     { name: 'The longest one takes both places', in: { paths: [[6, 2], [2, 0], [0, 4], [4, 1], [2, 3], [5, 4]] }, breaks: 'Marking the longest trail first. It goes through 2, 0 and 4, and beside it only single clearings are left.', catches: ['Takes the longest trail first', 'Cuts the longest trail in two'] },
     { name: 'The other one lies above', in: { paths: [[1, 0], [1, 2], [3, 2], [4, 3], [5, 4], [5, 6]] }, breaks: 'Looking only at what hangs below. From clearing 0 all is one long row, and one of the trails always lies above the free path.', catches: ['Forgets what lies further up'] },
@@ -550,7 +550,7 @@ function mostTickets(paths) {
   mistakes: [
     { title: 'Marking the longest trail first', text: 'The longest trail usually goes right through the middle and leaves only crumbs. Two trails of medium length give more. So do not fix one of them, but the path between them.', wrong: 'Takes the longest trail first', shows: { paths: [[6, 2], [2, 0], [0, 4], [4, 1], [2, 3], [5, 4]] } },
     { title: 'Counting clearings', text: 'A trail through four clearings has only three paths, and only there do pictures hang. Two single clearings would otherwise already give a ticket.' },
-    { title: 'Only arms instead of trails', text: 'The longest trail of a part need not begin where the free path was. It can lie anywhere in the part, also far away from it. With arms alone you only get the longest trail cut in two. That is why each clearing hands on two numbers.', wrong: 'Cuts the longest trail in two', shows: { paths: [[0, 1], [0, 2], [0, 3], [3, 4], [3, 5], [6, 3]] } },
+    { title: 'Only arms instead of trails', text: 'The longest trail of a part need not begin where the free path was. It can lie anywhere in the part, also far away from it. With arms alone you only get the longest trail cut in two. That is why each clearing hands on two numbers.', wrong: 'Cuts the longest trail in two', shows: { paths: [[0, 1], [0, 2], [0, 3], [3, 4], [3, 5], [6, 4]] } },
     { title: 'Asking all other branches again', text: 'If one clearing has 50,000 branches and you go through all others for each of them, this alone costs 2.5 billion steps. From the front and from the back each branch is looked at twice only.' },
   ],
   questions: [
