@@ -2,7 +2,7 @@
 // back to a run that was started on another day.
 //
 //   jobOf(plan, { where })         → { start, … }      start goes to t.start(), the rest is for the page
-//   jobAgain(t, plan)              → the same for a run that t.open() has found, and the plan it was made with
+//   jobAgain(t, id, flow)          → the same for a run that t.open() has found, and the plan it was made with
 //   jobOfFile(saved)               → the same for a model that was downloaded, with a `run` that answers
 import { wakeModel } from '../../core/client.js'
 import { loadSet, setOf } from '../../data/index.js'
@@ -13,6 +13,9 @@ import { rowsFor } from './advice.js'
 import { fieldsOf, tellingPair } from './facts.js'
 import { sampleOf } from './sample.js'
 
+export const SHOWN = 20000 // of rows that are made while a model learns, so many stand in the table
+export const beginningOf = (id, rows, seed) => loadSet(id, { rows: Math.min(SHOWN, rows), seed })
+export const nameOfLarge = (id) => setOf(id).title.replace(', large', '')
 const entryOf = (slug) => MODELS.find((m) => m.slug === slug && m.title) ?? null
 const fail = (title, message) => Object.assign(new Error(message), { friendly: true, title })
 const numbersOnly = (data) => !data.columns.some((c) => c.kind === 'class')
@@ -43,17 +46,17 @@ export async function jobOf(plan, { where = plan.where } = {}) {
 // ── What the form for own values needs is kept with the number of the run: names and ranges of the columns, never a row. ──
 const KEY = 'sid-ml-forms', MOST = 30, LARGEST = 60000
 const forms = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } }
-export function keepForm(id, { task, full, fields, name }) {
-  const form = { at: Date.now(), task, recipe: full, fields, name }
+export function keepForm(id, { task, full, fields, name, rows, large }) {
+  const form = { at: Date.now(), task, recipe: full, fields, name, ...(large ? { rows, large } : {}) }
   if (JSON.stringify(form).length > LARGEST) return
   const all = Object.entries({ ...forms(), [id]: form }).sort((a, b) => b[1].at - a[1].at).slice(0, MOST)
   try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(all))) } catch { /* then the form is only there today */ }
 }
 
-export async function jobAgain(t, { openDataset }) {
-  const { slug, params, way, seed, where, name, of } = t.job, entry = entryOf(slug), loaded = await loadModel(slug), form = forms()[t.remote?.id] ?? null
+export async function jobAgain(t, id, { openDataset }) {
+  const { slug, params, way, seed, where, name, of } = t.job, entry = entryOf(slug), loaded = await loadModel(slug), form = forms()[id] ?? null
   if (!entry || !loaded) throw fail('This run can’t be shown', 'Its model is not here any more.')
-  let plan = null, table = null, full = form?.recipe ?? null, data = null, rows = of?.rows ?? null
+  let plan = null, table = null, full = form?.recipe ?? null, data = null, rows = of?.rows ?? form?.rows ?? null
   const task = form?.task ?? (entry.needs?.y === 'either' ? (of?.classes ? 'classification' : 'regression') : entry.task === 'pictures' ? 'classification' : entry.task)
   const set = of?.kind === 'set' ? setOf(of.id) : null, chosen = { slug, chosen: 'run', way, settings: { slug, values: params }, where: where ?? 'browser', seed: seed ?? 1, open: null }
   try {
@@ -61,6 +64,11 @@ export async function jobAgain(t, { openDataset }) {
       const from = of.from ?? {}, options = set.made ? { rows: of.rows, seed: from.seed, noise: from.noise } : undefined
       data = await loadSet(of.id, options); table = tableOf(data)
       plan = { kind: 'sample', id: of.id, name: set.title, options, data, set, chosen: { ...chosen, task } }
+    } else if (form?.large?.made) { // rows out of a seed: the beginning of them is made again
+      const { made } = form.large
+      data = await beginningOf(made.id, form.rows, made.seed); table = Object.assign(tableOf(data), { whole: false })
+      plan = { kind: 'made', id: made.id, name: nameOfLarge(made.id), data, large: form.large, recipe: wishOf(full), chosen: { ...chosen, task, set: setOf(made.id) } }
+      data = null
     } else if (of?.kind === 'dataset') {
       const saved = await openDataset(of.id)
       table = saved.table
@@ -71,7 +79,7 @@ export async function jobAgain(t, { openDataset }) {
   } catch { table = null; data = null; plan = null } // the rows are gone: the run is shown without them
   if (data && rows && data.n !== rows) data = null // a part of them was drawn by chance
   const fields = table && full ? fieldsOf(table, full) : form?.fields ?? null
-  return { plan, table, job: { slug, params, way, seed, where: where ?? 'browser', model: loaded.model, page: loaded.page, entry, table, source: plan ?? { kind: 'run', name: name ?? entry.title }, data, show: data ? tellingPair(data) : [0, 1], full, fields, notes: [], task, rows, d: of?.features ?? data?.d ?? null, large: null, names: data?.names ?? null, key: null, name: name ?? entry.title, again: true } }
+  return { plan, table, job: { slug, params, way, seed, where: where ?? 'browser', model: loaded.model, page: loaded.page, entry, table, source: plan ?? { kind: 'run', name: name ?? entry.title }, data, show: data ? tellingPair(data) : [0, 1], full, fields, notes: [], task, rows, d: of?.features ?? data?.d ?? null, large: form?.large ?? null, names: data?.names ?? null, key: null, name: name ?? entry.title, again: true } }
 }
 
 /** Is this file a model from here? The beginning says it. → what is in it, or null. */
