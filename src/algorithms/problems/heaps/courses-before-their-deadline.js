@@ -100,6 +100,7 @@ export default {
     { name: 'The short one can wait', in: { courses: [[1, 20], [5, 5], [4, 9], [6, 15]] } },
     { name: 'Eleven courses, four go back', in: { courses: [[12, 48], [12, 48], [7, 48], [3, 48], [13, 48], [12, 48], [10, 48], [7, 48], [10, 48], [6, 48], [5, 48]] } },
     { name: 'Large numbers', in: { courses: [[10000, 1000000], [9999, 10000], [2, 10000]] } },
+    { name: 'A longer one comes at the end', in: { courses: [[2, 6], [3, 9], [2, 11], [7, 14], [4, 13], [6, 10]] } },
   ],
   large: [1000, 10000],
   random(r, n) {

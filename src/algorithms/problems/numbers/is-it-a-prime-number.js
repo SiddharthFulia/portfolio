@@ -57,7 +57,7 @@ export default {
     { name: 'Nothing but threes', in: { n: 27 } },
     { name: 'Square of 11', in: { n: 121 } },
     { name: 'No divisor below 11', in: { n: 143 } },
-    { name: 'The largest prime below a million', in: { n: 999983 } },
+    { name: 'A prime near a million', in: { n: 999979 } },
     { name: 'Square of a prime, above 32 bits', in: { n: 2148229801 } },
     { name: 'The largest n', in: { n: 1000000000000 } },
   ],

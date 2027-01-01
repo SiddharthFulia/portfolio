@@ -56,7 +56,7 @@ export default {
     { name: 'Square of a prime', in: { n: 10201 } },
     { name: 'A power of two', in: { n: 65536 } },
     { name: 'Very many divisors', in: { n: 720720 } },
-    { name: 'A prime near a million', in: { n: 999983 } },
+    { name: 'A prime near a million', in: { n: 999979 } },
   ],
   large: [1000000, 963761198400, 1000000000000],
   random: (r, n) => ({ n: n ?? (r.chance(0.3) ? r.int(1, 20) ** 2 : r.int(1, 400)) }),

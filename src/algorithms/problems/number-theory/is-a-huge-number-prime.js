@@ -105,7 +105,7 @@ export default {
     { name: 'It fools the 2, 3, 5 and 7', in: { digits: '3215031751' } },
     { name: 'A prime with ten digits', in: { digits: '1000000007' } },
     { name: 'The square of a prime', in: { digits: '999966000289' } },
-    { name: 'A prime with twelve digits', in: { digits: '999999999989' } },
+    { name: 'A prime with twelve digits', in: { digits: '999999999961' } },
     { name: 'One of the twelve bases itself', in: { digits: '37' } },
   ],
   large: [1000000, 1000000000000, 1000000000000000000],

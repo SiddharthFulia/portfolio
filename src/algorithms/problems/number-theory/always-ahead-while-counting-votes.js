@@ -76,7 +76,7 @@ export default {
     { name: 'A single vote against', in: { lake: 9, zoo: 1 } },
     { name: 'All for the lake', in: { lake: 40, zoo: 0 } },
     { name: 'A narrow win', in: { lake: 9, zoo: 8 } },
-    { name: 'The number has six digits', in: { lake: 13, zoo: 10 } },
+    { name: 'The number has six digits', in: { lake: 13, zoo: 12 } },
   ],
   large: [14, 1000, 30000],
   random(r, n) {

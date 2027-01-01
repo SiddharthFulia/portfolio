@@ -82,6 +82,7 @@ export default {
     { name: 'Prices with one, two and three digits', in: { prices: [100, 9, 25, 7, 110], customers: [[0, 4, 1], [0, 4, 2], [0, 4, 3], [0, 4, 4]] } },
     { name: 'The same stretch for everybody', in: { prices: [31, 77, 12, 58, 23, 90, 44], customers: [[1, 5, 1], [1, 5, 2], [1, 5, 3], [1, 5, 5]] } },
     { name: 'The largest price', in: { prices: [1000000000, 1, 999999999], customers: [[0, 2, 3], [0, 2, 2], [0, 1, 1]] } },
+    { name: 'The same price twice at the end', in: { prices: [4, 2, 2], customers: [[0, 2, 2]] } },
   ],
   large: [1000, 20000],
   random(r, size) {

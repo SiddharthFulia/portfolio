@@ -90,6 +90,7 @@ export default {
     { name: 'A large piece below a small one', in: { n: 6, calls: [['plug', 0, 1], ['plug', 0, 2], ['plug', 0, 3], ['plug', 5, 1], ['together', 5, 3], ['undo'], ['together', 5, 0], ['together', 2, 3], ['together', 1, 2]] } },
     { name: 'Brick 0 leaves a piece that grows on', in: { n: 6, calls: [['plug', 1, 2], ['plug', 0, 1], ['together', 0, 2], ['undo'], ['together', 0, 2], ['plug', 3, 4], ['plug', 3, 5], ['plug', 3, 1], ['together', 2, 5], ['together', 0, 5]] } },
     { name: 'A useless joint between two useful ones', in: { n: 4, calls: [['plug', 0, 1], ['plug', 1, 2], ['plug', 2, 0], ['plug', 2, 3], ['undo'], ['undo'], ['together', 0, 2], ['together', 0, 3], ['undo'], ['together', 0, 2]] } },
+    { name: 'Questions before one undo', in: { n: 4, calls: [['plug', 3, 2], ['together', 1, 2], ['plug', 3, 2], ['plug', 0, 1], ['plug', 3, 2], ['together', 3, 2], ['plug', 1, 2], ['together', 0, 2], ['undo'], ['together', 1, 2]] } },
   ],
   large: [2000, 50000],
   random(r, size) {

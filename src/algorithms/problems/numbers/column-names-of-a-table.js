@@ -65,7 +65,7 @@ export default {
     { name: 'Two Z at the end', in: { n: 1378 } },
     { name: 'The last with three letters', in: { n: 18278 } },
     { name: 'The first with four letters', in: { n: 18279 } },
-    { name: 'A million', in: { n: 1000000 } },
+    { name: 'One below a million', in: { n: 999999 } },
   ],
   large: [1000000, 1000000000000000],
   random: (r, n) => ({ n: n ? r.int(Math.ceil(n * 0.9), n) : r.pick([r.int(1, 60), 26 * r.int(1, 60), r.int(600, 2000)]) }),

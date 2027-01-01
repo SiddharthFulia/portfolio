@@ -65,7 +65,7 @@ export default {
     { name: 'Every second plank', in: { n: 33 } },
     { name: 'A plank of 89 metres', in: { n: 89 } },
     { name: 'One hundred metres', in: { n: 100 } },
-    { name: 'A thousand metres', in: { n: 1000 } },
+    { name: 'One less than a Fibonacci number', in: { n: 986 } },
     { name: 'One less than a long plank', in: { n: 10945 } },
   ],
   large: [1000, 1000000, 1000000000000000],
