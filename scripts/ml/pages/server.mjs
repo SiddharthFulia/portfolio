@@ -3,6 +3,7 @@
 //
 //   standIn({ card: true, line: false, ms, slow })   card: is the graphics card on?   line: a run waits until go() is called
 //                                              ms: how long a run may learn   slow: so many ms pass between two frames
+//                                              left: seconds on the card that are left for today
 import { gunzipSync } from 'node:zlib'
 import { mergeViews } from '../../../src/ml/core/fit.js'
 import { runModel } from '../../../src/ml/core/run.js'
@@ -19,12 +20,12 @@ async function pictures() {
   return { X: big, y: y.slice(0, n), n, d, classes: Array.from({ length: 10 }, (_, k) => String(k)), columns: Array.from({ length: d }, (_, j) => ({ name: `p${j}`, kind: 'number' })), target: { name: 'y', kind: 'class' } }
 }
 
-export function standIn({ card = true, line = false, ms = Infinity, slow = 0 } = {}) {
+export function standIn({ card = true, line = false, ms = Infinity, slow = 0, left = 900 } = {}) {
   const runs = new Map(), tables = new Map(), asked = []
   let count = 0, waits = line, free = []
   const newId = (kind) => `${kind}${String(++count).padStart(21, '0')}`
   const status = () => ({
-    you: { signedIn: false, runsLeft: 60, secondsLeft: { server: 1200, gpu: 900 }, bytesLeft: 200 * MB, waiting: 0, bytes: 0, maxBytes: 40 * MB, datasets: tables.size, runs: runs.size, models: runs.size, left: null },
+    you: { signedIn: false, runsLeft: 60, secondsLeft: { server: 1200, gpu: left }, bytesLeft: 200 * MB, waiting: 0, bytes: 0, maxBytes: 40 * MB, datasets: tables.size, runs: runs.size, models: runs.size, left: null },
     server: { on: true, running: false, waiting: 0, estimateMs: 0 },
     gpu: { on: card, busy: null, waiting: 0, estimateMs: 0, temperature: 45, warm: false, memoryFree: 17e9, memoryTotal: 32e9, models: null, seenAt: Date.now() }, limits: {},
   })

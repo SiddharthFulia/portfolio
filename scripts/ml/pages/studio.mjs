@@ -377,6 +377,8 @@ async function samples() {
   const queue = standIn({ line: true }), wait = await open(at, { api: queue.answer }), w = wait.page; await ready(w); await train(w); await w.locator('.mlf-waiting').waitFor({ timeout: 20000 })
   const offers = await w.locator('.mlf-waiting button').allInnerTexts(); say(offers.join() === 'Leave the line', `${at}: while it waits, no place is offered that does not have the pictures`, offers.join(' | ')); queue.go(); await result(w); quiet(wait, 'in the line'); await wait.close()
 
+  const few = await open(at, { api: standIn({ left: 12 }).answer }), little = await soon(() => few.page.locator('.mlst-card').innerText(), (t) => /today/.test(t)); say(/you have 12 s left there for today/.test(little) && await few.page.locator('[data-train][disabled]').count() === 1, `${at}: who has less time left today than it takes hears it before Train`, little); await few.close()
+
   const off = await open(at, { api: standIn({ card: false }).answer, size: 'phone' }), o = off.page, line = await soon(() => o.locator('.mlst-card').innerText(), (t) => /off right now/.test(t))
   say(/off right now/.test(line) && await o.locator('[data-train][disabled]').count() === 1, `${at}: the card is off, and it says so`, line)
   await o.locator('.mlst-card').getByRole('button', { name: 'Handwritten digits' }).click(); await ready(o); await says(o, /Take Handwritten digits.+ in this browser/s, `${at}: the way to pictures that train here`); quiet(off, 'card off'); await off.close()

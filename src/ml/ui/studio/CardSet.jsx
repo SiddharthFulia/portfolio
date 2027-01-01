@@ -31,16 +31,16 @@ export function Pictures({ of: set, onLeave }) {
 }
 
 const SMALL = 'digits', lower = (t) => t[0].toLowerCase() + t.slice(1)
-const tooLong = (ms, most) => `That would take ${about(ms)}, and a training there may take ${time(most)}. Fewer rounds or larger batches help.`
+const tooLong = (ms, most, left) => `That would take ${about(ms)}, and ${left < most ? `you have ${time(left)} left there for today` : `a training there may take ${time(most)}`}. Fewer rounds or larger batches help.`
 export function CardState({ set, job, onCan, onDigits, onFit, steady }) {
   const status = useStatus(), place = placeFor('gpu', job, job.model, status, speeds().gpu), { code, fit, state } = place
   const own = Object.fromEntries((job.model?.params ?? []).filter((p) => !p.ways || p.ways.includes(job.way)).map((p) => [p.id, job.params[p.id]])) // only what this way to train has
-  const seconds = secondsOn(set, job.slug, own, job.way), ms = Number.isFinite(seconds) ? 1000 * seconds * job.rows / setOf(set).rows : 0, most = status?.limits?.gpu?.runMs ?? LIMITS.gpu.ms, can = !!status && place.can && ms <= most
+  const seconds = secondsOn(set, job.slug, own, job.way), ms = Number.isFinite(seconds) ? 1000 * seconds * job.rows / setOf(set).rows : 0, most = status?.limits?.gpu?.runMs ?? LIMITS.gpu.ms, left = 1000 * (status?.you?.secondsLeft?.gpu ?? Infinity), can = !!status && place.can && ms <= Math.min(most, left)
   const word = !ms || !place.can ? null : can ? `takes ${about(ms)}` : `would take ${about(ms)}, too long` // after the name of the model, wherever Train stands
   useEffect(() => { onCan({ can, word }) }, [can, word]) // eslint-disable-line react-hooks/exhaustive-deps
   const text = !status ? 'Asking how the graphics card is doing.'
     : can ? `The graphics card is ${lower(state.word)}.${state.tone === 'good' ? '' : ' Your training waits for its turn.'}${ms ? ` The training takes ${about(ms)}.` : ''}`
-      : place.can ? tooLong(ms, most)
+      : place.can ? tooLong(ms, most, left)
         : code === 'GPU_OFF' ? 'The graphics card is off right now, and these pictures lie only there. The PC it sits in is not on all day, so look again later.'
           : code === 'TIME_USED' ? 'Your time on the graphics card is used up for today. Tomorrow there is new time.'
             : code === 'TOO_BIG' || code === 'NO_MODEL' ? place.say : 'The server does not answer right now, and these pictures can’t be reached without it.'
@@ -52,7 +52,7 @@ export function CardState({ set, job, onCan, onDigits, onFit, steady }) {
         {away && <> <Button variant="bare" className="ml-link" onClick={() => onDigits(SMALL)}>{digits.title.split(',')[0]}</Button>, {many(digits.rows)} small pictures, train in this browser.</>}
         {fit && <> <Button variant="bare" className="ml-link" onClick={() => onFit(fit.rows)}>Take {many(fit.rows)} rows</Button></>}
       </p>
-      {steady && <p className="mlst-card-room" aria-hidden>{tooLong(1e7, most)}</p>}
+      {steady && <p className="mlst-card-room" aria-hidden>{tooLong(1e7, most, left)}</p>}
     </div>
   )
 }
