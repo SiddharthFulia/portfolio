@@ -63,7 +63,7 @@ export default {
   limits: [
     { is: '2 to 20,000 jugs, all different', so: 'They make up to 199,990,000 pairs. Too many to write them all down and sort them.' },
     { is: '1 to 1,000,000 as the size of a jug', so: 'Two different levels can be as close as 0.000000000001. Products of two sizes need more than 32 bits.' },
-    { is: 'k from 1 to 199,990,000', so: 'Taking the levels one by one from the lowest is too slow as well.' },
+    { is: 'k from 1 to 199,990,000, and never more than there are pairs', so: 'Taking the levels one by one from the lowest is too slow as well.' },
   ],
   hints: [
     'Somebody draws a line at 50 percent. Can you say how many pairs stay at or below it, without going through all pairs?',
