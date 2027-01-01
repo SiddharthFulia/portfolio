@@ -589,6 +589,7 @@ const App = () => {
             </Route>
             {/* The library: src/algorithms. Its problems share the level of the topics. */}
             <Route path='problems' element={<Navigate to='/algorithms' replace />} />
+            <Route path='highest-point-of-a-hike' element={<Navigate to='/algorithms/highest-level-of-a-lake' replace />} />
             <Route path=':slug' element={<Suspense fallback={<PageBoot />}><AlgorithmProblem /></Suspense>} />
           </Route>
           {/* Machine learning: the hub, one page for each model, and the studio to train on own data. */}

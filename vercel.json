@@ -14,6 +14,7 @@
     { "source": "/explore/foodish", "destination": "/explore/food", "permanent": true },
     { "source": "/simple-game/:id", "destination": "/simple-game", "permanent": true },
     { "source": "/algorithms/problems", "destination": "/algorithms", "permanent": true },
+    { "source": "/algorithms/highest-point-of-a-hike", "destination": "/algorithms/highest-level-of-a-lake", "permanent": true },
     { "source": "/ai/:id(cv_[^/]+)", "destination": "/ai/chat/:id", "permanent": true },
     { "source": "/tools/ai-image", "destination": "/ai/image", "permanent": true },
     { "source": "/tools/image-to-text", "destination": "/ai/vision", "permanent": true },

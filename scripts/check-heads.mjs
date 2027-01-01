@@ -67,6 +67,7 @@ const redirects = [
   move('/simple-game/:id', '/simple-game'),
   move('/laserhands.html', '/hand?mode=laser'),
   move('/algorithms/problems', '/algorithms'),
+  move('/algorithms/highest-point-of-a-hike', '/algorithms/highest-level-of-a-lake'),
   move('/ai/:id(cv_[^/]+)', '/ai/chat/:id'),
   ...TOOLS.filter((t) => t.to).map((t) => move(`/tools/${t.slug}`, t.to)),
   ...TOOL_CATEGORIES.map((c) => move(`/tools/${c.id}`, `/tools#${c.id}`)),
