@@ -16,7 +16,7 @@ import { widthOf } from '../lib/player/card'
 import { begun } from '../algorithms/mine/begun.js'
 import './player.css'
 
-const Window = lazy(() => import('../components/player/Window')), Solving = lazy(() => import('../algorithms/mine/PlayerPart'))
+const Window = lazy(() => import('../components/player/Window')), Training = lazy(() => import('../components/player/Training')), Solving = lazy(() => import('../algorithms/mine/PlayerPart'))
 const greeting = (hour) => (hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon')
 
 // After deleting, the page loads afresh and says so this once. The note goes when the page

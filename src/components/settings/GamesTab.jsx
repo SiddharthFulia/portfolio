@@ -32,10 +32,8 @@ const KEYS = Object.keys(MEASURES)
 const inWindow = (of, key) => of?.[`${key}Window`] ?? 0
 const place = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 
-const choices = (of) => KEYS.map((key) => {
-  const [large, unit] = MEASURES[key].parts(inWindow(of, key))
-  return { key, name: MEASURES[key].name, large, unit, under: `${MEASURES[key].parts(of?.[key] ?? 0).join(' ')} in all` }
-})
+/** The three numbers of one game, or of all. */
+const measured = (of) => KEYS.map((key) => ({ key, name: MEASURES[key].name, parts: MEASURES[key].parts(inWindow(of, key)), under: `${MEASURES[key].parts(of?.[key] ?? 0).join(' ')} in all` }))
 
 function Days({ days, by, busy, label }) {
   const m = MEASURES[by], best = peak(days, by)
@@ -52,7 +50,7 @@ function Game({ id, of, by, onBy, span, ranks, onAgain }) {
         <MediaPoster slug={g.media} alt={`A picture of ${g.title}`} play={false} className="hs-picture" frame={g.near && { poster: g.near }} fallback={<span />} />
         <div><h3>{g.title}</h3><p>{g.kind}</p></div>
       </header>
-      <Measures options={choices(of)} by={by} onBy={onBy} small />
+      <Measures items={measured(of)} by={by} onBy={onBy} small />
       {error && !data ? <NoAnswer status={status} what="The days of this game" onAgain={() => { again(); onAgain() }} /> : !data ? <Bone className="mt-6 h-56" /> : <Days days={data.days} by={by} busy={busy} label={g.title} />}
       <p className="hs-note">
         {rank ? `${place(rank)} of ${ranks[by].size} games by ${MEASURES[by].name.toLowerCase()}. ` : ''}
@@ -110,7 +108,7 @@ export default function GamesTab() {
         </div>
         {!data ? <div className="hs-lead-in" aria-busy><Bone className="h-60" /><Bone className="h-60" /></div> : (
           <div className="hs-lead-in" data-old={old || undefined}>
-            <Measures options={choices(totals)} by={by} onBy={setBy} />
+            <Measures items={measured(totals)} by={by} onBy={setBy} />
             <Days days={data.days} by={by} busy={busy} label="all games" />
           </div>
         )}

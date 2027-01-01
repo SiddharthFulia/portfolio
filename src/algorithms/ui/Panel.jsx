@@ -6,16 +6,11 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, CornerDownLeft, Download, IndentIncrease, Play, RotateCcw, Square, Undo2 } from 'lucide-react'
 import { Button } from '../../components/ui'
-import CategoryRail from '../../components/redesign/ui/CategoryRail'
-import { still } from '../../components/redesign/motion'
-import { useMedia } from '../../components/swarm/lib/hooks'
-import { LANGUAGES, languageOf } from '../code/languages.js'
+import { languageOf } from '../code/languages.js'
 import { savedFile } from '../code/save.js'
-import { spoken } from '../code/spoken.js'
 import { helpers, starter } from '../code/starters.js'
-import { countTests, inputOf, testsOf } from '../code/tests.js'
-import { faultSaid, judge } from '../run/judge.js'
-import { dropPython } from '../run/here.js'
+import { countTests, testsOf } from '../code/tests.js'
+import { dropPython, judge } from '../run/judge.js'
 import { LIMITS } from '../run/limits.js'
 import CodeView from './CodeView'
 import { USUAL, deskNow, keepDesk } from './desk.js'
@@ -25,8 +20,8 @@ import { CopyButton, saveFile } from './files'
 import LangPicker from './LangPicker'
 import Fields, { readAll, typedAll } from './OwnTests'
 import { draftOf, keepDraft, markSolved } from './progress'
-import { dropPython, judge, languagesNow, loadLanguages } from './standin.js'
 import { Tests, Verdict } from './Tests'
+import { lookAgain, useLanguages } from './useLanguages.js'
 
 const NONE = []
 const SIGNS = ['(', '[', '{', ')', ']', '}', ':', ';', '=', '<', '>', '"', "'", '+', '-', '*', '/', '%', '!', '&', '|', '_', '#', ',', '.']
@@ -47,6 +42,14 @@ const Keys = memo(function Keys({ editor, onRun }) {
     </div>
   )
 })
+
+// Where it runs, true for each language and for what the server can do right now.
+const placeSaid = ({ name, where, run, ready } = {}) => {
+  if (where === 'service') return 'Java and C++ are sent to an outside service that compiles and runs them. Leave out anything private.'
+  if (!ready) return `${name} needs our server, which is not there right now.`
+  if (run === 'here') return where === 'here' ? 'It runs in your browser.' : 'Run works in your browser, Submit on our server.'
+  return 'It runs on our server, in a room of its own that is gone afterwards.'
+}
 
 // The rows above and below the editor stay as they are while somebody types.
 const Bar = memo(function Bar({ lead, now, langs, lang, onLang, version, versions, onVersion, untouched, back, onDownload, onReset }) {
@@ -104,8 +107,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
   const extra = useMemo(() => helpers(lang, problem), [lang, problem])
   const base = useMemo(() => testsOf(problem, 'submit'), [problem]), total = countTests(problem)
 
-  const [langs, setLangs] = useState(languagesNow), [picked, setPicked] = useState({}) // language → version
-  useEffect(() => { let here = true; loadLanguages().then((l) => here && l && setLangs(l), () => {}); return () => { here = false } }, [])
+  const langs = useLanguages(), [picked, setPicked] = useState(() => deskNow().versions) // language → version
   const entry = langs.find((l) => l.id === lang), versions = entry?.versions ?? NONE
   const version = versions.find((v) => v.id === picked[lang])?.id ?? (versions.find((v) => v.default) ?? versions[0])?.id
 
@@ -174,6 +176,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
     } catch { out = { kind, lang: l, verdict: null, passed: 0, total: 0, tests: [], fault: { fault: 'error', text: 'Something went wrong on this page. Try again.' } } }
     if (stop.current !== mine) return
     stop.current = null
+    lookAgain()
     for (const t of out.tests) by[t.name] = t
     setRun({ ...out, by, only, code: text })
     const bad = out.tests.find((t) => t.status !== 'right')
@@ -189,7 +192,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
   const onFocus = useCallback((is) => { if (is) setRaised(false); onTyping?.(is) }, [onTyping])
   const onChange = useCallback((v) => { setCodes((c) => ({ ...c, [lang]: v })); setNote('') }, [lang])
 
-  const onVersion = useCallback((v) => setPicked((p) => ({ ...p, [lang]: v })), [lang])
+  const onVersion = useCallback((v) => setPicked((p) => { const next = { ...p, [lang]: v }; keepDesk({ versions: next }); return next }), [lang])
   const onReset = useCallback(() => { const { before: old, code: mine, empty: bare } = now; if (old !== null) now.write(old); else now.write(bare, mine) }, [now])
   const onDownload = useCallback(async () => saveFile(`${lang === 'java' ? 'Main' : slug}.${languageOf(lang).ext}`, await savedFile(lang, problem, now.code)), [lang, slug, problem, now])
 
@@ -213,7 +216,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
   }, [base, own, run, by])
 
   const errorLine = run && !run.busy && run.code === code ? run.fault?.line ?? run.by?.[chosen]?.line : undefined
-  const where = entry?.where === 'here' ? 'It runs in your browser, nothing is sent.' : entry?.where === 'service' ? 'Java and C++ are sent to an outside service that compiles and runs them. Leave out anything private.' : 'It runs on our server, in a room of its own that is gone afterwards.'
+  const where = placeSaid(entry)
   const form = adding && (
     <div className="alg-own">
       <h4>A test of your own</h4>
@@ -230,7 +233,7 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
 
       <Divider flat label="Code and tests" name="--low" value={low} usual={USUAL.low} least={0.16} most={0.72} onDone={(x) => { setLow(x); keepDesk({ low: x }) }} />
       <div className="alg-outcome" data-raised={raised || undefined}>
-        <Verdict run={run} problem={problem} lang={lang} version={version} samples={examples.length} total={total} next={next} raised={raised} onRaise={setRaised} />
+        <Verdict run={run} problem={problem} lang={lang} samples={examples.length} total={total} next={next} raised={raised} onRaise={setRaised} />
         <Tests id={`${id}test`} problem={problem} lang={lang} run={run} rows={rows} open={open} chosen={chosen} onChoose={onChoose} onOnly={onOnly} onRemove={onRemove} onSolution={onSolution} adding={adding} onAdding={setAdding} form={form} />
       </div>
 

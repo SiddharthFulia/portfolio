@@ -20,6 +20,7 @@ import { TOPICS_BY_SLUG } from '../components/algorithms/topics'
 import { loadProblem } from '../algorithms/data.js'
 import { pathOf, problemPlace, sectionPath } from '../algorithms/entry.js'
 import { SECTION_BY_ID } from '../algorithms/sections.js'
+import { languageOf } from '../algorithms/code/languages.js'
 import { spoken } from '../algorithms/code/spoken.js'
 import SearchKey from '../algorithms/find/SearchKey'
 import Star from '../algorithms/mine/Star'
@@ -39,7 +40,7 @@ import TopicDrawer from '../algorithms/ui/topic/TopicDrawer'
 import { usePlayer } from '../algorithms/ui/usePlayer'
 import { useKeyboard } from '../algorithms/ui/useKeyboard'
 import { chooseLang, langNow, markOpened, useProgress } from '../algorithms/ui/progress'
-import { languagesNow, limitSaid } from '../algorithms/ui/standin.js'
+import { useLanguages } from '../algorithms/ui/useLanguages.js'
 import { itemHead } from '../data/heads'
 import { putHead } from '../lib/pageHead'
 import '../styles/bench.css'
@@ -87,7 +88,7 @@ function Page({ problem, part, related, before, after }) {
   // ?way= and ?lang= name what is open. Code never travels in an address.
   const asked = search.get('way'), [wayId, setWayId] = useState(asked)
   const at = problem.approaches.find((a) => a.id === wayId) ?? problem.approaches[0]
-  const known = (id) => (languagesNow().some((l) => l.id === id) ? id : null)
+  const langs = useLanguages(), known = (id) => (langs.some((l) => l.id === id && !l.soon) ? id : null)
   const lang = known(search.get('lang')) ?? known(langNow()) ?? 'python'
   const put = useCallback((name, value) => setSearch((s) => { const n = new URLSearchParams(s); if (value === null) n.delete(name); else n.set(name, value); return n }, { replace: true, preventScrollReset: true }), [setSearch])
   const onLang = useCallback((id) => { chooseLang(id); put('lang', id) }, [put])
@@ -150,6 +151,10 @@ function Page({ problem, part, related, before, after }) {
     if (desk) { if (right !== 'mine') setRight('mine') } else if (roomy) choose('desk', 'editor'); else turn('code', 'top')
   }, [lang, onLang, desk, roomy, right])
 
+  const { tried, solved: kept, fresh } = useMine(), hasRuns = slug in tried || slug in kept || fresh.some((r) => r.slug === slug)
+  const onRan = useCallback((result, code) => keepRun(slug, result, code), [slug])
+  const onRunOpen = useCallback(({ lang: l, version, code }) => onOpen(code, l, version), [onOpen])
+
   /* ── The whole window, and its keys ── */
   useEffect(() => {
     if (!desk) return undefined
@@ -180,6 +185,7 @@ function Page({ problem, part, related, before, after }) {
     { key: 'hints', label: 'Hints', mark: hints > 0 && <small>{hints} of {problem.hints.length}</small> },
     { key: 'solution', label: problem.approaches.length > 1 ? 'Solutions' : 'Solution' },
     { key: 'why', label: 'Why it works' },
+    { key: 'runs', label: 'My runs' },
   ]
   // In the desk a panel with its tab, on the page to read a section like any other.
   const pane = (key) => (desk ? { id: paneOf(key), role: 'tabpanel', 'aria-labelledby': `tab-${paneOf(key)}-${key}`, hidden: tab !== key, 'data-pane-of': key } : { id: paneOf(key), 'data-pane-of': key })
@@ -234,10 +240,12 @@ function Page({ problem, part, related, before, after }) {
             {problem.known?.length > 0 && <p className="mt-2 text-ink-2">Also known as <b className="font-semibold text-ink-1">{problem.known.join(', ')}</b></p>}
             <div className="alg-facts">
               <Level id={problem.level} />
-              <span className="alg-given-limits" title="Time and memory for each test">{limitSaid(problem, lang)}</span>
+              <span className="alg-given-limits" title={`${languageOf(lang).name}: ${limitNote(problem, lang)}`}>{limitSaid(problem, lang)}</span>
               {solved[slug] && <span className="alg-solved">Solved</span>}
+              <Star slug={slug} title={title} />
               <span className="alg-tags">{problem.tags.join(', ')}</span>
               <div className="alg-acts">
+                <SearchKey />
                 {!desk && <a href="#solutions" onClick={(e) => { e.preventDefault(); into('solutions') }} className="alg-jump">To the solutions <ArrowDown size={17} aria-hidden /></a>}
                 {desk && (
                   <nav className="alg-near" aria-label={`More in ${section.name}`}>
@@ -317,7 +325,7 @@ function Page({ problem, part, related, before, after }) {
 
           <section aria-label="Your solution" className="alg-pane alg-try" hidden={!coding}>
             <div className="alg-half" hidden={showGiven}>
-              <Panel problem={problem} lang={lang} onLang={onLang} open={open} given={given} lead={halves} dock={view === 'code' && sides} next={after} onSolution={toSolution} onTyping={onTyping} hold={editor} />
+              <Panel problem={problem} lang={lang} onLang={onLang} open={open} given={given} lead={halves} dock={view === 'code' && sides} next={after} onSolution={toSolution} onRan={onRan} onTyping={onTyping} hold={editor} />
             </div>
             {showGiven && <div className="alg-half"><Given at={at} walk={walk} lead={halves} onLang={onLang} onOpen={onOpen} onBeside={() => { setRight('mine'); setBeside(true) }} /></div>}
           </section>

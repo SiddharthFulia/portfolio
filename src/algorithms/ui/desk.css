@@ -195,6 +195,7 @@ article > .alg-slow { margin-top: 12px; }
 .alg-status[data-kind='right'] > b { color: color-mix(in srgb, var(--cat-game) 62%, rgb(var(--ink-1-c))); }
 .alg-status[data-kind='wrong'] > b { color: color-mix(in srgb, var(--rose) 62%, rgb(var(--ink-1-c))); }
 .alg-on { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+.alg-instead { margin-top: 6px; font-size: 0.9375rem; line-height: 1.45; text-wrap: pretty; color: rgb(var(--ink-1-c)); }
 .alg-meters { display: flex; flex-wrap: wrap; gap: 2px 28px; }
 .alg-meter { display: flex; flex: 1 1 200px; align-items: center; gap: 12px; min-height: 22px; font-size: 0.875rem; white-space: nowrap; }
 .alg-meter > dt { color: rgb(var(--ink-2-c)); }

@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compileSaid, crashSaid } from '../../src/algorithms/code/mistakes.js'
-import { judged, reader, stdinOf, timeOf } from '../../src/algorithms/code/judged.js'
+import { FELL, judged, reader, stdinOf, timeOf } from '../../src/algorithms/code/judged.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
 import { cpuOf } from './cpu.mjs'
 import { NO_ROOM, TRIES, noRoom, roomAgain } from './full.mjs'
@@ -124,6 +124,8 @@ function stretch({ at, lang, p, code, tests, from, ms, results }) {
     child.on('close', async (exit, signal) => {
       clearTimeout(timer)
       taken(read.end()); await all; clearTimeout(timer)
+      // One that fell has told its fault already, and the next test is not begun.
+      if (!ended && n > from && exit === FELL) return void done(n)
       if (!ended) {
         const room = noRoom(exit, isReady ? '' : err), said = crashSaid(lang, { exit, signal: signal ?? WINDOWS[exit], text: exit === 0xc00000fd ? 'Stack overflow' : err, ready: isReady }, code)
         if (room || noRoom(0, '', said.fault)) return void done(-1 - n)

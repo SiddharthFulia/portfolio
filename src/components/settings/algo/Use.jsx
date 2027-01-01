@@ -22,15 +22,15 @@ function Lead({ data, by, onBy, busy, old }) {
   const { period, now, byDay } = data, days = byDay.map((d) => ({ ...d, people: d.guests + d.accounts })), fresh = sum(period.newPeople)
   const m = MEASURES[by], best = peak(days, by)
   const options = [
-    { key: 'runs', large: number(period.runs), under: period.runs ? acceptedSaid(period.accepted, period.runs) : 'none in these days' },
-    { key: 'solved', large: number(period.solved), under: `${number(now.solved)} in all` },
-    { key: 'stars', large: number(period.stars), under: `${number(now.stars)} in all` },
-    { key: 'people', large: number(peak(days, 'people').most), under: `${number(fresh)} new, ${number(now.people)} in all` },
+    { key: 'runs', parts: [number(period.runs)], under: period.runs ? acceptedSaid(period.accepted, period.runs) : 'none in these days' },
+    { key: 'solved', parts: [number(period.solved)], under: `${number(now.solved)} in all` },
+    { key: 'stars', parts: [number(period.stars)], under: `${number(now.stars)} in all` },
+    { key: 'people', parts: [number(peak(days, 'people').most)], under: `${number(fresh)} new, ${number(now.people)} in all` },
   ].map((o) => ({ ...o, name: MEASURES[o.key].name }))
   return (
     <>
       <div className="hs-lead-in ha-four" data-old={old || undefined}>
-        <Measures options={options} by={by} onBy={onBy} />
+        <Measures items={options} by={by} onBy={onBy} />
         {best.most ? <DayChart days={days} field={by} say={(n) => (n ? m.say(n) : m.none)} label={`${m.name}, by day`} busy={busy} rest={{ value: m.say(best.most), words: `${best.day ? `on ${longDay(best.day)}` : 'in one day'}, the most in ${days.length} days` }} />
           : <Nothing head={`${m.none} in these ${days.length} days`} />}
       </div>

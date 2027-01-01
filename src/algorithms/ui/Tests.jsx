@@ -15,7 +15,7 @@ import { ArrowRight, Check, ChevronUp, Clock, Lock, Minus, Play, Plus, Trash2, X
 import { Button } from '../../components/ui'
 import { still } from '../../components/redesign/motion'
 import { pathOf } from '../entry.js'
-import { spoken } from '../code/programs.js'
+import { spoken } from '../code/spoken.js'
 import { inputOf } from '../code/tests.js'
 import { verdictOf } from '../mine/verdicts.js'
 import { MB, memorySaid, timeSaid } from '../mine/words.js'
@@ -25,7 +25,6 @@ import { limitsOf } from '../run/limits.js'
 import { faultSaid, statusSaid, verdictSaid } from '../run/words.js'
 import { lineSaid } from './inLine.js'
 import { differ } from './marks.js'
-import { answerOf, faultSaid, limitsOf, statusSaid, verdictSaid } from './standin.js'
 
 const allowed = (ms) => `${ms / 1000} s`
 const count = (n) => n.toLocaleString('en-US')
@@ -63,8 +62,8 @@ const Meter = ({ name, text, part }) => (
     <dt>{name}</dt><dd>{text}<i aria-hidden style={{ '--part': Math.min(1, Math.max(0.02, part)) }} /></dd>
   </div>
 )
-function Meters({ run, problem, lang, version }) {
-  const limit = limitsOf(problem, lang, version), slowest = run.tests.reduce((a, t) => ((t.ms ?? -1) > (a?.ms ?? -1) ? t : a), null)
+function Meters({ run, problem, lang }) {
+  const limit = run.limits ?? limitsOf(problem, lang), slowest = run.tests.reduce((a, t) => ((t.ms ?? -1) > (a?.ms ?? -1) ? t : a), null)
   const most = slowest?.limit ?? limit.time, late = run.verdict === 'time'
   if (!slowest && !late) return null // stopped in the first test: nobody knows its time, only that it was too long
   return (
@@ -94,7 +93,8 @@ export const Verdict = memo(function Verdict({ run, problem, lang, samples, tota
         {next && run?.verdict === 'accepted' && run.kind === 'submit' && !run.only && <Link to={pathOf(next.slug)} className="alg-on" title={next.title} aria-label={`Next problem: ${next.title}`}>Next problem <ArrowRight size={17} aria-hidden /></Link>}
         <Button variant="subtle" className="alg-raise !h-11 !min-h-[44px] !w-11 !min-w-0 !p-0" icon={<ChevronUp size={20} />} aria-label={raised ? 'Hide the tests' : 'Show the tests'} aria-expanded={raised} onClick={() => onRaise(!raised)} />
       </div>
-      {run && !busy && <Meters run={run} problem={problem} lang={lang} version={version} />}
+      {run && !busy && <Meters run={run} problem={problem} lang={lang} />}
+      {!busy && run?.instead && <p className="alg-instead">{run.instead} {run.where === 'service' ? 'The outside service for Java and C++ ran it in its place.' : 'Your browser ran it in its place.'}</p>}
       {cells.length > 0 && <div className="alg-cells" aria-hidden>{cells.map((s, i) => <i key={i} data-status={s} />)}</div>}
       {busy && run.load !== undefined && <i className="alg-load" style={{ '--part': run.load }} aria-hidden />}
       {run?.fault?.fault === 'compile' && <pre className="alg-out" tabIndex={0}>{run.fault.text}</pre>}
@@ -117,7 +117,10 @@ function Detail({ problem, lang, test, printed, open, busy, onOnly, onRemove, on
     return () => stop.abort()
   }, [missing, problem, name]) // eslint-disable-line react-hooks/exhaustive-deps
   const want = test.want ?? (worked?.name === name ? worked.x : undefined)
-  const wanted = want === undefined ? null : spell(want), given = got === undefined ? null : spell(got)
+  // What is very long comes from the server with its beginning only. Then both are put side by side as far as that goes.
+  const part = (text) => text?.replace(/,(?=\S)/g, ', '), short = part(test.gotCut ?? test.wantCut)?.length
+  const upTo = (text) => (text !== null && short && text.length > short ? text.slice(0, short) : text)
+  const wanted = upTo(want === undefined ? part(test.wantCut) ?? null : spell(want)), given = upTo(got === undefined ? part(test.gotCut) ?? null : spell(got))
   // In any order: only what one side lacks is marked. Where quite different answers are right, a difference to ours is no mistake in itself.
   const loose = typeof problem.same === 'string', several = typeof problem.same === 'function'
   const marks = useMemo(() => (status === 'wrong' && !several && wanted !== null && given !== null ? differ(wanted, given, loose) : null), [status, several, loose, wanted, given])
