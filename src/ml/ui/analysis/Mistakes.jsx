@@ -53,7 +53,7 @@ const tells = ({ data, at, k }, w) => !!(at.P && k) || (!!data?.X && at.rows?.[w
 export default function Mistakes({ f, list, pick, onPick, line = null, off = null, tell = null }) {
   const [box, w] = useWidth(), [more, setMore] = useState(false), open = list.some((e) => tells(f, e)), beside = open && w >= 720, shown = more ? list : list.slice(0, 6)
   return (
-    <div className="mla-wrong" ref={box} data-beside={beside || undefined} data-plain={!open || undefined}>
+    <div className="mla-wrong" ref={box} data-beside={beside || undefined} data-plain={!open || undefined} data-long={(!line && !f.k && list.some((e) => `${S.spoken(e.real)}${S.spoken(e.said)}`.includes(' '))) || undefined}>
       <div>
         <ul style={{ '--id': `${Math.max(...list.map((e) => f.rowName(e.i).length))}ch` }}>
           {shown.map((e, i) => (
