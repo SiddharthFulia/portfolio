@@ -1,5 +1,4 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
-const spoken = (xs) => (xs.length < 2 ? xs.join() : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 const many = (n, one) => (n === 1 ? `1 ${one}` : `${n} ${one}s`)
 // Every way to seat people in canoes for one or two: the first one without a seat goes alone, or with each later one
 const seatings = (people) => {
@@ -9,10 +8,6 @@ const seatings = (people) => {
 }
 const waysOf = (n) => { const ways = [1, 1]; for (let m = 2; m <= n; m++) ways.push(ways[m - 1] + (m - 1) * ways[m - 2]); return ways.slice(0, n + 1) }
 const boats = (way) => ({ cells: way.map((crew) => crew.join(' ')), tone: { pair: way.flatMap((crew, i) => (crew.length > 1 ? [i] : [])) } })
-const told = (way) => {
-  const pairs = way.filter((c) => c.length > 1).map((c) => `${spoken(c)} share`), alone = way.filter((c) => c.length < 2).flat()
-  return [pairs.join(', '), alone.length ? `${spoken(alone)} ${alone.length === 1 ? 'goes' : 'go'} alone` : ''].filter(Boolean).join(', ')
-}
 
 export default {
   rank: 21004,
@@ -36,7 +31,7 @@ export default {
     gives: 'int',
   },
   examples: [
-    { in: { paddlers: 4 }, out: 10, why: 'All four alone is 1 way. With one shared canoe there are 6, one for each pair of people. With two shared canoes there are 3.' },
+    { in: { paddlers: 5 }, out: 26, why: 'All five alone is 1 way. With one shared canoe there are 10, one for each pair of people. With two shared canoes there are 15.' },
     { in: { paddlers: 6 }, out: 76, why: 'For six people the count is 1 + 15 + 45 + 15, with no, one, two and three shared canoes.' },
     { in: { paddlers: 1 }, out: 1, why: 'One person can only go alone.' },
   ],
@@ -52,18 +47,18 @@ export default {
     views: { boats: { type: 'row', label: 'the canoes, with the people in them', index: false } },
     *steps({ paddlers: n }) {
       const show = (say, way, tone) => ({ say, boats: tone ? { ...boats(way), tone } : boats(way) })
-      yield show(`${n} people come to the lake, 1 to ${n}. Everybody alone in a canoe is one way.`, [[1], [2], [3], [4]])
-      yield show('1 and 3 may share a canoe. That is another way.', [[1, 3], [2], [4]])
-      yield show('2 and 4 can share the next one at the same time.', [[1, 3], [2, 4]])
-      yield show('It makes no difference who sits in front or which canoe it is. So this is the same way, and it does not count again.', [[4, 2], [3, 1]], { bad: [0, 1] })
-      yield show('Three in one canoe are not allowed.', [[1, 2, 3], [4]], { bad: [0] })
-      yield show(`In all there are ${waysOf(n)[n]} ways. Return ${waysOf(n)[n]}.`, [[1, 4], [2, 3]])
+      yield show(`${n} people come to the lake, 1 to ${n}. Everybody alone in a canoe is one way.`, [[1], [2], [3], [4], [5]])
+      yield show('1 and 3 may share a canoe. That is another way.', [[1, 3], [2], [4], [5]])
+      yield show('2 and 4 can share the next one at the same time.', [[1, 3], [2, 4], [5]])
+      yield show('It makes no difference who sits in front or which canoe it is. So this is the same way, and it does not count again.', [[4, 2], [3, 1], [5]], { bad: [0, 1] })
+      yield show('Three in one canoe are not allowed.', [[1, 2, 3], [4], [5]], { bad: [0] })
+      yield show(`In all there are ${waysOf(n)[n]} ways. Return ${waysOf(n)[n]}.`, [[1, 4], [2], [3, 5]])
     },
   },
   hidden: [
     { name: 'Two people', in: { paddlers: 2 }, breaks: 'Counting the shared canoe twice, once for each person in it. There are 2 ways: together or not.', catches: ['Counts a shared canoe twice'] },
     { name: 'Three people', in: { paddlers: 3 }, breaks: 'Letting only neighbours share a canoe. The first and the third can go together as well.', catches: ['Lets only neighbours share'] },
-    { name: 'Five people', in: { paddlers: 5 }, breaks: 'Stopping after one shared canoe. Five people can also fill two canoes with two people each.', catches: ['Stops after one shared canoe', 'Takes any two first, then the rest'] },
+    { name: 'Four people', in: { paddlers: 4 }, breaks: 'Stopping after one shared canoe. Four people can also fill two canoes with two people each.', catches: ['Stops after one shared canoe', 'Takes any two first, then the rest'] },
     { name: 'Seven people', in: { paddlers: 7 }, breaks: 'Choosing any pair first, then the next pair. The same two canoes come up once in each order.', catches: ['Takes any two first, then the rest', 'Counts a shared canoe twice'] },
     { name: '12 people', size: 12, make: (r, n) => ({ paddlers: n }), breaks: 'Taking any pair out first. 10,395 ways fill six canoes with two people each, and each of them would come up 720 times.', catches: ['Takes any two first, then the rest'] },
     { name: '20 people', size: 20, make: (r, n) => ({ paddlers: n }), breaks: 'Going through all ways one by one, or a 32-bit number. There are 23,758,664,096 ways.', catches: ['seat-everybody', 'Takes the remainder only at the end'] },
@@ -87,12 +82,20 @@ export default {
       ],
       right: 'In every way the first person without a seat is either alone or with one certain other person, so exactly one of the choices leads to it. Because always the first one chooses, the same canoes never come up in two orders.',
       use: 'For up to about 15 people, or when you want to see the ways and not only count them.',
-      views: { boats: { type: 'row', label: 'the canoes, with the people in them', index: false } },
+      views: { boats: { type: 'grid', label: 'the ways, one in each row' } },
       *steps({ paddlers: n }) {
         const all = seatings(range(1, n + 1))
-        yield { at: [], say: `The first person without a seat always chooses: alone, or with one of those who still wait.`, vars: {}, boats: { cells: range(1, n + 1), tone: { now: [0] } } }
-        for (const [i, way] of all.entries()) yield { at: 'done', say: `${i ? told(way) : 'Everybody goes alone'}. That is way ${i + 1}.`, vars: { found: i + 1 }, boats: boats(way) }
-        yield { at: 'end', say: `No other choice is left. There ${all.length === 1 ? 'is 1 way' : `are ${all.length} ways`}.`, vars: { found: all.length }, boats: { cells: boats(all.at(-1)).cells, tone: {} } }
+        // At most ten ways are drawn at a time, a shared canoe in another colour
+        const sheet = (list) => ({ rows: list.slice(0, 10).map((way) => range(0, n).map((i) => way[i]?.join(' ') ?? '')), tone: { pair: list.slice(0, 10).flatMap((way, r) => way.flatMap((crew, c) => (crew.length > 1 ? [[r, c]] : []))) } })
+        const first = (partner) => all.filter((way) => way[0][1] === partner)
+        yield { at: [], say: `The first person without a seat always chooses: alone, or with one of those who still wait.`, vars: {}, boats: { rows: [range(1, n + 1)], tone: { now: [[0, 0]] } } }
+        let found = 0
+        for (const partner of [undefined, ...range(2, n + 1)]) {
+          const list = first(partner), left = n - (partner ? 2 : 1)
+          found += list.length
+          yield { at: 'done', say: `${partner ? `1 takes ${partner} along` : '1 goes alone'}. ${!left ? 'Nobody else waits' : left === 1 ? 'The last one goes alone' : `The next one without a seat chooses, and so on`}: ${list.length === 1 ? '1 way' : `${list.length} ways`}${partner ? `, ${found} so far` : ''}.${list.length > 10 ? ' The first ten are drawn.' : ''}`, vars: { found }, boats: sheet(list) }
+        }
+        yield { at: 'end', say: `No other choice is left. There ${all.length === 1 ? 'is 1 way' : `are ${all.length} ways`}.`, vars: { found: all.length }, boats: sheet(all.slice(-1)) }
         return all.length
       },
       code: {
@@ -315,8 +318,8 @@ function waysIntoBoats(paddlers) {
   ],
   mistakes: [
     { title: 'Counting each pair from both sides', text: '1 with 2 and 2 with 1 is the same canoe. If only the last person chooses, this cannot happen: the partner has no choice of his own any more.', wrong: 'Counts a shared canoe twice', shows: { paddlers: 2 } },
-    { title: 'Forgetting the choice of the partner', text: 'The last answer plus the one before it is the rule for climbing stairs. Here the second number comes once for each possible partner, so it has to be multiplied by m - 1.', wrong: 'Lets only neighbours share', shows: { paddlers: 3 } },
-    { title: 'Taking any pair out of all people', text: 'If you take two people out of everybody and go on with the rest, the canoes 1 with 2 and 3 with 4 come up twice: once in this order, once in the other. Fix one person, and let only this one choose.', wrong: 'Takes any two first, then the rest', shows: { paddlers: 4 } },
+    { title: 'Forgetting the choice of the partner', text: 'The last answer plus the one before it is the rule for climbing stairs. Here the second number comes once for each possible partner, so it has to be multiplied by m - 1.', wrong: 'Lets only neighbours share', shows: { paddlers: 6 } },
+    { title: 'Taking any pair out of all people', text: 'If you take two people out of everybody and go on with the rest, the canoes 1 with 2 and 3 with 4 come up twice: once in this order, once in the other. Fix one person, and let only this one choose.', wrong: 'Takes any two first, then the rest', shows: { paddlers: 5 } },
   ],
   questions: [
     { q: 'What are these numbers called?', a: 'Telephone numbers, because n telephones can be talking to each other in pairs or stand still. In mathematics they count the involutions: the orders of n things that are undone by doing them a second time.' },
