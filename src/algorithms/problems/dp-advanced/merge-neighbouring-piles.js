@@ -16,7 +16,7 @@ export default {
   title: 'Merge neighbouring piles',
   known: ['stone merging', 'optimal merge of a row'],
   also: ['minimum cost to cut a stick', 'minimum cost to merge stones'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['dp-grids'],
   tags: ['dynamic programming', 'prefix sums', 'recursion'],
   topics: [],

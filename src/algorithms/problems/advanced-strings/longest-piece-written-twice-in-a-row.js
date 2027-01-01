@@ -15,7 +15,7 @@ export default {
   title: 'Longest piece written twice in a row',
   known: ['tandem repeats', 'rolling hash'],
   also: ['longest square substring', 'longest tandem repeat', 'repeated substring back to back', 'squares in a string'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['strings', 'binary-search'],
   tags: ['rolling hash', 'binary search', 'string matching', 'prefix sums'],
   topics: [],

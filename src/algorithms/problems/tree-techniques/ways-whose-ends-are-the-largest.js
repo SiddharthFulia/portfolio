@@ -50,7 +50,7 @@ export default {
   title: 'Ways whose ends are the largest',
   known: ['offline union-find on a tree', 'number of good paths'],
   also: ['paths whose maximum is at both ends', 'add nodes by value', 'union-find with maximum and count', 'reconstruction order'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['tree', 'union-find', 'sorting', 'counting', 'divide and conquer'],
   topics: ['dsu', 'trees', 'sorting'],
   about: 'Shepherds sit in a valley at different heights. Count the pairs that sit equally high with nobody higher on the trail between them.',

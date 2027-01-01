@@ -22,7 +22,7 @@ export default {
   title: 'Most frequent value in a range',
   known: ['square root decomposition', "mo's algorithm"],
   also: ['range mode query', 'mode of a subarray', 'most common element in a range', 'mo with rollback'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['range-queries'],
   tags: ['offline queries', 'square root blocks', 'hash map', 'counting', 'sorting'],
   topics: ['hash-tables', 'sorting'],

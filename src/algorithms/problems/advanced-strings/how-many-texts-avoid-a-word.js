@@ -22,7 +22,7 @@ export default {
   title: 'How many texts avoid a word',
   known: ['string matching automaton'],
   also: ['count strings without a given substring', 'strings that do not contain a pattern', 'KMP dynamic programming', 'forbidden substring'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['dp-advanced'],
   tags: ['string matching', 'dynamic programming', 'counting'],
   topics: ['kmp'],

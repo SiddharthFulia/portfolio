@@ -24,7 +24,7 @@ export default {
   title: 'A few copies of each item',
   known: ['bounded knapsack'],
   also: ['bounded knapsack problem', 'knapsack with limited copies', 'multiple knapsack items'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['dynamic programming', 'queue', 'remainders'],
   topics: ['dp-knapsack', 'queues'],
   about: 'Every item exists a few times, not once and not without end. Fill a bag of limited weight so that it is worth as much as possible.',

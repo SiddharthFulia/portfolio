@@ -18,7 +18,7 @@ export default {
   title: 'Longest piece that all texts share',
   known: ['generalized suffix array'],
   also: ['longest common substring of many strings', 'longest common substring of k strings'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['suffix array', 'string matching', 'dynamic programming'],
   topics: ['dp-lcs', 'sorting'],
   about: 'Several texts are given. Find the longest run of letters that stands in every single one of them.',

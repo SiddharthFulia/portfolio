@@ -15,7 +15,7 @@ export default {
   title: 'How many different palindromes',
   known: ['palindromic tree', 'eertree'],
   also: ['count distinct palindromic substrings', 'number of unique palindromes in a string', 'palindrome automaton'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['strings'],
   tags: ['string matching', 'hash set', 'tree'],
   topics: ['hash-tables', 'tries'],

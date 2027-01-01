@@ -46,7 +46,7 @@ export default {
   title: 'Which roads to close at the lowest cost',
   known: ['minimum cut', 'max-flow min-cut theorem', 'capacity scaling'],
   also: ['min cut', 's-t cut', 'cut off the goal from the start', 'network interdiction'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['flow', 'graph', 'breadth-first search', 'depth-first search', 'bitmask'],
   topics: ['graphs', 'graph-traversal'],
   about: 'No car may get from the motorway to the market square today. Which roads do you close so that the fewest stewards are needed?',

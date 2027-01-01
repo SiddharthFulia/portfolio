@@ -19,7 +19,7 @@ export default {
   title: 'Smaller in all three ways',
   known: ['CDQ divide and conquer', 'inversion counting'],
   also: ['3d partial order', 'three-dimensional dominance', 'dominance pairs', 'triples smaller in every coordinate'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['sorting'],
   tags: ['divide and conquer', 'counting', 'sorting', 'fenwick tree'],
   topics: ['divide-conquer', 'sorting', 'fenwick-trees'],

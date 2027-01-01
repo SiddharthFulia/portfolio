@@ -18,7 +18,7 @@ export default {
   title: 'Value that fills more than half of a range',
   known: ['Boyer-Moore majority vote', 'segment tree'],
   also: ['range majority query', 'majority element in a subarray', 'online majority element in subarray'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['binary-search', 'range-queries'],
   tags: ['segment tree', 'counting', 'binary search', 'divide and conquer'],
   topics: ['segment-trees', 'searching', 'divide-conquer'],

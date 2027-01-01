@@ -30,7 +30,7 @@ export default {
   title: 'Fewest chains that cover all tasks',
   known: ['minimum path cover'],
   also: ['path cover of a directed acyclic graph', 'vertex-disjoint paths that cover all nodes', 'fewest workers for tasks in a row'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['matching', 'graph', 'backtracking', 'depth-first search', 'recursion'],
   topics: ['graphs', 'topological-sort'],
   about: 'A potter fires many batches while the kiln cools down. How often does it have to be heated up again to get through all of them?',

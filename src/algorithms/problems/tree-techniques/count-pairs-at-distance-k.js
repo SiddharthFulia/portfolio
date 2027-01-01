@@ -23,7 +23,7 @@ export default {
   title: 'Count the pairs of nodes at distance k',
   known: ['centroid decomposition', 'number of paths of length k in a tree'],
   also: ['count node pairs at distance k in a tree', 'paths with exactly k edges', 'divide and conquer on a tree', 'distance k in tree'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['tree', 'centroids', 'divide and conquer', 'counting', 'breadth-first search'],
   topics: ['trees', 'divide-conquer', 'graph-traversal'],
   about: 'Count how many pairs of nodes in a tree are exactly k lines apart, without starting a search at every single node.',

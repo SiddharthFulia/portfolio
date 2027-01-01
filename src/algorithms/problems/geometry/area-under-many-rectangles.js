@@ -23,7 +23,7 @@ export default {
   title: 'Area under many rectangles',
   known: ['area of the union of rectangles', 'sweep line'],
   also: ['union of rectangles', 'Klee’s measure problem in the plane', 'scanline with a segment tree', 'total covered area'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['geometry', 'sweep line', 'segment tree', 'coordinate compression'],
   topics: ['segment-trees', 'sorting'],
   about: 'Thousands of upright rectangles lie on top of each other. How large is the area under them if each spot counts once?',

@@ -18,7 +18,7 @@ export default {
   title: 'Smallest missing number in a range',
   known: ['mex (minimum excluded value)', 'offline queries'],
   also: ['range mex queries', 'smallest number not in a subarray', 'mex of a segment'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['range-queries'],
   tags: ['offline queries', 'segment tree', 'sorting', 'hash set'],
   topics: ['segment-trees', 'sorting'],

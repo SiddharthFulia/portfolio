@@ -36,7 +36,7 @@ export default {
   title: 'Links that come and go',
   known: ['offline dynamic connectivity', 'union-find with rollback', 'segment tree over time'],
   also: ['dynamic connectivity', 'edges with a lifetime', 'connectivity queries over time', 'dsu on a segment tree'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['graph-search'],
   tags: ['union-find', 'segment tree', 'divide and conquer', 'graph', 'offline queries'],
   topics: ['dsu', 'segment-trees', 'divide-conquer'],

@@ -42,7 +42,7 @@ export default {
   title: 'Connect a few important points',
   known: ['Steiner tree', 'Dreyfus–Wagner algorithm'],
   also: ['minimum Steiner tree in a graph', 'connect the terminals', 'Steiner points', 'cheapest tree through given nodes'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['shortest-paths', 'dp-advanced'],
   tags: ['graph', 'bitmask', 'dynamic programming', 'shortest path', 'spanning tree'],
   topics: ['mst', 'floyd-warshall', 'graphs'],

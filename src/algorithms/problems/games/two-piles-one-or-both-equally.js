@@ -21,7 +21,7 @@ export default {
   title: 'Two piles, one or both equally',
   known: ["Wythoff's game"],
   also: ['wythoff nim', 'corner the queen', 'take from one pile or the same from both', 'golden ratio game', 'cold positions'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['game theory', 'maths', 'dynamic programming'],
   topics: ['arrays'],
   about: 'Take any number from one of two piles, or the same number from both. The last piece wins. For which piles does the first player lose?',

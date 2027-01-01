@@ -18,7 +18,7 @@ export default {
   title: 'The k-th smallest in a range',
   known: ['wavelet tree', 'order statistics'],
   also: ['kth smallest in a subarray', 'range k-th order statistic', 'k-th number in a range', 'persistent segment tree', 'merge sort tree', 'parallel binary search'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['range-queries'],
   tags: ['divide and conquer', 'prefix sums', 'sorting', 'counting'],
   topics: ['sorting', 'divide-conquer', 'searching'],

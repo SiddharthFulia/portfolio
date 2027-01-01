@@ -25,7 +25,7 @@ export default {
   title: 'Fewest points that touch every link',
   known: ['minimum vertex cover', 'Kőnig’s theorem'],
   also: ['vertex cover in a bipartite graph', 'konig theorem', 'cover all edges with the fewest nodes'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['matching', 'graph', 'depth-first search', 'backtracking', 'recursion'],
   topics: ['graphs', 'graph-traversal'],
   about: 'Strings of lights hang across a street. Each needs power at one of its two ends. How few houses can supply all of them?',

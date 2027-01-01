@@ -46,7 +46,7 @@ export default {
   title: 'Longest way while the tree grows',
   known: ['tree diameter', 'binary lifting'],
   also: ['dynamic diameter of a tree', 'diameter after adding each leaf', 'online tree diameter', 'longest path in a growing tree'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['tree', 'binary lifting', 'depth-first search'],
   topics: ['trees', 'graph-traversal'],
   about: 'A tree gets one new leaf after another. Say after each one how long the longest way between two nodes is by now.',

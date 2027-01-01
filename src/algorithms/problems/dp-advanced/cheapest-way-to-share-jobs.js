@@ -24,7 +24,7 @@ export default {
   title: 'Cheapest way to share out jobs',
   known: ['assignment problem', 'Hungarian method'],
   also: ['minimum cost matching', 'one job for each worker'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['advanced-graphs'],
   tags: ['dynamic programming', 'bitmask', 'matching', 'graph', 'shortest path'],
   topics: ['graphs'],

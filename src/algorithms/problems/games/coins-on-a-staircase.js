@@ -18,7 +18,7 @@ export default {
   title: 'Coins on a staircase',
   known: ['Staircase Nim'],
   also: ['stair nim', 'nim on a staircase', 'move coins down the stairs game'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['game theory', 'bit tricks', 'memoization', 'recursion'],
   topics: [],
   about: 'Coins lie on the steps of a staircase. Two players take turns carrying some of them one step down. Whoever moves the last one wins.',

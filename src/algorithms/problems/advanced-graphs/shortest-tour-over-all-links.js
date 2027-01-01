@@ -45,7 +45,7 @@ export default {
   title: 'Shortest tour over all links',
   known: ['Chinese postman problem', 'route inspection problem'],
   also: ['arc routing', 'minimum weight T-join', 'shortest closed walk that covers every edge', 'street sweeper route', 'make a graph Eulerian'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['shortest-paths'],
   tags: ['graph', 'shortest path', 'matching', 'bitmask', 'dynamic programming'],
   topics: ['floyd-warshall', 'graphs'],

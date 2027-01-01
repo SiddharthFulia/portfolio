@@ -61,7 +61,7 @@ export default {
   title: 'Fewest arrows until all are connected',
   known: ['strong connectivity augmentation'],
   also: ['make a directed graph strongly connected', 'minimum edges to add for strong connectivity', 'strongly connected augmentation'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['graph', 'strong components', 'depth-first search', 'greedy'],
   topics: ['graphs', 'graph-traversal'],
   about: 'Islands send letters by carrier pigeon, and a pigeon only flies home. How many more pigeons does it take until all can write to all?',

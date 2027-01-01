@@ -30,7 +30,7 @@ export default {
   title: 'Make every either-or wish come true',
   known: ['2-SAT', 'implication graph'],
   also: ['2-satisfiability', '2 sat with strongly connected components', 'boolean rules with two literals', 'either or constraints'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['strong components', 'graph', 'depth-first search', 'backtracking'],
   topics: ['graph-traversal', 'graphs'],
   about: 'Every guest of a mountain hut names two wishes about the windows and is content with one. Can all of them sleep well?',

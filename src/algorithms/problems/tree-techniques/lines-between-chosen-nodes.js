@@ -32,7 +32,7 @@ export default {
   title: 'Lines between chosen nodes',
   known: ['Steiner tree on a tree', 'depth-first order', 'sparse table'],
   also: ['How large is the tree between chosen nodes', 'virtual tree', 'smallest subtree that contains given nodes', 'edges needed to connect marked nodes'],
-  level: 'hard',
+  level: 'very hard',
   tags: ['tree', 'depth-first search', 'lowest common ancestor', 'sorting', 'sparse table'],
   topics: ['trees', 'graph-traversal', 'sorting'],
   about: 'Some nodes of a tree are chosen. Say how many lines are needed to connect them, for one choice after another.',

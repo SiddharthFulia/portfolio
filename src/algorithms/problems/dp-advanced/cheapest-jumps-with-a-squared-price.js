@@ -13,7 +13,7 @@ export default {
   title: 'Cheapest jumps with a squared price',
   known: ['convex hull trick', 'lower envelope'],
   also: ['frog 3', 'dynamic programming with lines', 'cht'],
-  level: 'hard',
+  level: 'very hard',
   sections: ['dp-sequences', 'geometry'],
   tags: ['dynamic programming', 'hull trick', 'queue', 'geometry'],
   topics: ['convex-hull'],
