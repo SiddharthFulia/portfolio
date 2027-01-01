@@ -152,7 +152,7 @@ export function readWorld(json) {
 }
 /** The world of a run, checked: what came with the data, else the first of the model. Throws one sentence when it can't be used. */
 export function worldOf(data, worlds) {
-  const world = data?.world ?? worlds[0], wrong = problemOf(world);
+  const world = data?.world ?? worlds[0], wrong = worlds.some((w) => w.kind === world.kind) ? problemOf(world) : 'This world does not fit this model. Choose one of its own.';
   if (wrong) throw Object.assign(new Error(wrong), { code: 'input' });
   return world;
 }
