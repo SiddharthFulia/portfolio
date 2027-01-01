@@ -102,9 +102,9 @@ export default {
       cost: 'One multiplication and one division for each house. The effort lies in the cases, not in the time.',
       idea: [
         'Work out how high the line is at the x of the house. If the house is higher, it lies above the line, if it is lower, below it. When the water flows to the right of the map, above means left. When it flows to the left, above means right.',
-        'A canal that runs straight up or down has no height at a given x, so it needs a rule of its own. And the height is often a fraction. To stay exact, take the whole part and the rest of the division instead of a number with a decimal point.',
+        'A canal that runs straight up or down has no height at a given x, so it needs a rule of its own. And the height is often a fraction. To stay exact, round the result of the division down and keep the rest, instead of using a number with a decimal point.',
       ],
-      right: 'From a to b the line rises by the same amount with every step to the right, so its height at any x is a fixed number. A whole number y is above it exactly when it is larger than the whole part of the height. It is on it only if it equals the whole part and the division leaves no rest.',
+      right: 'From a to b the line rises by the same amount with every step to the right, so its height at any x is a fixed number. A whole number y is above it exactly when it is larger than the height rounded down. For -0.5 that is -1, while a plain division in Java and C++ gives 0. It is on it only if it equals the height rounded down and the division leaves no rest.',
       use: 'When you want the height itself, for example to say how far a house is above the line. For the side alone the other way is shorter.',
       views: { map: { type: 'plane', label: 'the canal, and its height at one x' } },
       *steps(input) {

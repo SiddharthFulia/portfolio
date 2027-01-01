@@ -37,7 +37,7 @@ export default {
     { in: { table: [[0, 6], [6, 0]] }, out: [6, 0], why: 'Both villages are equally good, so take the one with the smaller number.' },
   ],
   limits: [
-    { is: '1 to 300 villages', so: 'The table has up to 90,000 entries. You have to read them all, because each could be the largest one.' },
+    { is: '1 to 300 villages', so: 'The table has up to 90,000 entries. You have to look at every flight, because each could be the longest one.' },
     { is: 'Flights of 0 to 99 minutes', so: 'You could even go through all possible times one after the other.' },
   ],
   hints: [

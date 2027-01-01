@@ -427,7 +427,7 @@ function housesCutOff(waterFrom) {
     },
   ],
   mistakes: [
-    { title: 'Stopping at the direct neighbours', text: 'A closed valve also cuts off houses that are fed over others. Add the whole number of each house below, not just 1 for it.', wrong: 'Counts only the houses fed directly', shows: { waterFrom: [-1, 0, 1] } },
+    { title: 'Stopping at the direct neighbours', text: 'A closed valve also cuts off houses that are fed over others. Add the whole number of each house fed directly, not just 1 for it.', wrong: 'Counts only the houses fed directly', shows: { waterFrom: [-1, 0, 1] } },
     { title: 'Trusting the numbers of the houses', text: 'Going from the last number to the first works only if every house has a larger number than the one that feeds it. Nobody promises that here. Take the order from a walk, or wait until all reports are in.', wrong: 'Adds up from the last number to the first', shows: { waterFrom: [1, 2, -1] } },
     { title: 'Reporting after the first report', text: 'If a house feeds two others and hands on its number after the first one has reported, the second one gets lost further up. Count how many reports are missing.', wrong: 'Hands on before all reports are in', shows: { waterFrom: [-1, 0, 1, 1, 3] } },
     { title: 'Forgetting the house itself', text: 'Begin with 1 for each house, not with 0. If all begin with 0, every sum stays 0, because nobody has anything to hand on.' },
@@ -435,9 +435,9 @@ function housesCutOff(waterFrom) {
   questions: [
     { q: 'What is a subtree?', a: 'A node of a tree together with everything that hangs below it. Its size is the number of these nodes. The subtree of the root is the whole tree, that of a leaf is only the leaf.' },
     { q: 'What are the sizes good for?', a: 'For many things on trees. They tell on which side of a line more nodes lie, they help to find the middle of a tree, and with them you can say for a sorted tree which value stands at a certain place.' },
-    { q: 'Why not use a function that calls itself?', a: 'It is shorter: 1 plus the results for all houses below. But with 50,000 houses in one row it calls itself 50,000 times in a row. Python stops after about 1,000 calls, other languages may run out of memory.' },
-    { q: 'Can the same walk add up other things?', a: 'Yes. Begin with the number of people in each house instead of 1, and you get the people behind each valve. With the larger one instead of the sum you get the longest way down.' },
-    { q: 'What happens if the pipes form a circle?', a: 'Then every house in the circle waits for another one, and none of them ever gets into the list. If fewer houses report than there are, there is a circle. The first way would even walk round forever.' },
+    { q: 'Why not use a function that calls itself?', a: 'It is shorter: 1 plus the results for all houses fed directly. But with 50,000 houses in one row it calls itself 50,000 times in a row. Python stops after about 1,000 calls, other languages may run out of memory.' },
+    { q: 'Can the same walk add up other things?', a: 'Yes. Begin with the number of people in each house instead of 1, and you get the people behind each valve. For the longest way down begin with 1 again. Each house then hands on its number plus 1, and the house above keeps the larger one of that and its own. This counts the houses on the way.' },
+    { q: 'What happens if the pipes form a circle?', a: 'Then every house in the circle waits for another one, and none of them ever gets into the list. If fewer houses get into the list than there are, there is a circle. The first way would even walk round forever.' },
   ],
   related: ['sum-of-distances-to-all-nodes', 'k-th-node-above', 'depth-of-a-binary-tree', 'largest-sum-without-neighbours-in-a-tree'],
 }

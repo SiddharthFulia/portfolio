@@ -107,7 +107,7 @@ export default {
         'Count the islands on this walk. If there are more than in `best`, the largest group so far, write the new number down there.',
       ],
       right: 'Groups never get smaller, because no line is ever closed. So the largest group is either the one that was largest before, or the one that has just grown, and the walk counts exactly this one.',
-      use: 'For a few openings, or when lines are also closed: then the short methods below no longer work, and walking again is the simplest way out.',
+      use: 'For a few openings. If lines are also closed, the short methods below no longer work, and walking again is the simplest way out. But then walk through all groups after each change, because the largest one can get smaller.',
       views: { sea: { type: 'graph', label: 'the walk after the newest line' }, answers: { type: 'row', label: 'answers', index: false } },
       *steps({ n, ferries }) {
         const nodes = Array.from({ length: n }, (_, i) => i), pos = spotsOf(ferries), answers = []
@@ -238,7 +238,7 @@ vector<int> largestGroups(int n, const vector<vector<int>>& ferries) {
       id: 'move-the-smaller-group',
       name: 'Give the smaller group the other name',
       time: 'O(n log n + m)', space: 'O(n)',
-      cost: 'An island only changes its name when its group becomes at least twice as large. That can happen log n times, 16 times with 50,000 islands.',
+      cost: 'An island only changes its name when its group becomes at least twice as large. That can happen at most log n times, 15 times with 50,000 islands.',
       idea: [
         'Every group gets a name, and every island knows the name of its group. At first island `i` is in group `i`. For each name there is also a list of the `members`.',
         'When a line opens, compare the two names. If they are equal, both ends are in one group and nothing changes. If not, the two groups become one: all members of one group take over the name of the other.',
@@ -263,14 +263,15 @@ vector<int> largestGroups(int n, const vector<vector<int>>& ferries) {
             yield draw('same', `New line ${a} – ${b}. Both ends have the name ${big}, so they were in one group before. Nothing changes: ${best}.`, i + 1, { gone: members[big] }, [[a, b]])
             continue
           }
-          if (members[big].length < members[small].length) [big, small] = [small, big]
+          const turn = members[big].length < members[small].length
+          if (turn) [big, small] = [small, big]
           const moved = [...members[small]], was = [members[big].length, moved.length]
           for (const x of moved) { name[x] = big; members[big].push(x) }
           members[small] = []
           const more = members[big].length > best
           best = Math.max(best, members[big].length)
           answers.push(best)
-          yield draw(['swap', 'move', 'count'], `New line ${a} – ${b}: groups ${big} and ${small}. ${was[0] === was[1] ? 'They are equally large, so take either.' : `Group ${small} is smaller.`} ${list(moved)} ${moved.length === 1 ? 'gets' : 'get'} the name ${big}: ${was[0]} + ${was[1]} = ${was[0] + was[1]}. ${more ? `\`best\` is ${best}.` : `\`best\` stays ${best}.`}`, i + 1, { now: moved, pair: members[big].filter((x) => !moved.includes(x)) }, [[a, b]])
+          yield draw(['swap', ...(turn ? ['turn'] : []), 'move', 'count'], `New line ${a} – ${b}: groups ${big} and ${small}. ${was[0] === was[1] ? 'They are equally large, so take either.' : `Group ${small} is smaller.`} ${list(moved)} ${moved.length === 1 ? 'gets' : 'get'} the name ${big}: ${was[0]} + ${was[1]} = ${was[0] + was[1]}. ${more ? `\`best\` is ${best}.` : `\`best\` stays ${best}.`}`, i + 1, { now: moved, pair: members[big].filter((x) => !moved.includes(x)) }, [[a, b]])
         }
         yield draw('end', ferries.length ? `All lines are open. The answers are ${list(answers)}.` : 'No line opens, so nobody asks: the list is empty.', ferries.length)
         return answers
@@ -286,7 +287,7 @@ def largest_groups(n, ferries):
         big, small = name[a], name[b]
         if big != small:                       #@ same
             if len(members[big]) < len(members[small]):   #@ swap
-                big, small = small, big        #@ swap
+                big, small = small, big #@ turn
             for island in members[small]:      #@ move
                 name[island] = big             #@ move
                 members[big].append(island)
@@ -305,7 +306,7 @@ function largestGroups(n, ferries) {
     let big = name[a], small = name[b];
     if (big !== small) {                       //@ same
       if (members[big].length < members[small].length) {   //@ swap
-        [big, small] = [small, big];           //@ swap
+        [big, small] = [small, big]; //@ turn
       }
       for (const island of members[small]) {   //@ move
         name[island] = big;                    //@ move
@@ -336,7 +337,7 @@ class Solution {
       int big = name[ferries[i][0]], small = name[ferries[i][1]];
       if (big != small) {                      //@ same
         if (members.get(big).size() < members.get(small).size()) {   //@ swap
-          int t = big; big = small; small = t; //@ swap
+          int t = big; big = small; small = t; //@ turn
         }
         for (int island : members.get(small)) {   //@ move
           name[island] = big;                  //@ move
@@ -369,7 +370,7 @@ vector<int> largestGroups(int n, const vector<vector<int>>& ferries) {
     int big = name[ferry[0]], small = name[ferry[1]];
     if (big != small) {                        //@ same
       if (members[big].size() < members[small].size()) {   //@ swap
-        swap(big, small);                      //@ swap
+        swap(big, small); //@ turn
       }
       for (int island : members[small]) {      //@ move
         name[island] = big;                    //@ move
@@ -391,9 +392,9 @@ vector<int> largestGroups(int n, const vector<vector<int>>& ferries) {
       time: 'O(n + m)', space: 'O(n)',
       cost: 'Looking for a top takes a step or two on average, as the ways get shorter with each search. Exactly it is O((n + m) · α(n)), and α(n) never exceeds 4 for any number of islands on earth.',
       idea: [
-        'Nobody has to be renamed at all. Each island only remembers a `parent`, another island of its group, and one island in each group has none: the top. Go from parent to parent and you arrive at the top, which speaks for the whole group.',
+        'Nobody has to be renamed at all. Each island only remembers a `parent`, another island of its group. One island in each group has its own number there instead: the top. Go from parent to parent and you arrive at the top, which speaks for the whole group.',
         'Only the top knows the `size` of its group. When a line opens, look for the tops of both ends. If they differ, hang the top of the smaller group under the other one and add the two sizes. That is a single entry, no matter how large the groups are.',
-        'On the way up, let each island on the path point to its grandparent. That costs nothing extra and makes the next search shorter.',
+        'On the way up, let the island where you are point to its grandparent, and go on from there. That costs nothing extra and makes the next search shorter.',
       ],
       right: 'Two islands are in one group exactly when they have the same top, for a group gets only under a new top as a whole. Hanging a top anywhere never changes who is below it, so `size` at the top is always the number of islands in the group.',
       use: 'The usual choice when links are only added and you ask “together or not”, or for the size, the sum or the maximum of a group.',
@@ -410,10 +411,11 @@ vector<int> largestGroups(int n, const vector<vector<int>>& ferries) {
           const [a, b] = ferries[i], ways = [way(a), way(b)]
           let big = find(a), small = find(b)
           const up = ways.filter((w) => w.length > 1).map((w) => w.join(' → '))
+          const climb = up.length ? ['climb'] : []
           const look = up.length ? `Up to the tops: ${up.join(' and ')}.` : 'Both ends are tops themselves.'
           if (big === small) {
             answers.push(best)
-            yield draw(['find', 'same'], `New line ${a} – ${b}. ${look} Both have the top ${big}, so they are in one group already. Nothing changes: ${best}.`, i + 1, { gone: [big] }, [[a, b]])
+            yield draw(['find', ...climb, 'same'], `New line ${a} – ${b}. ${look} Both have the top ${big}, so they are in one group already. Nothing changes: ${best}.`, i + 1, { gone: [big] }, [[a, b]])
             continue
           }
           if (size[big] < size[small]) [big, small] = [small, big]
@@ -423,7 +425,7 @@ vector<int> largestGroups(int n, const vector<vector<int>>& ferries) {
           const more = size[big] > best
           best = Math.max(best, size[big])
           answers.push(best)
-          yield draw(['find', 'hang', 'count'], `New line ${a} – ${b}. ${look} Hang ${small} under ${big}: ${was[0]} + ${was[1]} = ${size[big]}. ${more ? `The largest so far, \`best\` is ${best}.` : `\`best\` stays ${best}.`}`, i + 1, { pair: [big], now: [small] }, [[a, b]], [[small, big]])
+          yield draw(['find', ...climb, 'hang', 'count'], `New line ${a} – ${b}. ${look} Hang ${small} under ${big}: ${was[0]} + ${was[1]} = ${size[big]}. ${more ? `The largest so far, \`best\` is ${best}.` : `\`best\` stays ${best}.`}`, i + 1, { pair: [big], now: [small] }, [[a, b]], [[small, big]])
         }
         yield draw('end', ferries.length ? `All lines are open. The answers are ${list(answers)}.` : 'No line opens, so nobody asks: the list is empty.', ferries.length)
         return answers
@@ -436,7 +438,7 @@ def largest_groups(n, ferries):
 
     def top(island):
         while parent[island] != island:        #@ find
-            parent[island] = parent[parent[island]]   #@ find
+            parent[island] = parent[parent[island]] #@ climb
             island = parent[island]
         return island
 
@@ -460,7 +462,7 @@ function largestGroups(n, ferries) {
 
   function top(island) {
     while (parent[island] !== island) {        //@ find
-      parent[island] = parent[parent[island]]; //@ find
+      parent[island] = parent[parent[island]]; //@ climb
       island = parent[island];
     }
     return island;
@@ -489,7 +491,7 @@ class Solution {
 
   static int top(int island) {
     while (parent[island] != island) {         //@ find
-      parent[island] = parent[parent[island]]; //@ find
+      parent[island] = parent[parent[island]]; //@ climb
       island = parent[island];
     }
     return island;
@@ -524,7 +526,7 @@ using namespace std;
 
 int top(vector<int>& parent, int island) {
   while (parent[island] != island) {           //@ find
-    parent[island] = parent[parent[island]];   //@ find
+    parent[island] = parent[parent[island]]; //@ climb
     island = parent[island];
   }
   return island;
@@ -623,7 +625,7 @@ function largestGroups(n, ferries) {
   questions: [
     { q: 'Why hang the smaller group under the larger one?', a: 'Because then the ways to the top stay short. An island gets one step further away only when its group at least doubles, so never more than log n steps. The other way round a long chain could come about.' },
     { q: 'Is it allowed to change the parents while searching?', a: 'Yes. Everybody on the path has the same top, so it does not matter over whom they get there. Only the top itself must stay the top.' },
-    { q: 'What if ferry lines can also be closed?', a: 'This method cannot take a join back in the middle. If you know all openings and closings from the start, play them backwards: then a closing becomes an opening. Otherwise you need other, more difficult methods.' },
+    { q: 'What if ferry lines can also be closed?', a: 'This method cannot take a join back in the middle. If lines are only closed and you know the order from the start, play it backwards: begin with the lines that stay open, then each closing becomes an opening. If openings and closings are mixed, you need other, more difficult methods.' },
     { q: 'Can I also ask for the number of groups?', a: 'Yes. Begin with n, and take one off each time two different tops are joined. In the same way you can keep the sum or the largest value of a group at its top.' },
   ],
   related: ['count-connected-groups', 'are-two-points-in-one-group', 'links-missing-to-connect-everything', 'cheapest-network-that-connects-all'],

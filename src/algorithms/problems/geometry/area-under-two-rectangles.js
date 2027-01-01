@@ -320,7 +320,7 @@ long long coveredGrass(const vector<int>& a, const vector<int>& b) {
       id: 'both-minus-the-shared-part',
       name: 'Add both, take the shared part off once',
       time: 'O(1)', space: 'O(1)',
-      cost: 'Three products and four comparisons, for a towel as well as for a football field.',
+      cost: 'Three products and six comparisons, for a towel as well as for a football field.',
       idea: [
         'Add the two areas. Grass under one blanket is counted once now, as it should be. Grass under both is counted two times. So take the area of the shared part away once.',
         'The shared part begins where both blankets have begun, at the larger of the two left edges. It ends where the first of them ends, at the smaller of the two right edges. The same goes for bottom and top.',

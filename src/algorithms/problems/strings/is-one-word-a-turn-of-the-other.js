@@ -38,7 +38,7 @@ export default {
     { in: { word: 'toto', other: 'ot' }, out: false, why: 'A turn keeps all letters, so both words must be equally long. “ot” is only a part of the ring.' },
   ],
   limits: [
-    { is: '1 to 20,000 letters in each word', so: 'There are 20,000 turns. If most of the word is compared for each, that makes up to 200 million steps.' },
+    { is: '1 to 20,000 letters in each word', so: 'There are 20,000 turns. If most of the word is compared for each, that makes up to 400 million steps.' },
   ],
   hints: [
     'What can you say at once if the two words are not equally long?',

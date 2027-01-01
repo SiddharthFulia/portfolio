@@ -367,9 +367,9 @@ function findCaptain(knows) {
     { q: 'Why can there be only one?', a: 'Suppose there were two. The first would have to know the second, because everybody knows him. But the first knows nobody. So the two conditions exclude each other for a second person.' },
     { q: 'Is it possible with even fewer questions?', a: 'A little. Some answers of the check are known already from the walk, so those need not be asked again. That saves about log n questions if you let the persons compete in pairs, as in a tournament. It stays O(n).' },
     { q: 'What has this to do with graphs?', a: 'Draw an arrow from a to b when a knows b. The captain is a point where an arrow comes in from every other point and none leaves. Such a point is called a universal sink.' },
-    { q: 'Where else does this way of ruling out help?', a: 'Whenever one comparison can strike out one of two candidates for good. The value that fills more than half of a list is found like this: keep one candidate on a single walk, then count once whether it holds.' },
+    { q: 'Where else does this way of ruling out help?', a: 'Whenever one comparison can strike out one of two candidates for good. The value that fills more than half of a list is found in a similar way: strike out two entries with different values at a time, until only one value is left or none. Then count in the whole list whether this value fills more than half.' },
     { q: 'What if I only have a list of who knows whom?', a: 'Then count for each person how many arrows come in and how many go out, in one walk through the list. The captain has n - 1 coming in and none going out. That takes as long as the list is.' },
-    { q: 'Does it matter with whom I begin?', a: 'No. Whoever is asked about whom, one of the two drops out with a proof. The captain survives every order, only the number of questions in the check can differ a little.' },
+    { q: 'Does it matter with whom I begin?', a: 'No. Whoever is asked about whom, one of the two drops out with a proof. The captain survives every order, and his check always takes 2 · (n - 1) questions. If there is no captain, the check ends at the first answer that does not fit, and that can come early or late.' },
   ],
   related: ['value-that-fills-more-than-half', 'neighbour-lists-from-links', 'who-can-reach-whom'],
 }

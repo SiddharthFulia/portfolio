@@ -99,7 +99,7 @@ export default {
         'Twice the area of a triangle is a whole number: the difference of two products, without its sign. So work with doubled areas and compare exactly.',
       ],
       right: 'For a bean in the bed the threads cut the bed into three parts, so the sum fits. Under the string one of the parts has no area, and the other two still fill the bed. For a bean outside the three triangles cover the whole bed and some ground beside it, so the sum is larger.',
-      use: 'When you want to see at once why it is right. The three areas also say how close the bean is to each post.',
+      use: 'When you want to see at once why it is right. Divide a doubled area by the length of its side of the bed, and you also get the distance from the bean to the line through that side.',
       views: { map: { type: 'plane', label: 'threads from the bean to the three posts' } },
       *steps(input) {
         const { corners, beans } = input, [a, b, c] = corners, out = [], whole = Math.abs(turn(a, b, c))
@@ -310,7 +310,7 @@ vector<bool> beansInBed(const vector<Point>& corners, const vector<Point>& beans
         'Which hand it is, `turn(a, b, p)` says: above 0 is left, below 0 is right, and 0 is straight on. So work out the three turns. If one is above 0 and another below 0, the bean is outside. A 0 contradicts nobody.',
       ],
       right: 'The bed is what lies on the inner hand of all three sides at once. The posts are named in one of two orders, and in both of them the inner hand is the same for all three. So in the bed there is no contradiction. Outside, the bean is beyond at least one side and never beyond all three, so left and right both appear.',
-      use: 'Always, when only yes or no is asked. Without the sign trick it also serves for shapes with more corners, as long as they have no dent.',
+      use: 'Always, when only yes or no is asked. It also serves for shapes with more corners, as long as they have no dent.',
       views: { map: { type: 'plane', label: 'the three sides as seen from the walk' } },
       *steps(input) {
         const { corners, beans } = input, [a, b, c] = corners, out = [], HAND = { 1: 'left', 0: 'straight on', '-1': 'right' }
@@ -454,10 +454,10 @@ function beansInBed([a, b, c], beans) {
     { title: 'Working out the areas with roots', text: 'The formula with the three side lengths needs roots, and these are rounded. The three parts then hardly ever add up to exactly the whole. The doubled area from two products is a whole number.' },
   ],
   questions: [
-    { q: 'What do the shares along the sides tell me?', a: 'Divided by the whole area they are the weights of the second and the third post, and what is missing to 1 is the weight of the first. If all three are a third, the bean lies where the triangle would balance on a needle.' },
+    { q: 'What do the shares along the sides tell me?', a: 'Divided by the whole area they are the weights of the second and the third post, and what is missing to 1 is the weight of the first. If the last two posts were swapped at the start, these two weights change places. If all three are a third, the bean lies where the triangle would balance on a needle.' },
     { q: 'Does it work in space too?', a: 'First ask whether the point lies in the plane of the triangle. If it does, leave out one of the three coordinates, one for which the triangle does not become a line, and go on with the other two.' },
-    { q: 'What about shapes with more corners?', a: 'Without a dent the same test works with all sides: no left and right together. With a dent it fails, because a point inside can be beyond the line of a side. Then count how often a ray from the point crosses the outline.' },
-    { q: 'What if the places are not whole numbers?', a: 'Then the sum of the areas is nearly never exact, and a bean close to the string falls on one side or the other. Allow a small difference, and say in your program how large it is.' },
+    { q: 'What about shapes with more corners?', a: 'Without a dent the same test works with all sides: no left and right together. With a dent it fails, because a point inside can be beyond the line of a side. Then count how often a ray from the point crosses the outline: an odd number means inside. Take a ray that meets no corner, and test the edge on its own.' },
+    { q: 'What if the places are not whole numbers?', a: 'Then the products are rounded. In the first solution the sum of the areas is often not exact, and even a bean in the middle can count as outside. In the other two only a bean close to the string can fall on the wrong side. Allow a small difference, and say in your program how large it is.' },
     { q: 'How do I test a point against thousands of triangles?', a: 'Compare it with the boxes first, which takes four comparisons each, and do the three turns only where the box holds it. With very many triangles sort them into a grid, so that only those nearby are looked at.' },
   ],
   related: ['left-or-right-of-a-line', 'has-a-polygon-a-dent'],

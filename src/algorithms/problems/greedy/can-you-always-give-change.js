@@ -85,14 +85,14 @@ export default {
       id: 'every-possible-box',
       name: 'Follow every box that is possible',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'After i passengers there can be up to about i / 2 different boxes, and for each new passenger all of them are gone through.',
+      cost: 'After i passengers there can be up to about i / 4 different boxes, and for each new passenger all of them are gone through.',
       idea: [
         'After a 50 it is not clear what is left in the box, it depends on the change. So keep a list of **all** boxes that are possible at this point, and work out for each new passenger what can become of them.',
-        'It is enough to note how many tens there are. How much money lies in the box is known from the notes paid so far, so the number of twenties follows from that. Boxes that come out the same are kept only once.',
+        'It is enough to note how many tens there are. The sum is what the tens and twenties are worth together. It is known from the notes paid so far, so the number of twenties follows from it. Fifties are left out, because they never leave the box. Boxes that come out the same are kept only once.',
         'If no box is left with which the change can be given, you are stuck.',
       ],
       right: 'Each passenger is tried with each possible box and with each way to give the change. So the list always holds exactly the boxes that some sequence of decisions leads to. If it runs empty, no decision earlier on could have helped. If not, one has gone well for everybody.',
-      use: 'When the notes are odd ones, such as 10, 30 and 40, and no simple rule can be proved.',
+      use: 'When the notes are odd ones, such as 10, 30, 40 and 70, and no simple rule can be proved. Then count every kind of note in each box, not only the tens.',
       views: { notes: { type: 'row', label: 'notes in the order of the queue' }, boxes: { type: 'map', label: 'possible boxes: tens, twenties' } },
       *steps({ notes }) {
         let boxes = [0], sum = 0
@@ -238,7 +238,7 @@ bool canServeAll(const vector<int>& notes) {
         'Wherever a twenty can be given, two tens would do just as well. The other way round it does not work: a ten that is needed cannot be replaced by a twenty.',
         'So compare two boxes with the same amount of money. The one with more tens can do everything that the other one can. Giving twenties first always leaves the box with the most tens. If this one gets stuck, every other one is stuck by then too.',
       ],
-      use: 'The usual way. It works whenever each larger note can be replaced by smaller ones, as with 10 and 20.',
+      use: 'The usual way. It works whenever each note is worth a whole number of the next smaller ones, as with 10 and 20.',
       views: { notes: { type: 'row', label: 'notes in the order of the queue' }, ...TILL },
       *steps({ notes }) {
         let tens = 0, high = 0

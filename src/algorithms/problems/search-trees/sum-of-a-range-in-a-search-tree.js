@@ -74,7 +74,7 @@ export default {
   limits: [
     { is: '0 to 100,000 nodes', so: 'Often only a few parcels fit. Whoever looks at all 100,000 for them has done nearly everything in vain.' },
     { is: 'At most 500 levels', so: 'The way down to the edge of the range has at most 500 nodes.', met: ({ root }) => height(root) === 500 },
-    { is: 'Different weights between 0 and 1,000,000,000', so: 'Three heavy parcels are enough for a sum that no longer fits into 32 bits. In Java and C++ the sum needs a long.' },
+    { is: 'Different weights between 0 and 1,000,000,000', so: 'Three heavy parcels are enough for a sum that no longer fits into 32 bits. In Java and C++ the sum needs 64 bits.' },
   ],
   hints: [
     'Which nodes do you look at if you do not use the order of the tree at all? That already gives the right answer.',

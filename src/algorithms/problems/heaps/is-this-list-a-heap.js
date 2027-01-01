@@ -28,7 +28,7 @@ export default {
   ],
   limits: [
     { is: '0 to 100,000 values', so: 'The tree has at most 17 levels. Comparing each value with everything above it stays below 2 million steps.' },
-    { is: 'Each value between -1,000,000,000 and 1,000,000,000', so: 'Compare two values directly. Their difference can be too large for 32 bits.' },
+    { is: 'Each value between -1,000,000,000 and 1,000,000,000', so: 'Compare two values directly. Their difference can reach 2,000,000,000, which only just fits into 32 bits.' },
   ],
   hints: [
     'Write the list down as a tree. Which values does the rule compare, and which does it say nothing about?',
@@ -104,7 +104,7 @@ def is_heap(values):
         up = i
         while up > 0:                       #@ climb
             up = (up - 1) // 2              #@ climb
-            if values[up] > values[i]:      #@ broken
+            if values[up] > values[i]: #@ climb broken
                 return False                #@ broken
     return True                             #@ end
 `,
@@ -114,7 +114,7 @@ function isHeap(values) {
     let up = i;
     while (up > 0) {                          //@ climb
       up = (up - 1) >> 1;                     //@ climb
-      if (values[up] > values[i]) {           //@ broken
+      if (values[up] > values[i]) { //@ climb broken
         return false;                         //@ broken
       }
     }
@@ -129,7 +129,7 @@ class Solution {
       int up = i;
       while (up > 0) {                          //@ climb
         up = (up - 1) / 2;                      //@ climb
-        if (values[up] > values[i]) {           //@ broken
+        if (values[up] > values[i]) { //@ climb broken
           return false;                         //@ broken
         }
       }
@@ -148,7 +148,7 @@ bool isHeap(const vector<int>& values) {
     int up = i;
     while (up > 0) {                            //@ climb
       up = (up - 1) / 2;                        //@ climb
-      if (values[up] > values[i]) {             //@ broken
+      if (values[up] > values[i]) { //@ climb broken
         return false;                           //@ broken
       }
     }
@@ -194,9 +194,9 @@ def is_heap(values):
     i = 0
     while 2 * i + 1 < n:                                #@ look
         left, right = 2 * i + 1, 2 * i + 2              #@ look
-        if values[i] > values[left]:                    #@ left
+        if values[i] > values[left]: #@ left fine
             return False                                #@ left
-        if right < n and values[i] > values[right]:     #@ right
+        if right < n and values[i] > values[right]: #@ right fine
             return False                                #@ right
         i += 1                                          #@ fine
     return True                                         #@ end
@@ -207,8 +207,8 @@ function isHeap(values) {
   let i = 0;
   while (2 * i + 1 < n) {                               //@ look
     const left = 2 * i + 1, right = 2 * i + 2;          //@ look
-    if (values[i] > values[left]) return false;         //@ left
-    if (right < n && values[i] > values[right]) {       //@ right
+    if (values[i] > values[left]) return false; //@ left fine
+    if (right < n && values[i] > values[right]) { //@ right fine
       return false;                                     //@ right
     }
     i++;                                                //@ fine
@@ -223,8 +223,8 @@ class Solution {
     int i = 0;
     while (2 * i + 1 < n) {                             //@ look
       int left = 2 * i + 1, right = 2 * i + 2;          //@ look
-      if (values[i] > values[left]) return false;       //@ left
-      if (right < n && values[i] > values[right]) {     //@ right
+      if (values[i] > values[left]) return false; //@ left fine
+      if (right < n && values[i] > values[right]) { //@ right fine
         return false;                                   //@ right
       }
       i++;                                              //@ fine
@@ -242,8 +242,8 @@ bool isHeap(const vector<int>& values) {
   int i = 0;
   while (2 * i + 1 < n) {                               //@ look
     int left = 2 * i + 1, right = 2 * i + 2;            //@ look
-    if (values[i] > values[left]) return false;         //@ left
-    if (right < n && values[i] > values[right]) {       //@ right
+    if (values[i] > values[left]) return false; //@ left fine
+    if (right < n && values[i] > values[right]) { //@ right fine
       return false;                                     //@ right
     }
     i++;                                                //@ fine

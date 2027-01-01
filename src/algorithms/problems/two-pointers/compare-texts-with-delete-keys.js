@@ -312,8 +312,8 @@ bool sameText(const string& first, const string& second) {
           for (const name of ['first', 'second']) {
             const text = all[name]
             for (skip = 0; at[name] >= 0; at[name]--) {
-              const i = at[name], key = text[i]
-              if (key === '#') { skip++; yield draw('key', `${name === 'first' ? 'First' : 'Second'} record: a #. ${skip === 1 ? 'The next letter to the left is gone' : `Now ${skip} letters to the left are gone`}. Count it in skip.`, name, { now: [i] }); out[name].push(i) }
+              const i = at[name], key = text[i], further = [...text.slice(0, i)].filter((k) => k !== '#').length
+              if (key === '#') { skip++; yield draw('key', `${name === 'first' ? 'First' : 'Second'} record: a #${!further ? ', but no letter stands left of it. Count it in skip all the same' : skip > further ? `. Now ${skip} letters would have to go, but only ${further} ${further === 1 ? 'stands' : 'stand'} further left. Count it in skip all the same` : skip === 1 ? '. The next letter to the left is gone. Count it in skip' : `. Now ${skip} letters to the left are gone. Count it in skip`}.`, name, { now: [i] }); out[name].push(i) }
               else if (skip) { skip--; yield draw('drop', `${name === 'first' ? 'First' : 'Second'} record: the ${key} has been deleted. ${skip ? `There is still ${skip} to skip.` : 'Now nothing is left to skip.'}`, name, { bad: [i] }); out[name].push(i) }
               else { yield draw('keep', `${name === 'first' ? 'First' : 'Second'} record: skip is 0, so the ${key} was still on the screen.`, name, { now: [i] }); held[name] = [i]; break }
             }
@@ -500,7 +500,7 @@ function sameText(first, second) {
   ],
   questions: [
     { q: 'Why does reading from the back need no memory?', a: 'From the front a letter may be deleted much later, so you have to keep it. From the back its # has already gone by when you reach it. A counter is enough to know whether it stays.' },
-    { q: 'What does a delete key on an empty screen mean for the counter?', a: 'Nothing special. Going to the left, such a # raises the counter, but no letter comes after it any more. The walk ends with an open claim, and nobody asks for it.' },
+    { q: 'What does a delete key on an empty screen mean for the counter?', a: 'Nothing special. Going to the left, such a # raises the counter too, but from it to the front there are fewer letters than #. So the walk ends with an open claim, and nobody asks for it.' },
     { q: 'Which way is better, the stack or the one from the back?', a: 'Both take one walk. The stack is easier to write and gives you the text itself. The walk from the back stores nothing and can stop at the first difference. In an interview it helps to know both.' },
     { q: 'Does it work with a key that restores the last deleted letter?', a: 'Not from the back, because then it matters what was deleted before. With two stacks it works: one for the screen and one for the letters that were taken away.' },
   ],

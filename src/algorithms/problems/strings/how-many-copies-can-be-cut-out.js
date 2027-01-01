@@ -194,7 +194,7 @@ int mostCopies(const string& strip, const string& word) {
         'Nothing is remembered and nothing is taken back. The question is only if that can be a mistake.',
       ],
       right: 'All copies are equally long, so the one that begins first also ends first. Take any best plan. If its first copy is not the first one on the strip, put the first one in its place. It ends earlier, so it does not touch the second copy of the plan, and the number stays the same. The rest of the strip can be argued in the same way.',
-      use: 'Whenever all pieces count the same. The built-in counting of many languages works like this.',
+      use: 'Whenever all pieces are equally long and count the same. The built-in counting of many languages works like this.',
       views: { strip: { type: 'row', label: 'strip' }, word: { type: 'row', label: 'word', index: false }, later: { type: 'row', label: 'a later copy that overlaps', index: false } },
       *steps({ strip, word }) {
         const n = strip.length, m = word.length, done = []
@@ -491,10 +491,10 @@ function mostCopies(strip, word) {
   ],
   questions: [
     { q: 'Would it work from the right as well?', a: 'Yes. From the other side the copy that begins last leaves the most room. You may get other places, but the number is the same, because both ways give the largest one.' },
-    { q: 'When is taking the first one wrong?', a: 'When the pieces are not all worth the same. With two words of different length, a short one at the front can spoil a long one, and it depends on the prices which is better. Then you have to try both, as in the first way.' },
+    { q: 'When is taking the first one wrong?', a: 'When the pieces are not all equally long or not all worth the same. With two words of different length, a short one at the front can spoil a long one, and it depends on the prices which is better. Then you have to try both, as in the first way.' },
     { q: 'What has this to do with planning appointments?', a: 'It is the same thought. Each copy is an appointment with a beginning and an end, and as many as possible should take place. There too the one that ends first is always a good choice.' },
-    { q: 'What do the built-in functions count?', a: '`count` of a text in Python counts from left to right without overlaps, so it gives exactly this number. The same goes for splitting the strip at the word: it gives one piece more than there are copies.' },
-    { q: 'What if the letters behind a cut are glued together?', a: 'Then new copies may form at the seam, and it is another task. The one after another deletion is answered with a stack.' },
+    { q: 'What do the built-in functions count?', a: '`count` of a text in Python counts from left to right without overlaps, so it gives exactly this number. The same goes for splitting the strip at the word: it gives one piece more than there are copies. In Java write `split(word, -1)` for that, or empty pieces at the end are left out.' },
+    { q: 'What if the letters behind a cut are glued together?', a: 'Then new copies may form at the seam, and it is another task. If you always cut the first copy, glue the strip and go on, a stack does it. That does not always give the largest number.' },
   ],
   related: ['how-often-does-a-word-occur', 'most-ranges-without-overlap', 'find-a-word-in-a-text'],
 }

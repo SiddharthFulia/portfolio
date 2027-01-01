@@ -118,7 +118,7 @@ def fewest_boxes(up):
     best = n                                  #@ begin
     for chosen in range(1 << n):
         boxes = bin(chosen).count("1")
-        enough = all(chosen >> i & 1 or chosen >> up[i] & 1
+        enough = all(chosen >> i & 1 or chosen >> up[i] & 1 #@ check
                      for i in range(1, n))    #@ check
         if enough and boxes < best:
             best = boxes                      #@ better

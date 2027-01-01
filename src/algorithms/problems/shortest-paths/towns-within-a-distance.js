@@ -109,7 +109,7 @@ export default {
         'Keep the shortest distance you know for each town: 0 for the start, endless for the others. Look at every road and ask whether one of its ends gets nearer over the other one.',
         'As one better distance can lead to the next, go over the roads again until nothing changes any more. Then pick out all towns whose distance is not larger than the reach.',
       ],
-      right: 'A distance is only written down when there is a way of this length, so none is too small. And if one was still too large, look at the last road of the shortest way there: it would have made an improvement in the final round. That round found none, so all distances are right.',
+      right: 'A distance is only written down when there is a way of this length, so none is too small. And if some were still too large, take the one nearest to the start. The town before it on the shortest way has the right distance, so the last road would have made an improvement in the final round. That round found none, so all distances are right.',
       use: 'For small maps, or when you want something short without a heap. It works out far more than the battery needs.',
       views: { graph: { type: 'graph', label: 'blue: the road that gave a town its distance' }, far: { type: 'row', label: 'kilometres to each town so far' } },
       *steps({ n, roads, start, reach }) {
@@ -240,7 +240,7 @@ vector<int> townsInReach(int n, const vector<vector<int>>& roads, int start, int
       id: 'near-to-far',
       name: 'From near to far, until the battery is empty',
       time: 'O((n + m) log n)', space: 'O(n + m)',
-      cost: 'Each road puts at most two entries into the heap. With a small reach, most of the map is never looked at.',
+      cost: 'Each road puts at most two entries into the heap. All roads are read once to make the lists of neighbours. With a small reach, the search itself never gets to most of the map.',
       idea: [
         'A heap holds the towns you have seen a way to, with the distance of that way. The nearest one comes out first, and its distance is final. Note it down, and put its neighbours into the heap with their distance over this town.',
         'A town can stand in the heap several times, because better ways turn up. Only its first exit counts. As soon as an entry comes out that is farther than the reach, stop: everything else in the heap is at least as far away.',
@@ -276,7 +276,7 @@ vector<int> townsInReach(int n, const vector<vector<int>>& roads, int start, int
           yield draw(fresh.length ? ['take', 'nearer'] : 'take', `Town ${town} is the nearest one, ${d} km. Note it down. ${fresh.length ? `From here: ${fresh.map((x) => `${x} with ${far[x]} km`).join(', ')}.` : 'It brings no other town nearer.'}`, town, fresh)
         }
         const answer = [...towns].sort((x, y) => x - y)
-        yield draw('end', `${heap.cells.length ? 'What is left in the heap is out of reach.' : 'Nothing is left to look at.'} In order of their numbers: ${answer.join(', ')}.`)
+        yield draw('end', `${heap.cells.length ? 'The ways left in the heap are longer than the reach.' : 'Nothing is left to look at.'} The towns noted down, in order of their numbers: ${answer.join(', ')}.`)
         return answer
       },
       code: {
@@ -513,7 +513,7 @@ function townsInReach(n, roads, start, reach) {
     { q: 'Why not first find all distances and then compare?', a: 'You can, the first approach does it. On a large map with a small reach it is a waste, though. If you go from near to far, you look at nothing but the towns in reach and their neighbours.' },
     { q: 'Can a town be put into the heap only when it is in reach?', a: 'Yes. Then the heap stays smaller and runs empty by itself, so the test for stopping can go. Both ways give the same towns.' },
     { q: 'What if you want to ride back home as well?', a: 'These roads are as long in both directions, so ask for the towns within half of the reach. With one-way roads you would need a second search from the start with all roads turned round.' },
-    { q: 'What if some towns have a charging station?', a: 'Then the distance alone is not enough. For each town you want to know how much can be left in the battery on arrival, and at a station this number goes back to the full reach.' },
+    { q: 'What if some towns have a charging station?', a: 'Then the distance alone is not enough. Note for each town the most that can be left in the battery on arrival. At a station it goes back to the full reach. This can also raise the number of a town you have already left, so go on from a town each time its number rises, not only once.' },
   ],
   related: ['shortest-path-in-a-weighted-graph', 'count-connected-groups'],
 }

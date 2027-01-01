@@ -213,6 +213,7 @@ bool canCutOut(TreeNode* large, TreeNode* small) {
       idea: [
         'Write a mobile down as a row: a figure first, then everything on its left, then everything on its right. Draw the threads next to each number: `5/` has one to the left, `5\\` one to the right, `5^` both, and a plain `5` has none.',
         'What falls down at one cut stands side by side in this row. So the question becomes: does the short row occur in the long one? The search by Knuth, Morris and Pratt answers that without ever going back in the long row.',
+        'First the short row is compared with itself. For each place, `border` says how many figures ending there are the same as those at the beginning of the row: for `3/ 3/ 5` that is 0, 1, 0. The whole beginning itself does not count. After a mismatch, the number at the last place that fitted tells how many figures still fit, and the search goes on behind them.',
       ],
       right: 'The threads tell where a piece ends: read from any figure on, they say exactly how many more belong to it. So if the short row stands somewhere in the long one, the piece that begins there has the same figures at the same sides and ends at the same place. Without them a figure too many at the end would go unnoticed.',
       use: 'When you have a good text search at hand, or when several small mobiles are looked for in the same large one: it has to be written down only once.',
@@ -565,7 +566,7 @@ function canCutOut(large, small) {
     { q: 'Does it help to compare the heights instead?', a: 'It helps in the same way. Pieces with the same height cannot lie inside each other either, so a figure is compared once at most. The size rules out a little more, for the same work.' },
     { q: 'Is the simple way really that slow?', a: 'Only on special mobiles. If all figures have the same number and hang in long lines, each comparison goes down for a long time before it fails. With mixed numbers it ends after one or two steps.' },
     { q: 'What if I look for many small mobiles in the same large one?', a: 'Give every piece of the large one a number, the same number for pieces that look the same. Then each small mobile is numbered in the same way and looked up in a table.' },
-    { q: 'Why not use the text search of my language?', a: 'You can, if every number has a mark in front and behind, so that 2 is not found inside 12. The usual one is fast on normal texts, but some have a slow worst case.' },
+    { q: 'Why not use the text search of my language?', a: 'You can, if every number together with its threads has a mark in front and behind, so that 2 is not found inside 12, and 8 not inside `8^`. The usual one is fast on normal texts, but some have a slow worst case.' },
   ],
   related: ['are-two-trees-the-same', 'find-a-word-in-a-text', 'size-of-every-subtree'],
 }

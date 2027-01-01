@@ -168,13 +168,13 @@ class LastValues {
       id: 'queue-and-running-sum',
       name: 'A queue and a running sum',
       time: 'O(n)', space: 'O(k)',
-      cost: 'For n numbers in total. Each one is added once, taken away once, and passes through the queue once. The queue never holds more than k + 1.',
+      cost: 'For n numbers in total. Each one is added once, taken away once, and passes through the queue once. The queue never holds more than k + 1. The JavaScript version only moves a mark past the front, so its list grows to n numbers.',
       idea: [
         'Two answers in a row differ in two numbers only: the new one comes in, the oldest falls out. So keep the sum, add the new number and take the oldest away.',
         'To know the oldest you need the last k numbers in the order in which they came. A queue does that: new ones go to the back, the oldest leaves at the front. It leaves as soon as the queue holds more than k.',
       ],
       right: 'After each call the queue holds exactly the numbers that count, because one comes in and at most one too many leaves. The sum is changed by the same two numbers. If it was right before, it is right afterwards, and at the start, with nothing in the queue, 0 is right.',
-      use: 'As a rule for anything that is asked about the last k things of a stream: keep the result and correct it by what comes and what goes.',
+      use: 'As a rule for a sum, a count or an average of the last k things of a stream: keep the result and correct it by what comes and what goes.',
       views: { all: { type: 'row', label: 'numbers so far' }, queue: { type: 'queue', label: 'those that count' } },
       *steps({ k, calls }) {
         const all = [], queue = [], out = []
@@ -450,7 +450,7 @@ class LastValues {
     { title: 'Adding without taking away', text: 'A sum of all numbers so far is easy to keep, but it is another question. From the number after the k-th on, one has to leave for each that comes.', wrong: 'Never lets the oldest number go', shows: { k: 2, calls: [['add', 1], ['add', 2], ['add', 3]] } },
     { title: 'Dividing by k from the start', text: 'As long as fewer than k numbers are there, the average has to be taken over those that have come. With k = 4 and a single 8 it is 8, not 2.', wrong: 'Always says k, also while fewer have come', shows: { k: 4, calls: [['add', 8]] } },
     { title: 'Cutting the stream into blocks', text: 'The last three numbers after the fourth are the second to the fourth. They are not a new block that begins with the fourth. The window moves on by one place, it does not jump.', wrong: 'Begins anew after every k numbers', shows: { k: 3, calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4]] } },
-    { title: 'Checking the length at the wrong moment', text: 'If you look whether somebody has to leave before the new number is in, compare with `>=`. If you look afterwards, compare with `>`. The wrong pair lets one too many count.', wrong: 'Lets one number too many count', shows: { k: 2, calls: [['add', 1], ['add', 1], ['add', 1]] } },
+    { title: 'Checking the length at the wrong moment', text: 'If you look whether somebody has to leave before the new number is in, compare with `>=`. If you look afterwards, compare with `>`. Looking before with `>` lets one too many count, looking afterwards with `>=` one too few.', wrong: 'Lets one number too many count', shows: { k: 2, calls: [['add', 1], ['add', 1], ['add', 1]] } },
   ],
   questions: [
     { q: 'Why does add return the sum and not the average?', a: 'Because 4 / 3 has no exact form as a decimal number, and languages print it in different ways. Sum and count are whole numbers, so they can be compared exactly. You divide only when you show the result.' },
