@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Input } from 'antd'
 import { Search } from 'lucide-react'
 import { Button } from '../../../components/ui'
+import { followText } from '../../../components/effects/follow-text'
 import { MODELS } from '../../list.js'
 
 /** How many letters have to change to get from a to b. */
@@ -27,7 +28,7 @@ export default function Missing({ slug }) {
   const [words, setWords] = useState(''), go = useNavigate(), near = nearest(slug)
   return (
     <div className="ml-wrap mlm-missing">
-      <h1 className="text-title">There is no model <span className="serif-accent text-grad">here</span></h1>
+      <h1 ref={followText} className="text-title">There is no model <span className="serif-accent text-grad">here</span></h1>
       <p className="ml-lead">{slug.length > 40 ? 'No model has this address' : <>No model has the address <code>{slug}</code></>}. {near.length ? 'Did you mean one of these?' : 'Search for it, or look through all of them.'}</p>
       {near.length > 0 && <ul className="mlm-near">{near.map((m) => <li key={m.slug}><Link to={`/ml/${m.slug}`} className="ml-card"><b className="text-h3">{m.title}</b><span>{m.about}</span></Link></li>)}</ul>}
       <form role="search" onSubmit={(e) => { e.preventDefault(); go(words.trim() ? `/ml?q=${encodeURIComponent(words.trim())}` : '/ml') }}>

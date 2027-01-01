@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CirclePlus, RotateCcw } from 'lucide-react'
 import { Button } from '../../../components/ui'
+import { followText } from '../../../components/effects/follow-text'
 import { still } from '../../../components/redesign/motion'
 import CategoryRail from '../../../components/redesign/ui/CategoryRail'
 import { Picture } from './picture'
@@ -81,7 +82,7 @@ export default function Hero({ count }) {
         <i className="mlh-press" onClick={press} aria-hidden />
       </div>
       <div className="mlh-words">
-        <h1 className="text-h1">Machine learning you can <span className="serif-accent text-grad">watch</span></h1>
+        <h1 ref={followText} className="text-h1">Machine learning you can <span className="serif-accent text-grad">watch</span></h1>
         <p className="ml-lead">{count > 9 ? `${count} models and methods, from` : 'From'} a straight line to a transformer. Press Train, see every step, and read the maths behind it in plain words.</p>
         <div className="mlh-go">
           <Link to="/ml/studio" tabIndex={-1}><Button variant="primary" size="large" className="!min-h-[48px]" icon={<ArrowRight size={18} />} iconPlacement="end">Train on your data</Button></Link>

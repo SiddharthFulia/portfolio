@@ -5,6 +5,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, use
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Columns2, FileUp } from 'lucide-react'
 import { Button } from '../components/ui'
+import { followText } from '../components/effects/follow-text'
 import { still } from '../components/redesign/motion'
 import useMedia from '../hooks/useMedia'
 import { FAMILIES, familyOf } from '../ml/families.js'
@@ -37,7 +38,7 @@ function Head({ of, held = false, children }) {
   }, [])
   return (
     <header ref={box} className="mlm-head">
-      <h1 className="text-title"><Heading of={of.title} /></h1>
+      <h1 ref={followText} className="text-title"><Heading of={of.title} /></h1>
       <div className="mlm-line">
         <p className="mlm-about">{plain(of.about)}</p>
         <nav aria-label="Breadcrumb" className="mlm-trail"><Link to="/ml"><ArrowLeft size={16} aria-hidden /> All models</Link><Link to={`/ml?family=${family.id}#models`}>{family.name}</Link><Level level={of.level} /></nav>
