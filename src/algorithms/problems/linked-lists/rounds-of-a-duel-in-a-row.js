@@ -14,7 +14,7 @@ export default {
   about: 'Everyone in a row is hit from both sides, and the weak ones leave together. Count how many leave in each round.',
 
   task: [
-    'Children stand in a row for a water duel. In every round each child is splashed by the two standing next to it, a child at the end only by one. Child `i` throws `splash[i]` litres each time, and its raincoat keeps off up to `coat[i]` litres in a round.',
+    'Children stand in a row for a water duel. In every round each child is splashed by the two standing next to it, a child at the end only by one. Child `i`, counted from 0, throws `splash[i]` litres each time, and its raincoat keeps off up to `coat[i]` litres in a round.',
     'Whoever gets **more** in a round than the coat keeps off goes to dry. All these children leave at the same moment, at the end of the round. Then the others close the gaps, and the next round begins with dry coats.',
     'The duel is over after the first round in which nobody has to leave. Return how many children left in each round before that one. If nobody leaves at all, the list is empty.',
   ],
@@ -28,7 +28,7 @@ export default {
     valid: ({ splash, coat }) => (splash.length === coat.length ? undefined : 'Every child needs a splash and a coat, so both lists have the same length.'),
   },
   examples: [
-    { in: { splash: [2, 5, 8, 4, 8, 9, 1], coat: [12, 7, 14, 3, 15, 13, 15] }, out: [2, 1], why: 'Child 1 gets 2 + 8 = 10 and keeps off 7, child 3 gets 16 and keeps off 3. They leave together. Now child 4 stands beside 2 and 5 and gets 8 + 9 = 17, more than its 15. In the third round nobody leaves.' },
+    { in: { splash: [2, 5, 8, 4, 8, 9, 1], coat: [12, 7, 14, 3, 15, 13, 15] }, out: [2, 1], why: 'Counted from 0, child 1 gets 2 + 8 = 10 and keeps off 7, child 3 gets 16 and keeps off 3. They leave together. Now child 4 stands beside 2 and 5 and gets 8 + 9 = 17, more than its 15. In the third round nobody leaves.' },
     { in: { splash: [4, 4, 4, 4], coat: [1, 1, 1, 1] }, out: [4], why: 'Everybody gets too much in the first round, also the two at the ends. That a neighbour leaves as well helps nobody: they leave at the same moment.' },
     { in: { splash: [3, 9, 6], coat: [9, 9, 9] }, out: [], why: 'The children get 9, 9 and 9 litres. Each coat keeps off exactly that much, so nobody leaves.' },
   ],
@@ -46,7 +46,7 @@ export default {
     *steps({ splash, coat }) {
       const draw = (say, gets, tone = {}) => ({ say, kids: { rows: [splash, gets, coat], top: splash.map((_, i) => i), left: ['splash', 'gets', 'coat'], tone } })
       const none = splash.map(() => ''), off = (...cols) => cols.flatMap((c) => [[0, c], [1, c], [2, c]])
-      yield draw('Seven children. The top row is what each one throws, the bottom row what its coat keeps off.', none)
+      yield draw('Seven children, counted from 0. The top row is what each one throws, the bottom row what its coat keeps off.', none)
       yield draw('Child 1 is splashed by 0 and 2: 2 + 8 = 10 litres. The coat keeps off only 7.', ['', 10, '', '', '', '', ''], { pair: [[0, 0], [0, 2]], bad: [[2, 1], [1, 1]] })
       yield draw('Nobody leaves yet. In this round child 2 is still splashed by 1 and 3: 9 litres, and its coat keeps off 14.', ['', 10, 9, '', '', '', ''], { pair: [[0, 1], [0, 3]], good: [[2, 2], [1, 2]] })
       yield draw('At the end of the round 1 and 3 leave, both at once. That makes 2.', [5, 10, 9, 16, 13, 9, 9], { bad: [[1, 1], [1, 3]] })
@@ -56,9 +56,9 @@ export default {
   },
   hidden: [
     { name: 'A child alone', in: { splash: [7], coat: [0] }, breaks: 'Code that lets a child leave when the coat is just full. Nobody splashes here: 0 litres, and the coat keeps off 0.', catches: ['Lets a child leave when the coat is just full'] },
-    { name: 'Between two gaps', in: { splash: [9, 5, 2, 5, 9], coat: [20, 1, 12, 1, 20] }, breaks: 'A list of children to ask without a check for doubles. Child 2 stands beside two gaps, is noted twice and then counted twice.', catches: ['Asks one child twice'] },
-    { name: 'The gap opens to the left', in: { splash: [1, 1, 1, 1, 9], coat: [5, 5, 5, 5, 20] }, breaks: 'Asking only the child behind each gap. Here child 4 throws hard, and the row before it falls from the back to the front.', catches: ['Asks only the child behind a gap'] },
-    { name: 'The coat dries between the rounds', in: { splash: [3, 1, 9, 1, 3], coat: [9, 14, 1, 14, 9] }, breaks: 'Adding up what a child has got since the first round. Only child 2 leaves. After it nobody gets more than 4 litres in one round.', catches: ['Lets the water add up over the rounds'] },
+    { name: 'Between two gaps', in: { splash: [9, 5, 2, 5, 9], coat: [20, 1, 12, 1, 20] }, breaks: 'A list of children to ask without a check for doubles. The child in the middle stands beside two gaps, is noted twice and then counted twice.', catches: ['Asks one child twice'] },
+    { name: 'The gap opens to the left', in: { splash: [1, 1, 1, 1, 9], coat: [5, 5, 5, 5, 20] }, breaks: 'Asking only the child behind each gap. Here the last child throws hard, and the row before it falls from the back to the front.', catches: ['Asks only the child behind a gap'] },
+    { name: 'The coat dries between the rounds', in: { splash: [3, 1, 9, 1, 3], coat: [9, 14, 1, 14, 9] }, breaks: 'Adding up what a child has got since the first round. Only the one in the middle leaves. After it nobody gets more than 4 litres in one round.', catches: ['Lets the water add up over the rounds'] },
     { name: 'Everybody at once', in: { splash: [6, 6, 6, 6, 6], coat: [3, 3, 3, 3, 3] }, breaks: 'Taking children out during the round. Then the last one stands alone before it is asked, and nobody splashes it any more.', catches: ['Takes children out during the round'] },
     { name: 'A very full bucket', in: { splash: [2000000000, 0, 2000000000], coat: [0, 2000000000, 5] }, breaks: 'Adding two splashes in 32 bits. 4,000,000,000 becomes a negative number there, and the child in the middle stays.', catches: ['Adds two splashes in 32 bits'] },
     { name: 'Largest size, one in each round', size: 200000, make: 'worst', want: ({ splash }) => Array(splash.length - 1).fill(1), breaks: 'Asking the whole row again in every round. Each round has one child less, and there are 199,999 rounds.', catches: ['look-at-all'] },
@@ -494,7 +494,7 @@ function leavingEachRound(splash, coat) {
     { title: 'Carrying water into the next round', text: 'The coats are dry at the start of each round. What counts is the amount of one round, not the sum since the beginning.', wrong: 'Lets the water add up over the rounds', shows: { splash: [2, 1, 9, 1, 2], coat: [9, 12, 1, 12, 9] } },
   ],
   questions: [
-    { q: 'Why can a child be in danger later if it was safe before?', a: 'When a weak thrower leaves, a stronger one may take his place. In the first example child 4 first stands beside a 4 and later beside an 8. Safe in one round says nothing about the next.' },
+    { q: 'Why can a child be in danger later if it was safe before?', a: 'When a weak thrower leaves, a stronger one may take his place. In the first example child 4, counted from 0, first stands beside a 4 and later beside an 8. Safe in one round says nothing about the next.' },
     { q: 'Do I need a queue?', a: 'Two lists are enough: the one asked now and the one for the next round. A queue works too if each entry carries the number of its round, because all of one round must be judged before the first one leaves.' },
     { q: 'How many rounds can there be?', a: 'Up to n − 1. Put a strong thrower with a thick coat at the front and weak ones with thin coats behind it: each round the next one stands beside the strong child and leaves.' },
     { q: 'Could the one who stays at the end be found faster?', a: 'Not in general without playing the rounds, because who leaves depends on who left before. But as each child leaves only once, playing them costs no more than reading the input a few times.' },
