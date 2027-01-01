@@ -19,7 +19,7 @@ export function Against({ f }) {
     let lo = Infinity, hi = -Infinity
     for (let i = 0; i < n; i++) { lo = Math.min(lo, y[i], p[i]); hi = Math.max(hi, y[i], p[i]) }
     const air = (hi - lo || 1) * 0.04, ends = [lo - air, hi + air]
-    return { title: 'Answer and truth', x, lines: [{ label: 'Rows', y: a, tone: 'a', dots: true }], diagonal: true, span: ends, range: ends, axes: { x: `Really${unit ? `, ${unit}` : ''}`, y: `Answer${unit ? `, ${unit}` : ''}` } }
+    return { title: 'Answer and truth', x, lines: [{ label: 'Answer', y: a, tone: 'a', dots: true }], diagonal: true, span: ends, range: ends, axes: { x: `Really${unit ? `, ${unit}` : ''}`, y: `Answer${unit ? `, ${unit}` : ''}` } }
   }, [y, p, n, list, unit])
   const view = useMemo(() => (list[pick] ? { ...base, mark: [list[pick].real, list[pick].said] } : base), [base, list, pick])
   return (
@@ -36,7 +36,7 @@ export function LeftOver({ f }) {
     const shape = A.histogramOf(r), plot = A.normalPlot(r), wide = shape.edges[1] - shape.edges[0], lo = shape.edges[0], hi = shape.edges.at(-1)
     const line = sd > 0 && n >= 10 ? Array.from({ length: 61 }, (_, i) => { const x = lo + ((hi - lo) * i) / 60; return [x, ((n * wide) / (sd * Math.sqrt(2 * Math.PI))) * Math.exp(-((x - mean) ** 2) / (2 * sd * sd))] }) : null
     const ends = [plot.x[0], plot.x.at(-1)]
-    return { shape, line, plot, view: { title: 'Against a normal distribution', x: plot.x, lines: [{ label: 'Errors', y: plot.y, tone: 'a', dots: true }, { label: 'Normal distribution', x: ends, y: ends.map((x) => plot.middle + plot.slope * x), tone: 'quiet' }], band: { low: plot.low, high: plot.high, tone: 'quiet' }, axes: { x: 'Expected, in deviations', y: `Error${S.unitOf(f.target) ? `, ${S.unitOf(f.target)}` : ''}` } } }
+    return { shape, line, plot, view: { title: 'Against a normal distribution', x: plot.x, lines: [{ label: 'Errors', y: plot.y, tone: 'a', dots: true }, { label: 'Normal distribution', x: ends, y: ends.map((x) => plot.middle + plot.slope * x), tone: 'quiet' }], band: { low: plot.low, high: plot.high, tone: 'quiet' }, axes: { x: 'Expected, in\u00a0deviations', y: `Error${S.unitOf(f.target) ? `, ${S.unitOf(f.target)}` : ''}` } } }
   }, [r, n, mean, sd, f.target])
   return (
     <Chapter wide title="What is left over" say={S.errors(f.r, f)} note="An error is the truth less the answer: on the right of 0 the answer was too low.">
@@ -59,7 +59,7 @@ export function AlongColumns({ f }) {
   const first = useMemo(() => [...all].sort((a, b) => (a.a.chance ?? 1) - (b.a.chance ?? 1))[0]?.j ?? 0, [all]), [j, setJ] = useState(first), { x, a, options } = all[j] ?? all[0]
   const view = useMemo(() => {
     const on = some(x.length), order = [...a.parts].sort((p, q) => p.x - q.x), px = order.map((p) => p.x)
-    return { title: 'Error along the column', x: px, lines: [{ label: 'Mean error', y: order.map((p) => p.mean), tone: 'main' }, { label: 'Rows', x: on.map((i) => x[i]), y: on.map((i) => r[i]), tone: 'a', dots: true }, { label: 'No error', x: [Math.min(...x), Math.max(...x)], y: [0, 0], tone: 'quiet', dash: true }], band: { low: order.map((p) => p.low), high: order.map((p) => p.high), tone: 'main' }, axes: { x: f.columns[j], y: `Error${S.unitOf(f.target) ? `, ${S.unitOf(f.target)}` : ''}` } }
+    return { title: 'Error along the column', x: px, lines: [{ label: 'Mean error', y: order.map((p) => p.mean), tone: 'main' }, { label: 'Error of a row', x: on.map((i) => x[i]), y: on.map((i) => r[i]), tone: 'a', dots: true }, { label: 'No error', x: [Math.min(...x), Math.max(...x)], y: [0, 0], tone: 'quiet', dash: true }], band: { low: order.map((p) => p.low), high: order.map((p) => p.high), tone: 'main' }, axes: { x: f.columns[j], y: `Error${S.unitOf(f.target) ? `, ${S.unitOf(f.target)}` : ''}` } }
   }, [x, r, a, j, f.columns, f.target])
   return (
     <Chapter title="Is there something left to learn?" say={S.along(a, f.columns[j], { target: f.target, classes: options }, m)} note="A good model leaves errors without a pattern: their mean stays near 0 everywhere. The band is where the mean can lie by chance."

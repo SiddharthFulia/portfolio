@@ -94,6 +94,9 @@
 .mla-table :is(th, td) { padding: 7px 12px; border-bottom: 1px solid var(--line); font-weight: 400; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mla-table :is(th, td):first-child { max-width: 50cqi; overflow: hidden; text-align: left; text-overflow: ellipsis; }
 .mla-table thead th { position: sticky; top: 0; background: rgb(var(--surface-2-c)); font-size: 0.8125rem; font-weight: 600; }
+/* On a phone the first head takes two lines; the hard spaces in the names of the axes say where. */
+.mla .mls-table thead th:first-child { white-space: normal; }
+.mla .mls-acts { margin-right: 0; }
 
 /* ── The analysis of a run ── */
 .mla-open { display: grid; gap: 28px; padding: clamp(20px, 3cqi, 40px); }
