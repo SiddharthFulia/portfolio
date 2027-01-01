@@ -27,8 +27,9 @@ let good = 0
     button of many rows ("Clean: pip cache") is one. The programs and processes are counted one by one. */
 const there = new Set(), pressed = new Set(), plainly = (name) => name.replace(/\s+/g, ' ').replace(/[\d.,]+ (?:GB|MB|KB|bytes?)/g, 'so much').replace(/\d+/g, 'n').replace(/: .*/, ': …').trim()
 const keepBook = () => {
+  // the tables of Storage (.tb) are pressed by test-settings-look.mjs
   const mine = '.hs button, .space-y-4 button, .cr-dock button, [role=dialog] button', nameOf = (b) => b.getAttribute('aria-label') || b.innerText || b.title
-  setInterval(() => window.booked([...document.querySelectorAll(mine)].filter((b) => !b.disabled && !b.classList.contains('ant-btn-loading') && b.checkVisibility()).map(nameOf), null), 300)
+  setInterval(() => window.booked([...document.querySelectorAll(mine)].filter((b) => !b.disabled && !b.classList.contains('ant-btn-loading') && !b.closest('.tb') && b.checkVisibility()).map(nameOf), null), 300)
   document.addEventListener('click', (e) => { const b = e.target.closest?.(mine); if (b) window.booked([], nameOf(b)) }, true)
 }
 
