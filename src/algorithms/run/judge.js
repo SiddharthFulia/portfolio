@@ -22,7 +22,7 @@
 // JavaScript and Python do small tests in the browser, at once. All else is for our server; when
 // it is full or away those two go on here. What does the work is loaded with the first press.
 import { STANDARD, languageOf, withoutMarks } from '../code/languages.js'
-import { inputOf, isRight, testsOf } from '../code/tests.js'
+import { inputOf, isRight, keyOf, testsOf } from '../code/tests.js'
 import { languagesNow, loadLanguages, notReady, serverLost } from './languages.js'
 import { LIMITS, limitsHere, limitsOf } from './limits.js'
 
@@ -30,19 +30,21 @@ let browser = null
 const here = () => (browser ??= import('./here.js').catch((e) => { browser = null; throw e }))
 /** Python stays loaded between two runs. This lets it go. */
 export const dropPython = () => { browser?.then((m) => m.dropPython(), () => {}) }
+/** The tests that were made smaller for the last run of a problem, by language: one of them can be asked for alone. */
+const smaller = new WeakMap()
 const rest = (ms) => new Promise((go) => { setTimeout(go, ms) })
 
 /* ── The right answers ── worked out by our own last approach, which has passed all tests
    before it was published. Once for each test and visit. */
 const known = new WeakMap()
 async function answers(problem, tests, signal) {
-  const of = known.get(problem) ?? known.set(problem, new Map()).get(problem), key = (t) => `${t.group} ${t.name} ${t.group === 'own' ? JSON.stringify(t.input) : ''}`
-  const open = tests.filter((t) => t.want === undefined && !of.has(key(t)))
+  const of = known.get(problem) ?? known.set(problem, new Map()).get(problem)
+  const open = tests.filter((t) => t.want === undefined && !of.has(keyOf(t)))
   if (open.length && !signal?.aborted) {
     const { runHere } = await here(), { results } = await runHere({ lang: 'js', problem, code: withoutMarks(problem.approaches.at(-1).code.js).text, inputs: open.map((t) => t.input), signal, limit: 10_000, fine: false })
-    results.forEach((r, i) => { if (r?.text !== undefined) of.set(key(open[i]), JSON.parse(r.text)) })
+    results.forEach((r, i) => { if (r?.text !== undefined) of.set(keyOf(open[i]), JSON.parse(r.text)) })
   }
-  return tests.map((t) => (t.want === undefined && of.has(key(t)) ? { ...t, want: of.get(key(t)) } : t))
+  return tests.map((t) => (t.want === undefined && of.has(keyOf(t)) ? { ...t, want: of.get(keyOf(t)) } : t))
 }
 /** The right answer to one test, also to one that has not run, or undefined. */
 export const answerOf = async (problem, test, signal) => (await answers(problem, [{ ...test, input: inputOf(test) }], signal))[0].want
@@ -79,7 +81,11 @@ export async function judge({ lang, version, problem, code, kind = 'run', own = 
   const limits = limitsOf(problem, lang), wanted = ({ name }) => !only || only.includes(name)
   const mine = only || kind === 'run' ? own.filter(wanted).map((t) => ({ ...t, group: 'own' })) : []
   let tests = testsOf(problem, only ? 'run' : kind).filter(wanted)
-  if (only && tests.length + mine.length < only.length) tests = testsOf(problem, 'submit').filter(wanted)
+  if (!only) smaller.set(problem, { ...smaller.get(problem), [lang]: [] })
+  else if (tests.length + mine.length < only.length) {
+    const some = (smaller.get(problem)?.[lang] ?? []).filter(wanted)
+    tests = [...some, ...testsOf(problem, 'submit').filter((t) => wanted(t) && !some.some((s) => s.name === t.name))]
+  }
   tests.push(...mine)
   const shown = (t) => (open || t.group !== 'hidden' ? t : closed(t))
   const whole = (out) => {
@@ -102,6 +108,7 @@ export async function judge({ lang, version, problem, code, kind = 'run', own = 
     onLine?.({ stage: 'compiling', ...(more && { again: true }) })
     const service = await import('./service.js'), out = await service.byService({ lang, problem, code, tests, answers: (some) => answers(problem, some, signal), signal })
     const list = out.tests.map((t, i) => told(problem, t, out.results[i], limits.time))
+    if (!only && out.tests.length) smaller.set(problem, { ...smaller.get(problem), [lang]: out.tests.filter((t) => t.from) })
     if (!out.fault && !out.stopped) list.forEach((t, i) => onTest?.(i, shown(t), list.length))
     return whole({ tests: out.fault ? [] : list, fault: out.fault, stopped: !!out.stopped, printed: out.printed, where: 'service', ...more })
   }

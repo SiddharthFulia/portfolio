@@ -1,7 +1,8 @@
 // The public compiler service takes a program of 20 KB and lets it print about 1,000
 // letters. Here the tests of a problem are made smaller until they fit into that.
 //
-//   testsFor(lang, problem, code, tests, answer)   the tests as one program can take them
+//   testsFor(lang, problem, code, tests, answer)   the tests as one program can take them. One that was made smaller
+//                                                  has another name, and in `from` the one it had before
 import { given } from './langs/shared.js'
 import { builder, program } from './programs.js'
 import { ROOM, canMark } from './room.js'
@@ -19,7 +20,7 @@ function smaller({ call }, t, least = FEW, share = 0.6) {
     if (size >= t.size) break
     let input
     try { input = t.make(size) } catch { continue }
-    if (!problemWith(call, input, false)) return { ...t, size, input, want: undefined, name: t.name.replace(/size .*/, `size ${size.toLocaleString('en-US')}`) }
+    if (!problemWith(call, input, false)) return { ...t, from: t.from ?? t.name, size, input, want: undefined, name: t.name.replace(/size .*/, `size ${size.toLocaleString('en-US')}`) }
   }
   return []
 }
@@ -64,11 +65,21 @@ export function fitAnswers(problem, tests) {
   return tests.filter((_, i) => i !== top)
 }
 
+/** Two tests can come down to the same size. The page knows a test by its name, so the second one gets another, or goes when it is the same input. */
+function apart(list) {
+  const seen = new Map()
+  return list.flatMap((t) => {
+    const same = seen.get(t.name) ?? seen.set(t.name, []).get(t.name), input = JSON.stringify(t.input)
+    if (same.includes(input) && t.from) return []
+    return same.push(input) > 1 ? { ...t, from: t.from ?? t.name, name: `${t.name} (${same.length})` } : t
+  })
+}
+
 /** The tests as one program can take them, with their right answers. `answer` works those out. */
 export async function testsFor(lang, problem, code, tests, answer) {
   const chosen = fitTests(lang, problem, code, tests.map((t) => ({ ...t, input: inputOf(t) })))
   if (!chosen) return null
   let list = await answer(chosen)
   for (let less = fitAnswers(problem, list); less; less = fitAnswers(problem, list)) list = await answer(less)
-  return list
+  return apart(list)
 }

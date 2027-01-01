@@ -7,6 +7,7 @@
 //
 //   testsOf(problem, 'run' | 'submit')   in the order they run, see below
 //   inputOf(test)                        its input, made now when it is a large one
+//   keyOf(test)                          the same for the same input, also when it was made smaller
 //   countTests(problem, kind)            how many, without making one
 //   slowIn(problem, id)                  the languages in which an approach of the page is too slow
 //   isRight(problem, r, want, input)     is this the right answer?
@@ -51,6 +52,8 @@ export function testsOf(problem, kind = 'submit') {
   ]
 }
 export const inputOf = (test) => test.input ?? test.make()
+/** What its right answer is kept under. Two tests that were made smaller (code/fit.js) can have the same new name, so it is the old name and the size. */
+export const keyOf = (t) => `${t.group} ${t.from ?? t.name} ${t.group === 'own' ? JSON.stringify(t.input) : t.size ?? ''}`
 
 /** How many that are, without making them. */
 export const countTests = (problem, kind = 'submit') => problem.examples.length + (kind === 'run' ? 0 : hiddenOf(problem).length + SMALL)

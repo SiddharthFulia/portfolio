@@ -17,7 +17,7 @@ const raw = { name: 'raw', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'raw' }, (a) => ({ contents: readFileSync(decodeURIComponent(a.path), 'utf8'), loader: 'text' }))
 } }
 const { outputFiles } = await build({
-  stdin: { contents: `import { judge, answerOf } from './src/algorithms/run/judge.js'; import { faultSaid, verdictSaid } from './src/algorithms/run/words.js'; import { languagesNow, loadLanguages, queueNow } from './src/algorithms/run/languages.js'; import { eventsIn } from './src/algorithms/run/line.js'; import { sameAnswer } from './src/algorithms/code/values.js'; import { testsOf } from './src/algorithms/code/tests.js'; import it from './src/algorithms/problems/hashing/pair-with-given-sum.js'; Object.assign(window, { judge, answerOf, faultSaid, verdictSaid, languagesNow, loadLanguages, queueNow, eventsIn, sameAnswer, testsOf, problem: { slug: 'pair-with-given-sum', ...it } })`, resolveDir: process.cwd() },
+  stdin: { contents: `import { judge, answerOf } from './src/algorithms/run/judge.js'; import { faultSaid, verdictSaid } from './src/algorithms/run/words.js'; import { languagesNow, loadLanguages, queueNow } from './src/algorithms/run/languages.js'; import { eventsIn } from './src/algorithms/run/line.js'; import { sameAnswer } from './src/algorithms/code/values.js'; import { testsOf } from './src/algorithms/code/tests.js'; import it from './src/algorithms/problems/hashing/pair-with-given-sum.js'; import files from './src/algorithms/problems/design/folders-and-files.js'; Object.assign(window, { files: { slug: 'folders-and-files', ...files }, judge, answerOf, faultSaid, verdictSaid, languagesNow, loadLanguages, queueNow, eventsIn, sameAnswer, testsOf, problem: { slug: 'pair-with-given-sum', ...it } })`, resolveDir: process.cwd() },
   bundle: true, write: false, format: 'iife', plugins: [raw], define: { 'import.meta.env': JSON.stringify({ VITE_BE_URL: BE }) },
 })
 const home = createServer((q, r) => { r.setHeader('Content-Type', q.url === '/bundle.js' ? 'text/javascript' : 'text/html'); r.end(q.url === '/bundle.js' ? outputFiles[0].text : '<!doctype html><title>line</title><script src="/bundle.js"></script>') }).listen(PORT)
@@ -55,7 +55,7 @@ const be = createServer(async (q, r) => {
     }
     return r.end()
   }
-  if (path === '/code/run') return play.service ? json(200, { status: true, data: play.service }) : no({ code: 'SANDBOX_PAUSED', message: 'The compiler service rests.' })
+  if (path === '/code/run') return play.service ? json(200, { status: true, data: typeof play.service === 'function' ? play.service(log.at(-1).body.code) : play.service }) : no({ code: 'SANDBOX_PAUSED', message: 'The compiler service rests.' })
   return no({ status: 404, code: 'NOT_FOUND', message: path })
 })
 if (!THERE) be.listen(PORT + 1)
@@ -168,6 +168,18 @@ if (!THERE) {
   play = { old: true }
   r = await press({ lang: 'cpp', kind: 'run', code: 'x' })
   say(r.out.where === 'service' && r.said.includes('rests'), 'a server without a judge, and C++', r.said)
+
+  // Two tests of this problem come down to the same size there. Each has to keep its own answer and a name of its own.
+  play = { old: true, service: (code) => ({ stdout: `@${code.match(/line\("@(\w+)"\)/)?.[1]}\n`, stderr: '', exit_code: 1, runtime_ms: 5, language: 'java' }) }
+  await page.goto(`http://localhost:${PORT}/`)
+  const apart = await page.evaluate(async () => {
+    const ask = { problem: files, lang: 'java', code: files.approaches.at(-1).code.java, open: true }, { tests } = await judge({ ...ask, kind: 'submit' }), wrong = []
+    for (const t of tests) if (JSON.stringify(await answerOf(files, { name: 'x', group: 'own', input: t.input })) !== JSON.stringify(t.want)) wrong.push(t.name)
+    const twin = tests.find((t) => / \(2\)$/.test(t.name)), one = twin && await judge({ ...ask, only: [twin.name] })
+    return { names: tests.map((t) => t.name), wrong, twin: twin?.name, same: one?.tests.length === 1 && JSON.stringify(one.tests[0].input) === JSON.stringify(twin.input) && JSON.stringify(one.tests[0].want) === JSON.stringify(twin.want) }
+  })
+  say(apart.names.length > 15 && new Set(apart.names).size === apart.names.length && !apart.wrong.length, 'tests made smaller for the service keep their own answers and names', `${apart.names.length} tests, wrong: ${apart.wrong.join(', ') || 'none'}`)
+  say(apart.twin && apart.same, 'one of them alone', apart.twin)
 
   /* ── mistakes ── */
   play = { events: () => [{ seq: 1001, type: 'compiling', total: 3 }, { seq: 1999, type: 'done', verdict: 'compile', passed: 0, total: 3, ms: null, memory: null, compileMs: 90, tests: [], error: "Line 2: expected ';'", line: 2 }] }

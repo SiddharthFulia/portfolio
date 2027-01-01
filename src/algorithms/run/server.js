@@ -26,7 +26,7 @@ export async function onServer({ problem, lang, version, code, kind, tests, only
   const own = tests.filter((t) => t.group === 'own'), others = tests.filter((t) => t.group !== 'own')
   const given = await order({
     slug: problem.slug, lang, ...(version && { version }), code, kind: only ? 'run' : kind, ...(open && { open: true }),
-    ...(only && { only: others.map((t) => t.name) }), ...(own.length && { own: own.map((t) => t.input) }),
+    ...(only && { only: others.map((t) => t.from ?? t.name) }), ...(own.length && { own: own.map((t) => t.input) }),
   }, signal)
   const stop = () => cancel(given.id)
   signal?.addEventListener('abort', stop)
