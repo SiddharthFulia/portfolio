@@ -29,7 +29,7 @@ export default function Scores({ model = null, result, data = null, task = null,
           </div>
         ))}
       </dl>
-      <p className="ml-small">{f.held || (!f.at && f.tested) ? `Measured on ${S.count(f.tested)} held back from the training.` : f.kind === 'groups' || !f.at ? '' : 'Measured on the rows it learned from: no rows were held back.'}{small && (f.held || f.from) ? ` ${small}` : ''}</p>
+      <p className="ml-small">{f.held || (!f.at && f.tested) ? `Measured on ${S.count(f.tested)} held back from the training.` : f.kind === 'groups' || !f.at ? '' : f.kind === 'other' ? 'Measured on the rows it learned from.' : 'Measured on the rows it learned from: no rows were held back.'}{small && (f.held || f.from) ? ` ${small}` : ''}</p>
     </div>
   )
 }
