@@ -85,8 +85,8 @@ export default {
   call: {
     name: 'cutNecklace',
     takes: {
-      beads: { type: 'int[]', label: 'Weights of the beads', min: 1, max: 10000, least: 2, upTo: 50000, most: 8 },
-      k: { type: 'int', label: 'Number of arcs', min: 1, max: 50000, most: 8 },
+      beads: { type: 'int[]', label: 'Weights of the beads', min: 1, max: 10000, least: 2, upTo: 40000, most: 8 },
+      k: { type: 'int', label: 'Number of arcs', min: 1, max: 40000, most: 8 },
     },
     gives: 'int[]',
     valid: ({ beads, k }) => (k > beads.length ? 'There are not enough beads for so many arcs.' : undefined),
@@ -97,8 +97,8 @@ export default {
     { in: { beads: [6, 6, 6, 6], k: 2 }, out: [12, 0], why: 'Two beads in each arc. There are two ways to do it, and together they cut every gap.' },
   ],
   limits: [
-    { is: '2 to 50,000 beads, each weighing 1 to 10,000', so: 'Walking once around from every bead takes 2.5 billion steps, and that again for every guess.' },
-    { is: 'k from 1 to the number of beads, so at most 50,000', so: 'Going from arc to arc is no help either when there are thousands of arcs. With k = 1 there is one cut, and it may be anywhere.' },
+    { is: '2 to 40,000 beads, each weighing 1 to 10,000', so: 'Walking once around from every bead takes 1.6 billion steps, and that again for every guess.' },
+    { is: 'k from 1 to the number of beads, so at most 40,000', so: 'Going from arc to arc is no help either when there are thousands of arcs. With k = 1 there is one cut, and it may be anywhere.' },
   ],
   hints: [
     'Suppose every arc should weigh at least 17. If you already know one cut, what is the best way to go on from there?',
@@ -125,11 +125,11 @@ export default {
     { name: 'All beads alike', in: { beads: [5, 5, 5, 5, 5, 5], k: 3 }, breaks: 'Looking at one best way only. Each way cuts three gaps, but two ways share the six gaps between them.', catches: ['Counts the gaps of one best way'] },
     { name: 'Five of seven', in: { beads: [5, 3, 9, 4, 4, 8, 9], k: 3 }, breaks: 'Returning how many gaps can be cut. Five can, two cannot, and the two are asked for.', catches: ['Counts the gaps that can be cut', 'Fixes the first cut before the first bead'] },
     { name: 'Sixty beads', size: 60, make: (r, n) => ({ beads: r.ints(n, 1, 99), k: Math.max(2, Math.floor(n / 7)) }), breaks: 'Forgetting the last arc. It has to weigh enough as well, and it ends where the first one began.', catches: ['Leaves the last arc unchecked'] },
-    { name: 'Largest size, by chance', size: 50000, make: (r, n) => ({ beads: r.ints(n, 1, 10000), k: Math.max(2, n >> 3) }), breaks: 'Walking once around from every bead, for every guess.', catches: ['walk-from-each', 'Fixes the first cut before the first bead'] },
-    { name: 'Largest size, three arcs', size: 50000, make: (r, n) => ({ beads: r.ints(n, 1, 10000), k: 3 }), breaks: 'Arcs of thousands of beads each. Adding them up again for every beginning takes far too long.', catches: ['walk-from-each', 'Counts with the last guess'] },
-    { name: 'Largest size, every bead alone', size: 50000, make: (r, n) => ({ beads: r.ints(n, 1, 10000), k: n }), want: ({ beads }) => [beads.reduce((a, b) => Math.min(a, b)), 0], breaks: 'Going from arc to arc, 50,000 times from each of 50,000 beginnings.', catches: ['walk-from-each', 'Divides the weight evenly'] },
-    { name: 'Largest size, arcs that fit exactly', size: 50000, make(r, n) { const k = Math.max(2, n >> 2), beads = range(0, k).flatMap((i) => { const size = Math.floor(((i + 1) * n) / k) - Math.floor((i * n) / k), cut = range(1, size).map(() => r.int(1, 2000)); return [...cut, 10000 - sum(cut)] }); const turn = r.int(1, n - 1); return { beads: [...beads.slice(turn), ...beads.slice(0, turn)], k } }, breaks: 'A first cut in the wrong place. Every arc has to weigh exactly 10,000, and hardly any beginning does that.', catches: ['walk-from-each'] },
-    { name: 'Largest size, all weigh 10,000', size: 50000, make: (r, n) => ({ beads: Array(n).fill(10000), k: Math.max(2, n >> 2) - 1 }), want: ({ beads, k }) => [10000 * Math.floor(beads.length / k), 0], breaks: 'Believing that some gaps are special. Turn the necklace by one bead, and every best way becomes another one.', catches: ['walk-from-each', 'Counts the gaps of one best way'] },
+    { name: 'Largest size, by chance', size: 40000, make: (r, n) => ({ beads: r.ints(n, 1, 10000), k: Math.max(2, 2 ** Math.floor(Math.log2(n / 2)) - 1) }), breaks: 'Walking once around from every bead, for every guess.', catches: ['walk-from-each', 'Divides the weight evenly'] },
+    { name: 'Largest size, three arcs', size: 40000, make: (r, n) => ({ beads: r.ints(n, 1, 10000), k: 3 }), breaks: 'Arcs of thousands of beads each. Adding them up again for every beginning takes far too long.', catches: ['walk-from-each', 'Counts with the last guess'] },
+    { name: 'Largest size, every bead alone', size: 40000, make: (r, n) => ({ beads: r.ints(n, 1, 10000), k: n }), want: ({ beads }) => [beads.reduce((a, b) => Math.min(a, b)), 0], breaks: 'Going from arc to arc, 40,000 times from each of 40,000 beginnings.', catches: ['walk-from-each', 'Divides the weight evenly'] },
+    { name: 'Largest size, arcs that fit exactly', size: 40000, make(r, n) { const k = Math.max(2, n >> 2), beads = range(0, k).flatMap((i) => { const size = Math.floor(((i + 1) * n) / k) - Math.floor((i * n) / k), cut = range(1, size).map(() => r.int(1, 2000)); return [...cut, 10000 - sum(cut)] }); const turn = r.int(1, n - 1); return { beads: [...beads.slice(turn), ...beads.slice(0, turn)], k } }, breaks: 'A first cut in the wrong place. Every arc has to weigh exactly 10,000, and hardly any beginning does that.', catches: ['walk-from-each'] },
+    { name: 'Largest size, all weigh 10,000', size: 40000, make: (r, n) => ({ beads: Array(n).fill(10000), k: Math.max(2, n >> 2) - 1 }), want: ({ beads, k }) => [10000 * Math.floor(beads.length / k), 0], breaks: 'Believing that some gaps are special. Turn the necklace by one bead, and every best way becomes another one.', catches: ['walk-from-each', 'Counts the gaps of one best way'] },
   ],
   random(r, n) {
     const size = n ?? r.int(2, 8)
@@ -142,7 +142,7 @@ export default {
       name: 'Guess a weight and walk around from every bead',
       time: 'O(n² · log S)', space: 'O(1)',
       growth: false,
-      cost: 'S is the weight of all beads. Each guess walks around the necklace once from every bead. 50,000 beads make 2.5 billion steps for a single guess.',
+      cost: 'S is the weight of all beads. Each guess walks around the necklace once from every bead. 40,000 beads make 1.6 billion steps for a single guess.',
       idea: [
         'Guess how much every arc should weigh at least. If the place of the first cut is known, the rest is easy: take bead after bead, and cut as soon as the arc is heavy enough. What is left in the end joins the last arc.',
         'The first cut can be at any gap. So do that walk from every bead and count from how many of them `k` arcs come out.',
@@ -306,7 +306,7 @@ vector<int> cutNecklace(const vector<int>& beads, int k) {
       name: 'Jump over 1, 2, 4, 8 arcs at once',
       time: 'O(n · log k · log S)', space: 'O(n)',
       growth: false,
-      cost: 'A guess needs one walk along the doubled list and then two passes for each binary digit of k. For 50,000 beads and 16,000 arcs that is about 14 guesses with 14 digits each, 30 million steps.',
+      cost: 'A guess needs one walk along the doubled list and then two passes for each binary digit of k. For 40,000 beads and 16,000 arcs that is about 15 guesses with 14 digits each, 26 million steps.',
       idea: [
         'For one guess, where an arc ends depends only on where it begins, not on how the walk got there. So work that out once for every bead: `jump[i]` is the bead at which the next arc begins. Two places that only move forward find all of them in one pass.',
         'To let an arc run over the end, write the beads down twice. Place `i + n` is then the same bead one round later.',
