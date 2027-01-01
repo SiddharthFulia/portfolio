@@ -6,7 +6,7 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.ur
 export const BASE = process.env.BASE_URL ?? 'http://localhost:4173', SHOTS = process.env.SHOTS
 export const SIZES = { wide: [1366, 768], low: [1366, 650], large: [1920, 1080], small: [1024, 768], tablet: [744, 1133], phone: [390, 844], narrow: [320, 640], lying: [844, 390] }
 
-let good = 0
+let good = 0, fallback = false
 export const wrong = []
 export const say = (ok, text, more = '') => { if (ok) good++; else { wrong.push(text); console.log(`FAIL  ${text}${more ? `: ${more}` : ''}`) } return ok }
 export const done = (what) => { console.log(`${what}: ${good} checks, ${wrong.length} wrong`); return wrong.length ? 1 : 0 }
@@ -21,9 +21,12 @@ export async function open(path, { size = 'wide', theme = 'dark', calm = false, 
   const page = await context.newPage(), errors = []
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)))
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|CORS/.test(m.text())) errors.push(m.text().slice(0, 200)) })
-  await page.route((url) => !url.href.startsWith(BASE) && /^https?:/.test(url.href), (route) => (api ? api(route) : route.abort()))
+  // the fonts come from outside like for everybody, or every width would be measured in another font
+  await page.route((url) => !url.href.startsWith(BASE) && /^https?:/.test(url.href) && !/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname), (route) => (api ? api(route) : route.abort()))
   await page.goto(BASE + path, { waitUntil: 'load', timeout: 90000 })
   await page.waitForSelector('.ml h1', { timeout: 60000 })
+  const own = await page.evaluate(() => Promise.race([document.fonts.ready.then(() => [...document.fonts].some((f) => f.status === 'loaded')), new Promise((r) => setTimeout(r, 8000, false))]))
+  if (!own && !fallback) { fallback = true; console.log('note  the fonts of the site did not come, widths are those of the fallback font') }
   return { page, errors, touch, size, close: () => context.close(), name: `${path} ${size} ${theme}${calm ? ' calm' : ''}` }
 }
 

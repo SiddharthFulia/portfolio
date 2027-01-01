@@ -5,6 +5,7 @@
 //   BASE_URL=… node scripts/ml/test-pages.mjs model k-means pca                 only these models
 //   BASE_URL=… node scripts/ml/test-pages.mjs model sources                 only the makers and licences of the data sets
 //   SHOTS=<folder>   saves pictures on the way
+//   LOOK=1           model pages: looks at every page in six sizes, and presses nothing
 //
 // Needs a build that is served, or the dev server; never the live site. Nothing leaves this
 // machine: the server of the section is answered by a stand-in (scripts/ml/pages).
