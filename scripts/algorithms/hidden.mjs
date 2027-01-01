@@ -4,7 +4,7 @@
 //   makeTests(p, bad)          its tests with their inputs. Each is made twice and has to come out the same
 //   checkReach(p, tests, bad)  the numbers in `limits`, and the smallest and largest of each field, are there
 //   claimsOf, timeComplaint    what has to get through does so in every language, what is called too slow is
-import { inputOf, slowOn, testsOf } from '../../src/algorithms/code/tests.js'
+import { inputOf, nearOn, slowOn, testsOf } from '../../src/algorithms/code/tests.js'
 import { STANDARD } from '../../src/algorithms/code/languages.js'
 import { problemWith, sameAnswer } from '../../src/algorithms/code/values.js'
 import { limitsOf } from '../../src/algorithms/run/limits.js'
@@ -83,19 +83,20 @@ export function checkReach(p, tests, bad) {
 // The server's processor is about three times slower than this one. So what has to get
 // through may take a third of its limit here, and what is called too slow has to miss it even here.
 export const MARGIN = 3
-/** The tests with a size, and what is claimed about them: [{ way, lang, test, slow }]. */
-export const claimsOf = (p, tests, langs = STANDARD) => p.approaches.flatMap((a, way) => langs.flatMap((lang) => tests.filter((t) => t.make).map((test) => ({ way, a, lang, test, slow: slowOn(test, a.id).includes(lang) }))))
+/** The tests with a size, and what is claimed about them: [{ way, lang, test, slow, near }]. */
+export const claimsOf = (p, tests, langs = STANDARD) => p.approaches.flatMap((a, way) => langs.flatMap((lang) => tests.filter((t) => t.make).map((test) => ({ way, a, lang, test, slow: slowOn(test, a.id).includes(lang), near: nearOn(test, a.id).includes(lang) }))))
 // Out of memory, or a recursion that is too deep: it does not get through either, and it is the size that stops it.
 const TOO_LARGE = /max_size|length_error|bad_array_new|NegativeArraySize|array size exceeds|array length/i
 const tooLarge = (r) => !!r.error && (['memory', 'deep'].includes(r.fault) || TOO_LARGE.test(r.error))
 /** What is wrong with one run: r is { out, ms } or { error, late }. Null when all is well. */
-export function timeComplaint(p, { a, lang, test, slow }, r, want) {
+export function timeComplaint(p, { a, lang, test, slow, near }, r, want) {
   const { time } = limitsOf(p, lang), last = a === p.approaches.at(-1), at = `${a.id}, ${lang}: “${test.name}”`, most = time / MARGIN
   if (!r) return { late: true, text: `${at} has no answer` }
-  if (slow && tooLarge(r)) return null
+  if ((slow || near) && tooLarge(r)) return null
   if (r.error && !r.late) return { text: `${at} ends with ${r.error}${!last && tooLarge(r) ? `. Say so in \`catches\` of that test: '${a.id}', or '${a.id}: ${lang}' when other languages get through` : ''}` }
   if (!r.late && want !== undefined && !sameAnswer(p, r.out, want, test.input)) return { text: `${at} gives ${spell(r.out).slice(0, 80)}, not ${spell(want).slice(0, 80)}` }
   const late = r.late || r.ms > time
+  if (near) return null
   if (slow) return late ? null : { text: `${at} takes ${count(r.ms)} ms of the ${count(time)} it has, and \`catches\` says it is too slow. Take a larger size, or leave ${lang} out there` }
   if (late) return { late: true, text: last ? `${at} takes more than the ${count(time)} ms it has` : `${at} takes more than the ${count(time)} ms it has. Say so in \`catches\` of that test: '${a.id}', or '${a.id}: ${lang}' when other languages get through` }
   if (r.ms > most) return { late: true, text: `${at} takes ${count(r.ms)} of ${count(time)} ms. ${last ? `Up to ${count(most)} are safe, because the server is slower` : 'That is neither fast nor slow for sure, because the server is slower: take another size'}` }

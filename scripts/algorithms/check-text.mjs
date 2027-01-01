@@ -14,7 +14,7 @@ const TAKEN = new Set(`and as assert async await break class continue def del el
   auto bool explicit extern friend inline mutable namespace operator register signed sizeof struct template typedef typeid typename union unsigned using virtual xor`.split(/\s+/))
 const FIELDS = ['rank', 'title', 'known', 'also', 'means', 'level', 'sections', 'parts', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'time', 'memory', 'hints', 'hidden', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
 const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'random', 'approaches', 'wrong', 'mistakes', 'questions']
-const HIDDEN = ['name', 'in', 'size', 'make', 'want', 'breaks', 'catches']
+const HIDDEN = ['name', 'in', 'size', 'make', 'want', 'breaks', 'catches', 'near']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
 const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'ring', 'calls']
 const SITES = /leetcode|hackerrank|geeksforgeeks|codeforces|neetcode|interviewbit|lintcode|codechef|hackerearth|algoexpert/i
@@ -122,6 +122,8 @@ export function checkText(p, slugs) {
         if (!wrong.includes(c) && !ids.includes(id)) bad(`${at}: catches “${c}”, which is neither the name of a wrong answer nor the id of an approach`)
         else if (!wrong.includes(c)) for (const l of langs?.split(', ') ?? []) if (!STANDARD.includes(l)) bad(`${at}: “${l}” in catches is none of ${STANDARD.join(', ')}`)
       }
+      if (h.near && p.rank > FIRST) bad(`${at}: near is only for the first 806 questions. Take a size at which each approach is clearly fast or clearly too slow`)
+      for (const c of h.near ?? []) { const [, id, langs] = c.match(/^(.*?)(?:: ((?:\w+, )*\w+))?$/); if (!ids.slice(0, -1).includes(id) || langs?.split(', ').some((l) => !STANDARD.includes(l))) bad(`${at}: near “${c}” is none of the approaches before the last one`) }
       if (h.catches && !h.catches.length) bad(`${at}: catches is empty, leave it out`)
     }
     if (hidden.some((h) => h.in && hidden[hidden.indexOf(h) - 1]?.make)) bad('hidden: first the small ones with `in`, then those that are made, in the order of their size')
@@ -223,12 +225,14 @@ export function sameSamples(problems, wanted) {
   return out
 }
 
-// Texts that say nearly the same in two places.
+// Texts that say nearly the same in two places. The sentences about the tests of the first 806 questions are made from
+// the names of the mistakes those tests find, so one mistake has one sentence there, wherever it is found.
+const FIRST = 1000 // the ranks of all later ones are larger
 const pieces = (t) => { const w = t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean); return new Set(w.slice(4).map((_, i) => w.slice(i, i + 5).join(' '))) }
 export function twins(problems, wanted) {
   const at = new Map(), all = []
   for (const p of problems) for (const [name, t] of p.texts ?? []) {
-    if (t.length < 60) continue
+    if (t.length < 60 || (p.rank < FIRST && name.startsWith('breaks of '))) continue
     const i = all.push({ p, name, set: pieces(t) }) - 1
     for (const s of all[i].set) at.set(s, [...(at.get(s) ?? []), i])
   }

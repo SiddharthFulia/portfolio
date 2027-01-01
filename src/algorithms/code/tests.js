@@ -39,11 +39,13 @@ function made(problem, { name, size, make }) {
  *   breaks    what this test catches, a sentence for the visitor
  *   catches   the wrong answers and approaches of the file that fail on it: "every-pair",
  *             or "every-pair: python, js" when only these languages are too slow for it
+ *   near      approaches, written the same way, that take nearly as long there as is allowed:
+ *             on one machine they get through, on another they do not. Only the first 806 have it
  */
 export function testsOf(problem, kind = 'submit') {
   const samples = problem.examples.map((e, i) => ({ name: `Sample ${i + 1}`, group: 'sample', input: e.in, want: e.out }))
   if (kind === 'run') return samples
-  const hidden = hiddenOf(problem), said = ({ name, size, breaks, catches }) => ({ name, group: 'hidden', ...(size && { size }), ...(breaks && { breaks }), ...(catches && { catches }) })
+  const hidden = hiddenOf(problem), said = ({ name, size, breaks, catches, near }) => ({ name, group: 'hidden', ...(size && { size }), ...(breaks && { breaks }), ...(catches && { catches }), ...(near && { near }) })
   return [
     ...samples,
     ...hidden.filter((h) => !h.make).map((h) => ({ ...said(h), input: h.in })),
@@ -60,7 +62,8 @@ export const countTests = (problem, kind = 'submit') => problem.examples.length 
 
 const caught = (entry) => { const [what, langs] = entry.split(/: (?=(?:\w+, )*\w+$)/); return { what, langs: langs ? langs.split(', ') : STANDARD } }
 /** What `catches` of a test says about an approach: the languages in which it takes too long there. */
-export const slowOn = (test, id) => (test.catches ?? []).map(caught).filter((c) => c.what === id).flatMap((c) => c.langs)
+export const slowOn = (test, id, list = test.catches) => (list ?? []).map(caught).filter((c) => c.what === id).flatMap((c) => c.langs)
+export const nearOn = (test, id) => slowOn(test, id, test.near)
 /** The languages in which an approach of the page is right but too slow for the largest tests. */
 export const slowIn = (problem, id) => { const on = new Set(hiddenOf(problem).flatMap((h) => slowOn(h, id))); return STANDARD.filter((l) => on.has(l)) }
 
