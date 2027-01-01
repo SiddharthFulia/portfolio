@@ -35,7 +35,7 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { towers: [5, 3, 1, 6, 4, 5, 4], k: 4 }, out: 19, why: 'For 3, 1, 6, 4 the box is just enough: two bricks for the 1, two for the 4. For 5, 3, 1 it is not, because both have to reach the 5, and that takes 2 + 4 bricks.' },
+    { in: { towers: [7, 5, 3, 8, 6, 7, 6], k: 4 }, out: 19, why: 'For 5, 3, 8, 6 the box is just enough: two bricks for the 3, two for the 6. For 7, 5, 3 it is not, because both have to reach the 7, and that takes 2 + 4 bricks.' },
     { in: { towers: [5, 1, 3], k: 5 }, out: 5, why: 'All stretches but the whole row. There the 1 needs four bricks, and the 3 needs two as well, since it stands behind a 5.' },
     { in: { towers: [3, 3, 2, 4], k: 0 }, out: 6, why: 'Without bricks only what never falls counts: the four single towers, 3, 3 and 2, 4.' },
   ],
@@ -54,10 +54,10 @@ export default {
     *steps({ towers }) {
       const draw = (say, left, right, tone = {}, after = {}) => ({ say, towers: { cells: towers, tone, span: left === undefined ? {} : { stretch: [left, right] } }, done: { cells: left === undefined ? towers.map(() => null) : raised(towers, left, right).map((h, i) => (i < left || i > right ? null : h)), tone: after } })
       yield draw('Seven towers and a box with four bricks. Which stretches can become a staircase?')
-      yield draw('3, 1, 6, 4 falls twice. Two bricks lift the 1 to 3, two lift the 4 to 6.', 1, 4, { bad: [2, 4] }, { good: [2, 4] })
-      yield draw('Now nothing falls: 3, 3, 6, 6. The box is empty, and this stretch counts.', 1, 4, {}, { good: [1, 2, 3, 4] })
-      yield draw('5, 3, 1 is too dear. The 1 stands behind a 5, so it needs four bricks, not two. That makes six.', 0, 2, { bad: [1, 2] }, { bad: [1, 2] })
-      yield draw('Taking bricks off the 5 is not allowed. So this one does not count.', 0, 2, { bad: [0] })
+      yield draw('5, 3, 8, 6 falls twice. Two bricks lift the 3 to 5, two lift the 6 to 8.', 1, 4, { bad: [2, 4] }, { good: [2, 4] })
+      yield draw('Now nothing falls: 5, 5, 8, 8. The box is empty, and this stretch counts.', 1, 4, {}, { good: [1, 2, 3, 4] })
+      yield draw('7, 5, 3 is too dear. The 3 stands behind a 7, so it needs four bricks, not two. That makes six.', 0, 2, { bad: [1, 2] }, { bad: [1, 2] })
+      yield draw('Taking bricks off the 7 is not allowed. So this one does not count.', 0, 2, { bad: [0] })
       yield draw('Of the 28 stretches, 19 need four bricks or fewer. Return 19.')
     },
   },
