@@ -82,6 +82,7 @@ export default {
     { name: 'A number with sixteen digits', in: { a: 90000000, b: 1, c: 1000000000000000 } },
     { name: 'Two long rails', in: { a: 56789012, b: 89999999, c: 992413203700000 } },
     { name: 'Two long rails and no answer', in: { a: 89999998, b: 90000000, c: 999999999999999 } },
+    { name: 'Everything is 1', in: { a: 1, b: 1, c: 1 } },
   ],
   large: [1000, 1000000, 90000000],
   random(r, n) {
