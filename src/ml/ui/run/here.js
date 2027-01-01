@@ -8,7 +8,7 @@ import { reader } from './stream.js'
 const CURVE = 1500 // points of the curves that are kept for later
 
 export async function startHere(job, ears, kept = null) {
-  const { startStream } = await reader()
+  const { startStream, surveyFile } = await reader()
   const id = kept?.id ?? `here-${orderId()}`, options = kept?.options ?? { params: job.params, way: job.way, seed: job.seed, share: job.share }
   const curve = kept?.curve ?? []
   let run = null, gone = false, over = false, keep = kept?.keep ?? null
@@ -18,6 +18,14 @@ export async function startHere(job, ears, kept = null) {
   const entry = () => { const { file, ...rest } = from; return { id, where: 'browser', slug: job.slug, name: job.file?.name ?? kept?.name ?? null, print: from.survey?.print ?? null, from: rest, options, keep, curve: thin(curve) } }
   const learn = (list) => { for (const { phase, step, of, values } of list) if (values) curve.push({ phase, step, of, values }) }
 
+  /** The first look at the whole file is asked for by itself, because going on another day needs it. */
+  async function look() {
+    if (!from.file || from.survey) return
+    run = surveyFile(from.file, { onReport: (report) => { if (!gone && !over) ears.onReport(report) } })
+    const survey = await run.result
+    run.drop()
+    from = { ...from, survey }
+  }
   function begin() {
     const mine = startStream(job.slug, from, { ...options, resume: keep ?? undefined }, {
       onFrames: (list) => { if (run !== mine || gone) return; learn(list); tell({ status: 'running', why: null }); ears.onFrames(list, { old: false }) },
@@ -27,10 +35,12 @@ export async function startHere(job, ears, kept = null) {
       onError: (error) => { if (run !== mine || gone || over) return; over = true; tell({ status: 'over' }); ears.onError(error) },
     })
     run = mine
-    mine.survey?.then((survey) => { from = { ...from, survey } }, () => {})
   }
   tell({ id, where: 'browser', link: 'open', status: kept ? 'paused' : 'reading', why: kept ? 'away' : null })
-  if (kept) { if (curve.length) ears.onFrames(curve, { old: true }) } else begin()
+  if (kept) {
+    if (from.survey) tell({ file: { name: kept.name, size: from.survey.print.size } })
+    if (curve.length) ears.onFrames(curve, { old: true })
+  } else look().then(() => { if (!over && !gone) begin() }, (e) => { if (over || gone) return; over = true; tell({ status: 'over' }); ears.onError(e) })
 
   return {
     stop() { over = true; run?.stop(); dropRun(id); tell({ status: 'over' }) },
@@ -43,7 +53,7 @@ export async function startHere(job, ears, kept = null) {
       if (run && !file) { run.resume(); tell({ status: 'running', why: null }); return }
       from = (await again(entry(), file)).from
       begin()
-      tell({ status: 'running', why: null })
+      tell({ status: 'running', why: null, file: null })
     },
   }
 }

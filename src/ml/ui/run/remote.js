@@ -39,9 +39,9 @@ const stateOf = (run) => ({
 
 function make(slug, ears) {
   const away = new AbortController()
-  let id = null, link = null, sender = null, model = null, over = false, gone = false, drawn = 0, known = -1
+  let id = null, status = null, link = null, sender = null, model = null, over = false, gone = false, drawn = 0, known = -1
 
-  const tell = (change) => { if (!gone) ears.onRemote(change) }
+  const tell = (change) => { if (gone) return; status = change.status ?? status; ears.onRemote(change) }
   const finish = (change = {}) => { over = true; sender?.stop(); sender = null; if (id) dropRun(id); tell({ status: 'over', position: null, ...change }) }
   const fail = (error) => { if (gone || over) return; finish(); ears.onError(error) }
   const place = (e) => ({ position: e.position || null, inLine: e.inLine ?? null, estimateMs: e.estimateMs ?? null })
@@ -68,7 +68,7 @@ function make(slug, ears) {
       }
       case 'run.done':
       case 'run.stopped':
-        finish(most(e.run))
+        finish({ ...most(e.run), notKept: e.notKept ?? null })
         ears.onDone(revive(e.result) ?? { slug, stopped: 'user', scores: { train: {}, test: null }, held: null, seen: null })
         break
       case 'run.failed': fail(new MlError(e.code ?? 'FAILED', e.message ?? '')); break
@@ -124,10 +124,10 @@ function make(slug, ears) {
       /** With `file`, the same one again, when the page was closed meanwhile. */
       async goOn(file) {
         const kept = await keptRun(id), ready = sender && !file ? null : await again(kept, file)
-        const run = await resumeRun(id, kept?.print)
+        const run = status === 'paused' ? await resumeRun(id, kept?.print) : null // it may still wait for its turn
         if (ready) await feed(ready.from, kept.options)
         else sender.resume()
-        tell(stateOf(run))
+        tell({ ...(run ? stateOf(run) : {}), file: null })
       },
       async move(where) { tell(stateOf(await moveRun(id, where))) },
     },
@@ -168,8 +168,12 @@ export function openRemote(run, ears) {
   queueMicrotask(() => {
     if (run.finishedAt && Date.now() - run.finishedAt > KEPT) { mine.remember(run); return }
     mine.listen(run)
+    if (run.finishedAt || !run.feed) return
     // Rows that are made from a seed need nobody to pick a file.
-    if (!run.finishedAt && run.feed) keptRun(run.id).then((kept) => { if (kept?.from.made) mine.feed(kept.from, kept.options) })
+    keptRun(run.id).then((kept) => {
+      if (kept?.from.made) mine.feed(kept.from, kept.options)
+      else mine.tell({ file: kept?.from.survey ? { name: kept.name, size: kept.from.survey.print.size } : 'elsewhere' })
+    })
   })
   return mine.handle
 }
