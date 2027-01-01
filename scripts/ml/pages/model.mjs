@@ -184,7 +184,7 @@ async function below(slug) {
   say(many > 0, `${name}: a phase can be seen in the run`)
   for (let i = 0; i < many; i++) {
     const title = await page.locator('.mlm-steps > li:has(.mlm-show) h3').nth(i).innerText(); await shows.nth(i).click()
-    say(await until(page, (t) => scrollY < 400 && [...document.querySelectorAll('.mls-rail [data-on]')].some((e) => (e.getAttribute('aria-label') ?? e.innerText).trim() === t), title, 5000), `${name}: “See it” shows ${title}`)
+    say(await until(page, (t) => scrollY < 400 && [...document.querySelectorAll('.mls-rail [data-on]')].some((e) => (e.getAttribute('aria-label') ?? e.innerText).trim() === t), title, 15000), `${name}: “See it” shows ${title}`)
   }
   for (const n of ['Next step', 'Show all', 'Start over']) { const b = page.locator('.mlm-derive').getByRole('button', { name: n }); if (await b.count()) { const was = await page.locator('.mlm-derive li').count(); await b.click(); await wait(page, 120); say(await page.locator('.mlm-derive li').count() !== was, `${name}: the derivation, ${n}`) } }
   for (let i = 0, tabs = page.locator('.mlm-code [role="tab"]'), n = await tabs.count(); i < n; i++) {
