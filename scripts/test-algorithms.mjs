@@ -7,6 +7,7 @@
 //   LANES=4 …      fewer programs at once, when others need this machine too
 //   --show         prints the steps of the first example, and which tests find each wrong answer
 //   --catches      prints the wrong answers that each hidden test finds, to paste into `catches`
+//   --slips        puts small slips into the best solution and names those that no hidden test notices
 //   --loud         with the tasks made up for this script, one of them prints and fails all the time
 //
 // For each approach: the examples and small hidden tests in every language, 200 random
@@ -42,6 +43,7 @@ import { checkText, holeIn, sameSamples, twins } from './algorithms/check-text.m
 import { allProblems } from './algorithms/files.mjs'
 import { FIXTURES, LOUD, WIDE } from './algorithms/fixtures.mjs'
 import { checkReach, claimsOf, makeTests, rolled, timeComplaint } from './algorithms/hidden.mjs'
+import { slips } from './algorithms/mutants.mjs'
 import { LANES, compilers, countWork, runCpp, runJava, runJs, runPython, turnToCompile } from './algorithms/run-code.mjs'
 
 const args = process.argv.slice(2), flags = new Set(args.filter((a) => a.startsWith('--'))), names = args.filter((a) => !a.startsWith('--'))
@@ -116,6 +118,12 @@ function checkWrong(p, tests, bad) {
     return undefined
   })
   if (flags.has('--catches')) { console.log(`\n${p.slug}, which wrong answers each hidden test finds`); for (const [t, all] of named) if (t.group === 'hidden' && !rolled(t)) console.log(`  ${t.name}: ${all.size ? `['${[...all].join("', '")}']` : 'none'}`) }
+  if (flags.has('--slips')) {
+    now(`${p.slug}, slips in the best solution`)
+    const { tried, unseen } = slips(p, tests, wants)
+    console.log(`\n${p.slug}: ${tried} small slips in the best solution, ${tried - unseen.length} are found by a hidden test${unseen.length ? '. Not found, so look whether it is a mistake at all:' : '.'}`)
+    for (const u of unseen) console.log(`  line ${u.at}, ${u.from} becomes ${u.to}:  ${u.line}`)
+  }
   p.mistakes.forEach((m) => {
     const w = p.wrong.find((x) => x.name === m.wrong)
     if (!w || !m.shows) return
