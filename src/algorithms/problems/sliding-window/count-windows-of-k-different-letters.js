@@ -29,7 +29,7 @@ export default {
   examples: [
     { in: { beads: 'carpetrap', k: 5 }, out: 4, why: '“carpe”, “arpet”, “petra” and “etrap” have five different letters. “rpetr” has two r. What begins further right is shorter than five.' },
     { in: { beads: 'tomtom', k: 3 }, out: 4, why: '“tom”, “omt”, “mto” and “tom” once more. The last one looks like the first, but it hangs at another place.' },
-    { in: { beads: 'oak', k: 4 }, out: 0, why: 'Three beads are not enough for a bracelet of four.' },
+    { in: { beads: 'pearl', k: 7 }, out: 0, why: 'Five beads are not enough for a bracelet of seven.' },
   ],
   limits: [
     { is: '1 to 200,000 beads', so: 'One walk along the string is enough, whatever k is.' },
@@ -57,6 +57,8 @@ export default {
     { name: 'The double leaves', in: { beads: 'aabc', k: 3 }, breaks: 'Noting a double when it comes and forgetting to cross it out when it goes. “abc” is good.', catches: ['Never forgets a double'] },
     { name: 'Equal beads far apart', in: { beads: 'abcadb', k: 4 }, breaks: 'Comparing each bead only with the next one. In “abca” the two a hang at the ends.', catches: ['Looks only at neighbours'] },
     { name: 'Good beads behind a double', in: { beads: 'abcadef', k: 4 }, breaks: 'Starting to count from 1 again at every double. Behind the first a, “bcad” is good already.', catches: ['Starts afresh at every double'] },
+    { name: 'An old copy lies outside', in: { beads: 'cbbc', k: 3 }, breaks: 'Letting the left border jump back. At the last c the other c is long gone, and the border has to stay behind the first b.', catches: ['Lets the left border jump back'] },
+    { name: 'Three times the same', in: { beads: 'cccb', k: 2 }, breaks: 'Raising the number of doubles at each further copy and lowering it only once. “cb” at the end is good.', catches: ['Counts a third copy as a new double'] },
     { name: 'The same piece again and again', in: { beads: 'xyxyxy', k: 2 }, breaks: 'Collecting the pieces in a set. There are only two different ones, but five places.', catches: ['Counts equal pieces once'] },
     { name: 'All different', in: { beads: 'planet', k: 3 }, breaks: 'Counting longer pieces as well. Only the four with exactly three beads are asked for.', catches: ['Counts longer pieces too'] },
     { name: 'The whole alphabet', in: { beads: ALL, k: 26 }, breaks: 'A list of counts without room for the last letter, or a loop that ends before the only place.' },
@@ -391,6 +393,42 @@ function countPieces(beads, k) {
 `,
     },
     {
+      name: 'Lets the left border jump back',
+      js: `
+function countPieces(beads, k) {
+  const last = new Map();
+  let left = 0, pieces = 0;
+  for (let i = 0; i < beads.length; i++) {
+    if (last.has(beads[i])) left = last.get(beads[i]) + 1;
+    last.set(beads[i], i);
+    if (i - left + 1 >= k) pieces++;
+  }
+  return pieces;
+}
+`,
+    },
+    {
+      name: 'Counts a third copy as a new double',
+      js: `
+function countPieces(beads, k) {
+  const count = new Map();
+  let doubles = 0, pieces = 0;
+  for (let i = 0; i < beads.length; i++) {
+    const c = (count.get(beads[i]) ?? 0) + 1;
+    count.set(beads[i], c);
+    if (c > 1) doubles++;
+    if (i >= k) {
+      const rest = count.get(beads[i - k]) - 1;
+      count.set(beads[i - k], rest);
+      if (rest === 1) doubles--;
+    }
+    if (i >= k - 1 && doubles === 0) pieces++;
+  }
+  return pieces;
+}
+`,
+    },
+    {
       name: 'Looks only at neighbours',
       js: `
 function countPieces(beads, k) {
@@ -450,6 +488,7 @@ function countPieces(beads, k) {
     { title: 'A double that is never crossed out', text: 'When a bead leaves, its colour may become single again. Without that step “aabc” looks bad for ever after the first two beads, although “abc” is a good piece.', wrong: 'Never forgets a double', shows: { beads: 'aabc', k: 3 } },
     { title: 'Counting what is left at the end', text: 'Cutting out of a text does not fail near its end, it gives a shorter piece. Stop at the place `n − k`, or compare the size of the set with `k` and not with the length of the piece.', wrong: 'Counts pieces that are too short', shows: { beads: 'ab', k: 5 } },
     { title: 'Throwing the stretch away at a double', text: 'Only the beads up to the first copy have to go. In “abcadef” the stretch “bcad” stays good when the second a comes, and a fresh start would miss it.', wrong: 'Starts afresh at every double', shows: { beads: 'abcadef', k: 4 } },
+    { title: 'A left border that goes back', text: 'The last place of a colour can lie in front of the border, left over from long ago. Jumping behind it would take beads in again that are out. So move the border only when the new place is further right.', wrong: 'Lets the left border jump back', shows: { beads: 'cbbc', k: 3 } },
     { title: 'Counting different pieces', text: 'The question is about places, not about how the pieces look. In “xyxyxy” there are five places for two beads, but only “xy” and “yx” as pieces.', wrong: 'Counts equal pieces once', shows: { beads: 'xyxyxy', k: 2 } },
   ],
   questions: [
