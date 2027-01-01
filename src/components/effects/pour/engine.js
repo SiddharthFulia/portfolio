@@ -4,6 +4,7 @@
 import { onThemeChange, currentTheme } from '../../redesign/theme';
 import { blend, buildPrograms, closeGL, openGL, sharpness, token, watchPace } from '../gl';
 import { TILE, paintTile } from '../lightTile';
+import { quiet } from '../quiet';
 import { wordBoxes } from '../wordBoxes';
 import { DOTS, STREAM, WATER } from './shaders';
 import { createSurface } from './surface';
@@ -14,6 +15,7 @@ const ROWS = 60;          // of the stream
 const REMEMBER = 220;     // steps of 1/60 s the stream knows what was poured
 const DROPS = 60, BUBBLES = 46;
 const FLOATS = 6;         // per corner of a shape
+const SWIFT = 200;        // ms the shaders may take
 const LIMIT = { dark: 0.125, light: 0.33 }; // see readable() in shaders.js
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -30,9 +32,12 @@ function palette() {
 export async function startPour({ foot, box, gone, onFail }) {
   const canvas = document.createElement('canvas');
   canvas.className = 'block h-full w-full';
-  const gl = openGL(canvas);
+  const gl = openGL(canvas), began = performance.now();
   const kit = gl && await buildPrograms(gl, { water: WATER, stream: STREAM, dots: DOTS, tile: TILE }, gone);
   if (!kit) { if (gl) closeGL(canvas, gl); if (!gone()) onFail(); return null; }
+  // Mostly the shaders are there in no time. If not, somebody may have begun to scroll by now.
+  if (performance.now() - began > SWIFT) await quiet(gone);
+  if (gone()) { closeGL(canvas, gl); return null; }
   box.append(canvas);
 
   const live = gl.createBuffer(), shapes = gl.createVertexArray();

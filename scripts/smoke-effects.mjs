@@ -981,6 +981,9 @@ const EFFECTS = [
   { name: 'pour', path: '/projects', watch: '.pour-box canvas',
     async live(page, ok) {
       ok('nothing is loaded far from the footer', await page.locator('.pour-box canvas').count() === 0)
+      // Every page is short at the start. Its footer must not count as near then: what the water asks of the graphics card would hold up the page.
+      const engines = () => page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /\/engine-[\w-]+\.js$/.test(e.name)).length)
+      const before = await engines()
       const to = (p) => page.locator('footer').evaluate((el, p) => { const r = el.getBoundingClientRect(); scrollBy({ top: r.top + r.height * p - innerHeight, behavior: 'instant' }) }, p)
       // How much of the window is under the surface: the first row of the canvas that is painted right across.
       const full = () => page.locator('.pour-box canvas').evaluate((c) => new Promise((done) => requestAnimationFrame(() => {
@@ -992,6 +995,7 @@ const EFFECTS = [
       })))
       await page.evaluate(() => { const r = document.querySelector('footer').getBoundingClientRect(); scrollBy({ top: r.top - innerHeight * 0.5, behavior: 'instant' }) })
       ok('the liquid moves as the footer arrives', await moving(page))
+      ok('its drawing was fetched for the footer, not at the start of the page', await engines() > before, `${before} to ${await engines()}`)
       await page.waitForTimeout(1500)
       const low = await full()
       await to(1)

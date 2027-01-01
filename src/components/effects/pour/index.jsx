@@ -2,12 +2,16 @@
 // is full; scrolling back lets it sink. A layer behind the footer's content,
 // first child of a <footer className="pour-foot">. It takes no clicks.
 //
-// The drawing (engine.js) is fetched when the footer is a screen away and put
-// away again when it is far. Reduced motion, weak devices and browsers without
+// The drawing (engine.js) is fetched when the footer is a screen away, in a
+// quiet moment: at the start every page is short, so its footer seems near, and
+// the graphics card is still busy with the page itself. Whoever asks the card
+// for anything then waits half a second. It is put away again when the footer
+// is far. Reduced motion, weak devices and browsers without
 // WebGL2 get a still sea from CSS, its surface at the element marked
 // data-waterline.
 import { useEffect, useRef, useState } from 'react';
 import { useCalm } from '../calm';
+import { quiet } from '../quiet';
 import './pour.css';
 
 export default function PourScroll() {
@@ -25,6 +29,8 @@ export default function PourScroll() {
       if (!entries.at(-1).isIntersecting) return;
       const old = () => gone || mine !== run;
       try {
+        await quiet(old);
+        if (old()) return;
         const { startPour } = await import('./engine');
         if (old()) return;
         const end = await startPour({ foot, box: box.current, gone: old, onFail: () => setFailed(true) });
