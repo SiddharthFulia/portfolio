@@ -518,13 +518,13 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
         )}
       </div>
 
+      <OrderLog queue="mesh" job={jobId} state={status} />
       {jobId && (
         <JobLogsAgentPlan
           lane="mesh" jobId={jobId} status={status}
           progressMessage={progressMessage} error={error}
         />
       )}
-      <OrderLog queue="mesh" job={jobId} state={status} />
 
       {/* How it looks, and what to do with it */}
       <Panel className="!h-auto">

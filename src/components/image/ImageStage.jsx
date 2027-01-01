@@ -22,16 +22,16 @@ import PcOff from '../ai/PcOff'
 // Gemini refuses some photos of people; its reason is in the error text.
 const REFUSED = /IMAGE_OTHER|IMAGE_SAFETY|^SAFETY$|=SAFETY|RECITATION|blockReason|PROHIBITED|finishReason=SAFETY/i
 
-const VIEWS = [{ key: 'flat', label: 'Log' }, { key: 'plan', label: 'Steps' }]
+const VIEWS = [{ key: 'flat', label: 'Lines' }, { key: 'plan', label: 'Steps' }]
 
 export const PickPhoto = ({ onFile, children }) => (
   <Upload accept="image/*" multiple={false} showUploadList={false} beforeUpload={onFile}>{children}</Upload>
 )
 
-/** What the GPU says while it works. */
+/** What the GPU says while it works. Before that it has nothing to say. */
 function Progress({ job, status, openLog }) {
   const [view, setView] = useState('flat')
-  if (!job?.imageId) return null
+  if (!job?.imageId || status === 'queued') return null
   return (
     <div className="mo-unfold mt-5">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -169,8 +169,8 @@ export default function ImageStage({
         )}
       </div>
 
-      {shows === 'work' && <Progress job={job} status={job?.status} openLog={openLog} />}
       {job?.imageId && job.engine !== 'cloud' && ['work', 'result', 'error'].includes(shows) && <OrderLog className="mt-5" queue="image" job={job.imageId} state={job.status} />}
+      {shows === 'work' && <Progress job={job} status={job?.status} openLog={openLog} />}
       {shows === 'idle' && sample?.by && <p className="st-note mt-3">A real result from {sample.by}.</p>}
     </div>
   )

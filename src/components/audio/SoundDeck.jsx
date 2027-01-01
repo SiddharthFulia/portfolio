@@ -189,7 +189,8 @@ export default function SoundDeck({
         )}
       </Deck>
 
-      {shows === 'work' && job?.jobId && (
+      {job?.jobId && ['work', 'result', 'error'].includes(shows) && <OrderLog className="mt-5" queue="audio" job={job.jobId} state={job.status} />}
+      {shows === 'work' && job?.jobId && job.status !== 'queued' && (
         <div className="mo-unfold mt-5">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="st-label">What the machine says</h2>
@@ -198,7 +199,6 @@ export default function SoundDeck({
           <LogLines logs={job.logs} />
         </div>
       )}
-      {job?.jobId && ['work', 'result', 'error'].includes(shows) && <OrderLog className="mt-5" queue="audio" job={job.jobId} state={job.status} />}
       {shows === 'result' && stems && (stems.lyrics ? (
         <div className="mo-unfold mt-6">
           <div className="flex items-center justify-between gap-3">
