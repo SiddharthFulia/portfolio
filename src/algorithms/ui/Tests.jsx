@@ -193,7 +193,7 @@ export const Tests = memo(function Tests({ problem, lang, run, rows, open, chose
                 <li key={t.name}>
                   <Button variant="bare" className="alg-test" data-status={t.status} aria-pressed={t === test && !adding} tabIndex={t === test ? undefined : -1} aria-controls={id} onClick={() => onChoose(t.name)}>
                     <Sign test={t} locked={group === 'hidden' && !open} now={turning && run.now === t.name} /><span>{t.name}</span>
-                    <small>{t.status ? (t.status === 'right' ? timeSaid(t.ms) ?? 'Right' : said(t)) : ''}</small>
+                    <small>{t.status ? (t.status === 'right' ? timeSaid(t.ms)?.replace('under ', '< ') ?? 'Right' : said(t)) : ''}</small>
                   </Button>
                 </li>
               ))}
