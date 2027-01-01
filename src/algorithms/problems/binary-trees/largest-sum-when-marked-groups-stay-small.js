@@ -67,7 +67,7 @@ export default {
   },
   examples: [
     { in: { top: [5, 2, 6, -3, 1, 7, null, null, 3], k: 3 }, out: 22, why: 'The 5, 6 and 7 form a group of three lamps. The 3 and the 1 are on as well, each alone, because the 2 and the lamp with -3 are off. 5 + 6 + 7 + 3 + 1 = 22.' },
-    { in: { top: [4, 9, 6, 8, null, null, 2], k: 1 }, out: 15, why: 'No two neighbours may be on. The 9 and the 6 hang on both sides of the 4, so they are no neighbours: 15. The 8, 4 and 2 would make only 14.' },
+    { in: { top: [3, 8, null, 5, 6], k: 1 }, out: 14, why: 'No two neighbours may be on. The 8 is the brightest lamp, but it hangs next to all the others. Without it the 3, the 5 and the 6 can be on: 14.' },
     { in: { top: [-4, -1, -6], k: 2 }, out: 0, why: 'All three flicker, so leave them off.' },
   ],
   limits: [
@@ -97,7 +97,7 @@ export default {
     { name: 'One lamp as bright as can be', in: { top: [1000], k: 1 }, breaks: 'Starting to look at pairs of neighbours. There is one lamp, and it is on.' },
     { name: 'The whole garland fits', in: { top: [3, 1, 4, 2, 6], k: 50 }, breaks: 'Keeping the list for group sizes at 50 entries and reading places that no group here can reach. All five lamps make 16.' },
     { name: 'Exactly one too many', in: { top: [2, 5, 4], k: 2 }, breaks: 'Sharing out k places below a lamp that is on. It takes one of them itself, so three lamps are too many here.', catches: ['Lets a group grow to k + 1'] },
-    { name: 'Both sides want the places', in: { top: [9, 2, 3, 4, null, null, 5], k: 3 }, breaks: 'Giving each side k - 1 places of its own. 9 with two lamps on the left and two on the right is a group of five.', catches: ['Gives each side k - 1 places'] },
+    { name: 'Both sides want the places', in: { top: [9, 2, 3, null, 4, 5], k: 3 }, breaks: 'Giving each side k - 1 places of its own. 9 with two lamps on the left and two on the right is a group of five.', catches: ['Gives each side k - 1 places'] },
     { name: 'Two groups and a dark lamp', in: { top: [1, 8, 9, 7, 6, 5], k: 2 }, breaks: 'Counting all lamps that are on below a lamp. The 1 is off, and then both branches have groups of their own.', catches: ['Forgets that a dark lamp parts the groups'] },
     { name: 'Two dark lamps in a row', in: { top: [6, 1, null, 2, null, 7], k: 1 }, breaks: 'Switching a child on because the lamp above it is off. 6 and 7 stay, and between them both the 1 and the 2 are off.', catches: ['Lights both children of a dark lamp'] },
     { name: 'The weakest lamp is a wrong guess', in: { top: [5, 4, 5, null, null, 5, 5], k: 2 }, breaks: 'Switching off the weakest lamp of a group that is too large. Without the 5 on the right three single lamps and the 4 are left.', catches: ['Switches off the weakest lamp'] },
@@ -647,7 +647,7 @@ function bestEvening(top, k) {
   ],
   mistakes: [
     { title: 'Switching off the weakest lamp of a large group', text: 'It looks reasonable to begin with everything on and to take out the lamp that is missed least. But what counts as well is how the lamp parts the group. A brighter one in the middle can split it into small pieces that all stay on.', wrong: 'Switches off the weakest lamp', shows: { top: [5, 4, 5, null, null, 5, 5], k: 2 } },
-    { title: 'Giving the same places to both sides', text: 'A lamp that is on joins both groups below it. If the left side uses a places, only k - 1 - a are left for the right one. Looking for the best of each side on its own makes groups of up to 2k - 1 lamps.', wrong: 'Gives each side k - 1 places', shows: { top: [9, 2, 3, 4, null, null, 5], k: 3 } },
+    { title: 'Giving the same places to both sides', text: 'A lamp that is on joins both groups below it. If the left side uses a places, only k - 1 - a are left for the right one. Looking for the best of each side on its own makes groups of up to 2k - 1 lamps.', wrong: 'Gives each side k - 1 places', shows: { top: [9, 2, 3, null, 4, 5], k: 3 } },
     { title: 'Switching the children on below a dark lamp', text: 'When a lamp is off, each child may do what is best for it, and that can be off too. So take the largest entry of the whole list, including the first one.', wrong: 'Lights both children of a dark lamp', shows: { top: [6, 1, null, 2, null, 7], k: 1 } },
     { title: 'Handing up the last entry instead of the best', text: 'With positive values only, the fullest group would often win. A flickering lamp or a dark one in a good place changes that, and even without flickering ones the size says little about the sum.', wrong: 'Believes that a larger group is brighter', shows: { top: [-3, 6, 5, -4], k: 4 } },
   ],
