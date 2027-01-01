@@ -96,7 +96,7 @@ export const ASKED = [
   ['/algorithms', `practise for an interview or a course: algorithm problems with hints, tests and solutions in ${CODE}`],
   ['/algorithms/sorting', 'learn quicksort, merge sort and three more with pictures, one step at a time'],
   ['/ml/linear-regression', 'understand how a machine learns: train a model with one click, watch every step, read the maths'],
-  ['/ml/studio', 'train a model on a table of their own and see how good it is on rows it has not seen'],
+  ['/ml/studio', 'train a model on a table of their own (CSV, Excel, JSON, Parquet or NumPy, also packed as .gz or .zip, of any size) and see how good it is on rows it has not seen'],
   ['/science/mars', 'see the newest photos from the rovers on Mars'],
   ['/science/satellites', 'see where the space station is now'],
   ['/explore/launches', 'know when the next rocket starts'],
