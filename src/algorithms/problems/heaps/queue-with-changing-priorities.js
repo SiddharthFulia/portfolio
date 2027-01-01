@@ -86,6 +86,7 @@ export default {
     { name: 'Long names, large numbers', in: { calls: [['set', 'pancakes', 1000000000], ['set', 'pan', 1000000000], ['take'], ['set', 'pancakes', 1], ['set', 'p', 1], ['take'], ['take']] } },
     { name: 'Two leave from the middle of the order', in: { calls: [['set', 'a', 20], ['set', 'b', 11], ['set', 'c', 18], ['set', 'd', 5], ['set', 'e', 9], ['set', 'f', 16], ['set', 'g', 14], ['set', 'e', 25], ['set', 'c', 3], ['take'], ['take'], ['take'], ['take'], ['take'], ['take'], ['take']] } },
     { name: 'All in, then all out', in: { calls: [['set', 'a', 3], ['set', 'b', 8], ['set', 'c', 1], ['set', 'd', 12], ['set', 'e', 6], ['set', 'f', 10], ['set', 'g', 4], ['take'], ['take'], ['take'], ['take'], ['take'], ['take'], ['take']] } },
+    { name: 'Nothing to take', in: { calls: [['take']] } },
   ],
   large: [1000, 20000],
   random(r, n) {

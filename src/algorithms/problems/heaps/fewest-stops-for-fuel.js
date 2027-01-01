@@ -91,6 +91,8 @@ export default {
     { name: 'All hold the same', in: { goal: 25, start: 5, stations: [[5, 5], [7, 5], [10, 5], [15, 5], [18, 5]] } },
     { name: 'Many small ones for one gap', in: { goal: 36, start: 9, stations: [[1, 3], [2, 6], [3, 5], [4, 8], [5, 9], [6, 1], [7, 4], [8, 10]] } },
     { name: 'Large numbers', in: { goal: 1000000, start: 975000, stations: [[10, 10000], [20, 9999], [30, 10000], [40, 5000]] } },
+    { name: 'The shortest way', in: { goal: 1, start: 1, stations: [] } },
+    { name: 'One litre is missing at the very end', in: { goal: 1000000, start: 999999, stations: [[999999, 1]] } },
   ],
   large: [1000, 5000],
   random(r, n) {

@@ -67,6 +67,7 @@ export default {
     { name: 'All the same', in: { calls: [['add', 4], ['add', 4], ['add', 4], ['take'], ['take'], ['take']] } },
     { name: 'Emptied and filled again', in: { calls: [['add', 3], ['add', 1], ['take'], ['take'], ['add', 8], ['add', 2], ['take'], ['take']] } },
     { name: 'Smallest and largest numbers', in: { calls: [['add', 1000000000], ['add', -1000000000], ['add', 0], ['take'], ['take'], ['take']] } },
+    { name: 'A single call', in: { calls: [['add', 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 14)) {
