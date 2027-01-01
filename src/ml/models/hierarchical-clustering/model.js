@@ -423,7 +423,7 @@ export default {
   task: 'clustering',
   needs: { y: 'none', rows: [2, 5000], features: [1, 500] },
   params: [
-    { id: 'linkage', label: 'Distance between groups', kind: 'choice', def: 'ward', choices: [['ward', 'Ward, least growth of the squares'], ['average', 'Mean of all distances'], ['complete', 'The farthest two rows'], ['single', 'The nearest two rows']], say: 'What “near” means for two groups. It decides the shape of the groups.' },
+    { id: 'linkage', label: 'Distance between groups', kind: 'choice', def: 'ward', choices: [['ward', 'Ward, the squares grow least'], ['average', 'Mean of all distances'], ['complete', 'The farthest two rows'], ['single', 'The nearest two rows']], say: 'What “near” means for two groups. It decides the shape of the groups.' },
     { id: 'k', label: 'Groups after the cut', sign: 'k', kind: 'whole', min: 1, max: 20, step: 1, def: 3, say: 'The tree is cut at the height where this many groups are left.' },
     { id: 'gap', label: 'Cut at the longest gap', kind: 'switch', def: false, say: 'The cut goes where the heights of the last 12 joins jump most. The number above is not used then.' },
     { id: 'scale', label: 'Bring columns to one scale', kind: 'switch', def: true, say: 'Without it the column with the greatest numbers decides which rows are near.' },

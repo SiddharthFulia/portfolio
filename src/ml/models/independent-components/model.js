@@ -423,7 +423,7 @@ export default {
   needs: { y: 'none', rows: [2, 200000], features: [2, 500] },
   params: [
     { id: 'k', label: 'Signals looked for', sign: 'k', kind: 'whole', min: 1, max: 20, step: 1, def: 2, say: 'How many independent signals the columns are a mix of. Never more than there are columns.' },
-    { id: 'contrast', label: 'Contrast', sign: 'G', kind: 'choice', choices: [['logcosh', 'ln cosh, for most signals'], ['bump', 'Bell-shaped, for rows with strays'], ['fourth', 'Fourth power, quick but easily misled']], def: 'logcosh', ways: ['parallel', 'single'], say: 'How the distance from a bell curve is measured.' },
+    { id: 'contrast', label: 'Contrast', sign: 'G', kind: 'choice', choices: [['logcosh', 'ln cosh, for most signals'], ['bump', 'Bell-shaped, for strays'], ['fourth', 'Fourth power, easily misled']], def: 'logcosh', ways: ['parallel', 'single'], say: 'How the distance from a bell curve is measured.' },
     { id: 'rounds', label: 'Most rounds', sign: 'T', kind: 'whole', min: 1, max: 500, step: 1, def: 200, ways: ['parallel', 'single'], say: 'The turning ends here even if the directions still move.' },
     { id: 'climbs', label: 'Steps uphill', sign: 'T', kind: 'whole', min: 5, max: 2000, step: 5, def: 300, ways: ['natural'], say: 'How many steps are taken, each with all rows.' },
     { id: 'rate', label: 'Learning rate', sign: '\\eta', kind: 'number', min: 0.005, max: 1, step: 0.005, def: 0.2, log: true, ways: ['natural'], say: 'How far each step goes uphill.' },

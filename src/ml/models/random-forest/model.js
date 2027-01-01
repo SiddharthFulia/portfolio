@@ -160,7 +160,7 @@ export default {
     { id: 'measure', label: 'Impurity', sign: 'I', kind: 'choice', choices: [['gini', 'Gini'], ['entropy', 'Entropy']], def: 'gini', say: 'For classes. With numbers the squared error is used.' },
     { id: 'depth', label: 'Questions in a row', sign: 'D', kind: 'whole', min: 1, max: 30, step: 1, def: 30, say: 'The usual forest has no limit, and 30 is as good as none.' },
     { id: 'leaf', label: 'Rows in a leaf', kind: 'whole', min: 1, max: 100, step: 1, def: 1, say: 'Different rows that each leaf needs. On very noisy data more rows can help.' },
-    { id: 'cuts', label: 'Cuts that are tried', kind: 'choice', choices: [['auto', 'All, 256 a column above 4,000 rows'], ['all', 'All'], ['bins', '256 a column']], def: 'auto', ways: ['forest', 'bagging'], say: 'Fewer cuts are quicker on many rows.' },
+    { id: 'cuts', label: 'Cuts that are tried', kind: 'choice', choices: [['auto', 'All, 256 on many rows'], ['all', 'All'], ['bins', '256 a column']], def: 'auto', ways: ['forest', 'bagging'], say: 'Fewer cuts are quicker on many rows. Many means more than 4,000.' },
   ],
   ways: [
     { id: 'forest', label: 'Random forest', say: 'Every cut looks at a few random columns and takes the best cut among them.' },

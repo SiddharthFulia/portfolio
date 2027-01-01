@@ -14,7 +14,7 @@ export default {
     { id: 'choose', label: 'How far to prune', kind: 'choice', choices: [['simple', 'Simplest within one error bar'], ['best', 'Lowest error in the test'], ['fixed', 'The alpha below']], def: 'simple', ways: ['prune'], say: 'The first two try every size on rows that were left out, five times.' },
     { id: 'alpha', label: 'Price of a leaf', sign: '\\alpha', kind: 'number', min: 0.0001, max: 0.5, step: 0.0001, def: 0.01, log: true, ways: ['prune'], say: 'Used when the alpha is fixed: a branch has to lower the impurity by this much for each leaf.' },
     { id: 'leaf', label: 'Rows in a leaf', sign: 'm', kind: 'whole', min: 1, max: 100, step: 1, def: 1, say: 'A cut that leaves fewer rows on one side is not allowed.' },
-    { id: 'cuts', label: 'Cuts that are tried', kind: 'choice', choices: [['auto', 'All, 256 a column above 20,000 rows'], ['all', 'All'], ['bins', '256 a column']], def: 'auto', say: 'Fewer cuts are quicker on many rows and hardly change the tree.' },
+    { id: 'cuts', label: 'Cuts that are tried', kind: 'choice', choices: [['auto', 'All, 256 on many rows'], ['all', 'All'], ['bins', '256 a column']], def: 'auto', say: 'Fewer cuts are quicker on many rows and hardly change the tree. Many means more than 20,000.' },
   ],
   ways: [
     { id: 'level', label: 'Level by level', say: 'Every node is cut until it is pure or the limit is reached.' },
