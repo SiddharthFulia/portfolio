@@ -534,6 +534,19 @@ async function core() {
     const N = 400000, { code } = T.tableOf(Float64Array.from({ length: N }, (_, i) => (i % 2 ? 5 + (i % 1000) / 1000 : (i % 1000) / 1000)), N, 1, { bins: 16 }), halves = [0, 1].map((half) => new Set(code.filter((_, i) => i % 2 === half)).size);
     ok(halves.every((s) => s >= 7), `the trees cut the rows of two classes in a large table into ${halves} parts, 8 and 8 would be fair`);
   }
+  {   // the small cards of our own tables and the columns in the colours of the answer show every class
+    const [{ dotsOf }, { splitOf }, D] = await Promise.all(['ui/model/dots', 'ui/analysis/looked', 'data/index'].map((f) => load(`src/ml/${f}.js`)));
+    for (const { id, only } of D.sets) {
+      if (only) continue; // not in a browser
+      const { y, n, classes } = await D.loadSet(id); if (!y || !classes || classes.length > 12) continue;
+      const all = new Set(y).size, seen = new Set(Array.from(dotsOf(n), (r) => y[r])).size; ok(seen === all, `the card of ${id} shows ${seen} of ${all} classes`);
+    }
+    for (const k of [2, 3, 5]) for (const n of [19000, 40000, 60000, 200000]) {
+      const X = Float64Array.from({ length: n }, (_, i) => (i % 97) / 97), y = Int32Array.from(X, (_, i) => i % k), c = { j: 0, n, shape: { edges: [0, 0.25, 0.5, 0.75, 1] } };
+      const each = splitOf(c, { X, y, n, d: 1, classes: Array.from({ length: k }, (_, i) => `${i}`) }).map((g) => g.reduce((a, b) => a + b, 0)), sum = each.reduce((a, b) => a + b, 0);
+      ok(each.every((v) => Math.abs(v / sum - 1 / k) < 0.05), `a column of ${n} rows in the colours of ${k} classes counts ${each.join(', ')}`);
+    }
+  }
   for (const [m, n] of [[8, 5], [5, 8], [60, 40], [1, 1], [3, 1], [1, 4], [40, 40]]) {
     const A = rnd(m * n), { U, s, Vt, k } = L.svd(A, m, n), q = L.qr(A, m, n);
     ok(far(L.matMul(U, Float64Array.from(Vt, (v, i) => v * s[Math.floor(i / n)]), m, k, n), A) < 1e-12 && far(L.gram(U, m, k), L.eye(k)) < 1e-12, `svd ${m} × ${n}`);

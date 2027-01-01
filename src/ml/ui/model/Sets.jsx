@@ -8,6 +8,7 @@ import { loadSet, setOf } from '../../data/index.js'
 import { readTheme, toneOf } from '../../stage/theme.js'
 import { readable } from '../../core/fit.js'
 import { dataOfWorld, sketchWorld } from './live/worlds.js'
+import { dotsOf } from './dots.js'
 import { setsOf, worldOf } from './setup.js'
 
 const kept = new Map()
@@ -61,16 +62,16 @@ function sketch(g, w, h, data, theme, [i, j]) {
     for (let k = 0; k < across * down; k++) { g.fillStyle = X[k] === none ? theme.css('ink2', 0.22) : theme.css(toneOf(X[k])); g.beginPath(); g.roundRect(left + (k % across) * (s + gap), top + Math.floor(k / across) * (s + gap), s, s, 2.5); g.fill() }
     return
   }
-  const plain = d === 1, px = (r) => (plain ? X[r] : X[r * d + i]), py = (r) => (plain ? y?.[r] ?? 0 : X[r * d + j]), step = Math.max(1, Math.floor(n / 260))
+  const plain = d === 1, px = (r) => (plain ? X[r] : X[r * d + i]), py = (r) => (plain ? y?.[r] ?? 0 : X[r * d + j]), dots = dotsOf(n)
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
-  for (let r = 0; r < n; r += step) { const a = px(r), b = py(r); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b) }
+  for (const r of dots) { const a = px(r), b = py(r); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b) }
   const pad = 7, X1 = (v) => pad + ((v - x0) / (x1 - x0 || 1)) * (w - 2 * pad), Y1 = (v) => h - pad - ((v - y0) / (y1 - y0 || 1)) * (h - 2 * pad)
   if (plain && data.columns[0]?.name && /month|time/.test(data.columns[0].name)) {
     g.beginPath(); for (let r = 0; r < n; r++) g.lineTo(X1(px(r)), Y1(py(r)))
     g.strokeStyle = theme.css('a'); g.lineWidth = 1.4; g.lineJoin = 'round'; g.stroke()
     return
   }
-  for (let r = 0; r < n; r += step) {
+  for (const r of dots) {
     const t = classes && y ? toneOf(y[r]) : 'a'
     g.fillStyle = theme.css(t, 0.9)
     g.beginPath(); g.arc(X1(px(r)), Y1(py(r)), plain ? 1.5 : 1.35, 0, 7); g.fill()

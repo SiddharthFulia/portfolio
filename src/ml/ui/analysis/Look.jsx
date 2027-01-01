@@ -12,7 +12,7 @@ import { Button } from '../../../components/ui'
 import { Mark } from '../../stage/marks.jsx'
 import { num } from '../../stage/fmt.js'
 import * as S from './say.js'
-import { looked } from './looked.js'
+import { looked, splitOf } from './looked.js'
 import { Histogram, Mini, Say, WithNumbers, Working } from './parts.jsx'
 import Triangle from './Triangle.jsx'
 import { useSame, useWork } from './use.js'
@@ -59,17 +59,6 @@ function Answer({ L }) {
 }
 const spreadTable = (c) => ({ head: ['From', 'To', 'Rows'], rows: [...c.shape.counts].map((n, i) => [num(c.shape.edges[i], 4), num(c.shape.edges[i + 1], 4), n.toLocaleString('en-US')]) })
 
-/** The columns of a small picture, split by the classes of the answer: [counts for each class] over the same places. */
-function splitOf(c, { X, y, n, d, classes }) {
-  const k = classes?.length ?? 0, class_ = c.kind === 'class', { edges } = c.shape ?? {}, m = class_ ? Math.min(40, c.counts.length) : edges.length - 1
-  if (!y || k < 2 || k > 5 || !c.n) return null
-  const out = Array.from({ length: k }, () => new Float64Array(m)), wide = class_ ? 1 : (edges[m] - edges[0]) / m || 1, step = Math.max(1, Math.floor(n / 20000))
-  for (let i = 0; i < n; i += step) {
-    const v = X[i * d + c.j], g = out[y[i]], b = class_ ? v : Math.min(m - 1, Math.floor((v - edges[0]) / wide))
-    if (g && b >= 0 && b < m) g[b]++
-  }
-  return out
-}
 function Column({ c, link, top, data }) {
   const gaps = c.missing || c.filled, split = useMemo(() => splitOf(c, data), [c, data])
   return (
