@@ -3,7 +3,8 @@
 //
 //   virtual:algorithms/counts       how many there are, by section and level. TOTAL counts each once,
 //                                   a section also those that are at home in another one
-//   virtual:algorithms/parts        topic → its parts, [id, title, how many]
+//   virtual:algorithms/parts        topic → its parts, [id, title, how many], and where guests are
+//                                   among them a fourth: how many are at home in the topic
 //   virtual:algorithms/names        a short row for each (src/algorithms/entry.js)
 //   virtual:algorithms/sections     section → its problems with their sentences, guests too:
 //                                   `section` is their home, `part` the place they have in this one
@@ -55,7 +56,7 @@ export const BY_LEVEL = ${js(Object.fromEntries(filled().map((s) => [s.id, LEVEL
     names: (list) => `export default ${js(list.map(packed))}`,
     sections: () => `export default {${filled().map((s) => `${js(s.id)}: () => import(${js(`${NAME}section/${s.id}`)})`).join(',')}}`,
     section: (list, id) => `export default ${js(inSection(id).map(line))}\nexport const parts = ${js(inside.get(id).map(({ id: part, title, about }) => ({ id: part, title, about })))}`,
-    parts: () => `export default ${js(Object.fromEntries(filled().map((s) => [s.id, inside.get(s.id).map((part) => [part.id, part.title, part.problems.length])])))}`,
+    parts: () => `export default ${js(Object.fromEntries(filled().map((s) => [s.id, inside.get(s.id).map((part) => { const all = part.problems.length, own = atHome(part.problems, s.id).length; return [part.id, part.title, all, ...(own < all ? [own] : [])] })])))}`,
     topics: (list) => `export default {${[...new Set(list.flatMap((p) => p.topics ?? []))].map((t) => `${js(t)}: () => import(${js(`${NAME}topic/${t}`)})`).join(',')}}`,
     topic: (list, slug) => `export default ${js(list.filter((p) => p.topics?.includes(slug)).map(line))}`,
     shards: (list) => `export default [${Array.from({ length: Math.ceil(list.length / PER_SHARD) || 1 }, (_, k) => `() => import(${js(`${NAME}shard/${k}`)})`).join(',')}]`,
