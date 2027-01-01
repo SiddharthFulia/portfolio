@@ -139,6 +139,15 @@ async function below(slug) {
     const id = (await parts.nth(i).getAttribute('href')).slice(1); await parts.nth(i).click()
     say(await until(page, (x) => { const r = document.getElementById(x)?.getBoundingClientRect(); return r && r.top < innerHeight * 0.9 && r.bottom > 80 && (r.top < 180 || scrollY + innerHeight > document.documentElement.scrollHeight - 4) }, id, 6000), `${name}: the list leads to ${id}`)
   }
+  // a box that opens on the way makes the page longer: the heading still ends where it should
+  const ends = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((f) => setTimeout(f, ms)), to = document.querySelector('.mlm-toc a[href="#math"]'), above = document.getElementById('idea')
+    if (!to || !above) return null
+    scrollTo({ top: 0, behavior: 'instant' }); await wait(300); to.click(); await wait(150); above.style.paddingBottom = '300px'; await wait(2500)
+    const top = document.getElementById('math').getBoundingClientRect().top; above.style.paddingBottom = ''
+    return Math.round(top)
+  })
+  say(ends === null || (ends > 40 && ends < 180), `${name}: a part is reached although the page grows on the way`, `its heading stands at ${ends} px`)
   const shows = page.locator('.mlm-steps .mlm-show'), many = await shows.count()
   say(many > 0, `${name}: a phase can be seen in the run`)
   for (let i = 0; i < many; i++) {
@@ -166,7 +175,7 @@ async function below(slug) {
       return lines > 1 && / over Round\. /.test(box.getAttribute('aria-label')) && inked
     }
     say(await until(page, drawn, null, LONG), `${name}: the ways have their curves, with an axis and at least two lines`, await page.evaluate(() => document.querySelector('.mlm-way-plot')?.innerText.slice(0, 120) || 'empty'))
-    await until(page, () => [...document.querySelectorAll('.mlm-way-here')].every((e) => e.textContent.trim()), null, LONG)
+    await until(page, () => [...document.querySelectorAll('.mlm-way-here')].every((e) => e.textContent.trim() && !e.hasAttribute('data-learns')), null, LONG)
     const [axis, under] = await page.evaluate(() => [/([^.:]+) over Round\. /.exec(document.querySelector('.mlm-way-plot .mls-box')?.getAttribute('aria-label') ?? '')?.[1].trim().toLowerCase(), [...document.querySelectorAll('.mlm-way-here')].map((e) => e.textContent.trim())])
     say(axis && under.every((t) => t && (!t.includes(', ') || t.split(', ')[1].toLowerCase().startsWith(axis))), `${name}: the number under a way is the one of its curve`, `${axis}: ${under.join(' | ')}`)
   }
