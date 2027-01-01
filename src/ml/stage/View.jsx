@@ -5,6 +5,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ScrollText } from 'lucide-react'
 import { Button } from '../../components/ui'
+import { readable } from '../core/fit.js'
+import { label } from './fmt.js'
 import { Host } from './host.js'
 import { Mark } from './marks.jsx'
 import { Fold } from './player.js'
@@ -57,19 +59,20 @@ export function Numbers({ def, view, names, most = 200 }) {
     <div className="mls-table" tabIndex={0} role="region" aria-label="The numbers of this picture">
       <table>
         <thead><tr>{t.head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{Array.from({ length: n }, (_, i) => <tr key={i}>{t.row(i).map((c, j) => (j ? <td key={j}>{c}</td> : <th key={j} scope="row">{c}</th>))}</tr>)}</tbody>
+        <tbody>{Array.from({ length: n }, (_, i) => <tr key={i}>{t.row(i).map((c, j) => { const text = def.raw ? c : readable(c); return j ? <td key={j}>{text}</td> : <th key={j} scope="row">{text}</th> })}</tr>)}</tbody>
       </table>
-      {t.count > n && <p className="mls-none">And {(t.count - n).toLocaleString('en-US')} more rows.</p>}
+      {t.count > n && <p className="mls-none">And {readable(t.count - n)} more rows.</p>}
     </div>
   )
 }
 
 /** The line over a picture: its name, what the marks mean, and the button for the numbers. */
 export function Head({ title, lead, legend = [], children, open, onOpen }) {
+  const long = (title ?? '').length + legend.reduce((n, l) => n + l.text.length + 4, 0) > 60 // then what the marks mean gets a line of its own
   return (
-    <div className="mls-head" data-lead={lead ? '' : undefined}>
-      {lead ?? <span className="mls-title">{title}</span>}
-      {legend.length > 0 && <ul className="mls-legend">{legend.map((l) => <li key={`${l.text}${l.i ?? l.tone}`}><Mark {...l} text={undefined} />{l.text}</li>)}</ul>}
+    <div className="mls-head" data-lead={lead ? '' : undefined} data-long={(legend.length > 0 && long) || undefined}>
+      {lead ?? <span className="mls-title">{label(title)}</span>}
+      {legend.length > 0 && <ul className="mls-legend">{legend.map((l) => <li key={`${l.text}${l.i ?? l.tone}`}><Mark {...l} text={undefined} />{label(l.text)}</li>)}</ul>}
       <span className="mls-acts">
         {children}
         {onOpen && <Button variant="subtle" className="mls-act" data-on={open || undefined} aria-pressed={open} onClick={onOpen} icon={<ScrollText size={17} />} aria-label={`The numbers of: ${title}`} title="As a table" />}

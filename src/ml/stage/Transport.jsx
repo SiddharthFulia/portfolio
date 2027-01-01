@@ -1,5 +1,5 @@
 // What moves a run: the bar with its buttons, the row of phases, and the sentence of the frame on show.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { Button, Slider } from '../../components/ui'
 import { readable } from '../core/fit.js'
@@ -14,30 +14,39 @@ export function toEnd(run) { run.seek(run.count - 1); if (run.state === 'running
 export function restart(run) { run.seek(0); if (!run.playing) run.play() }
 export const toggle = (run) => (run.playing ? run.pause() : run.play())
 
-export function Transport({ run, label = 'Training' }) {
-  const [at, count] = useRead(run, (r) => [Math.min(r.at, Math.max(0, r.count - 1)), r.count], 70)
-  const [playing, speed, state] = useRead(run, (r) => [r.playing, r.speed, r.state]), held = useRef(false)
-  const last = Math.max(0, count - 1), live = state === 'running', button = 'mls-btn', f = frameOf(run, useSaid(run))
+// The buttons, the slider and the speed are apart, so that a frame on its way draws the slider again and nothing else.
+const Keys = memo(function Keys({ run }) {
+  const [none, first, last, live, playing] = useRead(run, (r) => [!r.count, r.at <= 0, r.at >= r.count - 1, r.state === 'running', r.playing])
+  return (
+    <div className="mls-keys">
+      <Button variant="subtle" className="mls-btn mls-again" disabled={none} onClick={() => restart(run)} icon={<RotateCcw size={18} />} aria-label="Start over" title="Start over (R)" />
+      <Button variant="subtle" className="mls-btn" disabled={first} onClick={() => run.step(-1)} icon={<ChevronLeft size={22} />} aria-label="One step back" title="One step back (left arrow)" />
+      <Button variant="primary" className="mls-play" disabled={none} onClick={() => toggle(run)} icon={playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />} aria-label={playing ? 'Pause' : 'Play'} title="Play and pause (space bar)" />
+      <Button variant="subtle" className="mls-btn" disabled={last} onClick={() => run.step(1)} icon={<ChevronRight size={22} />} aria-label="One step forward" title="One step forward (right arrow)" />
+      <Button variant="subtle" className="mls-btn" disabled={none || (last && !live)} onClick={() => toEnd(run)} icon={<SkipForward size={18} />} aria-label="To the end" title="To the end (End)" />
+    </div>
+  )
+})
+const Speed = memo(function Speed({ run }) {
+  const speed = useRead(run, (r) => r.speed)
+  return <Button variant="subtle" className="mls-btn mls-speed" onClick={() => run.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label={`Speed ${speed}, press to change`} title="Speed">{speed}×</Button>
+})
+function Line({ run }) {
+  const [at, count, live] = useRead(run, (r) => [Math.min(r.at, Math.max(0, r.count - 1)), r.count, r.state === 'running'], 90), held = useRef(false)
+  const last = Math.max(0, count - 1), f = frameOf(run, useSaid(run))
   // The steps of the model, as the sentence says them, and not the places in the list: a step can have several frames, and some have none.
   const step = f?.step ?? run.at, end = (live ? f?.of : null) ?? frameOf(run, last)?.step ?? last, whole = Math.max(step, end)
   const drag = (i) => { if (run.playing) { held.current = true; run.pause() } run.seek(i) }
   const let_go = () => { if (held.current && run.at < run.count - 1) run.play(); held.current = false }
   return (
-    <div className="mls-bar-box" role="group" aria-label={label} data-own-corner>
-      <div className="mls-keys">
-        <Button variant="subtle" className={`${button} mls-again`} disabled={!count} onClick={() => restart(run)} icon={<RotateCcw size={18} />} aria-label="Start over" title="Start over (R)" />
-        <Button variant="subtle" className={button} disabled={at <= 0} onClick={() => run.step(-1)} icon={<ChevronLeft size={22} />} aria-label="One step back" title="One step back (left arrow)" />
-        <Button variant="primary" className="mls-play" disabled={!count} onClick={() => toggle(run)} icon={playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />} aria-label={playing ? 'Pause' : 'Play'} title="Play and pause (space bar)" />
-        <Button variant="subtle" className={button} disabled={at >= last} onClick={() => run.step(1)} icon={<ChevronRight size={22} />} aria-label="One step forward" title="One step forward (right arrow)" />
-        <Button variant="subtle" className={button} disabled={!count || (at >= last && !live)} onClick={() => toEnd(run)} icon={<SkipForward size={18} />} aria-label="To the end" title="To the end (End)" />
-      </div>
-      <div className="mls-track" data-live={live || undefined}>
-        <Slider accent="amber" min={0} max={Math.max(1, last)} step={1} value={at} disabled={!count} onChange={drag} onChangeComplete={let_go} tooltip={{ open: false }} ariaLabelForHandle="Step" ariaValueTextFormatterForHandle={() => `Step ${frameOf(run, at)?.step ?? at} of ${whole}`} />
-        <span className="mls-count">{count ? <><b>{steps(step)}</b><i>of {steps(whole)}</i></> : live ? 'Starting' : 'No run yet'}</span>
-      </div>
-      <Button variant="subtle" className="mls-btn mls-speed" onClick={() => run.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label={`Speed ${speed}, press to change`} title="Speed">{speed}×</Button>
+    <div className="mls-track" data-live={live || undefined}>
+      <Slider accent="amber" min={0} max={Math.max(1, last)} step={1} value={at} disabled={!count} onChange={drag} onChangeComplete={let_go} tooltip={{ open: false }} ariaLabelForHandle="Step" ariaValueTextFormatterForHandle={() => `Step ${frameOf(run, at)?.step ?? at} of ${whole}`} />
+      <span className="mls-count">{count ? <><b>{steps(step)}</b><i>of {steps(whole)}</i></> : live ? 'Starting' : 'No run yet'}</span>
     </div>
   )
+}
+export function Transport({ run, label = 'Training' }) {
+  return <div className="mls-bar-box" role="group" aria-label={label} data-own-corner><Keys run={run} /><Line run={run} /><Speed run={run} /></div>
 }
 
 // Which phases the frames up to now have had, without going through all of them again.
@@ -62,14 +71,15 @@ export function Phases({ run, phases }) {
   }, [run, at, run.frames]) // eslint-disable-line react-hooks/exhaustive-deps
   const over = useRead(run, (r) => r.count > 0 && r.state !== 'running' && r.state !== 'idle')
   const list = phases?.length ? phases.filter((p) => !over || seen.includes(p.id)) : seen.map((id) => ({ id, title: words(id) })) // after the run only those that came
-  if (list.length < 2) return null
-  const go = (id) => { // the next one of its kind, and after the last the first again
+  const go = useCallback((id) => { // the next one of its kind, and after the last the first again
     const { frames, count, at } = run
     for (let n = 1; n <= count; n++) { const i = (at + n) % count; if (frames[i]?.phase === id) { if (run.playing) run.pause(); run.seek(i); return } }
-  }
+  }, [run])
+  if (list.length < 2) return null
   return <Rail list={list} lit={lit} seen={seen} go={go} />
 }
 
+const Station = memo(({ id, title, say, on, off, bare, go }) => <Button variant="bare" data-on={on || undefined} aria-current={on ? 'step' : undefined} aria-label={bare ? title : undefined} disabled={off} onClick={() => go(id)} title={say || `To the next one: ${title}`}><i aria-hidden="true" />{!bare && <span>{title}</span>}</Button>)
 const STATION = 41, DOT = 44 // what a station needs beside its name, and the room of a dot without one
 // All phases in one line at every width: with their names where these fit, else as dots with one name behind them, or below where
 // there are many: the name of the phase that runs, or of the dot that is pointed at.
@@ -90,7 +100,7 @@ function Rail({ list, lit, seen, go }) {
     <div ref={box} className="mls-phases" data-tight={!dot ? undefined : dot < 32 ? 'below' : 'beside'} style={dot >= 32 ? { '--dot': `${dot}px` } : undefined}>
       <span ref={all} className="mls-rail-all" aria-hidden="true">{list.map((p) => <span key={p.id}>{p.title}</span>)}</span>
       <ol className="mls-rail" aria-label="Phases" onPointerOver={(e) => e.pointerType === 'mouse' && point(e)} onPointerLeave={() => setOver(null)} onFocus={(e) => e.target.matches(':focus-visible') && point(e)} onBlur={() => setOver(null)}>
-        {list.map((p) => <li key={p.id} data-id={p.id}><Button variant="bare" data-on={lit.includes(p.id) || undefined} aria-current={lit.includes(p.id) ? 'step' : undefined} aria-label={dot ? p.title : undefined} disabled={!seen.includes(p.id)} onClick={() => go(p.id)} title={p.say || `To the next one: ${p.title}`}><i aria-hidden="true" />{!dot && <span>{p.title}</span>}</Button></li>)}
+        {list.map((p) => <li key={p.id} data-id={p.id}><Station id={p.id} title={p.title} say={p.say} on={lit.includes(p.id)} off={!seen.includes(p.id)} bare={dot > 0} go={go} /></li>)}
       </ol>
       {dot > 0 && <span className="mls-phase" aria-hidden="true">{named?.title}</span>}
     </div>

@@ -1,10 +1,12 @@
 // One loop for everything that moves. A picture that stands still, is off screen or in a hidden tab costs nothing.
 const moving = new Set()
-let raf = 0
+let raf = 0, last = 0
 
 const ease = (k) => 1 - (1 - k) ** 3
 function beat(now) {
   raf = 0
+  if (now - last < 6 && now >= last) { raf = requestAnimationFrame(beat); return } // 144 pictures a second are enough, some screens ask for 480
+  last = now
   for (const t of moving) {
     if (!t.seen) { moving.delete(t); t.stale = true; continue }
     if (t.start < 0) t.start = now

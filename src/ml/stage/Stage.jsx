@@ -118,7 +118,13 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
 
   useLayoutEffect(() => {
     const el = root.current, me = { el, run }
-    const look = () => { setWide(el.clientWidth >= 620 ? 'wide' : 'tall'); el.toggleAttribute('data-slim', el.clientWidth < 325); setRoom(deck.current?.clientHeight ?? 0) }
+    // Side by side on a telephone that lies, one under the other on a tablet that stands. A parent with a height of its own (fill) says
+    // with --mls-tall: 1 that it lets the height go there.
+    const look = () => {
+      const stands = window.innerHeight >= 600 && (!fill || getComputedStyle(el).getPropertyValue('--mls-tall').trim() === '1')
+      setWide(el.clientWidth >= (stands ? 780 : 620) ? 'wide' : 'tall')
+      el.toggleAttribute('data-slim', el.clientWidth < 325); setRoom(deck.current?.clientHeight ?? 0)
+    }
     const see = new ResizeObserver(look), near = new IntersectionObserver((list) => run.setSeen?.(list.at(-1).isIntersecting && !document.hidden))
     const tabbed = () => run.setSeen?.(!document.hidden && seenOf(el) > 0)
     look(); see.observe(el); if (deck.current) see.observe(deck.current); near.observe(el)

@@ -12,7 +12,8 @@
 }
 .mls[data-fill] > .mls-in { height: 100% !important; }
 .mls[data-layout='wide'] .mls-main { grid-area: main; display: flex; flex-direction: column; min-height: 0; }
-.mls[data-layout='wide'] .mls-words { grid-area: words; min-height: 0; overflow: hidden auto; scrollbar-width: thin; margin-inline: -9px; padding-inline: 9px; }
+/* what does not fit can be scrolled, and a shade at the lower edge says so */
+.mls[data-layout='wide'] .mls-words { background: linear-gradient(transparent, rgb(var(--surface-1-c)) 70%) 0 100% / 100% 26px no-repeat local, linear-gradient(transparent, rgb(var(--ink-1-c) / 0.16)) 0 100% / 100% 12px no-repeat scroll; grid-area: words; min-height: 0; overflow: hidden auto; scrollbar-width: thin; margin-inline: -9px; padding-inline: 9px; }
 .mls[data-layout='wide'] .mls-deck { grid-area: deck; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden; margin-inline: -4px; padding-inline: 4px; }
 .mls[data-layout='wide'] .mls-bar-box { grid-area: bar; }
 @media (max-height: 560px) { .mls[data-layout='wide'] .mls-bar-box { position: sticky; bottom: 0; } }
@@ -28,10 +29,10 @@
 
 /* ── One picture with its line ── */
 .mls-panel[hidden] { display: none !important; }
-.mls-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 16px; min-height: 44px; }
+.mls-head { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 16px; min-height: 44px; }
 .mls-legend { grid-column: 2; }
-.mls[data-layout='tall'] .mls-head { grid-template-columns: minmax(0, 1fr) auto; }
-.mls[data-layout='tall'] .mls-legend { grid-column: 1 / -1; grid-row: 2; margin-bottom: 8px; }
+:is(.mls[data-layout='tall'], .mls-deck) .mls-head, .mls-head[data-long] { grid-template-columns: minmax(0, 1fr) auto; }
+:is(.mls[data-layout='tall'], .mls-deck, .mls-head[data-long]) .mls-legend { grid-column: 1 / -1; grid-row: 2; margin-bottom: 8px; }
 .mls-title { font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.005em; }
 .mls-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 .mls-legend li { display: inline-flex; align-items: center; gap: 6px; }
@@ -54,7 +55,7 @@
 :is(.mls-tabs-all, .mls-rail-all) { position: absolute; display: flex; width: max-content; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 .mls-tabs-all > span, .mls-tabs [aria-selected='true'] { font-weight: 600; }
 .mls-tabs [aria-selected='true'] { color: rgb(var(--ink-1-c)); background: linear-gradient(rgb(var(--accent-c)) 0 0) 50% calc(100% - 7px) / calc(100% - 20px) 2px no-repeat; }
-.mls-tabs[data-alone] [role='tab'] { flex: 0 1 auto; white-space: normal; text-align: left; line-height: 1.2; }
+.mls-tabs[data-alone] [role='tab'] { flex: 0 1 auto; padding-block: 8px 12px; white-space: normal; overflow-wrap: anywhere; text-align: left; line-height: 1.25; background-position: 50% calc(100% - 5px); }
 .mls-tabs .mls-tabs-more { display: grid; place-items: center; width: 44px; padding: 0; }
 .mls .mls-head[data-lead] { grid-template-columns: minmax(0, 1fr) 0 auto; column-gap: 4px; }
 .mls-head[data-lead] .mls-legend { grid-column: 1 / -1; grid-row: 2; padding-bottom: 4px; }
