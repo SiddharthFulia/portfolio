@@ -21,11 +21,11 @@ export default {
   ],
   call: {
     name: 'fewestPresses',
-    takes: { start: { type: 'int', label: 'Number at the start', min: 1, max: 1000000, most: 12 } },
+    takes: { start: { type: 'int', label: 'Number at the start', min: 1, max: 1000000, most: 30 } },
     gives: 'int',
   },
   examples: [
-    { in: { start: 10 }, out: 3, why: '10, 9, 3, 1. Halving first looks quicker, but 10, 5, 4, 2, 1 takes four presses.' },
+    { in: { start: 28 }, out: 4, why: '28, 27, 9, 3, 1. Halving first looks quicker, but 28, 14, 7, 6, 2, 1 takes five presses.' },
     { in: { start: 7 }, out: 3, why: '7, 6, 2, 1 or 7, 6, 3, 1. Nothing divides 7, so the first press has to be one less.' },
     { in: { start: 3 }, out: 1, why: 'A third of 3 is 1, so one press is enough.' },
   ],
@@ -33,25 +33,25 @@ export default {
     { is: 'The start is a number from 1 to 1,000,000', so: 'There is room for a table with an entry for each smaller number. Trying every row of keys takes far too long.' },
   ],
   hints: [
-    'The largest division is not always best. What does one press of “one less” at 10 make possible?',
-    'Suppose you know the fewest presses for every number smaller than 10. How do you get the answer for 10 with one look at each key?',
+    'The largest division is not always best. What does one press of “one less” at 28 make possible?',
+    'Suppose you know the fewest presses for every number smaller than 28. How do you get the answer for 28 with one look at each key?',
     'So begin at 1 and work your way up, one number after the other. Each answer is one more than the smallest of two or three older ones.',
   ],
   asks: {
-    views: { shown: { type: 'row', label: 'what the calculator shows, one after the other', index: false } },
+    views: { shown: { type: 'row', label: 'what the calculator shows', index: false } },
     *steps({ start }) {
-      const draw = (say, cells, tone = {}) => ({ say, shown: { cells: [...cells, ...range(cells.length, 5).map(() => '')], tone } })
-      yield draw(`The calculator shows ${start}. Three keys: one less, half, a third.`, [10], { now: [0] })
-      yield draw('A third of 10 leaves something over, so this key does nothing here. One less and half both work.', [10], { bad: [0] })
-      yield draw('Half first: 10, 5, 4, 2, 1. That takes four presses.', [10, 5, 4, 2, 1], { pair: [0, 1, 2, 3, 4] })
-      yield draw('One less first: 10, 9, 3, 1. Only three presses, and it cannot be done with two.', [10, 9, 3, 1], { good: [0, 1, 2, 3] })
-      yield draw('Count the presses, not the numbers. Return 3.', [10, 9, 3, 1], { good: [1, 2, 3], kept: [0] })
+      const draw = (say, cells, tone = {}) => ({ say, shown: { cells: [...cells, ...range(cells.length, 6).map(() => '')], tone } })
+      yield draw(`The calculator shows ${start}. Three keys: one less, half, a third.`, [28], { now: [0] })
+      yield draw('A third of 28 leaves something over, so this key does nothing here. One less and half both work.', [28], { bad: [0] })
+      yield draw('Half first: 28, 14, 7, 6, 2, 1. That takes five presses.', [28, 14, 7, 6, 2, 1], { pair: [0, 1, 2, 3, 4, 5] })
+      yield draw('One less first: 28, 27, 9, 3, 1. Only four presses, and it cannot be done with three.', [28, 27, 9, 3, 1], { good: [0, 1, 2, 3, 4] })
+      yield draw('Count the presses, not the numbers. Return 4.', [28, 27, 9, 3, 1], { good: [1, 2, 3, 4], kept: [0] })
     },
   },
   hidden: [
     { name: 'The goal at the start', in: { start: 1 }, breaks: 'Code that presses a key before it looks at the number. Here nothing has to be done.' },
     { name: 'A number nothing divides', in: { start: 5 }, breaks: 'Dividing although something is left over. 5 by 3 would be cut down to 1, but it takes 5, 4, 2, 1.', catches: ['Divides although something is left over'] },
-    { name: 'One above a power of three', in: { start: 28 }, breaks: 'Halving 28 because it can be halved. One less leads to 27, and from there three thirds lead to 1.', catches: ['Divides whenever a key allows it'] },
+    { name: 'One above a power of three', in: { start: 82 }, breaks: 'Halving 82 because it can be halved. One less leads to 81, and from there four thirds lead to 1.', catches: ['Divides whenever a key allows it'] },
     { name: 'Two small steps in between', in: { start: 46 }, breaks: 'Always dividing when it works. The best way is 46, 45, 15, 5, 4, 2, 1. Halving 46 leads to 23 and takes eight presses in all.', catches: ['Divides whenever a key allows it'] },
     { name: 'Half or a third', in: { start: 642 }, breaks: 'An `else` between the two divisions. 642 is the first number where that costs a press: a third is allowed, but half is better.', catches: ['Looks at only one of the two divisions'] },
     { name: 'One above a larger power of three', make: () => ({ start: 531442 }), want: () => 13, breaks: 'Halving at once. 531,442 is one more than 3 multiplied by itself twelve times, so one less and twelve thirds do it.', catches: ['Divides whenever a key allows it'] },
@@ -76,8 +76,10 @@ export default {
       use: 'When you need the answer for many numbers: the table holds them all.',
       views: { table: { type: 'grid', label: 'fewest presses for each number' } },
       *steps({ start }) {
-        const fewest = [0, 0], table = (upTo, tone = {}, arrows = []) => ({ rows: [range(1, start + 1).map((n) => (n <= upTo ? fewest[n] : ''))], top: range(1, start + 1), tone, arrows })
-        const cell = (n) => [0, n - 1]
+        const fewest = [0, 0], lines = range(0, Math.ceil(start / 9))
+        // Nine numbers in a row, so what can be divided by three always stands in the same three columns.
+        const table = (upTo, tone = {}, arrows = []) => ({ rows: lines.map((l) => range(9 * l + 1, Math.min(start, 9 * l + 9) + 1).map((n) => (n <= upTo ? fewest[n] : ''))), top: range(1, Math.min(start, 9) + 1), left: lines.map((l) => (l ? `${9 * l} +` : '')), tone, arrows })
+        const cell = (n) => [Math.floor((n - 1) / 9), (n - 1) % 9]
         yield { at: 'begin', say: 'The 1 needs no press. From here the table is filled upwards.', vars: { start }, table: table(1, { now: [cell(1)] }) }
         for (let n = 2; n <= start; n++) {
           const ways = [...new Set(keysOf(n))], best = Math.min(...ways.map((m) => fewest[m])), from = ways.find((m) => fewest[m] === best)
@@ -330,13 +332,13 @@ function fewestPresses(start) {
     },
   ],
   mistakes: [
-    { title: 'Always dividing when it works', text: 'A division makes the number much smaller, so it seems best to take every one. But at 10, one less first opens the way to 9, and from there two thirds lead to 1.', wrong: 'Divides whenever a key allows it', shows: { start: 10 } },
+    { title: 'Always dividing when it works', text: 'A division makes the number much smaller, so it seems best to take every one. But at 28, one less first opens the way to 27, and from there three thirds lead to 1.', wrong: 'Divides whenever a key allows it', shows: { start: 28 } },
     { title: 'Rounding when you divide', text: 'In Java, C++ and with `//` in Python, 5 divided by 3 is 1, and the rest disappears. The key does not work in that case. So ask for the remainder first.', wrong: 'Divides although something is left over', shows: { start: 7 } },
     { title: 'Writing else between half and a third', text: 'A multiple of 6 can be halved and divided by three. With `else if` one of the two is never looked at. All numbers up to 641 still come out right, so small tests do not show it.' },
     { title: 'Going down by recursion', text: 'A function that first asks for `n − 1` calls itself a million times before the first answer comes back. Most languages stop that with an overflow of the stack. Filling the table from below needs no recursion.' },
   ],
   questions: [
-    { q: 'Why does the largest division not always win?', a: 'Because a press counts the same whether it takes away much or little. What matters is where you can go next. From 10 the half is 5, and nothing divides that. The 9 is larger, but pressing “a third” twice leads from there to 1.' },
+    { q: 'Why does the largest division not always win?', a: 'Because a press counts the same whether it takes away much or little. What matters is where you can go next. From 28 the half is 14, and from there it takes four more presses. The 27 is nearly twice as large, but pressing “a third” three times leads from there to 1.' },
     { q: 'How do I print the keys as well?', a: 'Walk down from the start. At each number go to one whose entry in the table is exactly one smaller. There is always one, because that is how the entry came about.' },
     { q: 'How many presses can it take at most?', a: 'Two presses always bring a number down to half or less: one less if it is odd, then half. So about twice the number of binary digits is enough. Up to a million, 933,119 takes longest with 30 presses.' },
     { q: 'Is the table or the search in rings better?', a: 'For one number the rings, because they only touch numbers that can really be shown. For many questions the table: it is filled once, and then every answer is a single look.' },
