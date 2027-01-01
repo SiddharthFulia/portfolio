@@ -3,7 +3,7 @@ const add = (list) => list.reduce((sum, x) => sum + x, 0)
 const placesOf = (shelf) => { const places = Array(shelf.length); shelf.forEach((volume, i) => { places[volume] = i }); return places }
 const some = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 // Volume 0 in the middle, 1 left of it, 2 right of it, and so on outwards
-const outwards = (n) => { const shelf = Array(n), c = n / 2; for (let k = 0; k < n; k++) shelf[k % 2 ? c - (k + 1) / 2 : c + k / 2] = k; return shelf }
+const outwards = (n) => { const shelf = Array(n), c = n >> 1; for (let k = 0; k < n; k++) shelf[k % 2 ? c - (k + 1) / 2 : c + k / 2] = k; return shelf }
 
 export default {
   rank: 1009,
