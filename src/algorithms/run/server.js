@@ -14,7 +14,7 @@ const megabytes = (bytes) => (bytes == null ? null : bytes / MB)
 function told(known, t, open) {
   // A hidden one says its name and how it went, nothing else.
   if (t.group === 'hidden' && !open) known = { name: t.name, group: t.group, ...(known?.size && { size: known.size }) }
-  const { ms = null, memory, limit, status, changed, output, got, want, gotCut, wantCut, fault } = t, { input, want: first, ...about } = known ?? { name: t.name, group: t.group }
+  const { memory, limit, status, changed, output, got, want, gotCut, wantCut, fault } = t, ms = fault?.fault === 'missing' ? null : t.ms ?? null, { input, want: first, ...about } = known ?? { name: t.name, group: t.group }
   return {
     ...about, status, ms, memory: megabytes(memory), limit, ...(input !== undefined && { input }), ...((want ?? first) !== undefined && { want: want ?? first }),
     ...(got !== undefined && { got }), ...(gotCut && { long: gotCut.long, gotCut: gotCut.text }), ...(wantCut && { wantCut: wantCut.text }), ...(changed && { changed }), ...(output && { printed: output }),
@@ -54,11 +54,12 @@ export async function onServer({ problem, lang, version, code, kind, tests, only
         return undefined
       },
     }).catch((e) => { if (!result || signal?.aborted) throw e; return undefined })
-    const { error, line, ours, why, verdict } = result, list = (result.tests ?? []).map((t, n) => told(known(n, t), t, open))
+    // What only reads its code says "This cannot be read", the same as when it runs in the browser.
+    const { error, line, ours, why, verdict } = result, read = lang === 'js' || lang === 'python', list = (result.tests ?? []).map((t, n) => told(known(n, t), t, open))
     return {
       kind: only ? 'run' : kind, lang, version: result.version ?? version, verdict, passed: result.passed, total: result.total, ms: result.ms, memory: megabytes(result.memory), compileMs: result.compileMs ?? null,
       tests: list, stopped: !!result.stopped, where: 'server', limits, ...(saved && { id: saved }), ...(result.same && { same: true }),
-      ...(error && { fault: { fault: ours ? 'missing' : /^(time|memory|output)$/.test(why) ? 'compiler' : verdict === 'compile' ? 'compile' : 'error', text: why === 'time' ? `${error} Try again in a moment.` : error, line } }),
+      ...(error && { fault: { fault: ours ? 'missing' : /^(time|memory|output)$/.test(why) ? 'compiler' : verdict !== 'compile' ? 'error' : read ? 'spelling' : 'compile', text: why === 'time' ? `${error} Try again in a moment.` : read ? error.replace(/^SyntaxError: /, '') : error, line } }),
     }
   } finally { clearTimeout(late); signal?.removeEventListener('abort', stop); signal?.removeEventListener('abort', end) }
 }

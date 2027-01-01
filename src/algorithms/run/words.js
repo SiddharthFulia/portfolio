@@ -18,9 +18,11 @@ const IN_BROWSER = 'JavaScript and Python also run in your browser, as often as 
 export function faultSaid({ fault, text, line, wait, limit, ms }, lang) {
   const at = line ? ` in line ${line}` : '', more = text ? ` ${text}` : '', name = languageOf(lang)?.name ?? lang
   switch (fault) {
-    case 'slow': {
+    // slow came to its end, and its time is known. cut was stopped, and how long it would have taken nobody knows.
+    case 'slow': case 'cut': {
       const allowed = limit ? `the ${seconds(limit)} it may take` : 'it may take'
-      return line ? `It took longer than ${allowed}, and was in line ${line} at that moment. Does this loop end?` : `It took longer than ${allowed}${limit && ms > limit ? `: about ${seconds(ms)}` : ''}.`
+      if (line) return `It took longer than ${allowed}, and was in line ${line} at that moment. Does this loop end?`
+      return fault === 'cut' ? `It took longer than ${allowed}, so it was stopped. Is there a loop that never ends?` : `It took longer than ${allowed}${limit && ms > limit ? `: about ${seconds(ms)}` : ''}.`
     }
     case 'idle': return 'It waited for something that never came, so it was stopped.'
     case 'whole': return 'All tests together took longer than a minute, so it ended here.'

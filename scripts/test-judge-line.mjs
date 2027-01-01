@@ -195,6 +195,15 @@ if (!THERE) {
   r = await press({ lang: 'rust', kind: 'submit', code: 'x' })
   const slow = await page.evaluate((t) => faultSaid(t, 'rust'), r.out.tests[0])
   say(slow === 'It took longer than the 1 second it may take: about 1.3 seconds.', 'too slow', slow)
+  const ended = await page.evaluate((t) => faultSaid({ ...t, ms: 4820, fault: 'cut' }, 'rust'), r.out.tests[0])
+  say(ended === 'It took longer than the 1 second it may take, so it was stopped. Is there a loop that never ends?', 'stopped, so nobody knows how long', ended)
+  // What the server says about JavaScript and Python has the words of a run in the browser.
+  play = { events: () => [{ seq: 1999, type: 'done', verdict: 'compile', passed: 0, total: 3, ms: null, memory: null, compileMs: 90, tests: [], error: "SyntaxError: Unexpected token ')'", line: 2 }] }
+  r = await press({ lang: 'js', kind: 'submit', code: JS })
+  say(r.said === "This cannot be read in line 2: Unexpected token ')'" && r.out.verdict === 'compile', 'a slip in JavaScript', r.said)
+  play = { events: () => [done({ tests: [{ name: 'Sample 1', group: 'sample', status: 'error', ms: 0, memory: 5, limit: 1000, fault: { fault: 'missing' } }] })] }
+  r = await press({ lang: 'js', kind: 'submit', code: 'const x = 1' })
+  say(r.out.tests[0].fault === 'missing' && r.out.tests[0].ms === null && !r.out.fault, 'no function in JavaScript, and no time', `${r.out.tests[0].status} ${r.out.tests[0].ms}`)
 
   /* ── no server needed ── */
   play = { refuse: FULL }
