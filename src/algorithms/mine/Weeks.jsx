@@ -2,7 +2,8 @@
 // had. The line below it says what the day under the pointer was. Arrow keys go through
 // the days, and a table says the same for screen readers.
 import { useEffect, useMemo, useState } from 'react'
-import { getDays, known } from './api.js'
+import { getDays } from './api.js'
+import { known } from './begun.js'
 import { useMine } from './store.js'
 import { many } from './words.js'
 
