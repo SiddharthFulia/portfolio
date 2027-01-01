@@ -39,7 +39,7 @@ export default function MakeLarge({ onStart, busy = false }) {
   const set = setOf(id), made = madeSize(id, bytes)
   return (
     <div className="mlf-make">
-      <Choice name="What the rows are like" value={id} onChange={setId} list={IDS.map((v) => { const s = setOf(v); return { value: v, label: s.title.replace(', large', ''), more: `${s.columns} columns${s.classes ? `, ${s.classes} groups` : ', one number to predict'}` } })} />
+      <Choice name="What the rows are like" value={id} onChange={setId} list={IDS.map((v) => { const s = setOf(v); return { value: v, label: s.title.replace(', large', ''), more: `${s.columns} columns${s.classes ? `, ${s.classes} groups` : ', a number'}` } })} />
       <Choice name="How many" value={bytes} onChange={setBytes} list={SIZES.map((v) => { const m = madeSize(id, v); return { value: v, label: size(m.bytes), more: `${many(m.rows)} rows`, num: true } })} />
       <div className="mlf-make-foot">
         <p className="ml-small">These rows are made piece by piece while the model learns, so nothing has to be loaded. The same seed always makes the same rows.</p>
