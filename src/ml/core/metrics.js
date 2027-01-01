@@ -82,8 +82,9 @@ export function precisionRecall(y, p, k, n = y.length) {
   for (const key in mean) mean[key] = seen.reduce((a, e) => a + e[key], 0) / (seen.length || 1);
   return { each, mean };
 }
-/** Area under the ROC curve for y in {0, 1} and a score for each row; equal scores count half. NaN when only one class is there. */
+/** Area under the ROC curve for y in {0, 1} and a score for each row; equal scores count half. NaN when only one class is there, or a score is NaN. */
 export function rocAuc(y, score, n = y.length) {
+  for (let i = 0; i < n; i++) if (Number.isNaN(score[i])) return NaN;             // NaN equals nothing, not even itself: the walk below would never end
   const order = Int32Array.from({ length: n }, (_, i) => i).sort((a, b) => score[a] - score[b]);
   let ranks = 0, ones = 0;
   for (let i = 0; i < n;) {

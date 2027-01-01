@@ -82,11 +82,16 @@ async function one(slug, only, showAll) {
   const home = page?.stage?.set ?? page?.stage?.sets?.[0], main = model.needs === null && !model.worlds ? null : home ? await open(home).catch((e) => { no(`data set ${home}: ${e.message}`); return null; }) : null;
   const some = (data, n, from = 0) => { if (!data || !data.n || data.n <= n) return data; const rows = Int32Array.from({ length: n }, (_, i) => Math.floor((i * data.n) / n) + from), i = inputOf(data, rows); return { ...data, X: i.X, y: i.y, n }; };
   /** A run to its end or to a limit of processor time. */
+  const blank = new Set();                                  // ways that gave no number: judge() leaves such scores out, so it is said here
   const go = async (data, options = {}, limit = Infinity, hear = null) => {
     const run = runModel(model, { data, look: false, seed: 1, way: first, scoreTrain: false, ...options }), t = cpu();
     let frames = 0, last = t, gap = 0;
     for await (const f of run) { const now = cpu(); frames++; gap = Math.max(gap, now - last); last = now; hear?.(f, run, frames); if (now - t > limit) run.stop('time'); }
     const walk = last - t, result = await run.result;
+    for (const rows of ['held', 'seen']) for (const what of ['predictions', 'proba']) {
+      const list = result[rows]?.[what], bad = list ? list.findIndex((v) => !Number.isFinite(v)) : -1, key = `${result.way} ${what}`;
+      if (bad >= 0 && !blank.has(key)) { blank.add(key); no(`${result.way}: ${what === 'proba' ? 'proba' : 'predict'} gives ${list[bad]} for row ${Math.floor(bad / (list.length / result[rows].rows)) + 1} of ${result[rows].rows}${result.stopped ? `, stopped after ${frames} ${frames === 1 ? 'frame' : 'frames'}` : ''}`); }
+    }
     return { ...result, cpu: walk, gap, frames };
   };
   const room = Math.max(4, model.seconds ?? 0), long = (ms) => Math.max(ms, room * 1500 * slow());
@@ -426,6 +431,7 @@ async function core() {
     const s = D.split({ n: 103, share: 0.2, rng: r, by }); ok(s.train.length + s.test.length === 103 && s.test.length === 21 && new Set([...s.train, ...s.test]).size === 103, 'split loses rows');
     ok(D.folds({ n: 103, k: 5, rng: r, by }).flatMap((f) => [...f.test]).sort((x, y) => x - y).every((v, i) => v === i), 'folds lose rows');
   }
+  ok(Number.isNaN(M.rocAuc([0, 1, 1, 0], [NaN, 0.9, 0.4, NaN])) && M.rocAuc([0, 1], [-Infinity, Infinity]) === 1, 'rocAuc with NaN or infinite scores');
   ok(M.rocAuc([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8]) === 0.75 && M.rocAuc([0, 1, 0, 1], [1, 1, 1, 1]) === 0.5, 'rocAuc'); ok(M.adjustedRand([0, 0, 1, 1], [1, 1, 0, 0]) === 1 && Math.abs(M.adjustedRand([0, 0, 1, 1], [0, 0, 1, 2]) - 0.5714285714285714) < 1e-15, 'adjustedRand');
   const rosen = ([x, y], g) => { const e = y - x * x; g[0] = -2 * (1 - x) - 400 * x * e; g[1] = 200 * e; return (1 - x) ** 2 + 100 * e * e; };
   ok(Math.abs(O.last(O.lbfgs(rosen, Float64Array.of(-1.2, 1), { rounds: 200, tol: 1e-10 })).theta[0] - 1) < 1e-8, 'lbfgs does not find the lowest point of Rosenbrock');
