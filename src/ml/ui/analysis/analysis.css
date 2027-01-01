@@ -171,7 +171,7 @@
 .mla-cut-main { display: grid; align-content: start; gap: 10px; min-width: 0; }
 .mla-cut-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
 .mla-cut-now output { font-size: 1.5rem; font-weight: 500; }
-.mla-cut-now > span { display: flex; flex-wrap: wrap; margin-right: -15px; }
+.mla-cut-now > span { display: flex; flex-wrap: wrap; margin-inline: -15px; }
 .mla-sides { position: relative; min-width: 0; }
 .mla-sides svg { display: block; width: 100%; height: 100%; }
 .mla-sides rect { transition: opacity 160ms; }

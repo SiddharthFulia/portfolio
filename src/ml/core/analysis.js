@@ -261,10 +261,11 @@ export function guessOf(y, rows, k = 0) {
 }
 /**
  * Two answers to the same rows, a and b, with the truth y. classes: { a, b (rows each has right), onlyA, onlyB, chance }; chance: how often a
- * split as uneven as onlyA to onlyB comes by luck alone. numbers: { a, b (root mean square errors), less (mean of b² − a²), low, high, chance }.
+ * split as uneven as onlyA to onlyB comes by luck alone. numbers: { a, b (root mean square errors), less (mean of b² − a²), low, high, chance };
+ * power 1 takes the errors as they are, so a and b are mean errors.
  * sure: the difference is larger than luck explains (chance below 5 of 100).
  */
-export function duel(y, a, b, { classes = true, n = y.length } = {}) {
+export function duel(y, a, b, { classes = true, n = y.length, power = 2 } = {}) {
   if (classes) {
     let x = 0, z = 0, both = 0;
     for (let i = 0; i < n; i++) { const u = a[i] === y[i], v = b[i] === y[i]; if (u && v) both++; else if (u) x++; else if (v) z++; }
@@ -273,9 +274,9 @@ export function duel(y, a, b, { classes = true, n = y.length } = {}) {
   }
   const gain = new Float64Array(n);
   let u = 0, v = 0;
-  for (let i = 0; i < n; i++) { const s = (y[i] - a[i]) ** 2, t = (y[i] - b[i]) ** 2; u += s; v += t; gain[i] = t - s; }
+  for (let i = 0; i < n; i++) { const s = Math.abs(y[i] - a[i]) ** power, t = Math.abs(y[i] - b[i]) ** power; u += s; v += t; gain[i] = t - s; }
   const { mean, sd } = moments(gain), se = sd / Math.sqrt(n), reach = studentReach(n - 1) * se, chance = se > 0 ? studentTail(mean / se, n - 1) : mean === 0 ? 1 : 0;
-  return { n, a: Math.sqrt(u / n), b: Math.sqrt(v / n), less: mean, low: mean - reach, high: mean + reach, chance, sure: n > 2 && chance < 0.05 };
+  return { n, a: (u / n) ** (1 / power), b: (v / n) ** (1 / power), less: mean, low: mean - reach, high: mean + reach, chance, sure: n > 2 && chance < 0.05 };
 }
 /** Two shares counted on different rows: { diff, low, high, sure } (Newcombe, from the two Wilson ranges). */
 export function twoShares(hitsA, nA, hitsB, nB) {

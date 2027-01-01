@@ -73,7 +73,7 @@ export function factsOf({ model = null, task = null, data = null, result, names 
   } else if (kind === 'number' && at?.y) {
     const mean = A.guessOf(trained ? data.y : at.y, trained)
     f.guess = mean
-    f.r = A.residualsOf(at.y, at.p); f.g = A.residualsOf(at.y, new Float64Array(at.n).fill(mean)); f.duel = A.duel(at.y, at.p, new Float64Array(at.n).fill(mean), { classes: false })
+    f.r = A.residualsOf(at.y, at.p); f.g = A.residualsOf(at.y, new Float64Array(at.n).fill(mean)); f.duel = A.duel(at.y, at.p, new Float64Array(at.n).fill(mean), { classes: false, power: 1 })
     Object.assign(f, S.headNumbers(f.r, f.g, f.duel, ctx, { seen: !held }))
     score('mae', { value: f.r.mae, label: 'Off on average', text: S.value(f.r.mae, target), than: { value: f.g.mae, text: S.value(f.g.mae, target), name: 'always the mean' } })
     score('rmse', { value: f.r.rmse, text: S.value(f.r.rmse, target), say: WHAT.rmse }); score('r2', { value: f.r.r2 })

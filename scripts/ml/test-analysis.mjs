@@ -93,6 +93,8 @@ tests.numbers = () => {
   same('the mean is the guess', A.guessOf(r.y, Int32Array.from({ length: 80 }, (_, i) => i)), r.flat)
   same('the most common class', A.guessOf([2, 2, 1, 0, 2, 1], null, 3), 2)
   const same2 = A.duel(y, r.p, r.p, { classes: false }); yes('a model is not better than itself', !same2.sure && same2.chance === 1)
+  const root = (p) => Float64Array.from(p, (v, i) => Math.sqrt(Math.abs(y[i] - v))), flat = new Float64Array(40).fill(r.flat), one = A.duel(y, r.p, flat, { classes: false, power: 1 }), two = A.duel(new Float64Array(40), root(r.p), root(flat), { classes: false })
+  same('mean errors against each other', [one.a, one.less, one.low, one.high, one.chance], [q.mae, two.less, two.low, two.high, two.chance])
   const c = A.duel([0, 0, 1, 1], [0, 0, 1, 0], [0, 1, 1, 1]); yes('one against one is luck', c.onlyA === 1 && c.onlyB === 1 && !c.sure)
   yes('two shares', !A.twoShares(66, 67, 64, 67).sure && A.twoShares(900, 1000, 800, 1000).sure)
   const along = A.errorsAlong(Float64Array.from({ length: 200 }, (_, i) => i), Float64Array.from({ length: 200 }, (_, i) => Math.sin(i / 30))); yes('a wave in the errors is found', along.chance < 1e-6 && along.parts.length === 10)

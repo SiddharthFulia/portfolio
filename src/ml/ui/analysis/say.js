@@ -75,7 +75,7 @@ export function headNumbers(r, g, d, { target }, { seen = false } = {}) {
   const head = `On ${rows}, it is off by ${off(r.mae)} on average.`, other = `Always answering the mean would be off by ${off(g?.mae)}`
   if (!g || !ok(g.mae)) return { head, note: '' }
   if (g.mae <= r.mae) return { head, note: `${other}. The model is no better than that.` }
-  return { head, note: d && !d.sure ? `${other}. With so few rows the difference can be luck.` : `${other}.` }
+  return { head, note: d && !d.sure ? `${other}. ${r.n < 200 ? 'With so few rows the' : 'The'} difference can be luck.` : `${other}.` }
 }
 export function headGroups(s, { thing = 'group' } = {}) {
   const k = s.groups.length, all = s.n
