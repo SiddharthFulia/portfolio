@@ -61,7 +61,7 @@ export default {
     views: { sea: SEA },
     *steps({ buoys, wave }) {
       yield { say: 'Six buoys float in a bay. A wave comes from the lower left and moves on by 2 to the right and 1 up, again and again.', sea: sea(buoys, wave, null) }
-      yield { say: 'Its front is a straight line at right angles to that way. It reaches the buoy at (1, 3) first.', sea: sea(buoys, wave, 5) }
+      yield { say: 'Its front is a straight line at right angles to that way. The faint points at its ends are no buoys. It reaches the buoy at (1, 3) first.', sea: sea(buoys, wave, 5) }
       yield { say: 'Later it is at (5, 5). The buoys at (1, 3) and (3, 8) are behind it, three others still in front.', sea: sea(buoys, wave, 2, { tone: { gone: [0, 5] } }) }
       yield { say: 'The buoy furthest to the right is not the last one. When the front is at (9, 1), it has not yet reached (8, 4).', sea: sea(buoys, wave, 1, { look: 'bad', tone: { gone: [0, 2, 5], bad: [1], pair: [3] } }) }
       yield { say: 'Now all others are behind it. The last buoy is the one at (8, 4). It has index 3, and this is the answer.', sea: sea(buoys, wave, 3, { look: 'good', tone: { gone: [0, 1, 2, 4, 5], good: [3] } }) }
@@ -338,8 +338,8 @@ function lastBuoy(buoys, [dx, dy]) {
   questions: [
     { q: 'What is a dot product?', a: 'The sum of the products of matching parts: `x · dx + y · dy`. It is above 0 if two directions point roughly the same way, 0 if they stand at right angles, and below 0 if they point away from each other.' },
     { q: 'How do I get the real distance along the way?', a: 'Divide the number by the length of the direction, which is √(dx² + dy²). For the direction (2, 1) that is about 2.24, so the buoy at (8, 4) with the number 20 is about 8.94 along. To compare buoys you can leave this out, as all are divided by the same length.' },
-    { q: 'Can a point inside the crowd be the answer?', a: 'Only if it ties with others. Beyond a point that is surrounded there is always another one further along, whatever the direction. The answer is found among the corners of the outline.' },
-    { q: 'What if there are many directions?', a: 'Then build the outline once. If the direction turns, the outermost corner moves along the outline from one corner to the next, so it can be found with a binary search instead of a walk through all points.' },
+    { q: 'Can a point inside the crowd be the answer?', a: 'Not if it is surrounded: then there is always another point further along, whatever the direction. A point on an edge of the outline can only tie with the corners at the ends of that edge. So one of the outermost points is always a corner.' },
+    { q: 'What if there are many directions?', a: 'Then build the outline once. If the direction turns, the outermost corner moves along the outline from one corner to the next, so it can be found with a binary search instead of a walk through all points. If two corners tie, so do all points on the edge between them. So note the smallest index for each corner and each edge beforehand.' },
     { q: 'Does it work in space, or with more numbers per point?', a: 'Yes, with one more product for each further number. Search engines and shops do that with hundreds of numbers for each text or article: the direction is what somebody likes, and the largest sum wins.' },
   ],
   related: ['left-or-right-of-a-line', 'smallest-fence-around-points', 'two-points-that-are-farthest-apart'],

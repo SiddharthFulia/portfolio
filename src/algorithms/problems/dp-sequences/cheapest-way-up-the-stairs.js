@@ -380,7 +380,7 @@ function cheapestClimb(price) {
     { q: 'How do I know that this needs dynamic programming?', a: 'Two signs: the best answer for a stair is made of the best answers for lower stairs, and the same lower stairs are asked for again and again. Then it pays to work out each of them once and to write the result down.' },
     { q: 'Why does it not work to go for the cheapest stairs first?', a: 'The stairs have to fit together, at most one may be left out between two steps. A single cheap stair says nothing about its neighbours. The table takes this in, because each number stands for a whole way up to there.' },
     { q: 'Could I also begin at the top and work down?', a: 'Yes. Then a number says what is still to be paid from this stair to the top. The sums are the same, only in the other direction, and the answer is the smaller one of the numbers on stair 0 and stair 1.' },
-    { q: 'What if I can go up to k stairs at once?', a: 'Then each stair looks at the k numbers below it. That takes n · k steps. With a queue that always keeps the smallest of the last k numbers in front, it is n steps again.' },
+    { q: 'What if I can go up to k stairs at once?', a: 'Then begin the list with a 0 for the ground. Each stair adds its price to the smallest of the k numbers below it, or of as many as there are. The top takes the smallest of the last k. That takes n · k steps. With a queue that always keeps the smallest of the last k numbers in front, it is n steps again.' },
   ],
   related: ['ways-to-climb-the-stairs', 'largest-sum-without-neighbours'],
 }

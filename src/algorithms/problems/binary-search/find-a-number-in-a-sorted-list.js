@@ -238,7 +238,7 @@ int findNumber(const vector<int>& nums, int target) {
       id: 'halve-the-range',
       name: 'Look in the middle and drop one half',
       time: 'O(log n)', space: 'O(1)',
-      cost: 'Each look leaves less than half of the places. 100,000 numbers need at most 17 looks, a billion would need 30.',
+      cost: 'Each look leaves at most half of the places. 100,000 numbers need at most 17 looks, a billion would need 30.',
       idea: [
         'Keep two ends, `lo` and `hi`, of the part in which the number can still be. At the start that is the whole list. Look at the number in the middle.',
         'If it is too small, the middle and everything left of it can go, so `lo` moves behind the middle. If it is too large, `hi` moves in front of it. If the ends cross, no place is left.',
@@ -387,7 +387,7 @@ function findNumber(nums, target) {
     { q: 'Why are 17 looks enough for 100,000 numbers?', a: 'Each look leaves at most half of the places. 100,000 can be halved 16 times until one place is left, and that one needs a look too. Doubling the list costs just one more look.' },
     { q: 'What does the list need for binary search to work?', a: 'It has to be sorted, and every place must be readable in one step. In a linked list the way to the middle is a walk, so halving gains little there.' },
     { q: 'Is it worth sorting a list just to search in it?', a: 'For one search no: sorting costs more than walking through once. For many searches yes, or use a hash set if only “is it there” is asked.' },
-    { q: 'What if the number occurs several times?', a: 'Then this search returns any one of the places. To get the first or the last one, do not stop at a hit but go on in the half that may hold another.' },
+    { q: 'What if the number occurs several times?', a: 'Then this search returns any one of the places. To get the first one, remember each hit and go on in the left half, for the last one in the right half. The last hit you remembered is the answer.' },
     { q: 'Does Python, Java or C++ have this built in?', a: 'Yes: `bisect_left` in Python, `Arrays.binarySearch` in Java, `lower_bound` in C++. Each of them reports a missing number in its own way, so read what comes back.' },
   ],
 }

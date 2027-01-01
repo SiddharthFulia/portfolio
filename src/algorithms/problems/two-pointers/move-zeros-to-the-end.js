@@ -173,9 +173,10 @@ vector<int>& moveZeros(vector<int>& nums) {
           if (x !== 0) others.push(x)
           yield { at: 'collect', say: x ? `${x} is not 0. Copy it to the end of the second list.` : `Slot ${i} is empty. Leave the 0 out.`, vars: { i }, nums: { cells: nums, at: { i }, tone: { kept: span(0, i), [x ? 'good' : 'bad']: [i] } }, others: { cells: others, tone: x ? { good: [others.length - 1] } : {} } }
         }
-        for (let i = 0; i < nums.length; i++) nums[i] = others[i] ?? 0
+        others.forEach((x, i) => { nums[i] = x })
         yield { at: 'write', say: others.length ? `Write the ${others.length === 1 ? 'one number' : `${others.length} numbers`} back, beginning at slot 0.` : 'The second list is empty, so there is nothing to write back.', vars: {}, nums: { cells: nums, tone: { good: span(0, others.length) } }, others: { cells: others } }
         const zeros = nums.length - others.length
+        nums.fill(0, others.length)
         yield { at: zeros ? ['fill', 'zero'] : 'fill', say: zeros ? `The ${zeros === 1 ? 'last slot gets the 0' : `${zeros} slots behind them get the zeros`} that ${zeros === 1 ? 'was' : 'were'} left out. Done.` : 'No zero was left out, so there is nothing to fill up. Done.', vars: {}, nums: { cells: nums, tone: { gone: span(others.length, nums.length), good: span(0, others.length) } }, others: { cells: others } }
         return nums
       },
@@ -239,7 +240,7 @@ vector<int>& moveZeros(vector<int>& nums) {
         'Let `read` go through all slots, and let `write` mark the slot for the next number that is not 0. When `read` meets such a number, swap it into slot `write` and move `write` on. A zero is left where it is.',
       ],
       right: 'All slots before `write` hold the numbers kept so far, in their order. All slots from `write` up to `read` are zeros, because `write` only falls behind when a zero is met. So a swap always exchanges a number with a zero, or with itself, and never overtakes another number.',
-      use: 'The usual choice, and a pattern for every task that clears a list in place: only the question “does this one stay” changes.',
+      use: 'The usual choice, and a pattern for tasks that clear a list in place: only the question “does this one stay” changes. Ask about the number itself or those kept so far, not about the slot on its left. A swap may have changed that one.',
       views: { nums: { type: 'row', label: 'nums' } },
       *steps({ nums }) {
         let write = 0

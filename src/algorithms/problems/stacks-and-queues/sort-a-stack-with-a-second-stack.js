@@ -22,7 +22,7 @@ export default {
   examples: [
     { in: { crates: [4, 9, 2, 7, 5] }, out: [9, 7, 5, 4, 2], why: 'The heaviest crate, 9, lies at the bottom, and the lightest, 2, is on top.' },
     { in: { crates: [3, 8, 8, 1] }, out: [8, 8, 3, 1], why: 'Equal crates may lie on each other. Both 8 stay.' },
-    { in: { crates: [20, 100, 9] }, out: [100, 20, 9], why: 'Weights are numbers. Sorted as words, 9 would come after 20 and 100.' },
+    { in: { crates: [20, 100, 9] }, out: [100, 20, 9], why: 'Weights are numbers. Compared as words, 9 would count as more than 20 and 100 and lie at the bottom.' },
     { in: { crates: [6, 5, 2] }, out: [6, 5, 2], why: 'This stack is in order already, so nothing changes. And yet the second way below needs the most moves for such a stack.' },
   ],
   limits: [
@@ -197,7 +197,7 @@ vector<int> sortStack(vector<int> crates) {
         'The crates that went back need no plan of their own. They are the next to be taken, and each of them finds its place again.',
       ],
       right: 'A crate is only put onto one that is at least as heavy, or onto the floor, so the second stack is always in order. It also comes to an end: the crate in your hands goes below all that went back, and those go back on top of it at once, because the last one to leave is the heaviest and the first to return. So each crate of the old stack sends others back only once.',
-      use: 'The usual way. It is insertion sort with stacks: quick when few pairs stand wrong, and you need not know how many crates there are.',
+      use: 'The usual way. It is insertion sort with stacks: quick when the stack stands almost the wrong way round, with the heavy crates on top, and you need not know how many crates there are.',
       views: { first: { type: 'stack', label: 'first stack' }, second: { type: 'stack', label: 'second stack, always in order' }, hands: { type: 'set', label: 'in your hands' } },
       *steps({ crates }) {
         const first = [...crates], second = []
@@ -331,14 +331,14 @@ function sortStack(crates) {
   mistakes: [
     { title: 'Sending back one crate only', text: 'Below a light crate there can be another one that is too light as well. Use `while`, not `if`: look again after each crate that goes back.', wrong: 'Sends only one crate back, not all that are lighter', shows: { crates: [3, 1, 2] } },
     { title: 'Mixing up top and bottom', text: 'The last number of the list is the crate on top. Whoever turns the comparison round ends with the lightest one at the bottom.', wrong: 'Puts the lightest crate at the bottom', shows: { crates: [2, 1] } },
-    { title: 'Sorting numbers as words', text: '`sort()` without a rule compares letters in JavaScript. Then 9 comes after 10, because the letter 9 comes after the letter 1.', wrong: 'Compares the weights as words', shows: { crates: [10, 9] } },
+    { title: 'Sorting numbers as words', text: '`sort()` without a rule compares letters in JavaScript. Then 9 counts as more than 10, because the letter 9 comes after the letter 1. With the heaviest first, the 9 lands at the bottom.', wrong: 'Compares the weights as words', shows: { crates: [10, 9] } },
     { title: 'Being content with one move over', text: 'Moving all crates over once turns the stack upside down. That is a finished stack only if the crates stood exactly the wrong way round.', wrong: 'Turns the stack over once and stops', shows: { crates: [1, 3, 2] } },
   ],
   questions: [
     { q: 'Which stack takes the most moves?', a: 'The one that is in order already. There the lightest crate is on top and goes over first, and each one after it is heavier and has to go below all others. The easiest is the stack that stands exactly the wrong way round: every crate goes over once, and that is all.' },
     { q: 'Why does no crate go back again and again without end?', a: 'What goes back was in order, and it comes over again right after the heavier crate, heaviest first. None of these sends another one back. So after each crate of the old stack the second stack has grown by exactly one.' },
     { q: 'Can it be done without a second stack?', a: 'With recursion it looks like that. Take the top off, sort the rest by a call to itself, and put the crate into its place. But the crates that are held by the open calls lie on a stack as well, the one of the program.' },
-    { q: 'Is there a faster way with two stacks?', a: 'Not much. Think of both stacks as one long row with your hands at the gap between them. A crate changes its order with another one only when you hold it and the other is carried past. So each move mends one or two wrong pairs, and there can be n²/2 of them.' },
+    { q: 'Is there a faster way with two stacks?', a: 'Not much. Think of both stacks as one long row with your hands at the gap between them. A crate changes its order with another one only when you hold it and the other is carried past. So each move mends at most two wrong pairs. Which pairs are wrong depends on the place you finish in, but in some stacks there are about n²/4 of them for either place.' },
   ],
   related: ['three-simple-ways-to-sort', 'queue-from-two-stacks', 'can-this-be-the-order-of-leaving'],
 }

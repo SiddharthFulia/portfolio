@@ -48,7 +48,7 @@ export default {
   ],
   limits: [
     { is: '1 to 100,000 ropes', so: 'There are 99,999 joints. Searching all ropes for each of them is about 5 billion looks.' },
-    { is: 'Each length between 1 and 1,000,000,000', so: 'Three ropes can already cost more than 32 bits hold. The cost needs a `long`.' },
+    { is: 'Each length between 1 and 1,000,000,000', so: 'Three ropes can already cost more than 32 bits hold. In Java and C++ the cost needs 64 bits.' },
   ],
   hints: [
     'Say you join a, b and c, with a and b first. Write down the total cost. Which of the three is paid only once?',
@@ -104,7 +104,7 @@ export default {
         yield draw('start', n > 1 ? `Looked for is the cheapest way to make one rope out of ${n}. \`cost\` adds up what the joints cost, now 0.` : 'There is only one rope.', f.after(0))
         for (let j = 0; j < joints.length; j++) {
           const [a, b] = joints[j], open = n - j
-          yield draw('search', open === 2 ? `Only two ropes are left, ${long[a]} and ${long[b]}. There is no choice any more.` : `Look at all ${open} ropes. The shortest are ${long[a]} and ${long[b]}. ${j ? 'They will be paid again in later joints, so better these than longer ones.' : 'What is joined now is paid again in later joints, so take these two.'}`, f.after(j, { now: [a, b] }))
+          yield draw(open === 2 ? 'two' : 'search', open === 2 ? `Only two ropes are left, ${long[a]} and ${long[b]}. There is no choice any more.` : `Look at all ${open} ropes. The shortest are ${long[a]} and ${long[b]}. ${j ? 'They will be paid again in later joints, so better these than longer ones.' : 'What is joined now is paid again in later joints, so take these two.'}`, f.after(j, { now: [a, b] }))
           paid.push(long[n + j])
           yield draw('join', `Join them. ${long[a]} + ${long[b]} = ${long[n + j]} is the cost of this joint and the length of the new rope.`, f.after(j + 1, { good: [n + j], pair: [a, b] }))
         }
@@ -117,7 +117,7 @@ def join_cost(lengths):
     ropes = list(lengths)
     cost = 0                                          #@ start
     while len(ropes) > 1:
-        first, second = (0, 1) if ropes[0] <= ropes[1] else (1, 0)
+        first, second = (0, 1) if ropes[0] <= ropes[1] else (1, 0) #@ two
         for i in range(2, len(ropes)):                #@ search
             if ropes[i] < ropes[first]:               #@ search
                 first, second = i, first              #@ search
@@ -135,8 +135,8 @@ function joinCost(lengths) {
   const ropes = [...lengths];
   let cost = 0;                                       //@ start
   while (ropes.length > 1) {
-    let first = 0, second = 1;
-    if (ropes[1] < ropes[0]) [first, second] = [1, 0];
+    let first = 0, second = 1; //@ two
+    if (ropes[1] < ropes[0]) [first, second] = [1, 0]; //@ two
     for (let i = 2; i < ropes.length; i++) {          //@ search
       if (ropes[i] < ropes[first]) {                  //@ search
         second = first;
@@ -161,7 +161,7 @@ class Solution {
     for (int i = 0; i < lengths.length; i++) ropes[i] = lengths[i];
     long cost = 0;                                    //@ start
     for (int left = ropes.length; left > 1; left--) {
-      int first = ropes[0] <= ropes[1] ? 0 : 1, second = 1 - first;
+      int first = ropes[0] <= ropes[1] ? 0 : 1, second = 1 - first; //@ two
       for (int i = 2; i < left; i++) {                //@ search
         if (ropes[i] < ropes[first]) {                //@ search
           second = first;
@@ -187,7 +187,7 @@ long long joinCost(const vector<int>& lengths) {
   vector<long long> ropes(lengths.begin(), lengths.end());
   long long cost = 0;                                 //@ start
   while (ropes.size() > 1) {
-    int first = ropes[0] <= ropes[1] ? 0 : 1, second = 1 - first;
+    int first = ropes[0] <= ropes[1] ? 0 : 1, second = 1 - first; //@ two
     for (int i = 2; i < (int)ropes.size(); i++) {     //@ search
       if (ropes[i] < ropes[first]) {                  //@ search
         second = first;
@@ -217,7 +217,7 @@ long long joinCost(const vector<int>& lengths) {
         'Take the top off twice, add the sum to the cost and put the new rope in. When one rope is left in the heap, all are joined.',
       ],
       right: 'The top is the shortest rope, and once it is off, the next top is the second shortest. So each joint is the same as in the slow way. Why this choice is right shows the tree: a rope is paid once for every joint above it, and swapping two short ones to the bottom never makes a plan more expensive.',
-      use: 'The usual choice. It also works when new ropes arrive while the work is going on.',
+      use: 'The usual choice. It can also take in new ropes while the work is going on, but then the total is not always the smallest possible.',
       views: { heap: { type: 'heap', label: 'ropes that are left, the shortest on top' }, ropes: wood('ropes and joints') },
       *steps({ lengths }) {
         const n = lengths.length, long = [...lengths], joints = [], shots = [], heap = [], paid = []
@@ -519,7 +519,7 @@ function joinCost(lengths) {
   ],
   mistakes: [
     { title: 'One long rope that takes in all the others', text: 'Shortest first sounds right, but here the long rope is pulled through again at every joint. With 5, 5, 5, 5 that costs 10 + 15 + 20 = 45. Two pairs and then the pairs cost 10 + 10 + 20 = 40. After each joint the new rope has to line up with the others.', wrong: 'Adds the ropes to one long rope, the shortest first', shows: { lengths: [5, 5, 5, 5] } },
-    { title: 'Pairing off like in a tournament', text: 'Each rope is then in about the same number of joints. That is fine when all are equally long. A long one should be in as few joints as possible, so it has to wait.', wrong: 'Pairs all ropes off, round by round', shows: { lengths: [1, 1, 2, 9] } },
+    { title: 'Pairing off like in a tournament', text: 'Each rope is then in about the same number of joints. That is fine for 2, 4 or 8 equally long ones. With five of length 1 the fifth waits until the end, and the cost is 13 in place of 12. A long one should be in as few joints as possible, so it has to wait.', wrong: 'Pairs all ropes off, round by round', shows: { lengths: [1, 1, 2, 9] } },
     { title: 'Joining as they lie there', text: 'The order of the list says nothing. A long rope in front would be paid in every single joint.', wrong: 'Joins in the order of the list', shows: { lengths: [9, 1, 1] } },
     { title: 'Adding up in 32 bits', text: 'With 100,000 long ropes the cost goes into the quadrillions, and even three can be too much. Use `long` in Java and `long long` in C++, for the cost and for the ropes in the heap.' },
   ],

@@ -353,7 +353,7 @@ long long twiceArea(const vector<Point>& corners) {
         'Walk round against the clock. The borders on the upper side of the land go to the left. Their strips reach from the top of the land down to height 0, which is too much. The borders on the lower side go to the right, and their strips are exactly what is too much. So add the first kind and take away the second.',
         'The formula does this without a question: `a.x - b.x` is above 0 on the way to the left and below 0 on the way to the right. With the clock all signs are turned round, so take the sum without its sign at the end.',
       ],
-      right: 'Look at any place above height 0 and at the borders over it. If the place is outside, half of them go to the left and half to the right, so it is counted as often as it is taken away. If it is inside, there is one more of the outer kind, and it counts once. Below height 0 the heights are negative, and the same holds upside down.',
+      right: 'Look at any place above height 0 and at the borders over it. If the place is outside, half of them go to the left and half to the right, so it is counted as often as it is taken away. If it is inside, one more belongs to the upper side of the land than to the lower side, and it counts once. Below height 0 the heights are negative, and the same holds upside down.',
       use: 'When the shape is given by its corners. This is also the way to the area under a curve that was measured at some places.',
       views: { land: { type: 'plane', label: 'strip between a border and height 0' } },
       *steps({ corners }) {

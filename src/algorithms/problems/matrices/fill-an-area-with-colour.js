@@ -367,7 +367,7 @@ vector<vector<int>> fillArea(vector<vector<int>> grid, int row, int col, int col
       id: 'queue-of-cells',
       name: 'Keep a queue of cells to go on from',
       time: 'O(r · c)', space: 'O(r · c)',
-      cost: 'Each cell enters the queue at most once and looks at four neighbours. The queue holds only the rim of what is filled, mostly far fewer cells than the area has.',
+      cost: 'Each cell enters the queue at most once and looks at four neighbours. The queue holds only the rim of what is filled, mostly far fewer cells than the area has. The JavaScript list also keeps the cells already taken, so at the end it holds the whole area.',
       idea: [
         'Keep a list of cells that are filled but whose neighbours have not been looked at. It begins with the clicked cell.',
         'Take the first one from the list. Fill each neighbour that still has the old colour, and put it at the end. When the list is empty, the area is done. The colour spreads evenly in all directions, like water.',
@@ -560,7 +560,7 @@ function fillArea(grid, row, col, colour) {
   ],
   questions: [
     { q: 'Queue or stack, does it matter?', a: 'Not for the result. With a queue the colour grows evenly around the click, with a stack it runs far in one direction first. The function that calls itself behaves like the stack.' },
-    { q: 'What if similar colours should count as equal?', a: 'Compare the difference with a limit instead of asking for the same number. Always compare with the colour of the clicked cell. Then you do need marks, because a new colour may be similar to the old one.' },
+    { q: 'What if similar colours should count as equal?', a: 'Compare the difference with a limit instead of asking for the same number. Always compare with the colour of the clicked cell. Then you do need marks, because a new colour may be similar to the old one. And do not return early when both colours are equal, because similar cells still have to change.' },
     { q: 'How do real drawing programs do it?', a: 'They usually fill whole horizontal runs at once and only queue the runs above and below. The idea is the same, but far fewer entries go through the queue.' },
     { q: 'How is this related to counting islands?', a: 'It is the same walk, started once. Whoever counts islands starts it again at each land cell that has not been reached yet.' },
   ],

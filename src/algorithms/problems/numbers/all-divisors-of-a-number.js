@@ -142,7 +142,7 @@ vector<long long> allDivisors(long long n) {
       id: 'pairs-up-to-the-root',
       name: 'Find them in pairs, up to the root',
       time: 'O(√n)', space: 'O(1)',
-      cost: 'One division for each number up to the root of n. For a trillion that is a million, done in a few milliseconds.',
+      cost: 'One division for each number up to the root of n. For a trillion that is a million, done in well under a second.',
       idea: [
         'Divisors come in pairs: if rows of 4 work, there are 25 of them, and rows of 25 work as well. So each number that fits gives you a second one, `n / d`, for nothing.',
         'The smaller one of a pair is never above the root of `n`. So stop when `d * d` is larger than `n`. The small ones turn up in rising order, their partners in falling order. Keep two lists and turn the second one around at the end.',
@@ -155,7 +155,7 @@ vector<long long> allDivisors(long long n) {
         let d = 1
         const draw = (at, say, tone, vars = { n, d }) => ({ at, say, vars, pairs: { rows: [small, small.map((x) => (x * x === n ? '' : n / x))], left: ['d', 'n / d'], tone } })
         for (; d * d <= n; d++) {
-          if (n % d) { yield draw('try', `${d} · ${d} is ${d * d}, not above ${n}, so ${d} has to be tried. It leaves a rest of ${n % d}.`, {}); continue }
+          if (n % d) { yield draw(['try', 'rest'], `${d} · ${d} is ${d * d}, not above ${n}, so ${d} has to be tried. It leaves a rest of ${n % d}.`, {}); continue }
           small.push(d)
           if (d * d === n) { yield draw(['try', 'small'], `${d} · ${d} is exactly ${n}. ${d} is its own partner, so write it down only once.`, { now: [[0, small.length - 1]] }); continue }
           large.push(n / d)
@@ -171,7 +171,7 @@ def all_divisors(n):
     small, large = [], []
     d = 1
     while d * d <= n:                    #@ try
-        if n % d == 0:
+        if n % d == 0: #@ rest
             small.append(d)              #@ small
             if d * d != n:
                 large.append(n // d)     #@ large
@@ -182,7 +182,7 @@ def all_divisors(n):
 function allDivisors(n) {
   const small = [], large = [];
   for (let d = 1; d * d <= n; d++) {     //@ try
-    if (n % d === 0) {
+    if (n % d === 0) { //@ rest
       small.push(d);                     //@ small
       if (d * d !== n) large.push(n / d);   //@ large
     }
@@ -197,7 +197,7 @@ class Solution {
   static long[] allDivisors(long n) {
     List<Long> small = new ArrayList<>(), large = new ArrayList<>();
     for (long d = 1; d * d <= n; d++) {  //@ try
-      if (n % d == 0) {
+      if (n % d == 0) { //@ rest
         small.add(d);                    //@ small
         if (d * d != n) large.add(n / d);   //@ large
       }
@@ -215,7 +215,7 @@ using namespace std;
 vector<long long> allDivisors(long long n) {
   vector<long long> small, large;
   for (long long d = 1; d * d <= n; d++) {   //@ try
-    if (n % d == 0) {
+    if (n % d == 0) { //@ rest
       small.push_back(d);                //@ small
       if (d * d != n) large.push_back(n / d);   //@ large
     }
@@ -233,7 +233,8 @@ vector<long long> allDivisors(long long n) {
       cost: 'At worst √n divisions, when n is prime. Every prime that is found makes the rest smaller, and with it the root. For a trillion only the numbers 2 to 5 are tried.',
       idea: [
         '100 is 2 · 2 · 5 · 5. A divisor of 100 takes some of these primes: none, one or two of the twos, and none, one or two of the fives.',
-        'So begin with the list `[1]`. When you find a prime, take all divisors you had before and multiply them by it. If the prime comes again, multiply the old ones by its square, and so on. At the end sort the list.',
+        'So begin with the list `[1]`. When you find a prime, take all divisors you had before and multiply them by it. If the prime comes again, multiply the old ones by its square, and so on.',
+        'To find the primes, divide by 2, 3, 4 and so on, until the square of the next number is above what is left of `n`. If more than 1 is left then, that is the last prime, so use it too. At the end sort the list.',
       ],
       right: 'A number can be split into primes in only one way. So a divisor of `n` can hold no other primes than `n` itself, and none more often. The list takes every possible choice exactly once: first without the new prime, then with one of it, then with two. Nothing is missing, and nothing is there twice.',
       use: 'When the primes of `n` are needed anyway, or when `n` has many small ones. It also tells you the number of divisors without listing them.',
@@ -248,7 +249,7 @@ vector<long long> allDivisors(long long n) {
         const draw = (at, say, tone, power) => ({ at, say, vars: { n: rest, d, ...(power && { power }) }, found: table(tone) })
         yield draw('begin', 'Each divisor is a product of some of the primes in the number. Without any prime it is the 1, so begin with that.', column(0, 'now'))
         for (; d * d <= rest; d++) {
-          if (rest % d) { yield draw('try', `${d} does not divide ${rest}. Nothing new comes in.`, {}); continue }
+          if (rest % d) { yield draw(['try', 'divides'], `${d} does not divide ${rest}. Nothing new comes in.`, {}); continue }
           old = [...found]; powers = [1]
           let power = 1
           while (rest % d === 0) {
@@ -275,7 +276,7 @@ def all_divisors(n):
     d = 2
     while d * d <= n:                    #@ try
         old, power = list(found), 1
-        while n % d == 0:
+        while n % d == 0: #@ divides
             n //= d                      #@ grow
             power *= d                   #@ grow
             found += [x * power for x in old]   #@ grow
@@ -289,7 +290,7 @@ function allDivisors(n) {
   const found = [1];                     //@ begin
   for (let d = 2; d * d <= n; d++) {     //@ try
     const old = found.length;
-    for (let power = d; n % d === 0; power *= d) {
+    for (let power = d; n % d === 0; power *= d) { //@ divides
       n /= d;                            //@ grow
       for (let i = 0; i < old; i++) found.push(found[i] * power);   //@ grow
     }
@@ -306,7 +307,7 @@ class Solution {
     List<Long> found = new ArrayList<>(List.of(1L));   //@ begin
     for (long d = 2; d * d <= n; d++) {  //@ try
       int old = found.size();
-      for (long power = d; n % d == 0; power *= d) {
+      for (long power = d; n % d == 0; power *= d) { //@ divides
         n /= d;                          //@ grow
         for (int i = 0; i < old; i++) found.add(found.get(i) * power);   //@ grow
       }
@@ -326,7 +327,7 @@ vector<long long> allDivisors(long long n) {
   vector<long long> found = {1};         //@ begin
   for (long long d = 2; d * d <= n; d++) {   //@ try
     int old = found.size();
-    for (long long power = d; n % d == 0; power *= d) {
+    for (long long power = d; n % d == 0; power *= d) { //@ divides
       n /= d;                            //@ grow
       for (int i = 0; i < old; i++) found.push_back(found[i] * power);   //@ grow
     }
