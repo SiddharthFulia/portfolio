@@ -395,7 +395,7 @@ int longestTrip(const vector<int>& prices, int voucher, long long money) {
 from collections import deque
 
 def longest_trip(prices, voucher, money):
-    queue = deque()  # first day and price of a block    @ begin
+    queue = deque()  # first day and price of a block  #@ begin
     first = total = block = best = 0                 #@ begin
     for end, price in enumerate(prices):
         total += price                               #@ come
@@ -416,7 +416,7 @@ def longest_trip(prices, voucher, money):
 `,
         js: `
 function longestTrip(prices, voucher, money) {
-  const blocks = [], queue = [];  // queue: first days of blocks    @ begin
+  const blocks = [], queue = [];  // queue: first days of blocks  //@ begin
   let head = 0, first = 0, total = 0, block = 0, best = 0;  //@ begin
   for (let end = 0; end < prices.length; end++) {
     total += prices[end];                            //@ come
@@ -442,7 +442,7 @@ function longestTrip(prices, voucher, money) {
 class Solution {
   static int longestTrip(int[] prices, int voucher, long money) {
     int n = prices.length, head = 0, tail = 0, first = 0, best = 0;  //@ begin
-    int[] queue = new int[n];  // first days of blocks    @ begin
+    int[] queue = new int[n];  // first days of blocks  //@ begin
     long[] blocks = new long[n];                     //@ begin
     long total = 0, block = 0;                       //@ begin
     for (int end = 0; end < n; end++) {
@@ -474,7 +474,7 @@ class Solution {
 using namespace std;
 
 int longestTrip(const vector<int>& prices, int voucher, long long money) {
-  deque<pair<int, long long>> queue;  // first day and price of a block    @ begin
+  deque<pair<int, long long>> queue;  // first day and price of a block  //@ begin
   long long total = 0, block = 0;                    //@ begin
   int first = 0, best = 0;                           //@ begin
   for (int end = 0; end < (int)prices.size(); end++) {
