@@ -211,7 +211,7 @@ export function jobEnd(job, items) {
   if (job.end === 'done') {
     switch (job.kind) {
       case 'clean': case 'empty-trash': return got ? `Done, ${got}` : 'Done, but no room got free'
-      case 'restart': return one ? `${job.ids[0]} is running again` : 'Everything is running again'
+      case 'restart': return one ? `${job.ids[0]} is running again` : 'The restart is done' // not "everything runs": what its owner has stopped stays that way
       case 'deploy': return 'The deploy is done'
       case 'trash': return 'It is in the trash'
       case 'untrash': return 'It is back in the home folder'
@@ -243,9 +243,11 @@ export const inARow = (names) => (names.length < 2 ? names[0] ?? '' : `${names.s
 export const takesApiAway = (job) => job?.kind === 'deploy' || (job?.kind === 'restart' && (!job.ids?.length || job.ids.some((id) => id === 'all' || id === 'sid-be')))
 
 /** What can be said of a process while a job runs or the server is away. null: the last answer is still true. Until its
-    own turn comes a process runs as before, and from its line "It runs again" on it does so again. */
-export function unsure(name, job, away, lines = []) {
-  if (job && !job.end && takesPart(name, job)) {
+    own turn comes a process runs as before, and from its line "It runs again" on it does so again. One that was stopped on
+    purpose is only started when somebody asks for just that one. */
+export function unsure(name, job, away, lines = [], status = null) {
+  const stays = status === 'stopped' && !job?.ids?.includes(name)
+  if (job && !job.end && !stays && takesPart(name, job)) {
     const own = lines.findLast((l) => l.step === name)
     if (own ? own.ok == null : lines.some((l) => l.step === 'force' || l.step === 'programs')) return 'Restarting'
   }

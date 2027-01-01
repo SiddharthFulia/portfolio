@@ -70,7 +70,7 @@ function Processes({ care, job, lines, away, busy, all, onRestart }) {
       {processes.length ? (
         <ul className="sv-list">
           {processes.map((p) => {
-            const well = wellOf(p.status), up = well === true, open = unsure(p.name, job, away, lines)
+            const well = wellOf(p.status), up = well === true, open = unsure(p.name, job, away, lines, p.status)
             return (
               <li key={p.name} className="sv-process">
                 <div className="sv-name"><b>{p.name}</b><span>{DOES[p.name]}</span></div>
