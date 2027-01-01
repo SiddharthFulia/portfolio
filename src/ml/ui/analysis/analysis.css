@@ -278,3 +278,23 @@
 .mla-side-acts { display: flex; margin-left: -15px; }
 .mla-side td { font-variant-numeric: tabular-nums; }
 .mla-side td[data-best] { font-weight: 700; }
+
+/* ── The report: a sheet over the page, with the paper on it ── */
+.mla-sheet { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; outline: none; background: rgb(var(--bg-c)); color: rgb(var(--ink-1-c)); animation: mla-sheet-in 240ms var(--ease-out) both; }
+.mla-sheet[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.mla-sheet[data-closing] { opacity: 0; transition: opacity 160ms ease-in; animation: none; }
+@keyframes mla-sheet-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.mla-sheet > header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px 16px; padding: 12px clamp(16px, 3vw, 32px); border-bottom: 1px solid var(--line); }
+.mla-sheet h2 { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.3; }
+.mla-sheet header p { margin: 0; }
+.mla-sheet header p:empty { display: none; }
+.mla-sheet-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.mla-sheet-page { min-height: 0; background: rgb(var(--surface-2-c)); }
+.mla-sheet iframe { display: block; width: min(900px, 100%); height: 100%; margin: 0 auto; border: 0; background: #fff; color-scheme: light; }
+.mla-sheet-gone { display: grid; justify-items: start; gap: 16px; width: min(900px, 100%); margin: 0 auto; padding: 32px clamp(16px, 3vw, 32px); }
+@media (max-width: 700px) {
+  .mla-sheet > header { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px 12px; }
+  .mla-sheet-x { grid-area: 1 / 2; margin-right: -12px; }
+  .mla-sheet-acts { grid-area: 2 / 1 / 3 / -1; } .mla-sheet-acts > * { flex: 1 1 150px; }
+}
+@media (prefers-reduced-motion: reduce) { .mla-sheet { animation: none; } }
