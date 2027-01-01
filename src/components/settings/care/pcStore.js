@@ -7,7 +7,7 @@ import { follow } from './follow'
 
 const EVERY = 5000, SOON = 1500, RARELY = 60_000
 //   pc     the last answer of GET /admin/care/pc     error   why there is no newer one
-//   jobs   id -> { lines, end, names, verb, away }, the orders seen from this page
+//   jobs   id -> { lines, end, names, verb, mode, away }, the orders seen from this page
 let now = { pc: null, error: null, jobs: {} }
 const ears = new Set(), following = new Map()
 const set = (change) => { now = { ...now, ...change }; ears.forEach((f) => f()) }
@@ -16,12 +16,12 @@ const change = (id, more) => set({ jobs: { ...now.jobs, [id]: { ...now.jobs[id],
 const STAYS = 20_000 // what worked out is said for a while, then the state beside it says enough
 const forget = (id) => { const jobs = { ...now.jobs }; delete jobs[id]; set({ jobs }) }
 
-function watch(id, names = [], verb = null) {
+function watch(id, names = [], verb = null, mode = null) {
   if (!id || now.jobs[id]) return
-  change(id, { lines: [], end: null, names, verb, away: null })
+  change(id, { lines: [], end: null, names, verb, mode, away: null })
   following.set(id, follow({
     read: (after, how) => readJob(id, after, how),
-    onLine: (line) => change(id, { lines: [...now.jobs[id].lines, line], ...(line.step === 'affected' && { names: (line.items ?? []).map((i) => i.id) }) }),
+    onLine: (line) => change(id, { lines: [...now.jobs[id].lines, line], ...(line.step === 'affected' && !now.jobs[id].names.includes('script') && { names: (line.items ?? []).map((i) => i.id) }) }),
     onAway: (away) => change(id, { away }),
     onEnd: (end) => { following.delete(id); change(id, { end, away: null }); look(); if (end.end === 'done') setTimeout(forget, STAYS, id) },
     onGone: () => { following.delete(id); change(id, { end: { end: 'failed', say: 'How this ended can\'t be read any more. Look at what runs there now.' } }) },
@@ -30,7 +30,7 @@ function watch(id, names = [], verb = null) {
 
 let asking = null, timer = null
 export function look() {
-  asking ??= getPc().then((pc) => { set({ pc, error: null }); for (const p of pc.programs) watch(p.job, [p.name]) }, (error) => set({ error })).finally(() => { asking = null })
+  asking ??= getPc().then((pc) => { set({ pc, error: null }); watch(pc.script?.job, ['script']); for (const p of pc.programs) watch(p.job, [p.name]) }, (error) => set({ error })).finally(() => { asking = null })
   return asking
 }
 function tick() {
@@ -51,15 +51,15 @@ export default usePc
 async function find(names, old) {
   for (let i = 0; i < 20; i += 1) {
     await new Promise((go) => setTimeout(go, 3000)); await look()
-    if (now.pc?.programs.some((p) => p.job && names.includes(p.name) && !old.has(p.job))) return true
+    if ([...(now.pc?.programs ?? []), { ...now.pc?.script, name: 'script' }].some((p) => p.job && names.includes(p.name) && !old.has(p.job))) return true
   }
   return false
 }
 /** Sends an order to the PC. Throws a CareError when it can't be given. UNSURE and its `later`: as in store.js. */
 export async function press(order, password) {
   if (password !== undefined) await openCare(password)
-  const names = order.list.map((i) => i.key), old = new Set(now.pc?.programs.map((p) => p.job))
-  try { const job = await pressPc(order.pc); watch(job.id, names, order.pc.do) } catch (e) { if (e.data?.job) watch(e.data.job.id, e.data.job.ids); look(); throw e.code === 'AWAY' ? new CareError('UNSURE', '', { later: find(names, old) }) : e }
+  const names = order.names ?? order.list.map((i) => i.key), old = new Set([now.pc?.script?.job, ...(now.pc?.programs.map((p) => p.job) ?? [])])
+  try { const job = await pressPc(order.pc); watch(job.id, names, order.pc.do, order.pc.mode) } catch (e) { if (e.data?.job) watch(e.data.job.id, e.data.job.ids); look(); throw e.code === 'AWAY' ? new CareError('UNSURE', '', { later: find(names, old) }) : e }
   look(); tick()
 }
 /** The newest order that is about this program, if this page has seen one. */
