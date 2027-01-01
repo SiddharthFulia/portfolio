@@ -16,7 +16,7 @@ function Inside({ order, begin, onMode, onClose }) {
   const id = useId(), first = useRef(null), secret = useRef(null), on = useRef(true)
   const { list = [], none, modes, after, ok, look } = order
   // What is at work comes and goes while the question is open. Its list keeps its height, so no button moves under a hand.
-  const steady = (el) => { if (el && modes && !el.style.height) el.style.height = `${Math.max(el.offsetHeight, 92)}px` }
+  const steady = (el) => { if (el && modes && !el.style.length) el.style.setProperty('--tall', `${Math.max(el.offsetHeight, 92)}px`) }
   useEffect(() => { on.current = true; first.current?.focus(); return () => { on.current = false } }, [])
   const spelled = !order.word || word.trim().toLowerCase() === order.word, ready = spelled && (!locked || password)
 

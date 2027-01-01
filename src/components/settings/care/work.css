@@ -41,8 +41,10 @@
 .cr-modes { display: grid; gap: 8px; margin: 4px 0 2px; padding: 0; border: 0; }
 @media (min-width: 560px) { .cr-modes { grid-template-columns: 1fr 1fr; } }
 /* Always half a row more than whole ones: so one sees that it goes on. */
-.cr-ask-list[data-live] { max-height: 214px; }
+.cr-ask-list[data-live] { height: var(--tall, auto); max-height: 214px; }
 @media (max-height: 750px) { .cr-ask-list[data-live] { max-height: 152px; } }
+/* On a phone a row can take two lines, so that would end anywhere. The whole question moves there, and the list shows all of it. */
+@media (max-width: 559px) { .cr-ask-list[data-live] { height: auto; min-height: var(--tall, 0); max-height: none; } }
 .cr-modes label { display: grid; align-content: start; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: border-color 0.2s, background-color 0.2s; }
 .cr-modes input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: rgb(var(--accent-c)); }
 .cr-modes b { font-size: 0.9375rem; font-weight: 600; }
