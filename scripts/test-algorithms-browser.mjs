@@ -418,7 +418,7 @@ if (!names.length && !oldOnly) {
     if (lang === 'java') { await closed.click(); await press('My code'); await press('Submit') } else say(!await closed.count(), `${lang}, the solution was opened before, so nothing is hidden any more`)
     say(wrong && await ends('Wrong answer.*of .* tests passed') && /A different answer, too long to show here/.test(await page.locator('.alg-detail').textContent()), `${lang}, a long wrong answer: ${await status.textContent()} ${(await page.locator('.alg-detail').textContent()).slice(-90)}`)
   }
-  for (const [is, text] of [[500, 'Not run The server did not answer properly'], [429, 'Not run You have used your runs for now\\. Try again in 38 seconds\\.'], [503, 'having a rest. The next try is possible in 2 minutes.$'], ['dead', 'does not answer right now|Could not reach'], ['silent', 'does not answer right now']]) {
+  for (const [is, text] of [[500, 'Not run The server did not answer properly'], [429, 'Not run You have used your runs for now\\. Try again in 38 seconds\\.'], [503, 'having a rest. The next try is possible in 2 minutes.$'], ['dead', 'does not answer right now|The server did not answer'], ['silent', 'does not answer right now']]) {
     service = is
     await page.goto(`${at}?lang=cpp`); await editor.waitFor(); await put(good('cpp')); await press('Run')
     say(await ends(text, 40000), `the service says ${is}: ${await status.textContent()}`)
