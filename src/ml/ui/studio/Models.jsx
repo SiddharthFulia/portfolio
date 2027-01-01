@@ -29,7 +29,7 @@ export default function Models({ plan }) {
   const { advice, slug, model, entry, way, params, facts } = plan, [seek, setSeek] = useState(''), [all, setAll] = useState(false), [finder, setFinder] = useState(false)
   const word = seek.trim().toLowerCase(), hit = ({ model: m }) => !word || [m.title, ...m.also, m.family, m.about].join(' ').toLowerCase().includes(word)
   const pressed = entry && !advice.first.some((a) => a.model.slug === slug) ? advice.more.find((a) => a.model.slug === slug) : null
-  const more = advice.more.filter(hit), not = advice.not.filter(hit), settings = settingsOf(model, way), rows = rowsFor(entry, facts.n)
+  const more = advice.more.filter((a) => !a.part && hit(a)), some = advice.more.filter((a) => a.part && hit(a)), not = advice.not.filter(hit), settings = settingsOf(model, way), rows = rowsFor(entry, facts.n)
   return (
     <>
       <div className="mlst-models" role="radiogroup" aria-label="Models that suit this table">
@@ -44,9 +44,11 @@ export default function Models({ plan }) {
             <Input size="large" allowClear prefix={<Search size={17} aria-hidden />} value={seek} onChange={(e) => setSeek(e.target.value)} placeholder="Search models" aria-label="Search models" />
             <div className="ml-well mlst-list" role="radiogroup" aria-label="All models" tabIndex={-1}>
               {[...advice.first.filter(hit), ...more].map((a) => <Row key={a.model.slug} of={a} on={a.model.slug === slug} onPress={() => plan.choose(a.model.slug)} />)}
+              {some.length > 0 && <h3 className="ml-small">These learn from the {many(facts.n)} rows you see, not from all</h3>}
+              {some.map((a) => <Row key={a.model.slug} of={a} on={a.model.slug === slug} onPress={() => plan.choose(a.model.slug)} />)}
               {not.length > 0 && <h3 className="ml-small">These can’t take your table</h3>}
               {not.map((a) => <Row key={a.model.slug} of={a} off />)}
-              {!more.length && !not.length && !advice.first.some(hit) && <p className="ml-small">Nothing with “{seek}”. Try “tree” or “network”.</p>}
+              {!more.length && !some.length && !not.length && !advice.first.some(hit) && <p className="ml-small">Nothing with “{seek}”. Try “tree” or “network”.</p>}
             </div>
           </div>
         )}
@@ -58,7 +60,8 @@ export default function Models({ plan }) {
             <h3 className="text-h3">{entry.title}</h3>
             <Link className="ml-link ml-small" to={`/ml/${slug}`}>How it works <ArrowUpRight size={14} aria-hidden /></Link>
           </header>
-          {rows < facts.n && <p className="ml-small">It learns from {many(rows)} of your {many(facts.n)} rows, drawn by chance. More would take too long.</p>}
+          {facts.large && <p className="ml-small">{entry.stream ? `It learns from all ${facts.large.about ? 'about ' : ''}${many(facts.rows)} rows, piece by piece.` : `It learns from the ${many(Math.min(rows, facts.n))} rows you see. To learn from all of them, take one of the models at the top.`}</p>}
+          {rows < facts.n && !facts.large && <p className="ml-small">It learns from {many(rows)} of your {many(facts.n)} rows, drawn by chance. More would take too long.</p>}
           {model.ways?.length > 1 && (
             <div className="mlst-ways">
               <span className="ml-param-name">Way to train</span>

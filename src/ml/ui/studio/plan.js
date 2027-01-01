@@ -83,7 +83,10 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
     turn.current++; stop.current?.abort()
     arrive(table, { kind: 'dataset', name, ...source }, { ...(recipe ? choicesOf(table, recipe) : {}), ...more })
   }, [arrive])
-  const leave = useCallback(() => { turn.current++; stop.current?.abort(); put((old) => ({ ...EMPTY, slug: old.chosen ? old.slug : null, chosen: old.chosen })) }, [])
+  const taken = useRef(null), now = useRef(asked) // the sample of the address is taken once: after “Another table” it stays away
+  now.current = asked
+  // the model stays when it was chosen by hand; that of a run found again goes with it
+  const leave = useCallback(() => { taken.current = now.current; turn.current++; stop.current?.abort(); put((old) => ({ ...EMPTY, slug: old.chosen === true ? old.slug : null, chosen: old.chosen === true })) }, [])
   const kind = useCallback(async (at, to) => {
     const table = await changeKind(s.table, at, to)
     put((old) => {
@@ -93,7 +96,7 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
     })
   }, [s.table])
 
-  useEffect(() => { if (asked && !held && s.stage === 'empty' && !s.trouble) take(asked) }, [asked, held]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!asked) taken.current = null; else if (!held && s.stage === 'empty' && !s.trouble && taken.current !== asked) { taken.current = asked; take(asked) } }, [asked, held]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { table, source, task, target, off, encode } = s
   const facts = useMemo(() => {

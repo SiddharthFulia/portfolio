@@ -1,7 +1,7 @@
 // Which models go with a table and a question, the fitting ones first, each with one sentence why.
 //
-//   facts   { task, y: 'number' | 'class' | 'none', n, d, classes, target }      what is known of the table
-//   advise(models, facts)  → { first: [{ model, why }], more: [{ model, why }], not: [{ model, why }] }
+//   facts   { task, y: 'number' | 'class' | 'none', n, d, classes, target, large }      what is known of the table; large: n rows are only its beginning
+//   advise(models, facts)  → { first: [{ model, why }], more: [{ model, why, part }], not: [{ model, why }] }      part: it can't read a large table in pieces
 //   whyNot(model, facts)   → null, or the sentence that says why it can't take these data
 //   rowsFor(model, n)      how many of n rows it learns from here
 const many = (v) => Math.round(v).toLocaleString('en-US')
@@ -108,8 +108,9 @@ export function advise(models, facts) {
   for (const model of models) {
     const why = whyNot(model, facts), known = order.get(model.slug)
     if (why) not.push({ model, why })
-    else fit.push({ model, why: known?.why ?? model.about, at: known?.at ?? 40 })
+    else { const part = !!facts.large && !model.stream; fit.push({ model, part, why: known?.why ?? model.about, at: (known?.at ?? 40) + (part ? 100 : 0) }) }
   }
   fit.sort((a, b) => a.at - b.at)
-  return { first: fit.slice(0, 4), more: fit.slice(4), not }
+  const first = Math.min(4, fit.filter((a) => !a.part).length || 4)
+  return { first: fit.slice(0, first), more: fit.slice(first), not }
 }
