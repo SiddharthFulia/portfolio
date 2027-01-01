@@ -138,16 +138,17 @@ class Solution {
 `,
         cpp: `
 #include <algorithm>
+#include <bitset>
 #include <string>
-#include <unordered_set>
 using namespace std;
 
 int longestStretch(const string& text) {
   int best = 0, n = text.size();
   for (int start = 0; start < n; start++) {                    //@ start
-    unordered_set<char> letters;                               //@ start
+    bitset<128> letters;                                       //@ start
     int end = start;
-    while (end < n && letters.insert(text[end]).second) {      //@ run
+    while (end < n && !letters[text[end]]) {                   //@ run
+      letters.set(text[end]);                                  //@ run
       end++;                                                   //@ run
     }
     best = max(best, end - start);                             //@ run
