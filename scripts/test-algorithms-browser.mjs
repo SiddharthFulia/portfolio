@@ -27,7 +27,7 @@ const all = await allProblems(), problems = panelOnly ? [] : all.filter((p) => !
 const strange = names.filter((n) => !all.some((p) => p.slug === n))
 if (strange.length) { console.log(`FAIL there is no such problem here: ${strange.join(', ')}`); process.exit(1) }
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
-let bad = 0
+let bad = 0, handed = 0
 const say = (ok, text) => { if (!ok) bad++; if (!ok || !names.length) console.log(`${ok ? '  ok ' : 'FAIL '} ${text}`) }
 
 /* ── The compiler service, on this machine ── */
@@ -202,7 +202,7 @@ if (!submitOnly) say(!bad, `${panelOnly ? 'overview and sections' : `${problems.
 if (!panelOnly && !once) {
   const langs = ['js', ...(PYODIDE ? ['python'] : []), ...(COMPILERS ? ['java', 'cpp'] : [])], rest = [...problems]
   const before = bad
-  let handed = 0, again = 0
+  let again = 0
   await Promise.all([0, 1, 2].map(async () => {
     const page = await open()
     for (let p = rest.shift(); p; p = rest.shift()) for (const lang of langs) {
@@ -446,5 +446,5 @@ if (!names.length) {
 }
 await browser.close()
 if (COMPILERS) say(!tooLoud, `${tooLoud} programs printed more than ${KEPT} letters`)
-console.log(bad ? `\n${bad} thing(s) to mend.` : `All right. ${panelOnly ? 'The overview' : `${problems.length} pages`}.`)
+console.log(bad ? `\n${bad} thing(s) to mend.` : `All right. ${panelOnly ? 'The overview' : `${problems.length} pages${handed ? `, our solution handed in ${handed} times` : ''}`}.`)
 process.exit(bad ? 1 : 0)
