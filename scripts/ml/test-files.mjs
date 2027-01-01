@@ -101,13 +101,13 @@ function zip(files, { comment = '', before = '', way = 8, flags = 0x800, sum = 0
   return Buffer.concat([...parts, dir, le(4, 0x06054b50), le(2, 0, 0, files.length, files.length), le(4, dir.length, at - parts[0].length), le(2, comment.length), Buffer.from(comment)])
 }
 
-/** Every cell of both, as texts: the same letters, or the same number to the last bit. */
+/** Every cell of both, as texts: the same letters, or the same number to the last bit. Of a long whole number every digit counts: two of them can be the same as numbers here. */
 async function cellsOf(f, asked) { const rows = []; await eachRow(f, (cells) => rows.push(cells), { name: f.name, ...asked }); return rows }
 function unlike(a, b) {
   if (a.length !== b.length) return `${a.length} rows ≠ ${b.length}`
   for (let i = 0; i < a.length; i++) for (let j = 0; j < Math.max(a[i].length, b[i].length); j++) {
     const v = a[i][j] ?? '', w = b[i][j] ?? ''
-    if (v !== w && !(isMissing(v) && isMissing(w)) && !(v !== '' && w !== '' && Number(v) === Number(w))) return `row ${i + 1}, cell ${j + 1}: ${JSON.stringify(v)} ≠ ${JSON.stringify(w)}`
+    if (v !== w && !(isMissing(v) && isMissing(w)) && !(v !== '' && w !== '' && Number(v) === Number(w) && !(/^-?\d{16,}$/.test(w) && /^-?\d+$/.test(v)))) return `row ${i + 1}, cell ${j + 1}: ${JSON.stringify(v)} ≠ ${JSON.stringify(w)}`
   }
   return null
 }

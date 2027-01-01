@@ -318,6 +318,14 @@ def parquet():
     write('one row', 'row.parquet', table.select(['double', 'word', 'us']).slice(3, 1))
     pq.write_table(table.slice(0, 0), path('no-rows.parquet'))
     note('no rows', 'no-rows.parquet', refused='no rows')
+    # one wrong bit in the middle of the numbers: nothing but the sum of the page can tell
+    pq.write_table(table.select(['double']), path('wrong.parquet'), compression='none', use_dictionary=False, write_page_checksum=True)
+    with open(path('wrong.parquet'), 'r+b') as f:
+        f.seek(9000)
+        b = f.read(1)[0]
+        f.seek(9000)
+        f.write(bytes([b ^ 1]))
+    note('a wrong bit in a page with a check sum', 'wrong.parquet', refused='damaged or not complete')
     many = pa.table({f'c{j}': r.integers(0, 99, 30) for j in range(1001)})
     write('1,000 columns', 'columns.parquet', many.select(range(1000)))
     pq.write_table(many, path('columns1.parquet'))
