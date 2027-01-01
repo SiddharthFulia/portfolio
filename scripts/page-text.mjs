@@ -18,6 +18,7 @@ import { toolNotes } from './tool-notes.mjs'
 import { toolTexts } from './tool-text.mjs'
 import { problemText, problemsOn, sectionText, topicOf } from './algorithms/text.mjs'
 import { signs } from '../src/algorithms/scene/words.js'
+import { modelText } from './ml/text.mjs'
 
 const src = (file) => new URL(`../src/${file}`, import.meta.url)
 const read = (file) => readFileSync(src(file), 'utf8').replaceAll('\r\n', '\n')
@@ -181,6 +182,24 @@ const TEXT = {
       + section('Questions and answers', t.questions.map((q) => `<h3>${rich(q.question)}</h3>${p(rich(q.answer))}`).join(''))
       + section('Go on with', about(t.related), t.topics.length ? p('Lessons on what it is built on: ', ...inRow(t.topics)) : '')
       + section(`More in ${t.section.title}`, names(apart(EXTRAS['/algorithms'].filter((i) => i.within === item.within), item, 5)))
+  },
+  Model: async ({ item }) => {
+    const t = await modelText(item.path.split('/').at(-1)), say = (s) => rich(s.replace(/\$([^$]+)\$/g, '`$1`')), tex = (s) => `<p><code>${esc(s)}</code></p>`, points = (list) => `<ul>${list.map((x) => `<li>${say(x)}</li>`).join('')}</ul>`
+    const signsOf = (x) => (x.signs?.length ? list(x.signs.map(([s, what]) => [new Html(`<code>${esc(s)}</code>`), `: ${what}`])) : '')
+    return p(`${t.family}. Level: ${t.level.toLowerCase()}.${t.also.length ? ` Also known as ${t.also.join(', ')}.` : ''}`)
+      + section('The idea', t.idea.map((x) => p(say(x))).join(''))
+      + section('What happens while it trains', list(t.phases.map((x) => [`${x.title}: `, say(x.say)])))
+      + section('The maths', t.math.map((x) => `<h3>${esc(x.title)}</h3>${tex(x.tex)}${p(say(x.say))}${signsOf(x)}`).join(''))
+      + (t.derive.length ? section('How the formula comes about', `<ol>${t.derive.map((x) => `<li><code>${esc(x.tex)}</code> ${say(x.say)}</li>`).join('')}</ol>`) : '')
+      + (t.flow ? section('Training as a differential equation', t.flow.tex ? tex(t.flow.tex) : '', p(say(t.flow.say)), signsOf(t.flow)) : '')
+      + (t.ways.length ? section('Ways to train it', t.ways.map((w) => `<h3>${esc(w.title)}</h3>${p(say([w.say, w.good, w.bad].filter(Boolean).join(' ')))}`).join('')) : '')
+      + (t.settings.length ? section('Settings', list(t.settings.map(([name, x]) => [name, x ? `: ${x}` : '']))) : '')
+      + (t.cost ? section('What it costs', table(['Training', 'Predicting', 'Memory'], [[maths(t.cost.train ?? ''), maths(t.cost.predict ?? ''), maths(t.cost.memory ?? '')]]), p(say(t.cost.say ?? ''))) : '')
+      + section('Good at', points(t.good)) + section('Bad at', points(t.bad)) + section('Common mistakes', points(t.mistakes.map((x) => (typeof x === 'string' ? x : `**${x.title}** ${x.say ?? x.text}`))))
+      + section('Code in Python', [['From scratch, with NumPy', t.code.numpy], ['With a library', t.code.library]].filter(([, x]) => x).map(([name, x]) => `<h3>${name}</h3><pre><code>${esc(x.trim())}</code></pre>`).join(''))
+      + (t.sources.length ? section('Sources', list(t.sources.map((s) => link(s.url, s.title)))) : '')
+      + section('Go on with', about([...t.related, ...t.near.filter((n) => !t.related.some((r) => r.path === n.path))]), p('Or ', link('/ml/studio', 'train it on your own data'), '.'))
+      + (t.row.length ? section(`More in ${t.family}`, names(t.row)) : '')
   },
   Problems: async ({ item }) => {
     const t = await sectionText(item.path.split('/').at(-1))

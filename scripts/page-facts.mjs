@@ -72,7 +72,7 @@ function whatItIs(page, text) {
   }
   const mine = { inLanguage: 'en', author: OWNER }
   const above = kind && trail.at(-2), isPartOf = above && { '@type': 'CollectionPage', name: above.name, url: SITE + above.path }
-  if (kind === 'Algorithm' || kind === 'Problem' || LESSONS.includes(path)) {
+  if (kind === 'Algorithm' || kind === 'Problem' || kind === 'Model' || LESSONS.includes(path)) {
     const problem = PROBLEMS.get(path), languages = languagesIn(text)
     return {
       '@type': 'LearningResource', ...it, ...mine, isAccessibleForFree: true, isPartOf,

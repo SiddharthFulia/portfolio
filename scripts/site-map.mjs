@@ -26,7 +26,7 @@ export function pictureOf(place) {
   return file && existsSync(new URL(`.${file}`, PUBLIC)) ? { file, width, height } : null
 }
 
-const PARTS = { tools: 'tools', codex: 'games', algorithms: 'learn', science: 'science' }
+const PARTS = { tools: 'tools', codex: 'games', algorithms: 'learn', ml: 'learn', science: 'science' }
 const xml = (tag, spaces, rows) => `<?xml version="1.0" encoding="UTF-8"?>\n<${tag} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${spaces}>\n${rows.join('\n')}\n</${tag}>\n`
 
 /** File name → content: sitemap.xml and the parts it names. `changed`: address → when, or nothing. */
