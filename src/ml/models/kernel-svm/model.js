@@ -157,8 +157,8 @@ function tally(f, n, pairs, k) {
 }
 /** The number a of _svm/sure.js: at most 900 rows (more with many classes) in thirds, each scored by borders made from the other two. */
 function sureness(kernel, Z, y, n, d, k, pairs, C, rng, room) {
-  const size = Math.min(n, clip(300 * k, 900, 3000)), rows = size < n ? rng.some(n, size) : rng.order(n), P = pairs.length, f = new Float64Array(size * P);
-  if (size < 6 || !P) return 1;
+  const size = Math.min(n, clip(300 * k, 900, 3000)), rows = size < n ? rng.some(n, size) : rng.order(n), G = new Float64Array(size * k);
+  if (size < 6 || !pairs.length) return 1;
   const mean = new Float64Array(d), scale = new Float64Array(d).fill(1);
   for (let part = 0; part < 3; part++) {
     const train = rows.filter((_, i) => i % 3 !== part), test = rows.filter((_, i) => i % 3 === part), book = ledger();
@@ -168,15 +168,16 @@ function sureness(kernel, Z, y, n, d, k, pairs, C, rng, room) {
       const one = solve(problem(kernel, takeRows(Z, d, mine), side, mine.length, d, C, { tol: 1e-2, most: 20000, way: 'second', room }));
       return { ...book.enter(one, mine), b: shift(one) };
     });
-    distances({ kernel, mean, scale, d, sv: takeRows(Z, d, book.rows), m: book.rows.length, pairs: made }, takeRows(Z, d, test), test.length).forEach((v, i) => { f[(Math.floor(i / P) * 3 + part) * P + (i % P)] = v; });
+    const V = votes({ kernel, mean, scale, d, k, sv: takeRows(Z, d, book.rows), m: book.rows.length, pairs: made.map((one, q) => ({ ...pairs[q], ...one })) }, takeRows(Z, d, test), test.length);
+    for (let i = 0; i < test.length; i++) G.set(V.subarray(i * k, (i + 1) * k), (i * 3 + part) * k);
   }
-  return slopeOf(tally(f, size, pairs, k), take(y, rows), size, k);
+  return slopeOf(G, take(y, rows), size, k);
 }
 
 /* ── The trained model ── */
 /** The distance (in units of the margin) of each row of X to every border: n × pairs. */
-function distances({ kernel, mean, scale, d, sv, m, pairs }, X, n) {
-  const P = pairs.length, out = new Float64Array(n * P), z = new Float64Array(d), K = new Float64Array(m), square = squares(sv, m, d);
+function distances({ kernel, mean, scale, d, sv, m, pairs }, X, n, out = new Float64Array(n * pairs.length)) {
+  const P = pairs.length, z = new Float64Array(d), K = new Float64Array(m), square = squares(sv, m, d);
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < d; j++) z[j] = (X[i * d + j] - mean[j]) / scale[j];
     fill(kernel, sv, square, m, d, z, 0, K);
@@ -184,17 +185,25 @@ function distances({ kernel, mean, scale, d, sv, m, pairs }, X, n) {
   }
   return out;
 }
+/** tally of the distances, in blocks of rows: 180 classes are 16,110 borders, and the distances of 3,000 rows to all of them would take 387 MB. */
+function votes(state, X, n) {
+  const { d, k, pairs } = state, size = Math.max(1, Math.floor(1e6 / pairs.length));
+  if (n <= size) return tally(distances(state, X, n), n, pairs, k);
+  const G = new Float64Array(n * k), room = new Float64Array(size * pairs.length);
+  for (let at = 0; at < n; at += size) { const m = Math.min(size, n - at); G.set(tally(distances(state, X.subarray(at * d, (at + m) * d), m, room.subarray(0, m * pairs.length)), m, pairs, k), at * k); }
+  return G;
+}
 function predict(state, X, n) {
   const { k, pairs, present } = state, out = new Float64Array(n).fill(present[0]);
   if (!pairs.length) return out;
-  const G = tally(distances(state, X, n), n, pairs, k);
+  const G = votes(state, X, n);
   for (let i = 0; i < n; i++) for (const c of present) if (G[i * k + c] > G[i * k + out[i]]) out[i] = c;
   return out;
 }
 function proba(state, X, n) {
   const { k, pairs, present, sure } = state, seen = new Uint8Array(k);
   for (const c of present) seen[c] = 1;
-  return shareOf(pairs.length ? tally(distances(state, X, n), n, pairs, k) : new Float64Array(n * k), sure, n, k, seen);
+  return shareOf(pairs.length ? votes(state, X, n) : new Float64Array(n * k), sure, n, k, seen);
 }
 
 /* ── Pictures ── */
@@ -386,7 +395,7 @@ export default {
     // steps for each row: measured with every kernel on tables with groups and on pure noise, above nearly all of them
     const hard = { second: { linear: 2.2, poly: 4.5 }, first: { rbf: 1.2, sigmoid: 1.2, linear: 4, poly: 8 }, random: { rbf: 6.5, sigmoid: 6.5, linear: 21, poly: 26 } }[way ?? 'second'][params.kernel] ?? 1, one = way === 'random' ? 17 : 7;
     const steps = Math.min(params.steps, 500 + m * (0.5 + 2.2 * params.C ** 0.55) * hard), again = way === 'random' ? 2 : clip(0.3 * params.C ** 0.3, 0.3, 1) * Math.max(0, 1 - kept / m), rows = Math.max(Math.min(m, 2 * steps), m <= kept ? 0 : again * steps);      // again: share of the steps whose row is no longer kept. Measured on ten data sets, above all of them
-    return { ops: (look && way === 'random' ? 2 : 1) * pairs * (one * m * steps + 1.6 * rows * m * (d + 5)) + 2e7 + 100 * Math.min(n, 3000) * (d + 14) * (pairs + 4) + (look ? 1.2e8 + 4 * n * 2000 * (d + 14) * (classes - 1) : 0) + 10 * n * d, bytes: 8 * n * kept + 8 * n * d * 3 + 200 * n + 1e7 + 40000 * d + (look ? 1.5e7 + 2028 * 8 * 2 * d : 0) };
+    return { ops: (look && way === 'random' ? 2 : 1) * pairs * (one * m * steps + 1.6 * rows * m * (d + 5)) + 2e7 + 100 * Math.min(n, 3000) * (d + 14) * (pairs + 4) + (look ? 1.2e8 + 4 * n * 2000 * (d + 14) * (classes - 1) : 0) + 10 * n * d, bytes: 8 * n * kept + 8 * n * d * 3 + 200 * n + 1e7 + 40000 * d + (pairs > 1 ? 8e6 + pairs * (1300 + 12 * m) : 0) + (look ? 1.5e7 + 2028 * 8 * 2 * d : 0) };
   },
   grads: ({ X, y, n, d, params, rng }) => {                 // what SMO climbs, as something to go down: ½ Σ Σ α α s s K − Σ α
     const Z = standardise(X, n, d).X, m = Math.min(n, 40), A = Z.subarray(0, m * d), kernel = kernelOf(params, Z, n, d), row = matrixOf(kernel, A, m, d), s = Array.from(take(y, Array.from({ length: m }, (_, i) => i)), (v) => (v > 0 ? 1 : -1));
