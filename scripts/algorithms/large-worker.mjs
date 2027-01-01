@@ -3,11 +3,14 @@ import { parentPort, workerData } from 'node:worker_threads'
 import { inputOf, testsOf } from '../../src/algorithms/code/tests.js'
 import { runJs } from './run-code.mjs'
 
-const { file, way, ms } = workerData
+// The first input that takes too long gets `ms`, the ones behind it `then`. Without it they are left out.
+const { file, way, names, ms, then } = workerData
 const { default: p } = await import(file)
-let late = false
-for (const [i, t] of testsOf(p).filter((x) => x.make).entries()) {
-  const input = late ? null : inputOf(t), start = performance.now(), [r] = late ? [{ error: 'left out' }] : runJs(p, p.approaches[way].code.js, [input], { ms })
-  if (r.error) late = true
-  parentPort.postMessage({ i, ...r, ms: performance.now() - start })
+const tests = new Map(testsOf(p).map((t) => [t.name, t]))
+let most = ms
+for (const [i, name] of names.entries()) {
+  if (!most) { parentPort.postMessage({ i, error: 'left out', late: true }); continue }
+  const input = inputOf(tests.get(name)), start = performance.now(), [r] = runJs(p, p.approaches[way].code.js, [input], { ms: most }), late = /timed out/.test(r.error)
+  parentPort.postMessage({ i, ...r, late, ms: performance.now() - start })
+  if (late) most = then
 }

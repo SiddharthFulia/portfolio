@@ -5,16 +5,18 @@
 //   … node scripts/test-algorithms.mjs --changed                   what git sees as new or changed
 //   --no-compile   leaves out Java and C++
 //   LANES=4 …      fewer programs at once, when others need this machine too
-//   --show         prints the steps of the first example
+//   --show         prints the steps of the first example, and which tests find each wrong answer
+//   --catches      prints the wrong answers that each hidden test finds, to paste into `catches`
 //   --loud         with the tasks made up for this script, one of them prints and fails all the time
 //
-// For each approach: the examples and named cases in every language, 200 random
+// For each approach: the examples and small hidden tests in every language, 200 random
 // inputs in JavaScript and Python and 24 in Java and C++, compared with the simplest
-// approach; the large tests in JavaScript and Python; the steps end with the right
-// answer and never point outside their data; the work grows as the stated time says;
-// every number in a limit is reached by a test; the wrong answers people give fail,
-// the most common one at a sample. <folder> holds gcc/ (w64devkit) and
-// jdk/, unpacked. At most four of these scripts compile at the same time.
+// approach; the steps end with the right answer and never point outside their data; the
+// work grows as the stated time says. The hidden tests reach every number in the limits
+// and the least and most of every field, in time, and what `catches` says about them is
+// true. The wrong answers people give fail, the most common one at a sample, and a hidden
+// test finds each of them. <folder> holds gcc/ (w64devkit) and jdk/, unpacked. At most
+// four of these scripts compile at the same time.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -26,10 +28,10 @@ import { starter } from '../src/algorithms/code/starters.js'
 import { STANDARD, withoutMarks } from '../src/algorithms/code/languages.js'
 import { PICTURES } from '../src/algorithms/pictures.js'
 import { SECTIONS } from '../src/algorithms/sections.js'
-import { inputOf, isRight, testsOf } from '../src/algorithms/code/tests.js'
+import { isRight, testsFor, testsOf } from '../src/algorithms/code/tests.js'
 import { ROOM } from '../src/algorithms/code/room.js'
 import { guard } from '../src/algorithms/code/guard.js'
-import { LIMITS } from '../src/algorithms/run/limits.js'
+import { LIMITS, limitsOf } from '../src/algorithms/run/limits.js'
 import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
 import { rowsOf } from '../src/algorithms/scene/layouts/index.js'
 import { powerOf } from '../src/algorithms/cost.js'
@@ -39,7 +41,8 @@ import { arrange, beside } from '../src/algorithms/ui/fit.js'
 import { checkText, holeIn, sameSamples, twins } from './algorithms/check-text.mjs'
 import { allProblems } from './algorithms/files.mjs'
 import { FIXTURES, LOUD, WIDE } from './algorithms/fixtures.mjs'
-import { compilers, countWork, runCpp, runJava, runJs, runPython, turnToCompile } from './algorithms/run-code.mjs'
+import { checkReach, claimsOf, makeTests, rolled, timeComplaint } from './algorithms/hidden.mjs'
+import { LANES, compilers, countWork, runCpp, runJava, runJs, runPython, turnToCompile } from './algorithms/run-code.mjs'
 
 const args = process.argv.slice(2), flags = new Set(args.filter((a) => a.startsWith('--'))), names = args.filter((a) => !a.startsWith('--'))
 const began = Date.now(), problems = []
@@ -73,123 +76,99 @@ const sound = asked.filter((p) => { const found = checkText(p, slugs); found.for
 for (const p of all) if (!asked.includes(p)) checkText(p, slugs)
 for (const [slug, t] of [...twins(all, new Set(asked.map((p) => p.slug))), ...sameSamples(all, new Set(asked.map((p) => p.slug)))]) fail(slug, t)
 
-/* ── The limits of a task and its tests ── */
-const flat = (v) => (Array.isArray(v) ? v.flatMap(flat) : [v])
-// How long the lists are and how large the numbers, for each field
-function reach(call, inputs) {
-  const seen = new Set()
-  for (const [key, field] of Object.entries(call.takes)) {
-    let least = Infinity, most = -Infinity, low = Infinity, high = -Infinity
-    for (const x of inputs) {
-      const v = x[key], items = field.type === 'tree' ? v.filter((y) => y !== null) : v.cells ?? v
-      if (typeof items !== 'number') { least = Math.min(least, items.length); most = Math.max(most, items.length) }
-      for (const n of flat(v.cells ?? v)) if (typeof n === 'number') { low = Math.min(low, n); high = Math.max(high, n) }
-    }
-    for (const n of [least, most, low, high]) seen.add(n)
-    if (field.upTo !== undefined && most !== field.upTo) seen.short = `${key} goes up to ${field.upTo}, the longest test has ${most}`
-  }
-  return seen
-}
-function checkLimits(p, tests, bad) {
-  const inputs = tests.map((t) => t.input), seen = reach(p.call, inputs)
-  if (seen.short) bad(seen.short)
-  for (const l of p.limits) {
-    if (l.met) { if (!inputs.some((x) => l.met(x))) bad(`no test comes to the limit “${l.is}”`); continue }
-    for (const [n] of l.is.matchAll(/-?\d[\d,]*/g)) if (!seen.has(+n.replaceAll(',', ''))) bad(`the limit “${l.is}” names ${n}, but no test comes to it`)
-  }
-}
-
 /* ── Wrong answers have to fail ── */
+// By three tests or more, the first one by a sample, and each by a hidden test, which
+// says so in `catches`. What `catches` says is looked at too.
 const ENOUGH = 3
 function checkWrong(p, tests, bad) {
-  const near = tests.filter((t) => !t.make), far = tests.filter((t) => t.make)
-  const answers = (code, list, ms) => runJs(p, code, list.map((t) => t.input), { ms }).map((r) => r.out)
-  const first = answers(p.approaches[0].code.js, near), wants = near.map((t, i) => (t.group === 'sample' ? t.want : first[i]))
-  const seen = new Map()
-  // The tests that find it. One that never ends is not run on all of them.
-  const caughtBy = (code, list, wanted, ms) => {
-    let late = 0
-    const got = [], found = list.filter((t, i) => {
-      if (late === ENOUGH) return false
-      const [r] = runJs(p, code, [t.input], { ms }), slow = /timed out/.test(r.error)
-      late += slow
-      got.push(r.error ?? r.out)
-      return slow ? !t.make : r.error || !sameAnswer(p, r.out, wanted[i], t.input)
-    })
-    return [found, JSON.stringify(got)]
-  }
+  const first = p.approaches[0].code.js, best = p.approaches.at(-1).code.js, seen = new Map()
+  // The simplest solution answers the small tests, the last one the large ones.
+  const wants = tests.map((t) => (t.group === 'sample' ? t.want : runJs(p, t.make ? best : first, [t.input], { ms: t.make ? 6000 : 3000 })[0].out))
+  const named = new Map(tests.map((t) => [t, new Set()]))
   p.wrong.forEach((w, n) => {
     now(`${p.slug}, wrong answer “${w.name}”`)
     const say = (t) => bad(`wrong answer “${w.name}”: ${t}`)
-    const [broken] = runJs(p, w.js, [near[0].input], { ms: 500 })
+    const [broken] = runJs(p, w.js, [tests[0].input], { ms: 500 })
     if (/SyntaxError|is not defined|is not a function/.test(broken.error)) return say(`the code does not run: ${broken.error}`)
-    const [found, all] = caughtBy(w.js, near, wants, 500)
-    if (seen.has(all)) say(`gives the same answers as “${seen.get(all)}” in every test. Keep one of them`)
+    // One that never ends is not run on all of them. Too slow for a large test is not wrong.
+    let late = 0
+    const got = [], found = tests.filter((t, i) => {
+      if (late === ENOUGH || (t.make && late)) return false
+      const [r] = runJs(p, w.js, [t.input], { ms: t.make ? 1500 : 500 }), slow = /timed out/.test(r.error)
+      late += slow
+      if (!t.make) got.push(r.error ?? r.out)
+      return slow ? !t.make : r.error || !sameAnswer(p, r.out, wants[i], t.input)
+    })
+    const all = JSON.stringify(got), near = tests.filter((t) => !t.make)
+    if (seen.has(all)) say(`gives the same answers as “${seen.get(all)}” in every small test. Keep one of them`)
     seen.set(all, w.name)
-    if (found.length === near.length) say('is wrong in every test, nobody would hand that in. Take a mistake that is right for some inputs')
+    if (near.every((t) => found.includes(t))) say('is wrong in every test, nobody would hand that in. Take a mistake that is right for some inputs')
     if (!n && !found.some((t) => t.group === 'sample')) say('is the most common one and passes all samples. Change a sample so that it fails there')
-    if (found.length < ENOUGH && far.length) found.push(...caughtBy(w.js, far, answers(p.approaches.at(-1).code.js, far), 1500)[0])
-    if (!found.length) say(`passes all ${tests.length} tests. Add samples or cases that find it`)
-    else if (found.length < ENOUGH && !w.why) say(`only ${found.length === 1 ? 'one test finds' : `${found.length} tests find`} it: ${found.map((t) => t.name).join(', ')}. Add cases, or say in \`why\` why there cannot be more`)
+    const hidden = found.filter((t) => t.group === 'hidden' && !rolled(t))
+    for (const t of found) named.get(t).add(w.name)
+    for (const t of tests) if (t.catches?.includes(w.name) && !found.includes(t)) say(`\`catches\` says that “${t.name}” finds it, but it ${late ? 'takes too long or ' : ''}is right there`)
+    if (!found.length) say(`passes all ${tests.length} tests. Add samples or hidden tests that find it`)
+    else if (p.hidden && !hidden.length) say(`no hidden test finds it, only ${found.map((t) => t.name).join(', ')}. Make one that does`)
+    else if (found.length < ENOUGH && !w.why) say(`only ${found.length === 1 ? 'one test finds' : `${found.length} tests find`} it: ${found.map((t) => t.name).join(', ')}. Add tests, or say in \`why\` why there cannot be more`)
     else if (found.length >= ENOUGH && w.why) say(`${found.length} tests find it, so \`why\` can go`)
+    if (p.hidden && hidden.length && !tests.some((t) => t.catches?.includes(w.name))) say(`no hidden test names it in \`catches\`. These find it: ${hidden.map((t) => t.name).join(', ')}`)
     if (flags.has('--show')) console.log(`${n ? '' : `\n${p.slug}, wrong answers\n`}  ${w.name}: found by ${found.map((t) => t.name).join(', ')}`)
     return undefined
   })
+  if (flags.has('--catches')) { console.log(`\n${p.slug}, which wrong answers each hidden test finds`); for (const [t, all] of named) if (t.group === 'hidden' && !rolled(t)) console.log(`  ${t.name}: ${all.size ? `['${[...all].join("', '")}']` : 'none'}`) }
   p.mistakes.forEach((m) => {
     const w = p.wrong.find((x) => x.name === m.wrong)
     if (!w || !m.shows) return
     const say = (t) => bad(`mistake “${m.title}”: ${t}`), no = problemWith(p.call, m.shows)
     if (no) return void say(`the input is not allowed by call: ${no}`)
-    const [want] = runJs(p, p.approaches[0].code.js, [m.shows]), [got] = runJs(p, w.js, [m.shows], { ms: 500 })
+    const [want] = runJs(p, first, [m.shows]), [got] = runJs(p, w.js, [m.shows], { ms: 500 })
     if (!got.error && sameAnswer(p, got.out, want.out, m.shows)) say(`“${w.name}” gives the right answer ${spell(got.out)} for ${spell(Object.values(m.shows))}, so this input does not show it`)
   })
 }
 
-/* ── The large tests ── */
-// An approach may be too slow for them, the last one may not. Visitors have slower
-// machines than this one and three seconds, so half a second has to be enough here.
-// The simplest approach proves the answers. That can take long, so it is done for
-// named or changed files only.
+/* ── The large tests: right, in time, or too slow as `catches` says ── */
+// Only for named or changed files all approaches run in all languages, and the simpler
+// ones get the time to prove the answers. Otherwise it is the last one that has to do it.
 const thorough = names.length || changed
-const LARGE = { simple: thorough ? 20000 : 1500, js: 500, python: 1500 }
+const PROOF = thorough ? 20000 : 1500 // ms for an approach whose answer is needed, however slow it is for a visitor
+const SERVICE = 1000 // letters: more were stopped by the real compiler service
 // Other programs on this machine make a good solution slow. What misses nothing but
 // its time runs again when the rest is done, alone, and the best run counts.
-const SERVICE = 1000 // letters: more were stopped by the real compiler service
 const RUNS = 3
-const largeRun = (p, way, ms = way ? (thorough ? 3000 : 1500) : LARGE.simple) => new Promise((done) => {
-  const got = [], w = new Worker(new URL('./algorithms/large-worker.mjs', import.meta.url), { workerData: { file: pathToFileURL(p.file).href, way, ms } })
-  w.on('message', (m) => { got[m.i] = m }); w.on('error', (e) => { got.error = String(e) }); w.on('exit', () => done(got))
-})
-// The approaches a time limit has stopped where their answer is needed
-function stoppedIn(tests, runs) {
-  const last = runs.length - 1, inTime = (way, i) => runs[way][i]?.out !== undefined, stopped = (way) => /timed out/.test(runs[way].find((r) => r?.error)?.error)
-  const proved = !thorough || tests.every((_, i) => runs.some((_, way) => way !== last && inTime(way, i)))
-  return runs.flatMap((r, way) => ((way === last ? tests.some((_, i) => (inTime(way, i) ? r[i].ms > LARGE.js : stopped(way))) : !proved && stopped(way)) ? [way] : []))
-}
 const MOST = LIMITS.answer * 2 / 3
+const timeOf = (p, lang) => limitsOf(p, lang).time
 const faster = (a, b) => (b?.out !== undefined && !(a?.out !== undefined && a.ms <= b.ms) ? b : a)
-async function repeatLarge(p, tests, runs) {
-  for (let n = 1; n < RUNS; n++) for (const way of stoppedIn(tests, runs)) {
-    // An approach that only has to prove the answer may take its time, the last one may not.
-    const again = await (way < p.approaches.length - 1 && thorough ? largeRun(p, way, LARGE.simple) : largeRun(p, way))
-    runs[way] = tests.map((_, i) => faster(runs[way][i], again[i]))
+const claimed = (p, tests, langs) => claimsOf(p, tests, langs).filter((c) => (thorough && p.hidden) || c.way === p.approaches.length - 1)
+const largeRun = (p, tests, way, ms) => new Promise((done) => {
+  const got = [], w = new Worker(new URL('./algorithms/large-worker.mjs', import.meta.url), { workerData: { file: pathToFileURL(p.file).href, way, names: tests.map((t) => t.name), ms, then: thorough && timeOf(p, 'js') }, resourceLimits: { maxOldGenerationSizeMb: limitsOf(p, 'js').memory } })
+  w.on('message', (m) => { got[m.i] = m }); w.on('error', (e) => { got.error = e.code === 'ERR_WORKER_OUT_OF_MEMORY' ? `needs more than the ${limitsOf(p, 'js').memory} MB it has` : String(e) }); w.on('exit', () => done(got))
+})
+/** One problem in JavaScript. Gives the right answer to each test. */
+async function checkLarge(p, tests, runs) {
+  const bad = (t) => fail(p.slug, t), last = p.approaches.length - 1, claims = claimed(p, tests, ['js'])
+  const no = (c) => timeComplaint(p, c, runs[c.way][tests.indexOf(c.test)], runs[last][tests.indexOf(c.test)]?.out)
+  for (let n = 1; n < RUNS; n++) for (const way of new Set(claims.filter((c) => !c.slow && no(c)?.late).map((c) => c.way))) {
+    const again = await largeRun(p, tests, way, timeOf(p, 'js'))
+    runs[way] = Object.assign(tests.map((_, i) => faster(runs[way][i], again[i])), { error: runs[way].error })
   }
-}
-function checkLarge(p, tests, runs) {
-  const bad = (t) => fail(p.slug, t), last = p.approaches.length - 1
   runs.forEach((r, way) => r.error && bad(`${p.approaches[way].id}, large tests: ${r.error}`))
+  for (const c of claims) { const t = no(c); if (t) bad(t.text) }
+  let proved = 0
+  const open = []
   const wants = tests.map((t, i) => {
-    const done = runs.map((r, way) => ({ way, ...r[i] })).filter((r) => r.out !== undefined), id = (r) => p.approaches[r.way].id
-    const end = done.find((r) => r.way === last)
-    if (!end) { bad(`${p.approaches[last].id}: “${t.name}” ends with ${runs[last][i]?.error ?? 'nothing'}`); return undefined }
-    if (end.ms > LARGE.js) bad(`${p.approaches[last].id}: “${t.name}” takes ${Math.round(end.ms)} ms in the best of ${RUNS} runs, ${LARGE.js} are allowed`)
+    const done = runs.map((r, way) => ({ way, ...r[i] })).filter((r) => r.out !== undefined), id = (r) => p.approaches[r.way].id, end = done.find((r) => r.way === last)
+    if (!end) return undefined // said above
     if (JSON.stringify(end.out).length > MOST) bad(`“${t.name}”: the answer has ${JSON.stringify(end.out).length.toLocaleString('en-US')} letters. The page takes ${LIMITS.answer.toLocaleString('en-US')} and a slower language writes more, so stay under ${MOST.toLocaleString('en-US')}: take a smaller size`)
-    if (done.length < 2 && thorough) bad(`“${t.name}”: only one approach gets through, so nothing proves its answer. Take a smaller size`)
     for (const r of done) if (!sameAnswer(p, r.out, end.out, t.input) || !sameAnswer(p, end.out, r.out, t.input)) bad(`“${t.name}”: ${id(r)} gives ${spell(r.out).slice(0, 60)}, ${id(end)} gives ${spell(end.out).slice(0, 60)}`)
+    const known = p.hidden?.find((h) => h.name === t.name).want?.(t.input)
+    if (known !== undefined && !sameAnswer(p, end.out, known, t.input)) bad(`“${t.name}”: \`want\` says ${spell(known).slice(0, 60)}, ${id(end)} gives ${spell(end.out).slice(0, 60)}`)
     counts.answers += done.length
-    if (done[0].way) counts.unproved.push(`${p.slug}, ${t.name}`)
+    if (done.length > 1 || known !== undefined) proved++
+    else open.push(t.name)
     return end.out
   })
+  if (thorough && open.length && !proved) bad(`only one approach gets through ${open.map((t) => `“${t}”`).join(', ')}, so nothing proves the answers. Add a made test of a size that a second approach can do in ${PROOF / 1000} seconds, or say with \`want\` what is known from how the input was made`)
+  counts.unproved.push(...open.map((t) => `${p.slug}, ${t}`))
   return wants
 }
 
@@ -213,7 +192,7 @@ const wantOf = new Map(), large = []
 for (const p of sound) {
   now(`${p.slug}, random`)
   const bad = (t) => fail(p.slug, t), { call } = p
-  const examples = p.examples.map((e) => e.in), cases = p.cases.map((c) => c.in), named = [...examples, ...cases]
+  const examples = p.examples.map((e) => e.in), special = (p.hidden ?? p.cases).filter((c) => c.in), cases = special.map((c) => c.in), named = [...examples, ...cases]
   const random = []
   for (let i = 0; i < 200; i++) { let x; try { x = p.random(dice(i + 1)) } catch (e) { bad(`random fails: ${e.message}`); break } random.push(x) }
   const odd = [...examples, ...random].find((x) => problemWith(call, x))
@@ -221,9 +200,6 @@ for (const p of sound) {
   // What is shown in a field must come out of it again.
   for (const x of examples) for (const [k, t] of Object.entries(call.takes)) { let back; try { back = parse(t.type, typed(t.type, x[k])) } catch (e) { back = e.message } if (JSON.stringify(back) !== JSON.stringify(x[k])) bad(`the field ${k} shows ${typed(t.type, x[k])} and reads it as ${JSON.stringify(back)}`) }
   const inputs = [...named, ...random]
-  cases.forEach((x, i) => { const t = problemWith(call, x, false); if (t) bad(`the case “${p.cases[i].name}” is not allowed by call: ${t}`) })
-  const same = named.map((x) => JSON.stringify(x))
-  same.forEach((x, i) => { if (same.indexOf(x) !== i) bad(`the case “${p.cases[i - examples.length]?.name}” is there twice`) })
 
   const unsaid = new Set(p.means), hear = (t) => { for (const w of unsaid) if (String(t).includes(w)) unsaid.delete(w) }
   p.texts.forEach(([, t]) => hear(t))
@@ -249,9 +225,8 @@ for (const p of sound) {
 
   // The tests a visitor's solution has to pass
   now(`${p.slug}, worst or random with a size`)
-  const tests = testsOf(p).map((t) => ({ ...t, input: inputOf(t) }))
-  checkLimits(p, tests, bad)
-  for (const t of tests) { const no = problemWith(call, t.input, false); if (no) bad(`the test “${t.name}” is not allowed by call: ${no}`) }
+  const tests = makeTests(p, bad)
+  checkReach(p, tests, bad)
   const big = tests.filter((t) => t.make)
   if (big.length) large.push([p, big])
   now(`${p.slug}, the simplest solution on the examples and the named cases. A case with many thousand entries belongs to large, there it has a time limit`)
@@ -327,16 +302,20 @@ for (const p of sound) {
     else jobs[lang].push({ key: `${p.slug}/empty`, p, a: { code: { [lang]: empty } }, inputs: examples.slice(0, 1), empty: true })
   }
 }
-// The large tests, four problems at a time
+// The large tests, a few problems at a time
+const timed = []
 {
   const rest = [...large], ran = new Map()
-  await Promise.all(Array.from({ length: 4 }, async () => { while (rest.length) { const [p] = rest.shift(); ran.set(p, await Promise.all(p.approaches.map((_, way) => largeRun(p, way)))) } }))
+  await Promise.all(Array.from({ length: Math.min(4, LANES) }, async () => { while (rest.length) { const [p, tests] = rest.shift(); ran.set(p, await Promise.all(p.approaches.map((_, way) => largeRun(p, tests, way, way === p.approaches.length - 1 ? timeOf(p, 'js') : PROOF)))) } }))
   for (const [p, tests] of large) {
-    await repeatLarge(p, tests, ran.get(p))
-    const wants = checkLarge(p, tests, ran.get(p)), a = p.approaches.at(-1)
-    const some = tests.map((t, i) => [t.input, wants[i]]).filter(([, w]) => w !== undefined)
-    if (a.code.python && some.length) jobs.python.push({ key: `${p.slug}/${a.id}, large tests`, p, a, inputs: some.map((x) => x[0]), wants: some.map((x) => x[1]), slow: LARGE.python })
+    const wants = await checkLarge(p, tests, ran.get(p))
+    for (const c of claimed(p, tests, ['python'])) if (!c.slow && wants[tests.indexOf(c.test)] !== undefined) timed.push({ p, ...c, want: wants[tests.indexOf(c.test)] })
   }
+}
+for (const c of timed) {
+  const key = `${c.p.slug}/${c.a.id}, large tests`, job = jobs[c.lang].find((j) => j.key === key) ?? { key, p: c.p, a: c.a, inputs: [], wants: [], claims: [] }
+  if (!job.claims.length) jobs[c.lang].push(job)
+  job.inputs.push(c.test.input); job.wants.push(c.want); job.claims.push(c)
 }
 // Just what a visitor's press sends out: all tests in one program of 20 KB that prints below 1,000 letters.
 for (const p of asked) for (const lang of ['java', 'cpp']) {
@@ -397,12 +376,15 @@ function complaint(job, got) {
   if (job.spoils) return got.every((r) => SPOILT.test(r.error)) ? null : { text: `nobody notices that the input has changed: ${got.map((r) => r.error ?? spell(r.out)).join('; ')}` }
   if (job.refused) return got.some((r, n) => !r.late && !r.error && !isRight(job.p, r, wants[n], inputs[n])) ? null : { text: 'a sum in an int is accepted, though it does not fit into one' }
   if (job.loud) { const text = LOUD.fault(got); return text && { text } }
+  if (job.claims) {
+    const found = job.claims.map((c, n) => timeComplaint(job.p, c, got[n], c.want)).filter(Boolean)
+    return found.length ? { late: found.every((x) => x.late), text: found.map((x) => x.text).join('; ') } : null
+  }
   if (job.room && got.printed > SERVICE) return { text: `prints ${got.printed} letters, the compiler service stops a program at about ${SERVICE}` }
   const i = got.findIndex((r, n) => !r.late && (r.error || (!job.empty && !isRight(job.p, r, wants[n], inputs[n]))))
   if (i >= 0) return { text: got[i].error ?? `${got[i].mark ? 'another long answer' : spell(got[i].out)} for ${spell(Object.values(inputs[i]))}, not ${spell(wants[i])}` }
-  const stopped = got.find((r) => r.late), most = Math.max(...got.map((r) => r.ms ?? 0))
-  if (stopped) return { late: true, text: stopped.error }
-  return most > job.slow ? { late: true, text: `${Math.round(most)} ms in the best of ${RUNS} runs, ${job.slow} are allowed` } : null
+  const stopped = got.find((r) => r.late)
+  return stopped ? { late: true, text: stopped.error } : null
 }
 const best = (a, b) => (!a || a.some((r) => r.late) ? b ?? a : !b || b.some((r) => r.late) ? a : a.map((r, i) => (b[i].ms < r.ms ? b[i] : r)))
 const done = {}, turn = runners.java || runners.cpp ? turnToCompile(() => console.log('Four other tests are compiling. This one waits for its turn.')) : null
@@ -419,7 +401,7 @@ for (const [lang, run] of Object.entries(runners)) for (const job of jobs[lang])
   if (no && !no.late && jobs[lang].length > 1) { got = (await run([job])).get(job.key); no = complaint(job, got) }
   for (let n = 1; n < RUNS && no?.late; n++) { got = best(got, (await run([job])).get(job.key)); no = complaint(job, got) }
   counts.answers += got?.length ?? 0
-  if (no) fail(job.p.slug, `${job.key.split('/')[1] ?? job.key}, ${lang}: ${no.text}`.slice(0, 400))
+  if (no) fail(job.p.slug, job.claims ? no.text : `${job.key.split('/')[1] ?? job.key}, ${lang}: ${no.text}`.slice(0, 400))
 }
 ;(await turn)?.()
 

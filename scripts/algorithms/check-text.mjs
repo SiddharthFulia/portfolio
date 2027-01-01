@@ -12,8 +12,9 @@ const TAKEN = new Set(`and as assert async await break class continue def del el
   arguments case catch const debugger delete do enum eval export extends false function instanceof let new null super switch this throw true typeof var void
   abstract boolean byte char double final float goto implements int interface long native package private protected public short static strictfp synchronized throws transient volatile
   auto bool explicit extern friend inline mutable namespace operator register signed sizeof struct template typedef typeid typename union unsigned using virtual xor`.split(/\s+/))
-const FIELDS = ['rank', 'title', 'known', 'also', 'means', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
-const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'wrong', 'mistakes', 'questions']
+const FIELDS = ['rank', 'title', 'known', 'also', 'means', 'level', 'sections', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'time', 'memory', 'hints', 'hidden', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
+const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'random', 'approaches', 'wrong', 'mistakes', 'questions']
+const HIDDEN = ['name', 'in', 'size', 'make', 'want', 'breaks', 'catches']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
 const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'ring', 'calls']
 const SITES = /leetcode|hackerrank|geeksforgeeks|codeforces|neetcode|interviewbit|lintcode|codechef|hackerearth|algoexpert/i
@@ -40,6 +41,8 @@ export function checkText(p, slugs) {
   const out = [], bad = (t) => out.push(t)
   for (const f of NEEDED) if (p[f] === undefined) bad(`${f} is missing`)
   for (const f of Object.keys(p)) if (!FIELDS.includes(f) && !['slug', 'section', 'file'].includes(f)) bad(`"${f}" is no field`)
+  if (!p.hidden && !p.cases) bad('hidden is missing')
+  if (p.hidden && (p.cases || p.large)) bad('`hidden` takes the place of `cases` and `large`. Only one of the two forms')
   if (out.length) return out
 
   // Every text of the file with its name and its length limits
@@ -60,6 +63,13 @@ export function checkText(p, slugs) {
   if (TOPICS_BY_SLUG[p.slug] || p.slug === 'problems') bad(`/algorithms/${p.slug} is taken by a topic page`)
   if (!SECTION_BY_ID[p.section]) bad(`there is no section "${p.section}"`)
   if (!LEVELS.some((l) => l.id === p.level)) bad(`level is "${p.level}"`)
+  if (p.sections) {
+    if (!Array.isArray(p.sections) || !p.sections.length || p.sections.length > 3) bad('sections names 1 to 3 more topics, or is left out')
+    for (const id of [p.sections].flat()) if (!SECTION_BY_ID[id]) bad(`sections: there is no topic "${id}"`)
+    if (p.sections.includes(p.section)) bad('sections: its own folder is its home and need not stand there')
+    if (new Set(p.sections).size !== p.sections.length) bad('sections: a topic stands there twice')
+  }
+  for (const [f, least, most, of] of [['time', 500, 5000, 'ms, for C++'], ['memory', 64, 512, 'MB']]) if (p[f] !== undefined && !(Number.isInteger(p[f]) && p[f] >= least && p[f] <= most)) bad(`${f} is ${p[f]}, ${least} to ${most} (${of}) are possible`)
   for (const t of p.tags) if (!TECHNIQUES.includes(t)) bad(`tag "${t}" is not in TECHNIQUES of sections.js`)
   if (!p.tags.length || p.tags.length > 5) bad('1 to 5 tags')
   for (const t of p.topics ?? []) if (!TOPICS_BY_SLUG[t]) bad(`there is no topic page "${t}"`)
@@ -83,10 +93,35 @@ export function checkText(p, slugs) {
   p.hints.forEach((t, i) => text(`hint ${i + 1}`, t, 40, 260))
   if (!p.asks?.views || !p.asks.steps) bad('asks needs views and steps')
   else checkViews(p.asks.views).forEach((t) => bad(`asks: ${t}`))
-  if (p.cases.length < 3 || p.cases.length > 10) bad('3 to 10 cases')
-  p.cases.forEach((c, i) => text(`name of case ${i + 1}`, c.name, 3, 40))
-  if (new Set(p.cases.map((c) => c.name)).size !== p.cases.length) bad('two cases have the same name')
-  if (p.large && (!p.large.length || p.large.length > 3)) bad('large has 1 to 3 sizes')
+  if (p.cases) {
+    if (p.cases.length < 3 || p.cases.length > 10) bad('3 to 10 cases')
+    p.cases.forEach((c, i) => text(`name of case ${i + 1}`, c.name, 3, 40))
+    if (new Set(p.cases.map((c) => c.name)).size !== p.cases.length) bad('two cases have the same name')
+    if (p.large && (!p.large.length || p.large.length > 3)) bad('large has 1 to 3 sizes')
+  } else checkHidden()
+  function checkHidden() {
+    const { hidden } = p, ids = p.approaches.map((a) => a.id), wrong = p.wrong.map((w) => w.name)
+    if (hidden.length < 6 || hidden.length > 15) bad(`${hidden.length} hidden tests, 6 to 15 are asked for`)
+    if (new Set(hidden.map((h) => h.name)).size !== hidden.length) bad('two hidden tests have the same name')
+    for (const [i, h] of hidden.entries()) {
+      const at = `hidden test ${i + 1}`
+      text(`name of ${at}`, h.name, 3, 40); text(`breaks of ${at}`, h.breaks, 20, 170)
+      if (/^(Random|Sample) \d+$/.test(h.name)) bad(`${at}: the name "${h.name}" is taken by the page`)
+      for (const f of Object.keys(h)) if (!HIDDEN.includes(f)) bad(`${at}: "${f}" is no field`)
+      if (!h.in === !h.make) bad(`${at}: either \`in\`, the input itself, or \`make\`, which makes it`)
+      if (h.make && !(typeof h.make === 'function' || h.make === 'random' || (h.make === 'worst' && p.worst))) bad(`${at}: make is a function (r, n) => input, 'random' or 'worst', and then there has to be one`)
+      if (typeof h.make === 'string' && !h.size) bad(`${at}: make: '${h.make}' needs a size`)
+      if (h.size !== undefined && (!h.make || !(Number.isInteger(h.size) && h.size > 0))) bad(`${at}: size is a whole number and goes with make`)
+      if (h.want !== undefined && typeof h.want !== 'function') bad(`${at}: want is a function (input) => answer, for an answer that is known from how the input was made`)
+      for (const c of h.catches ?? []) {
+        const [, id, langs] = c.match(/^(.*?)(?:: ((?:\w+, )*\w+))?$/)
+        if (!wrong.includes(c) && !ids.includes(id)) bad(`${at}: catches “${c}”, which is neither the name of a wrong answer nor the id of an approach`)
+        else if (!wrong.includes(c)) for (const l of langs?.split(', ') ?? []) if (!STANDARD.includes(l)) bad(`${at}: “${l}” in catches is none of ${STANDARD.join(', ')}`)
+      }
+      if (h.catches && !h.catches.length) bad(`${at}: catches is empty, leave it out`)
+    }
+    if (hidden.some((h) => h.in && hidden[hidden.indexOf(h) - 1]?.make)) bad('hidden: first the small ones with `in`, then those that are made, in the order of their size')
+  }
   if (p.examples.length < 2 || p.examples.length > 5) bad('2 to 5 examples')
   p.examples.forEach((e, i) => text(`why of example ${i + 1}`, e.why, 20, 260))
   if (p.mistakes.length < 2 || p.mistakes.length > 6) bad('2 to 6 mistakes')
@@ -95,7 +130,7 @@ export function checkText(p, slugs) {
     if (!m.wrong !== !m.shows) bad(`mistake ${i + 1}: \`wrong\` (the name of a wrong answer) and \`shows\` (an input) belong together`)
     if (m.wrong && !p.wrong.some((w) => w.name === m.wrong)) bad(`mistake ${i + 1}: there is no wrong answer “${m.wrong}”`)
   })
-  if (p.wrong.length < 2 || p.wrong.length > 4) bad('2 to 4 wrong answers')
+  if (p.wrong.length < 2 || p.wrong.length > 8) bad('2 to 8 wrong answers')
   if (new Set(p.wrong.map((w) => w.name)).size !== p.wrong.length) bad('two wrong answers have the same name')
   p.wrong.forEach((w, i) => {
     text(`name of wrong answer ${i + 1}`, w.name, 6, 70)
