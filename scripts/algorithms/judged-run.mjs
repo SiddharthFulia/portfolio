@@ -5,6 +5,7 @@
 //   jobs     { key, p, code, lang, inputs, ms, version }     ms: a single test is stopped after this (default 10 s)
 //   entry    { out, ms } or { error, ms, late, fault, line, text }, with `printed` and, on Linux, `memory` in MB
 //            (the most that the program has used so far). `late` only when its time was up.
+//            `ms` is the processor's time where the machine tells it, as on the server: see cpu.mjs
 //            A test that is stopped or breaks the program does not touch the ones behind it.
 //
 // Compilers: java, c and cpp from COMPILERS (see run-code.mjs), python and node from this
@@ -16,8 +17,9 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compileSaid, crashSaid } from '../../src/algorithms/code/mistakes.js'
-import { FELL, judged, reader, stdinOf } from '../../src/algorithms/code/judged.js'
+import { judged, reader, stdinOf, timeOf } from '../../src/algorithms/code/judged.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
+import { cpuOf } from './cpu.mjs'
 import { NO_ROOM, TRIES, noRoom, roomAgain } from './full.mjs'
 
 const WIN = process.platform === 'win32', HOME = process.env.COMPILERS
@@ -83,33 +85,45 @@ function stretch({ at, lang, p, code, tests, from, ms, results }) {
   return new Promise((done) => {
     const [tool, args] = HOW[lang].run(at), child = spawn(tool, args, { windowsHide: true, env: ENV, cwd: at })
     const token = randomBytes(18).toString('base64').replace(/\W/g, 'x'), read = reader(p, token)
-    let n = from, err = '', timer, ended = false, isReady = false, rest = ''
+    let n = from, err = '', timer, ended = false, isReady = false, rest = '', before, begun
     const memory = () => { try { return +/VmHWM:\s+(\d+)/.exec(readFileSync(`/proc/${child.pid}/status`, 'utf8'))[1] / 1024 } catch { return undefined } }
     const late = () => { ended = true; results[n] = { error: `stopped after ${ms} ms`, late: true, fault: 'slow', ms }; child.kill('SIGKILL') }
-    const ask = () => { child.stdin.write(`${stdinOf(p, tests[n])}\n`); timer = setTimeout(late, ms + 1500) }
-    const take = (e) => {
+    // When the clock says that its time is up, the program may have had only a part of it: then it goes on.
+    const look = async () => {
+      const k = n, used = (await cpuOf(child.pid)) - before
+      if (ended || k !== n) return
+      if (used < ms && performance.now() - begun < 8 * ms + 10000) timer = setTimeout(look, Math.max(250, ms - used)); else late()
+    }
+    const ask = async () => {
+      before = await cpuOf(child.pid)
       if (ended) return
-      if (e.kind === 'ready') { isReady = true; clearTimeout(timer); ask(); return }
+      begun = performance.now(); child.stdin.write(`${stdinOf(p, tests[n])}\n`); timer = setTimeout(look, ms + 1500)
+    }
+    const take = async (e) => {
+      if (ended) return
+      if (e.kind === 'ready') { isReady = true; clearTimeout(timer); return ask() }
       if (e.kind === 'broken') { ended = true; for (; n < tests.length; n++) results[n] = { error: `${e.fault}: ${e.text}`, ...e }; child.kill('SIGKILL'); return }
       if (e.kind === 'rest') { rest = e.printed; return }
       clearTimeout(timer)
-      const { ms: took, wall, whole, out, changed, fault, text, line, printed } = e, more = { ms: took, wall, whole, memory: memory(), ...(printed && { printed }) }
+      const { wall, whole, out, changed, fault, text, line, printed } = e, cpu = wall > ms / 10 ? (await cpuOf(child.pid)) - before : NaN, took = timeOf(e, Number.isNaN(cpu) ? undefined : cpu)
+      if (ended) return
+      const more = { ms: took, wall, whole, memory: memory(), ...(printed && { printed }) }
       results[n] = took > ms ? { error: `${Math.round(took)} ms, ${ms} are allowed`, late: true, fault: 'slow', ...more }
         : fault ? { error: `${fault}: ${text ?? ''}`, fault, text, line, ...more } : changed ? { error: `${changed} is not as it was before the call`, changed, ...more } : { out, ...more }
-      if (++n < tests.length) ask(); else { ended = true; child.stdin.end() }
+      if (++n < tests.length) await ask(); else { ended = true; child.stdin.end() }
     }
     child.stdin.write(`${token}\n`)
     timer = setTimeout(late, 20000) // the start of the program itself
     child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (d) => { for (const e of read.push(d)) take(e) })
+    let all = Promise.resolve() // one after the other, in the order they came
+    const taken = (some) => { for (const e of some) all = all.then(() => take(e)) }
+    child.stdout.on('data', (d) => taken(read.push(d)))
     child.stderr.on('data', (d) => { err = (err + d).slice(-4000) })
     child.stdin.on('error', () => { /* it is gone, `close` tells how */ })
     child.on('error', (e) => { err += e })
-    child.on('close', (exit, signal) => {
+    child.on('close', async (exit, signal) => {
       clearTimeout(timer)
-      read.end().forEach(take)
-      // One that fell has told its fault already, and the next test is not begun.
-      if (!ended && n > from && exit === FELL) return done(n)
+      taken(read.end()); await all; clearTimeout(timer)
       if (!ended) {
         const room = noRoom(exit, isReady ? '' : err), said = crashSaid(lang, { exit, signal: signal ?? WINDOWS[exit], text: exit === 0xc00000fd ? 'Stack overflow' : err, ready: isReady }, code)
         if (room || noRoom(0, '', said.fault)) return void done(-1 - n)
