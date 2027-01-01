@@ -6,7 +6,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import { ScrollText } from 'lucide-react'
 import { Button } from '../../components/ui'
 import { readable } from '../core/fit.js'
-import { label } from './fmt.js'
+import { label, told } from './fmt.js'
 import { Host } from './host.js'
 import { Mark } from './marks.jsx'
 import { Fold } from './player.js'
@@ -59,7 +59,7 @@ export function Numbers({ def, view, names, most = 200 }) {
     <div className="mls-table" tabIndex={0} role="region" aria-label="The numbers of this picture">
       <table>
         <thead><tr>{t.head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{Array.from({ length: n }, (_, i) => <tr key={i}>{t.row(i).map((c, j) => { const text = def.raw ? c : readable(c); return j ? <td key={j}>{text}</td> : <th key={j} scope="row">{text}</th> })}</tr>)}</tbody>
+        <tbody>{Array.from({ length: n }, (_, i) => <tr key={i}>{t.row(i).map((c, j) => { const text = def.raw ? c : told(c); return j ? <td key={j}>{text}</td> : <th key={j} scope="row">{text}</th> })}</tr>)}</tbody>
       </table>
       {t.count > n && <p className="mls-none">And {readable(t.count - n)} more rows.</p>}
     </div>

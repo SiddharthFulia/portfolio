@@ -17,11 +17,15 @@ export function num(v, digits = 3) {
   return minus(String(Number(v.toPrecision(Math.max(digits, a >= 100 ? 4 : digits)))))
 }
 
+const DATED = /(\b(?:January|February|March|April|May|June|July|August|September|October|November|December|since|year)\s(?:1[7-9]|20)\d\d(?!\d|[.,]\d))/
+/** A text that a model wrote, with its numbers as they are read. A year behind a month stays a year: since January 1975. */
+export const told = (text) => String(text ?? '').split(DATED).map((t, i) => (i % 2 ? t : readable(t))).join('')
+
 const known = new Map()
 /** A name that a model wrote by hand, with its numbers as they are read: f = -1 → f = −1. Remembered, for it is asked for in every frame. */
 export function label(text) {
   let out = known.get(text)
-  if (out === undefined) { if (known.size > 2000) known.clear(); known.set(text, out = readable(text ?? '')) }
+  if (out === undefined) { if (known.size > 2000) known.clear(); known.set(text, out = told(text)) }
   return out
 }
 

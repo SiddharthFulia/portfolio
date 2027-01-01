@@ -5,7 +5,7 @@ import { mix, oneSided, toneOf, twoSided } from '../theme.js'
 import { Axes, clamp, contour, ok, Pane, Poly, rangeOf, roomy, tag, TAU } from '../paint.js'
 
 const NONE = [], BINS = 24
-const className = (i, names, none) => (i < 0 ? none ?? names?.none ?? 'None' : names?.classes?.[i] ?? `${names?.class ?? 'Class'} ${i + 1}`)
+const className = (i, names, none) => (i < 0 ? none ?? names?.none ?? 'No class' : names?.classes?.[i] ?? `${names?.class ?? 'Class'} ${i + 1}`)
 const sizeOf = (p) => Math.min(p?.x?.length ?? 0, p?.y?.length ?? 0)
 
 class Plane extends Pane {
@@ -430,7 +430,8 @@ export default {
       for (let i = 0; i < c.length; i++) seen[c[i] >= 0 && c[i] < 32 ? c[i] : 32] = 1
       const top = seen.lastIndexOf(1, 31)
       if (top >= 0 && (top > 0 || names?.classes)) for (let i = 0; i <= top && i < 12; i++) if (seen[i]) list.push({ i, text: className(i, names, view?.none) })
-      if (seen[32]) list.push({ tone: 'quiet', text: 'None' })
+      const none = view.none ?? names?.none // rows that have no class: the page says what that means (not seen yet, noise), or they stand there without an entry
+      if (seen[32] && none) list.push({ tone: 'quiet', text: none })
     }
     const done = new Set()
     for (const l of view?.lines ?? NONE) { const key = `${l.tone ?? 'main'}${l.dash ? 1 : 0}`; if (l.label && !done.has(key)) { done.add(key); list.push({ tone: l.tone ?? 'main', line: true, dash: !!l.dash, text: l.label }) } }

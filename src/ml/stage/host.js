@@ -1,7 +1,6 @@
 // Puts one view into an element: its colours, its size, when it is drawn, and the small card with the numbers of what is pointed at.
 import { still } from '../../components/redesign/motion'
-import { readable } from '../core/fit.js'
-import { label } from './fmt.js'
+import { label, told } from './fmt.js'
 import { readTheme } from './theme.js'
 import { Track } from './ticker.js'
 
@@ -41,7 +40,7 @@ export class Host {
     this.safe(() => this.pane.to(view, this.track.at))
     this.track.run(still() ? 0 : ms, flat)
     clearTimeout(this.later)
-    this.later = setTimeout(() => { if (!this.env.small) this.safe(() => this.box.setAttribute('aria-label', readable(this.def.words(this.view, this.env.names)))) }, 500)
+    this.later = setTimeout(() => { if (!this.env.small) this.safe(() => this.box.setAttribute('aria-label', told(this.def.words(this.view, this.env.names)))) }, 500)
   }
   set(env) { Object.assign(this.env, env); this.safe(() => this.pane.look()); this.track.again() }
   recolour() { this.env.theme = readTheme(this.box); this.safe(() => this.pane.look()); this.track.again() }
