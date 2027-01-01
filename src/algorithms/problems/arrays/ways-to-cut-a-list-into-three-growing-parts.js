@@ -25,8 +25,8 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { parcels: [1, 2, 1, 3, 0, 4] }, out: 4, why: 'The couriers can carry 1, 2 and 8 parcels, or 1, 3 and 7. When the first takes two houses, it is 3, 4 and 4, and that works in two ways: the house without parcels can go to the second or to the third.' },
-    { in: { parcels: [4, 1, 2] }, out: 0, why: 'Everybody needs a house, so there is only one way to share. The first would carry 4 parcels and the second 1.' },
+    { in: { parcels: [2, 3, 0, 4, 2, 4, 2] }, out: 5, why: 'The couriers can carry 2, 3 and 12 parcels, or 2, 7 and 8, or 5, 6 and 6. The first and the last of these work in two ways each, because the house without parcels can go to the courier before it or to the one behind it.' },
+    { in: { parcels: [6, 1, 2, 1] }, out: 0, why: 'The first house alone has more parcels than all the others together, and it always goes to the first courier.' },
     { in: { parcels: [0, 0, 0, 0] }, out: 3, why: 'Nobody carries anything, so every way counts. One of the three couriers gets two houses, the others one each.' },
   ],
   limits: [
@@ -42,16 +42,16 @@ export default {
     views: { parcels: { type: 'row', label: 'parcels for each house' } },
     *steps({ parcels }) {
       const n = parcels.length, draw = (say, first, second, tone = {}) => ({ say, parcels: { cells: parcels, span: first ? rounds(n, first, second) : {}, tone } })
-      yield draw('Six houses, and the parcels that go to each of them. Three couriers share the street.')
-      yield draw('Here the loads are 1, 2 and 8. Nobody carries more than the courier after, so this way counts.', 1, 2)
-      yield draw('Here they are 1, 6 and 4. The second courier carries more than the third: this way does not count.', 1, 4, { bad: [1, 2, 3] })
-      yield draw('3, 4 and 4. Equal loads are fine, so this one counts.', 2, 4)
-      yield draw('3, 4 and 4 again, but the house without parcels went to another courier. That is a way of its own.', 2, 5, { good: [4] })
-      yield draw('Together with 1, 3 and 7 these are all. The answer is 4.')
+      yield draw('Seven houses, and the parcels that go to each of them. Three couriers share the street.')
+      yield draw('Here the loads are 2, 3 and 12. Nobody carries more than the courier after, so this way counts.', 1, 2)
+      yield draw('Here they are 2, 9 and 6. The second courier carries more than the third: this way does not count.', 1, 5, { bad: [1, 2, 3, 4] })
+      yield draw('5, 6 and 6. Equal loads are fine, so this one counts.', 2, 5)
+      yield draw('5, 6 and 6 again, but the house without parcels went to another courier. That is a way of its own.', 3, 5, { good: [2] })
+      yield draw('2, 3 and 12 works in two ways as well, and 2, 7 and 8 in one. The answer is 5.')
     },
   },
   hidden: [
-    { name: 'Three houses, all equal', in: { parcels: [5, 5, 5] }, breaks: 'Asking for a larger load each time. Equal loads are allowed, and here they are the only way.', catches: ['Asks for more each time'] },
+    { name: 'Two couriers with the same load', in: { parcels: [7, 7, 9] }, breaks: 'Asking for a larger load each time. Two equal loads are allowed, and here there is no other way.', catches: ['Asks for more each time'] },
     { name: 'Nothing at the beginning', in: { parcels: [0, 0, 3, 1, 5] }, breaks: 'Letting the second cut stand right at the first one. With a first load of 0 a courier without a house looks fine.', catches: ['Lets the second courier go without a house'] },
     { name: 'A street without parcels', in: { parcels: [0, 0, 0, 0, 0] }, breaks: 'Letting a cut stand behind the last house. All loads are 0, so only the rule that everybody gets a house forbids it.', catches: ['Lets the third courier go without a house', 'Lets the second courier go without a house'] },
     { name: 'Houses without parcels in between', in: { parcels: [2, 3, 0, 0, 0, 3] }, breaks: 'Halving until some cut with the right total is found and stopping there. Four cuts have the same total here.', catches: ['Stops at the first cut with the right total'] },
@@ -326,12 +326,13 @@ long long waysToShare(const vector<int>& parcels) {
           const left = sums[first], least = 2 * left, top = Math.floor((all + left) / 2), before = [low, high]
           const houses = { cells: parcels, span: { '1st': [0, first - 1, 'kept'] } }, span = least <= top ? { allowed: [0, n, 'pair', [least, top]] } : {}
           if (low <= first) low = first + 1
+          const from = low
           while (low < n && sums[low] - left < left) low++
-          yield { at: 'low', say: `The first courier carries ${left}, so the second needs ${left} too: a step of height ${least} or more. ${low === n ? 'No cut before the last house is that high.' : before[0] === low ? `low can stay at ${low}.` : `low goes on to ${low}.`}`, vars: { ways: found, first, low, high }, parcels: houses, sums: { cells: sums, at: { first, low, high }, span } }
+          yield { at: low > from ? ['low', 'golow'] : 'low', say: `The first courier carries ${left}, so the second needs ${left} too: a step of height ${least} or more. ${low === n ? 'No cut before the last house is that high.' : before[0] === low ? `low can stay at ${low}.` : `low goes on to ${low}.`}`, vars: { ways: found, first, low, high }, parcels: houses, sums: { cells: sums, at: { first, low, high }, span } }
           while (high < n && sums[high] - left <= all - sums[high]) high++
           const more = Math.max(0, high - low)
           found += more
-          yield { at: ['high', ...(more ? ['count'] : [])], say: `The third courier must not get less than the second: height ${top} at most. ${high === before[1] ? `high stays at ${high}` : `high goes on to ${high}`}${more ? `, and ${more === 1 ? `cut ${low} counts` : `the cuts ${low} to ${high - 1} count`}.` : ', and no cut is left between the two.'}`, vars: { ways: found, first, low, high }, parcels: houses, sums: { cells: sums, at: { first, low, high }, span, tone: { good: range(low, high) } } }
+          yield { at: ['high', ...(high > before[1] ? ['gohigh'] : []), ...(more ? ['count'] : [])], say: `The third courier must not get less than the second: height ${top} at most. ${high === before[1] ? `high stays at ${high}` : `high goes on to ${high}`}${more ? `, and ${more === 1 ? `cut ${low} counts` : `the cuts ${low} to ${high - 1} count`}.` : ', and no cut is left between the two.'}`, vars: { ways: found, first, low, high }, parcels: houses, sums: { cells: sums, at: { first, low, high }, span, tone: { good: range(low, high) } } }
         }
         yield { at: 'end', say: `low and high went through the street once. They found ${ways(found)}.`, vars: { ways: found }, parcels: { cells: parcels }, sums: { cells: sums } }
         return found
@@ -348,9 +349,9 @@ def ways_to_share(parcels):
         left = sums[first]                                   #@ low
         low = max(low, first + 1)                            #@ low
         while low < n and sums[low] - left < left:           #@ low
-            low += 1                                         #@ low
+            low += 1                                         #@ golow
         while high < n and sums[high] - left <= sums[n] - sums[high]:  #@ high
-            high += 1                                        #@ high
+            high += 1                                        #@ gohigh
         if high > low:                                       #@ high
             ways += high - low                               #@ count
     return ways                                              #@ end
@@ -363,8 +364,8 @@ function waysToShare(parcels) {
   for (let first = 1; first < n - 1; first++) {
     const left = sums[first];                                              //@ low
     if (low <= first) low = first + 1;                                     //@ low
-    while (low < n && sums[low] - left < left) low++;                      //@ low
-    while (high < n && sums[high] - left <= sums[n] - sums[high]) high++;  //@ high
+    while (low < n && sums[low] - left < left) low++;                      //@ low golow
+    while (high < n && sums[high] - left <= sums[n] - sums[high]) high++;  //@ high gohigh
     if (high > low) ways += high - low;                                    //@ high count
   }
   return ways;                                                             //@ end
@@ -380,8 +381,8 @@ class Solution {
     for (int first = 1; first < n - 1; first++) {
       int left = sums[first];                                                //@ low
       if (low <= first) low = first + 1;                                     //@ low
-      while (low < n && sums[low] - left < left) low++;                      //@ low
-      while (high < n && sums[high] - left <= sums[n] - sums[high]) high++;  //@ high
+      while (low < n && sums[low] - left < left) low++;                      //@ low golow
+      while (high < n && sums[high] - left <= sums[n] - sums[high]) high++;  //@ high gohigh
       if (high > low) ways += high - low;                                    //@ high count
     }
     return ways;                                                             //@ end
@@ -400,8 +401,8 @@ long long waysToShare(const vector<int>& parcels) {
   for (int first = 1; first < n - 1; first++) {
     int left = sums[first];                                                //@ low
     if (low <= first) low = first + 1;                                     //@ low
-    while (low < n && sums[low] - left < left) low++;                      //@ low
-    while (high < n && sums[high] - left <= sums[n] - sums[high]) high++;  //@ high
+    while (low < n && sums[low] - left < left) low++;                      //@ low golow
+    while (high < n && sums[high] - left <= sums[n] - sums[high]) high++;  //@ high gohigh
     if (high > low) ways += high - low;                                    //@ high count
   }
   return ways;                                                             //@ end
@@ -548,7 +549,7 @@ function waysToShare(parcels) {
     },
   ],
   mistakes: [
-    { title: 'Asking for a larger load each time', text: 'The rule is that nobody carries more than the next. Equal loads keep it. With `<` in place of `<=` the ways 3, 4 and 4 get lost.', wrong: 'Asks for more each time', shows: { parcels: [1, 2, 1, 3, 0, 4] } },
+    { title: 'Asking for a larger load each time', text: 'The rule is that nobody carries more than the next. Equal loads keep it. With `<` in place of `<=` the ways 5, 6 and 6 get lost.', wrong: 'Asks for more each time', shows: { parcels: [2, 3, 0, 4, 2, 4, 2] } },
     { title: 'Forgetting that everybody gets a house', text: 'A load of 0 parcels is fine, a round without a house is not. The sums cannot tell the two apart, so the places of the cuts have to: the second one stands at least one house after the first.', wrong: 'Lets the second courier go without a house', shows: { parcels: [0, 0, 3, 1, 5] } },
     { title: 'Taking any cut with the right total', text: 'Behind a house without parcels the total is the same as before it. A search that stops at the first equal value it meets leaves out the cuts beside it. Look for the first total that is too large instead.', wrong: 'Stops at the first cut with the right total', shows: { parcels: [2, 3, 0, 0, 0, 3] } },
     { title: 'Subtracting when there is no block', text: 'If the first load is more than a third of all parcels, no second cut can work. Then `low` can stand behind `high`, and their difference is negative. Add it only when it is above 0.', wrong: 'Counts less than nothing', shows: { parcels: [9, 7, 1, 1, 6] } },

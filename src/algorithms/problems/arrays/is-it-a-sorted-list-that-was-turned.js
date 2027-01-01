@@ -30,8 +30,8 @@ export default {
   },
   examples: [
     { in: { weights: [5, 7, 9, 2, 3, 6] }, out: false, why: 'It looks as if the order began at 2: 2, 3, 6. But then the circle goes on with 5, which is lighter than 6. No other beginning works either.' },
-    { in: { weights: [4, 6, 6, 1, 3] }, out: true, why: 'Begin at the 1: then it goes 1, 3, 4, 6, 6. Two equal weights side by side are fine.' },
-    { in: { weights: [3, 5, 8] }, out: true, why: 'You happened to begin at the right stone. Only the way from the last one back to the first goes down.' },
+    { in: { weights: [9, 2, 4, 4, 5, 6, 8] }, out: true, why: 'Begin with the 2: then it goes 2, 4, 4, 5, 6, 8, 9. Two equal weights side by side are fine.' },
+    { in: { weights: [2, 2, 5, 8] }, out: true, why: 'You happened to begin at the right stone. Only the way from the last one back to the first goes down.' },
   ],
   limits: [
     { is: '1 to 200,000 stones', so: 'Walking round from every stone anew can take about 10 billion comparisons.' },
@@ -60,7 +60,7 @@ export default {
     { name: 'The lightest stone twice', in: { weights: [1, 4, 1] }, breaks: 'Beginning at the first of the lightest stones. Only the other one works: 1, 1, 4.', catches: ['Begins at the first of the lightest'] },
     { name: 'One stone too heavy', in: { weights: [2, 3, 9, 4, 5] }, breaks: 'Counting steps down inside the list only. There is one behind the 9, and a second where the 5 meets the 2.', catches: ['Forgets the step from the last to the first'] },
     { name: 'Two steps down, good ends', in: { weights: [6, 8, 2, 5, 1, 3] }, breaks: 'Stopping at the first step down and then comparing only the two ends of the list. The 5 and the 1 are never looked at.', catches: ['Compares only the ends after the first step down'] },
-    { name: 'The first step leads down', in: { weights: [8, 3, 6, 9] }, breaks: 'A loop that begins at the second stone and never compares the first two. One of the two steps down is between them.', catches: ['Forgets the step from the last to the first'] },
+    { name: 'The first step leads down', in: { weights: [8, 3, 6, 7, 9] }, breaks: 'A loop that begins at the second stone and never compares the first two. One of the two steps down is between them.', catches: ['Forgets the step from the last to the first'] },
     { name: 'From heavy to light', in: { weights: [9, 7, 4, 2] }, breaks: 'Code that is content when there is some order. Going round the other way is not allowed.' },
     { name: 'Lightest and heaviest weight', in: { weights: [1000000000, 1, 1, 1000000000] }, breaks: 'Comparing with “not heavier” where the circle closes. Two equal stones meet there.', catches: ['Takes equal neighbours for a step down'] },
     { name: 'Largest size, turned half way', size: 200000, make: (r, n) => ({ weights: turn(byWeight(r.ints(n, 1, 1000000000)), n / 2) }), want: () => true, breaks: 'Trying every beginning. The right one comes only after 100,000 others, and each of those walks up to the same step down.', catches: ['every-beginning'] },
@@ -88,7 +88,7 @@ export default {
       ],
       right: 'The claim asks for one stone from which all the others follow in order. Every stone gets its turn as the beginning, and a walk ends early only when two neighbours are in the wrong order for this beginning. So a right stone cannot be passed over.',
       use: 'To understand the question, or for circles of a few thousand stones.',
-      views: { weights: { type: 'row', label: 'weights' } },
+      views: { weights: { type: 'row', label: 'weights, places counted from 0' } },
       *steps({ weights }) {
         const n = weights.length
         yield { at: [], say: n === 1 ? 'There is only one stone, so there is only one beginning.' : `Each of the ${n} stones could be the right beginning. Try them in turn.`, vars: {}, weights: { cells: weights } }
@@ -319,7 +319,7 @@ function laidByWeight(weights) {
   ],
   mistakes: [
     { title: 'Forgetting that the circle closes', text: 'A list has an end, a circle does not. In 5, 7, 9, 2, 3, 6 only one step inside the list goes down, but the 6 lies beside the 5 as well, and that is the second one.', wrong: 'Forgets the step from the last to the first', shows: { weights: [5, 7, 9, 2, 3, 6] } },
-    { title: 'Treating equal weights as a fault', text: '“Not lighter than the one before” lets equal stones follow each other. Count a step only when the next stone is really lighter, with `<` and not with `<=`.', wrong: 'Takes equal neighbours for a step down', shows: { weights: [4, 6, 6, 1, 3] } },
+    { title: 'Treating equal weights as a fault', text: '“Not lighter than the one before” lets equal stones follow each other. Count a step only when the next stone is really lighter, with `<` and not with `<=`.', wrong: 'Takes equal neighbours for a step down', shows: { weights: [9, 2, 4, 4, 5, 6, 8] } },
     { title: 'Searching the lightest stone first', text: 'It sounds natural to find the lightest one and walk from there. But when several are equally light, some of them can lie at the end of the list and others at its beginning, and the first one found is the wrong one.', wrong: 'Begins at the first of the lightest', shows: { weights: [1, 4, 1] } },
     { title: 'Asking for a step down', text: 'When all stones weigh the same, no step goes down at all, and the claim is still right. The same goes for a single stone. So the rule is “at most one”, not “exactly one”.', wrong: 'Asks for exactly one step down', shows: { weights: [4, 4, 4, 4] } },
   ],
