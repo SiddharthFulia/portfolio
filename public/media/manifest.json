@@ -1374,5 +1374,71 @@
       "dark": "/media/play-marigold-mile.webp"
     },
     "video": "/media/play-marigold-mile.webm"
+  },
+  "ml-linear-regression": {
+    "title": "Linear regression",
+    "poster": {
+      "dark": "/media/ml-linear-regression.dark.webp",
+      "light": "/media/ml-linear-regression.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-linear-regression.dark-400.webp",
+      "light": "/media/ml-linear-regression.light-400.webp"
+    }
+  },
+  "ml-polynomial-regression": {
+    "title": "Polynomial regression",
+    "poster": {
+      "dark": "/media/ml-polynomial-regression.dark.webp",
+      "light": "/media/ml-polynomial-regression.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-polynomial-regression.dark-400.webp",
+      "light": "/media/ml-polynomial-regression.light-400.webp"
+    }
+  },
+  "ml-linear-discriminant-analysis": {
+    "title": "Discriminant analysis",
+    "poster": {
+      "dark": "/media/ml-linear-discriminant-analysis.dark.webp",
+      "light": "/media/ml-linear-discriminant-analysis.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-linear-discriminant-analysis.dark-400.webp",
+      "light": "/media/ml-linear-discriminant-analysis.light-400.webp"
+    }
+  },
+  "ml-hierarchical-clustering": {
+    "title": "Hierarchical clustering",
+    "poster": {
+      "dark": "/media/ml-hierarchical-clustering.dark.webp",
+      "light": "/media/ml-hierarchical-clustering.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-hierarchical-clustering.dark-400.webp",
+      "light": "/media/ml-hierarchical-clustering.light-400.webp"
+    }
+  },
+  "ml-logistic-regression": {
+    "title": "Logistic regression",
+    "poster": {
+      "dark": "/media/ml-logistic-regression.dark.webp",
+      "light": "/media/ml-logistic-regression.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-logistic-regression.dark-400.webp",
+      "light": "/media/ml-logistic-regression.light-400.webp"
+    }
+  },
+  "ml-k-means": {
+    "title": "K-means",
+    "poster": {
+      "dark": "/media/ml-k-means.dark.webp",
+      "light": "/media/ml-k-means.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/ml-k-means.dark-400.webp",
+      "light": "/media/ml-k-means.light-400.webp"
+    }
   }
 }
