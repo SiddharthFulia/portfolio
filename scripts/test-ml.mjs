@@ -349,28 +349,34 @@ async function one(slug, only, showAll) {
   });
 
   // made rows for the two checks of size: a few groups, and a weighted sum of the columns as the answer
-  const bulk = (n, d) => {
+  const bulk = (n, d, plain = false) => {                  // plain: nothing to find in it, neither groups nor an answer, so loops that end by themselves go on for long
     const rng = makeRng(11), aim = aimOf(model, main), k = main?.classes?.length ?? 0, X = new Float64Array(n * d), y = aim === 'none' ? null : new Float64Array(n);
-    for (let i = 0; i < n; i++) { const g = rng.int(4); let s = 0; for (let j = 0; j < d; j++) { const v = rng.normal() + 2.5 * (((g >> (j & 1)) & 1) - 0.5) * 2; X[i * d + j] = v; s += (j % 3 ? 0.5 : -1) * v; } if (y) y[i] = aim === 'class' ? Math.min(k - 1, Math.max(0, Math.floor((s / (d ** 0.5 * 4) + 0.5) * k))) : answer(s + rng.normal()); }
+    for (let i = 0; i < n; i++) { const g = rng.int(4); let s = 0; for (let j = 0; j < d; j++) { const v = rng.normal() + (plain ? 0 : 2.5 * (((g >> (j & 1)) & 1) - 0.5) * 2); X[i * d + j] = v; s += plain ? 0 : (j % 3 ? 0.5 : -1) * v; } if (y) y[i] = aim === 'class' ? plain ? rng.int(k) : Math.min(k - 1, Math.max(0, Math.floor((s / (d ** 0.5 * 4) + 0.5) * k))) : answer(s + rng.normal()); }
     return { X, y, n, d, classes: aim === 'class' ? main.classes : null, columns: null };
   };
   const odd = !model.needs || main?.picture || main?.shape || ['sequence', 'recommend', 'generation', 'pictures', 'control'].includes(model.task);
   await part('cost', async () => {
     if (!ready) return;
-    // the page's table with its settings, and 8,000 rows with the settings that a visitor finds
-    const cases = odd ? [[main, stageParams]] : [[main, stageParams], [bulk(Math.min(8000, model.needs.rows[1]), Math.min(Math.max(10, model.needs.features[0]), model.needs.features[1])), {}]], far = [];
-    for (const way of ways) for (const [data, params] of cases) {
-      globalThis.gc(); const use = () => { const m = process.memoryUsage(); return m.heapUsed + m.arrayBuffers; }, base = use(), speed = slow();
-      let peak = 0, seen = 0;
-      const r = await go(data, { way, params, share: 0 }, 2500 * speed, () => { if (++seen < 6 || seen % 50 === 0) { globalThis.gc(); peak = Math.max(peak, use() - base); } });
-      const where = `cost (${way}, ${data?.n ?? 0} rows)`, says = r.cost.ops / 1e6, timed = await go(data, { way, params, share: 0 }, Math.min(20000, Math.max(3000, says / 10)) * speed), time = timed.cpu / speed, ended = !timed.stopped;
-      if (peak > r.cost.bytes + 1e6) no(`${where}: says ${(r.cost.bytes / 1e6).toFixed(1)} MB, the run holds ${(peak / 1e6).toFixed(1)} MB`);
-      const work = time - 40;                              // the engine needs some 40 ms to make quick code of it, that is no step of the model
-      const over = says / Math.max(20, time);               // below 20 ms the clock says little
-      if (ended && time >= 20) far.push(over);
-      if (showAll) shown.push(`cost ${way} ${data?.n ?? 0} × ${data?.d ?? 0}: says ${says.toFixed(0)} ms, takes ${ended ? '' : 'more than '}${time.toFixed(0)} ms, ${ended ? '' : 'less than '}${over.toPrecision(2)} times`);
-      if (work > says) no(`${where}: says ${r.cost.ops.toExponential(1)} steps, but the run takes ${ended ? '' : 'more than '}${time.toFixed(0)} ms. One step is one nanosecond of this processor, so at least ${(work * 1e6).toExponential(1)}`);
-      if (ended && over > 10) notes.push(`${where}: says ${r.cost.ops.toExponential(1)} steps for ${time.toFixed(0)} ms, that is ${over.toFixed(0)} times too much. The server and the studio refuse runs by this number, so count what a run usually needs, not the most it could`);
+    // the page's table with its settings, and 8,000 rows with the settings that a visitor finds: with groups and an answer in them, and without
+    const size = odd ? [] : [Math.min(8000, model.needs.rows[1]), Math.min(Math.max(10, model.needs.features[0]), model.needs.features[1])], far = [];
+    const cases = [[main, stageParams, ''], ...(odd ? [] : [[bulk(...size), {}, ', groups'], [bulk(...size, true), {}, ', noise']])];
+    for (const way of ways) {
+      const dear = [];                                       // how many times too much, for tables of the same size
+      for (const [data, params, kind] of cases) {
+        globalThis.gc(); const use = () => { const m = process.memoryUsage(); return m.heapUsed + m.arrayBuffers; }, base = use(), speed = slow();
+        let peak = 0, seen = 0;
+        const r = await go(data, { way, params, share: 0 }, 2500 * speed, () => { if (++seen < 6 || seen % 50 === 0) { globalThis.gc(); peak = Math.max(peak, use() - base); } });
+        const where = `cost (${way}, ${data?.n ?? 0} rows${kind})`, says = r.cost.ops / 1e6, timed = await go(data, { way, params, share: 0 }, Math.min(20000, Math.max(3000, says / 10)) * speed), time = timed.cpu / speed, ended = !timed.stopped;
+        if (peak > r.cost.bytes + 1e6) no(`${where}: says ${(r.cost.bytes / 1e6).toFixed(1)} MB, the run holds ${(peak / 1e6).toFixed(1)} MB`);
+        const work = time - 40;                              // the engine needs some 40 ms to make quick code of it, that is no step of the model
+        const over = says / Math.max(20, time);               // below 20 ms the clock says little
+        if (ended && time >= 20) far.push(over);
+        dear.push({ n: data?.n ?? 0, over: ended ? over : Math.min(over, 10), text: `says ${r.cost.ops.toExponential(1)} steps for ${time.toFixed(0)} ms` });
+        if (showAll) shown.push(`cost ${way} ${data?.n ?? 0} × ${data?.d ?? 0}${kind}: says ${says.toFixed(0)} ms, takes ${ended ? '' : 'more than '}${time.toFixed(0)} ms, ${ended ? '' : 'less than '}${over.toPrecision(2)} times`);
+        if (work > says) no(`${where}: says ${r.cost.ops.toExponential(1)} steps, but the run takes ${ended ? '' : 'more than '}${time.toFixed(0)} ms. One step is one nanosecond of this processor, so at least ${(work * 1e6).toExponential(1)}`);
+      }
+      const big = dear.slice(-Math.max(1, cases.length - 1)), least = big.reduce((a, c) => (c.over < a.over ? c : a));     // the longest run of that size counts
+      for (const c of [...(odd ? [] : dear.slice(0, 1)), least]) if (c.over > 10) notes.push(`cost (${way}, ${c.n} rows): ${c.text}, that is ${c.over.toFixed(0)} times too much. The server and the studio refuse runs by this number, so count what a run usually needs, not the most it could`);
     }
     if (far.length) facts.push(`cost ${Math.min(...far).toPrecision(2)} to ${Math.max(...far).toPrecision(2)} × the time`);
   });
