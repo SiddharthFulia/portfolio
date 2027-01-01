@@ -15,6 +15,7 @@ import { rowsFor } from './advice.js'
 import { Chosen, useKept } from './Compare'
 import { many, plural } from './facts.js'
 import { jobAgain, jobOf, jobOfFile, keepForm, keyOf, savedModel } from './job.js'
+import Credit from '../parts/Credit'
 import Models from './Models'
 import { flow, Look, Soon, Trouble, Where } from './others'
 import { usePlan } from './plan.js'
@@ -91,20 +92,24 @@ function Save({ plan }) {
   }
   return <>
     <Button className="!min-h-[44px]" loading={state === 'busy'} disabled={state === 'done'} icon={<Bookmark size={16} />} onClick={save}>{state === 'done' ? 'Saved' : 'Save this table'}</Button>
+    <p className="ml-small mlst-wide">Saving sends these columns to our server. They are deleted 14 days after you last use them, or after a year with an account.</p>
     {trouble && <div className="mlst-wide"><Soon high={0}><Trouble of={trouble} on={{ retry: save }} quiet /></Soon></div>}
   </>
 }
 
+const NOTES = 5 // so many oddities of a table are said at once
+
 function DataPart({ plan, box, foot, onLeave }) {
-  const [look, setLook] = useState(false), [other, setOther] = useState(false), { table, source, progress, facts } = plan, notes = table.notes ?? [], set = source.kind === 'sample' ? setOf(source.id) : null
+  const [look, setLook] = useState(false), [other, setOther] = useState(false), [every, setEvery] = useState(false), { table, source, progress, facts } = plan, notes = table.notes ?? [], short = notes.length > NOTES + 1 && !every, set = source.kind === 'sample' ? setOf(source.id) : null
   let data = null, trouble = null
   if (look) try { data = plan.numbers().data } catch (e) { trouble = e }
   const shown = facts.large ? `The first ${many(table.n)} of ${facts.large.about ? 'about ' : ''}${many(facts.large.rows)} rows, ${plural(table.columns.length, 'column')}` : rowsText(table)
-  const aside = <p className="ml-small">{shown}{set?.source.url && <> · <a className="ml-link" href={set.source.url} target="_blank" rel="noreferrer">Where it comes from</a></>}{progress && <span role="status"> · still reading, {many(progress.rows)} rows so far</span>}</p>
+  const aside = <p className="ml-small">{shown}{progress && <span role="status"> · still reading, {many(progress.rows)} rows so far</span>}</p>
   return (
     <Sheet plan={plan} name="data" box={box} aside={aside} foot={foot}>
       {plan.trouble && <Soon high={0}><Trouble of={plan.trouble} quiet /></Soon>}
-      {notes.length > 0 && <ul className="mlst-notes">{notes.slice(0, 6).map((t) => <li key={t}>{t}</li>)}</ul>}
+      {notes.length > 0 && <ul className="mlst-notes">{(short ? notes.slice(0, NOTES) : notes).map((t) => <li key={t}>{t}</li>)}</ul>}
+      {short && <Button variant="subtle" className="!min-h-[44px] mlst-more" onClick={() => setEvery(true)}>And {notes.length - NOTES} more</Button>}
       <Table plan={plan} />
       <div className="mlst-row">
         <p className="ml-small mlst-grow">Press the name of a column to predict it, leave it out, or have it read in another way.</p>
@@ -113,6 +118,7 @@ function DataPart({ plan, box, foot, onLeave }) {
         {table.whole !== false && source.kind !== 'sample' && source.kind !== 'dataset' && <Save plan={plan} />}
         <Button className="!min-h-[44px]" onClick={onLeave}>Another table</Button>
       </div>
+      <Credit of={set} className="mlst-credit" />
       {other && source.from && <ReadAgain plan={plan} />}
       {trouble && <Trouble of={{ title: 'These columns don’t work yet', message: trouble.message }} quiet />}
       {data && <Soon high={300}><Look data={data} onColumn={(j, act) => { const name = data.names[j], c = table.columns.find((x) => x.name === name) ?? table.columns.find((x) => name.startsWith(`${x.name} = `)); if (act === 'scale') plan.put({ scale: 'standard' }); else if (c) plan.use(c.at, false) }} /></Soon>}
@@ -160,7 +166,7 @@ export default function Studio() {
     setBusyOpen(true); setTrouble(null); setHeld(true)
     try {
       await t.open(id)
-      const found = await jobAgain(t, await flow())
+      const found = await jobAgain(t, id, await flow())
       if (found.plan) { const { chosen, set, recipe, ...source } = found.plan; plan.bring({ table: found.table, recipe, ...source }, { ...chosen, ...(set ? { set } : {}) }) } else plan.leave()
       setJob(found.job); putAddress({ run: id, compare: null })
     } catch (e) { setTrouble(e); putAddress({ run: null }); setHeld(false) }
@@ -171,8 +177,9 @@ export default function Studio() {
   const openTable = async (x) => { setTrouble(null); try { const { openDataset } = await flow(); clear(); plan.bring(await openDataset(x.id)) } catch (e) { setTrouble(e) } }
 
   // the address keeps what a link can bring back
-  useEffect(() => { if (stage !== 'reading' && !busyOpen && !first.current) putAddress({ set: plan.source?.kind === 'sample' ? plan.source.id : null, model: plan.chosen ? plan.slug : null }) }, [stage, busyOpen, plan.source, plan.chosen, plan.slug]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (stage !== 'reading' && !busyOpen && !first.current) putAddress({ set: plan.source?.kind === 'sample' ? plan.source.id : null, model: plan.liked }) }, [stage, busyOpen, plan.source, plan.liked]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (remoteId && job && !job.again) { putAddress({ run: remoteId }); keepForm(remoteId, job) } }, [remoteId, job]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (state !== 'running' && t.remote?.where === 'browser' && address.get('run') === remoteId) putAddress({ run: null }) }, [state, remoteId]) // eslint-disable-line react-hooks/exhaustive-deps -- a run in this browser can be found again only until it ends
 
   const train = async (more = {}) => {
     setTrouble(null)
@@ -232,6 +239,7 @@ export default function Studio() {
             <Sentence plan={plan} />
             <div ref={go} className="mlst-go-box">{button()}{plan.most && facts.n > plan.most && <p className="ml-small">It takes {many(plan.most)} of the rows. <Button variant="bare" className="ml-link" onClick={() => put({ most: null })}>Take all again</Button></p>}</div>
           </header>
+          {plan.unfit && <p className="mlst-unfit" role="status"><b>{plan.unfit.title}</b> is not used here. {plan.unfit.why}</p>}
           {says}
           {open === 'data' && <DataPart plan={plan} onLeave={leave} box={panel} foot={button(near ? 'secondary' : 'primary')} />}
           {open && open !== 'data' && (

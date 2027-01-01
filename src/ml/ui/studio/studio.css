@@ -41,10 +41,10 @@
 .mlst > .mlf-trouble { margin-top: 18px; }
 .mlst-all > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .mlst-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 32px clamp(20px, 2.4vw, 40px); margin-top: 16px; }
+.mlst-all > header + .ml-small { margin-bottom: 18px; }
 .mlst-all h3 { font-weight: 600; }
 .mlst-all ul { margin: 4px -12px 0; }
 .mlst-all .mlst-row { margin-top: 12px; }
-.mlst-all .mlst-sample > span > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 /* ── The sentence ── */
 .mlst-plan { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px 40px; }
@@ -133,7 +133,8 @@
 .mlst-settings { display: grid; gap: 18px; justify-items: start; padding-top: 20px; border-top: 1px solid var(--line); }
 .mlst-settings > * { max-width: 100%; }
 .mlst-settings > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
-.mlst-settings > header .ml-link { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; }
+.mlst-settings > header .ml-link { display: inline-flex; align-items: center; gap: 3px; min-height: 44px; }
+.mlst-params .ant-select { height: auto; min-height: 44px; } .mlst-params .ant-select-content { white-space: normal; line-height: 1.35; } /* a long choice takes two lines on a phone */
 .mlst-ways { display: grid; gap: 8px; justify-items: start; } .mlst-ways .ml-param-name { font-size: 0.9375rem; font-weight: 500; }
 .mlst-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 20px clamp(24px, 3vw, 48px); width: 100%; }
 
@@ -244,5 +245,14 @@
 
 /* ── Runs beside each other ── */
 .mlst-side { margin-top: 28px; }
-#mlst-beside ~ .mla, #mlst-beside ~ .mlst-soon { margin-top: 20px; }
-.mlst-head > .mlst-row { margin-top: 8px; }
+#mlst-beside ~ .mla, #mlst-beside ~ .mlst-soon { margin-top: 28px; }
+.mlst-head > .mlst-row { margin-top: 12px; }
+.mlst-beside-head { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; }
+.mlst-beside-head > .ant-btn { grid-area: 1 / 2 / 3 / 3; }
+@media (max-width: 619px) { .mlst-beside-head { grid-template-columns: minmax(0, 1fr); } .mlst-beside-head > .ant-btn { grid-area: auto; justify-self: start; margin-top: 12px; } }
+.mlst-lost { padding: 20px 0; }
+.mlst-row > .mlst-wide { flex: 1 0 100%; order: 9; }
+.mlst-credit { margin-top: 12px; }
+.mlst-unfit { margin-top: 16px; max-width: 76ch; color: rgb(var(--ink-2-c)); }
+.mlst-unfit b { color: rgb(var(--ink-1-c)); font-weight: 600; }
+.mlst-nothing { margin-top: 20px; }
