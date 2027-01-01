@@ -20,12 +20,33 @@ export async function allProblems(files = problemFiles()) {
   return all.sort((a, b) => a.rank - b.rank || (a.slug < b.slug ? -1 : 1))
 }
 
+// Who shares a technique, a topic or a lesson with whom is noted once for the whole list: asked anew for each of thousands it takes seconds.
+const notes = new WeakMap()
+function notesOf(all) {
+  let n = notes.get(all)
+  if (!n) {
+    notes.set(all, n = { at: new Map(), with: new Map() })
+    all.forEach((p, i) => {
+      n.at.set(p.slug, i)
+      for (const what of ofWhat(p)) n.with.get(what)?.push(i) ?? n.with.set(what, [i])
+    })
+  }
+  return n
+}
+const ofWhat = (p) => [...p.tags.map((t) => `tag ${t}`), `in ${p.section}`, ...(p.topics ?? []).map((t) => `lesson ${t}`)]
+const WORTH = { tag: 3, in: 2, lesson: 1 }
 export function relatedTo(p, all, most = 4) {
-  const named = (p.related ?? []).map((s) => all.find((x) => x.slug === s)).filter(Boolean)
-  const near = (x) => 3 * x.tags.filter((t) => p.tags.includes(t)).length + 2 * (x.section === p.section) + (x.topics ?? []).filter((t) => p.topics?.includes(t)).length
-  const rest = named.length >= most ? [] : all.filter((x) => x !== p && !named.includes(x)).map((x) => [near(x), x]).filter(([n]) => n > 1)
-    .sort(([a, x], [b, y]) => b - a || Math.abs(x.rank - p.rank) - Math.abs(y.rank - p.rank)).map(([, x]) => x)
-  return [...named, ...rest.slice(0, Math.max(0, most - named.length))]
+  const { at, with: sharing } = notesOf(all), named = (p.related ?? []).map((s) => all[at.get(s)]).filter(Boolean)
+  if (named.length >= most) return named
+  const near = new Uint8Array(all.length), off = (i) => Math.abs(all[i].rank - p.rank), best = []
+  for (const what of ofWhat(p)) { const worth = WORTH[what.split(' ')[0]]; for (const i of sharing.get(what)) near[i] += worth }
+  for (let i = 0; i < near.length; i++) {
+    if (near[i] < 2 || all[i] === p || named.includes(all[i])) continue
+    let k = best.length
+    while (k && (near[i] - near[best[k - 1]] || off(best[k - 1]) - off(i)) > 0) k--
+    if (k < most - named.length) { best.splice(k, 0, i); best.length = Math.min(best.length, most - named.length) }
+  }
+  return [...named, ...best.map((i) => all[i])]
 }
 
 const PARTS = fileURLToPath(new URL('../../src/algorithms/parts/', import.meta.url)).replaceAll('\\', '/')
