@@ -10,7 +10,7 @@
 // Compilers: java, c and cpp from COMPILERS (see run-code.mjs), python and node from this
 // machine, and what is on the PATH for the others. `canRun(lang)` says whether they are there.
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -43,15 +43,19 @@ const HOW = {
   kotlin: { make: (at) => ['kotlinc', [`${at}/Main.kt`, '-nowarn', '-include-runtime', '-d', `${at}/main.jar`]], run: (at) => [exe(JDK, 'java'), ['-Xss64m', '-Xmx1g', '-XX:+UseSerialGC', '-jar', `${at}/main.jar`]] },
 }
 // The large header of C++ is compiled once for each standard; each program is then ready in a fraction of the time.
+// With CPP_HEADERS=<folder> it stays there for the next run.
 const ready = new Map()
 function headers(std) {
   if (!ready.has(std)) {
-    const at = path.join(tmpdir(), `algo-headers-${process.pid}-${std.replace(/\W/g, 'p')}`)
+    const name = std.replace(/\W/g, 'p'), at = path.join(tmpdir(), `algo-headers-${process.pid}-${name}`), kept = process.env.CPP_HEADERS && path.join(process.env.CPP_HEADERS, name)
+    if (kept && existsSync(`${kept}/bits/stdc++.h.gch`)) { ready.set(std, kept); return kept }
     mkdirSync(`${at}/bits`, { recursive: true })
     writeFileSync(`${at}/bits/stdc++.h`, '#include_next <bits/stdc++.h>\n') // for the second one in a file
     try { execFileSync(exe(GCC, 'g++'), ['-O2', '-w', `-std=${std}`, '-x', 'c++-header', `${at}/bits/stdc++.h`, '-o', `${at}/bits/stdc++.h.gch`], { env: ENV, stdio: 'pipe' }) } catch { /* without it is only slower */ }
-    process.on('exit', () => rmSync(at, { recursive: true, force: true }))
-    ready.set(std, at)
+    let stays = false
+    if (kept) try { mkdirSync(process.env.CPP_HEADERS, { recursive: true }); renameSync(at, kept); stays = true } catch { /* somebody else was first, or it is another disk */ }
+    if (!stays) process.on('exit', () => rmSync(at, { recursive: true, force: true }))
+    ready.set(std, stays ? kept : at)
   }
   return ready.get(std)
 }

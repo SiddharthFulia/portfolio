@@ -4,6 +4,8 @@
 //   … node scripts/test-algorithms.mjs pair-with-given-sum greedy  some: slugs, sections or files
 //   … node scripts/test-algorithms.mjs --changed                   what git sees as new or changed
 //   --no-compile   leaves out Java and C++
+//   --rest         what --quick leaves out, and nothing that it has looked at: time, and the other languages. Both together
+//                  prove a question, but for what compares it with all others
 //   --quick        a look in a few seconds: JavaScript only, and nothing about time. It proves nothing
 //   LANES=4 …      fewer programs at once, when others need this machine too
 //   --show         prints the steps of the first example, and which tests find each wrong answer
@@ -51,13 +53,13 @@ import { slips } from './algorithms/mutants.mjs'
 import { LANES, compilers, countWork, runCpp, runJava, runJs, runJsAll, runPython, turnToCompile } from './algorithms/run-code.mjs'
 
 const args = process.argv.slice(2), flags = new Set(args.filter((a) => a.startsWith('--'))), names = args.filter((a) => !a.startsWith('--'))
-const began = Date.now(), problems = [], quick = flags.has('--quick')
+const began = Date.now(), problems = [], quick = flags.has('--quick'), onlyRest = flags.has('--rest')
 const fail = (slug, text) => problems.push([slug, text])
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 const isNamed = (p) => names.some((n) => n === p.slug || n === p.section || p.file.endsWith(n.replaceAll('\\', '/').replace(/^.*problems\//, '/')))
 // Opening a thousand files takes ten seconds here. A quick look opens its own only, and compares them with no others.
-const all = await allProblems(quick && names.length ? problemFiles().filter(isNamed) : problemFiles())
+const all = await allProblems((quick || onlyRest) && names.length ? problemFiles().filter(isNamed) : problemFiles())
 const slugs = new Set(problemFiles().map((p) => p.slug))
 const changed = flags.has('--changed') ? execFileSync('git', ['status', '--porcelain', '-uall', 'src/algorithms/problems'], { cwd: root, encoding: 'utf8' }).split('\n').map((l) => l.slice(3).trim()) : null
 const asked = all.filter((p) => changed ? changed.some((f) => p.file.endsWith(f) && f) : !names.length || isNamed(p))
@@ -156,7 +158,7 @@ function checkWrong(p, tests, bad) {
 // Only for named or changed files all approaches run in all languages, and the simpler
 // ones get the time to prove the answers. Otherwise it is the last one that has to do it.
 const thorough = names.length || changed
-const PROOF = thorough ? 20000 : 1500 // ms for an approach whose answer is needed, however slow it is for a visitor
+const PROOF = thorough ? 20000 : 1500, FIRST = Math.min(PROOF, 6000) // ms for an approach whose answer is needed, however slow it is for a visitor. The long time only when nothing else proves the answers
 const SERVICE = 1000 // letters: more were stopped by the real compiler service
 // Other programs on this machine make a good solution slow. What misses nothing but
 // its time runs again when the rest is done, alone, and the best run counts.
@@ -227,6 +229,7 @@ watch.unref()
 const now = (at) => watch.postMessage(at)
 const counts = { answers: 0, steps: 0, unproved: [] }
 const wantOf = new Map(), large = []
+const inOthers = (p, a, inputs, named) => { for (const lang of ['python', 'java', 'cpp']) if (a.code[lang]) jobs[lang].push({ key: `${p.slug}/${a.id}`, p, a, inputs: lang === 'python' ? inputs : inputs.slice(0, named.length + 24) }) }
 for (const p of sound) {
   now(`${p.slug}, random`)
   const bad = (t) => fail(p.slug, t), { call } = p
@@ -243,7 +246,7 @@ for (const p of sound) {
   p.texts.forEach(([, t]) => hear(t))
 
   // The question as a drawing
-  {
+  if (!onlyRest) {
     now(`${p.slug}, asks`)
     const { frames, error } = runSteps(p.asks, examples[0]), say = (t) => bad(`asks: ${t}`)
     if (error) say(error.message)
@@ -273,12 +276,13 @@ for (const p of sound) {
   if (broken >= 0) { bad(`${p.approaches[0].id}, js: ${simple[broken].error} for ${spell(Object.values(inputs[broken]))}`); continue }
   const wants = inputs.map((x, i) => (i < examples.length ? p.examples[i].out : simple[i].out))
   wantOf.set(p, { inputs, wants })
-  checkWrong(p, tests, bad)
+  if (!onlyRest) checkWrong(p, tests, bad)
   const right = (got, i) => sameAnswer(p, got, wants[i], inputs[i])
   if (call.gives === 'bool') { const yes = wants.slice(named.length).filter(Boolean).length; if (Math.min(yes, random.length - yes) < random.length / 10) bad(`${yes} of ${random.length} random inputs give true. At least a tenth has to give each answer`) }
   else if (new Set(wants.map((w) => JSON.stringify(w))).size < 4) bad('the random inputs give fewer than four different answers')
 
   for (const a of p.approaches) {
+    if (onlyRest) { inOthers(p, a, inputs, named); continue }
     const say = (t) => bad(`${a.id}: ${t}`)
     const got = runJsAll(p, a.code.js, inputs, { ms: 1500 })
     counts.answers += got.length
@@ -326,10 +330,10 @@ for (const p of sound) {
         if (Math.abs(real - power) > 0.4) say(`says ${a.time}, but the work grows like n^${real.toFixed(2)} (${Math.round(few)} rounds for ${sizes[0]}, ${Math.round(many)} for ${sizes[1]})`)
       } catch (e) { say(`the growth could not be counted: ${e.message}`) }
     }
-    for (const lang of ['python', 'java', 'cpp']) if (a.code[lang]) jobs[lang].push({ key: `${p.slug}/${a.id}`, p, a, inputs: lang === 'python' ? inputs : inputs.slice(0, named.length + 24) })
+    inOthers(p, a, inputs, named)
   }
   now('')
-  for (const w of unsaid) if (/^(NaN|undefined)$/.test(w)) bad(`means: no text says ${w}, so it can go`)
+  if (!onlyRest) for (const w of unsaid) if (/^(NaN|undefined)$/.test(w)) bad(`means: no text says ${w}, so it can go`)
   if (!p.worst && p.approaches.some((a) => powerOf(a.time ?? 'O(1)') !== null && a.growth !== false)) bad('worst(n) is missing: an input of size n that makes the most work')
 
   // The empty solutions and the programs to save have to run too.
@@ -344,7 +348,11 @@ for (const p of sound) {
 const timed = [], compile = !quick && !flags.has('--no-compile')
 {
   const rest = [...large], ran = new Map()
-  await Promise.all(Array.from({ length: Math.min(4, LANES) }, async () => { while (rest.length) { const [p, tests] = rest.shift(); ran.set(p, await Promise.all(p.approaches.map((_, way) => largeRun(p, tests, way, way === p.approaches.length - 1 ? timeOf(p, 'js') : PROOF)))) } }))
+  await Promise.all(Array.from({ length: Math.min(4, LANES) }, async () => { while (rest.length) {
+    const [p, tests] = rest.shift(), last = p.approaches.length - 1, runs = await Promise.all(p.approaches.map((_, way) => largeRun(p, tests, way, way === last ? timeOf(p, 'js') : FIRST)))
+    if (PROOF > FIRST && last && !p.hidden?.some((h) => h.want) && !runs.some((r, way) => way < last && r.some((x) => x?.out !== undefined))) for (let way = 0; way < last; way++) runs[way] = await largeRun(p, tests, way, PROOF)
+    ran.set(p, runs)
+  } }))
   for (const [p, tests] of large) {
     const wants = await checkLarge(p, tests, ran.get(p))
     for (const c of claimed(p, tests, ['python', ...(compile && p.hidden ? ['java', 'cpp'].filter((l) => compilers[l]) : [])])) {
