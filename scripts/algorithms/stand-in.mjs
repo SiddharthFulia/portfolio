@@ -92,7 +92,9 @@ export async function standIn(port, { problems } = {}) {
 
   const server = createServer(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, 'http://x')
-    const send = (status, body, more = {}) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': req.headers.origin ?? '*', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': 'Content-Type, X-Client-Key, X-Player, If-None-Match', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE', 'Access-Control-Expose-Headers': 'ETag, Retry-After', ...more }); res.end(status === 304 ? undefined : JSON.stringify(body)) }
+    // A server without these routes says nothing about cookies, so the browser hides its 404 from a request that brings them
+    const cookies = state.say.old ? {} : { 'Access-Control-Allow-Credentials': 'true' }
+    const send = (status, body, more = {}) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': req.headers.origin ?? '*', ...cookies, 'Access-Control-Allow-Headers': 'Content-Type, X-Client-Key, X-Player, If-None-Match', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE', 'Access-Control-Expose-Headers': 'ETag, Retry-After', ...more }); res.end(status === 304 ? undefined : JSON.stringify(body)) }
     if (req.method === 'OPTIONS') return send(200, {})
     let text = ''
     for await (const piece of req) text += piece
