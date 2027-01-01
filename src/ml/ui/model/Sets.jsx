@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PencilLine } from 'lucide-react'
 import { Button } from '../../../components/ui'
+import Credit from '../parts/Credit'
 import { loadSet, setOf } from '../../data/index.js'
 import { readTheme, toneOf } from '../../stage/theme.js'
 import { readable } from '../../core/fit.js'
@@ -119,6 +120,7 @@ export default function Sets({ loaded, setup, onChange, onDraw }) {
         ) })}
       </div>
       {chosen && <div className="mlm-set"><b>{chosen.title}</b>{world ? <p>{readable(world.about)}</p> : <span>{sizeOf(chosen)}</span>}</div>}
+      {!world && <Credit of={chosen} />}
       {world?.draw && onDraw && <Button className="mlm-drawn" icon={<PencilLine size={17} aria-hidden />} onClick={onDraw}>Draw your own</Button>}
     </div>
   )
