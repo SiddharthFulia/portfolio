@@ -158,6 +158,8 @@
   .tp-row > .alg-mark { align-self: start; margin-top: 2px; }
   .tp-name small { font-size: 0.875rem; line-height: 1.4; }
 }
+/* The longest words of the titles, "Topological" and "Subsequence", need the room there. */
+@media (max-width: 359px) { .tp-learn:not([data-n='1']) a { gap: 6px; } .tp-learn:not([data-n='1']) .tp-shot { width: 32px; } }
 @media (max-width: 639px) { .tp-over { margin-bottom: 3px; } }
 
 /* ── A lesson: the way to its problems, and those that build on it ── */
