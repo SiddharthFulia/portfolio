@@ -14,6 +14,7 @@ import { positionsOf } from '../../../lib/chessTrack'
 import { getTier } from '../../../lib/perfTier'
 import useBoardLook, { BOARDS } from '../boardLook'
 import { prefersStill } from '../boardFx'
+import { whenSmooth } from '../../effects/afterPaint'
 import { withGlyph } from '../MoveList'
 import { createShape } from './scene'
 
@@ -44,39 +45,43 @@ export default function GameShape({ game, orientation = 'white', pieceSet, inPla
     const canvas = canvasRef.current
     const stage = stageRef.current
     let shown = -1
-    let shape
+    let shape, ro, timer
     // React can run this twice on one canvas (development); a context that was
     // given back can't be used again, so each run gets its own element.
     const el = canvas.cloneNode()
     canvas.replaceWith(el)
     canvasRef.current = el
-    try {
-      shape = createShape({
-        canvas: el, positions, pieceSet, white: orientation === 'white',
-        look: BOARDS.find(b => b.id === look) || BOARDS[0],
-        fine: getTier() !== 'low', still: prefersStill(), overhead: inPlace, fromStart,
-        onFrame: ({ ply: p, x, y, tilt }) => {
-          if (p !== shown) { shown = p; setPly(p) }
-          const tag = tagRef.current
-          if (tag) {
-            tag.style.transform = `translate(${Math.min(x * stage.clientWidth, stage.clientWidth - 92)}px, ${y * stage.clientHeight}px)`
-            tag.style.opacity = tilt > 0.9 ? 1 : 0
-          }
-        },
-        onEnd: () => setPlaying(false),
-      })
-    } catch { setBroken(true); return }
-    shapeRef.current = shape
-    const ro = new ResizeObserver(() => shape.size(stage.clientWidth, stage.clientHeight))
-    ro.observe(stage)
-    shape.size(stage.clientWidth, stage.clientHeight)
-    let timer
-    const start = () => { if (!prefersStill()) { setPlaying(true); shape.play() } }
-    if (inPlace) {
-      // One beat as the plain board, then it tips back.
-      timer = setTimeout(() => { setOpen(true); shape.open(start) }, 120)
-    } else if (autoPlay) start()
-    return () => { clearTimeout(timer); ro.disconnect(); shape.dispose(); shapeRef.current = null }
+    const begin = () => {
+      try {
+        shape = createShape({
+          canvas: el, positions, pieceSet, white: orientation === 'white',
+          look: BOARDS.find(b => b.id === look) || BOARDS[0],
+          fine: getTier() !== 'low', still: prefersStill(), overhead: inPlace, fromStart,
+          onFrame: ({ ply: p, x, y, tilt }) => {
+            if (p !== shown) { shown = p; setPly(p) }
+            const tag = tagRef.current
+            if (tag) {
+              tag.style.transform = `translate(${Math.min(x * stage.clientWidth, stage.clientWidth - 92)}px, ${y * stage.clientHeight}px)`
+              tag.style.opacity = tilt > 0.9 ? 1 : 0
+            }
+          },
+          onEnd: () => setPlaying(false),
+        })
+      } catch { setBroken(true); return }
+      shapeRef.current = shape
+      ro = new ResizeObserver(() => shape.size(stage.clientWidth, stage.clientHeight))
+      ro.observe(stage)
+      shape.size(stage.clientWidth, stage.clientHeight)
+      const start = () => { if (!prefersStill()) { setPlaying(true); shape.play() } }
+      if (inPlace) {
+        // One beat as the plain board, then it tips back.
+        timer = setTimeout(() => { setOpen(true); shape.open(start) }, 120)
+      } else if (autoPlay) start()
+    }
+    // Pressed for, it opens at once. On a page that is just opening it waits for the graphics card.
+    let cancel
+    if (inPlace) begin(); else cancel = whenSmooth(begin)
+    return () => { cancel?.(); clearTimeout(timer); ro?.disconnect(); shape?.dispose(); shapeRef.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [positions, pieceSet, look, orientation, inPlace, fromStart])
 
