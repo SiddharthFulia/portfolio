@@ -7,6 +7,7 @@
 import { TOPICS } from "../components/algorithms/topics.js";
 import { PLAYABLE_GAMES } from "../components/arcade/gameRegistry.js";
 import { CHESS_MODES } from "./chessModes.js";
+import { MODELS } from "../ml/list.js";
 import { LAB_DEMOS } from "./labDemos.js";
 import { EXPLORE_MODULES, SCIENCE_MODULES } from "./modules.js";
 import { OSINT_TOOLS } from "./osintTools.js";
@@ -20,6 +21,7 @@ export const COUNTS = {
   together: TOGETHER.length,
   lab: LAB_DEMOS.length,
   algorithms: TOPICS.length,
+  ml: MODELS.length,
   science: SCIENCE_MODULES.length,
   explore: EXPLORE_MODULES.length,
   osint: OSINT_TOOLS.length,

@@ -14,6 +14,8 @@ import { TOOL_NAMES } from "../tools/names.js";
 import { ROUTES } from "./routes.js";
 import { TOGETHER } from "./together.js";
 import { hueFor } from "./workbench.js";
+import { FAMILIES } from "../ml/families.js";
+import { MODELS } from "../ml/list.js";
 
 const group = (label, items) => ({ label, items });
 
@@ -40,6 +42,12 @@ export const COLLECTIONS = {
     ...TOPIC_CATEGORIES.map((c) => group(c, TOPICS.filter((t) => t.category === c).map(topic))),
     group("See the code run", inside("algorithms")),
   ],
+  ml: [
+    group("On your own data", inside("ml")),
+    ...FAMILIES.map((f) => group(f.name, MODELS.filter((m) => m.family === f.id).map((m) => ({
+      path: `/ml/${m.slug}`, title: m.title, what: f.name, blurb: m.about, kind: "Model", media: `ml-${m.slug}`, keywords: `machine learning model ${m.task} ${m.also.join(" ")}`,
+    })))),
+  ].filter((g) => g.items.length),
   science: Object.entries(SCIENCE_LABELS).map(([id, label]) => group(label, SCIENCE_MODULES.filter((m) => m.cat === id).map((m) => ({
     path: `/science/${m.id}`, title: m.label, blurb: m.desc, kind: "NASA", card: `science/${m.id}`, keywords: `nasa space ${m.api}`,
   })))),

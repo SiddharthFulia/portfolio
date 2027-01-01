@@ -49,6 +49,9 @@ const PAGES = [
   { path: "/osint", title: "OSINT Hub", blurb: `${COUNTS.osint} live lookup tools and a directory of 1,000+ more`, cat: "tool" },
   { path: "/lab", title: "Interactive Lab", blurb: `${COUNTS.lab} demos to play with, most with code to copy`, cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects code snippets copy react next vue svelte angular tailwind" },
   { path: "/algorithms", title: "Algorithms", blurb: `${COUNTS.algorithms} lessons step by step, and problems to solve in your own code`, cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
+  { path: "/ml", title: "Machine Learning", blurb: `${COUNTS.ml} models you train yourself and watch while they learn, with the maths behind each`, cat: "tool", featured: true, drawer: "ml", added: "2027-01-01", keywords: "ml ai models regression classification clustering neural network deep learning statistics data science scikit-learn pytorch" },
+  // The workshop of that section; the menu keeps it in that drawer
+  { path: "/ml/studio", title: "ML Studio", what: "Train on your own table", blurb: "Bring a table, choose what to predict, train a model and see how good it is", cat: "tool", inside: "ml", added: "2027-01-01", keywords: "machine learning train model csv dataset data predict automl rtx 5090 gpu" },
   // Belongs with the games; the menu keeps it in that drawer
   { path: "/play", title: "Play together", what: "Games with other people", blurb: "Take a seat at a table and play with other people: hockey, chess, falling floors and more", cat: "tool", inside: "codex", added: "2026-12-31", keywords: "multiplayer online rooms friends lobby together glass hockey thin floor ribbon arena connect four reversi checkers" },
   // Two older pages that belong with the algorithms; the menu keeps them in that drawer
@@ -70,7 +73,7 @@ const WHAT = {
   "/science": "Live from NASA", "/explore": "Memes, dogs, cards",
   "/physics": "Chaos you can drag", "/chernobyl": "Run the reactor", "/atoms": "Nuclear physics",
   "/runner": "Steer with your hand", "/hand": "Draw in the air", "/gesture-memes": "Faces into memes", "/gesture-hammy": "He copies you",
-  "/tools": "PDFs, photos, text, code", "/codex": "Browser games", "/lab": "Demos to play with", "/algorithms": "Watch them run",
+  "/tools": "PDFs, photos, text, code", "/codex": "Browser games", "/lab": "Demos to play with", "/algorithms": "Watch them run", "/ml": "Models that learn",
   "/osint": `${COUNTS.osint} lookup tools`, "/yt-dl": "Save as MP3 or MP4",
 };
 for (const p of PAGES) p.what ??= WHAT[p.path] ?? "";
