@@ -9,7 +9,7 @@
 //   open    true: open from the beginning (the owner's view)
 import { useEffect, useId, useRef, useState } from 'react'
 import { DownOutlined } from '@ant-design/icons'
-import { readLog } from '../../api/orderLog'
+import { askLog, readLog } from '../../api/orderLog'
 import { Button } from '../ui'
 import { addLines, followLog, isOver, nowSays } from './log'
 import './order-log.css'
@@ -24,13 +24,17 @@ function useSeen() {
   return seen
 }
 
-function useLog(queue, job, on) {
-  const seen = useSeen(), [log, setLog] = useState({ lines: [], state: null, end: false, away: false, gone: false }), done = log.end || log.gone
+function useLog(queue, job, on, state) {
+  const seen = useSeen(), [log, setLog] = useState({ lines: [], state: null, end: false, away: false, gone: false })
+  // What failed can be put into the line once more: then its log goes on after its end.
+  const done = log.gone || (log.end && isOver(state))
   useEffect(() => {
     if (!on || !seen || done) return undefined
     const put = (change) => setLog((was) => ({ ...was, ...change(was) }))
+    put(() => ({ state: null, end: false }))
     return followLog({
       read: (since, how) => readLog(queue, job, since, how),
+      ask: (since) => askLog(queue, job, since),
       onFrame: (f) => put((was) => ({ lines: addLines(was.lines, f.lines), state: f.state ?? was.state, end: !!f.end })),
       onAway: (away) => put(() => ({ away })),
       onGone: () => put(() => ({ gone: true, away: false })),
@@ -62,7 +66,7 @@ function Lines({ log }) {
 }
 
 function Log({ queue, job, state, open: first = false, className = '' }) {
-  const [open, setOpen] = useState(first), id = useId(), log = useLog(queue, job, open)
+  const [open, setOpen] = useState(first), id = useId(), log = useLog(queue, job, open, state)
   // Whoever is further knows better: the page asks now and then, the log hears it at once.
   const { word, tone } = nowSays(log.state && !isOver(state) ? log.state : state, log.lines)
   return (

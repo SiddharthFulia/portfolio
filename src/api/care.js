@@ -54,8 +54,8 @@ const send = (path, init, more) => withKeyOfNow(vaultKey, async () => {
   return res
 })
 
-export async function once(method, path, body, patience = PATIENCE) {
-  const sent = key, res = await send(path, { method, signal: AbortSignal.timeout(patience), body: body && JSON.stringify(body) }, body && { 'Content-Type': 'application/json' })
+export async function once(method, path, body, patience = PATIENCE, who = null) {
+  const sent = key, res = await send(path, { method, signal: AbortSignal.timeout(patience), body: body && JSON.stringify(body) }, { ...(body && { 'Content-Type': 'application/json' }), ...who })
   let got
   try { got = await res.json() } catch { throw silent() }
   const failed = failureIn(got)

@@ -1,7 +1,7 @@
 // What Settings → Queues knows and says: how a line stands, whether something is stuck, and every word for
 // it. Nothing of the browser in here, so that node can test it (scripts/test-queues-owner.mjs).
 //
-//   Line     { queue, label, at: [names at the broker], where: 'PC' | 'server', waiting, working, places, finishedToday,
+//   Line     { queue, label, at: [names at the broker], where: 'PC' | 'server', kind: its name in `pc.runs` or null, waiting, working, places, finishedToday,
 //              failedToday, typicalMs, oldestAt, broker: { ready, unacked, total, consumers } | null }
 //   pc       { on, lastSeenAt, runs: { picture, video, … } }: the PC that fetches its orders from here, and which of its
 //            programs run (the kinds of lib/pcWork.js)
@@ -50,10 +50,8 @@ const since = (iso, now) => { const t = Date.parse(iso ?? ''); return Number.isN
 /** 7 minutes ago, in one short word: "7 min". */
 export const short = (ms) => { const min = Math.floor(ms / MIN), h = Math.floor(min / 60); return min < 1 ? 'under a minute' : h < 1 ? `${min} min` : h < 48 ? `${h} h${h < 10 && min % 60 ? ` ${min % 60} min` : ''}` : `${Math.floor(h / 24)} days` }
 
-// What the PC calls the work of a line.
-const KIND = { video: 'video', image: 'picture', lipsync: 'lipsync', audio: 'sound', mesh: 'model3d', deepfake: 'face', room: 'room', download: 'download', live: 'live', learning: 'training' }
 /** The PC is on, but the program for this line isn't running. */
-const without = (line, pc) => line.where === 'PC' && !!pc?.on && pc.runs?.[KIND[line.queue]] === false
+const without = (line, pc) => line.where === 'PC' && !!pc?.on && pc.runs?.[line.kind] === false
 /**
  * How a line stands: { tone, word, why }.
  *   bad    stuck: something waits and nobody takes it. Or everything fails

@@ -7,18 +7,22 @@
 //   cut       'before' | 'after': the line of the next order breaks before the server has it, or after
 //   away      ms: after that cut nobody answers for so long (502 of the web server in front)
 //   slow      ms: an order takes so long before it is answered
+//   pc        what the pages hear of the PC: { on, runs }. false: a server from before, which only says that it is on
+//   press     'broken' | 'gone': what the owner's next buttons meet     log   'none': there is no log
 //   queues    'old' no such page, 'vault' the vault is closed, 'none' the table isn't there yet, 'silent' nobody answers
 import { createServer } from 'node:http'
 
 const MIN = 60_000, HOUR = 60 * MIN
 const iso = (ago) => new Date(Date.now() - ago).toISOString()
 
+const KIND = { video: 'video', image: 'picture', lipsync: 'lipsync', audio: 'sound', mesh: 'model3d', deepfake: 'face', room: 'room', download: 'download', live: 'live', learning: 'training' }
+
 function world() {
-  const line = (queue, label, at, where, more = {}) => ({ queue, label, at: [at].flat(), where, own: false, waiting: 0, working: 0, places: null, finishedToday: 0, failedToday: 0, typicalMs: null, oldestAt: null, lastError: null, broker: null, ...more })
+  const line = (queue, label, at, where, more = {}) => ({ queue, label, at: [at].flat(), where, kind: KIND[queue] ?? null, own: false, waiting: 0, working: 0, places: null, finishedToday: 0, failedToday: 0, typicalMs: null, oldestAt: null, lastError: null, broker: null, ...more })
   const lines = [
     line('image', 'Pictures', 'image_enhance_queue', 'PC', { waiting: 3, working: 1, finishedToday: 24, failedToday: 1, typicalMs: 48_000, oldestAt: iso(3 * MIN), broker: { ready: 3, unacked: 1, total: 4, consumers: 1 } }),
     line('video', 'Videos', ['video_fast_queue', 'video_quality_queue'], 'PC', { waiting: 1, working: 1, finishedToday: 6, typicalMs: 7 * MIN, oldestAt: iso(4 * MIN), broker: { ready: 1, unacked: 1, total: 2, consumers: 1 } }),
-    line('agents', 'Chat', 'agent_runs', 'server', { working: 2, places: 3, finishedToday: 118, failedToday: 2, typicalMs: 9400 }),
+    line('agents', 'Chat', 'agent_runs', 'server', { own: true, working: 2, places: 3, finishedToday: 118, failedToday: 2, typicalMs: 9400 }),
     line('download', 'Downloads', 'yt_queue', 'PC', { finishedToday: 9, typicalMs: 65_000 }),
     line('export', 'Exports of the editor', [], 'server', { own: true, places: 1, finishedToday: 3, typicalMs: 140_000 }),
     line('lipsync', 'Lip sync', 'lipsync_queue', 'PC'), line('audio', 'Sound', 'audio_queue', 'PC', { typicalMs: 21_000 }), line('mesh', '3D models', 'mesh_queue', 'PC'), line('deepfake', 'Faces', 'deepfake_queue', 'PC'),
@@ -33,7 +37,7 @@ function world() {
     const l = lines.find((x) => x.queue === queue), typical = l.typicalMs ?? 30_000, texts = WORDS[queue] ?? [null], n = id -= 1
     const started = state === 'queued' ? null : ago - 20_000, ended = ['finished', 'failed', 'stopped'].includes(state) ? Math.max(0, started - typical) : null
     messages.push({
-      id: n, queue, label: l.label, job: String(41_000 + n), state, attempt: state === 'queued' ? 0 : 1, worker: state === 'queued' ? null : l.where === 'PC' ? 'pc-main' : 'sid-be', queuedAt: iso(ago), startedAt: started == null ? null : iso(started), finishedAt: ended == null ? null : iso(ended), tookMs: ended == null ? null : typical,
+      id: queue === 'agents' ? `agents-run_${n}` : String(n), own: l.own, queue, label: l.label, job: String(41_000 + n), state, attempt: state === 'queued' ? 0 : 1, worker: state === 'queued' ? null : l.where === 'PC' ? 'pc-main' : 'sid-be', queuedAt: iso(ago), startedAt: started == null ? null : iso(started), finishedAt: ended == null ? null : iso(ended), tookMs: ended == null ? null : typical,
       error: null, can: state === 'queued' || state === 'processing' ? ['out'] : state === 'finished' ? [] : ['again'], order: { text: texts[n % texts.length] }, ...more,
     })
   }
@@ -43,6 +47,7 @@ function world() {
   messages.sort((a, b) => Date.parse(b.queuedAt) - Date.parse(a.queuedAt))
   return { lines, messages, pc: { on: true, lastSeenAt: iso(4000), runs: { video: true, picture: true, sound: true, lipsync: true, model3d: true, face: true, room: true, download: true, live: true, training: true } } }
 }
+const ALL = ['video', 'picture', 'sound', 'lipsync', 'model3d', 'face', 'room', 'download', 'live', 'training']
 const content = (m) => {
   const WIDE = { image: '1024 x 1024', video: '832 x 480' }
   return { ...m, order: { ...m.order, kind: { image: 'Picture from text', video: 'Video from text', agents: 'Message', download: 'Video', export: 'MP4' }[m.queue] ?? null, model: { image: 'flux-schnell', video: 'wan-2.2', agents: 'gpt-oss-120b' }[m.queue] ?? null, size: WIDE[m.queue] ?? null, seconds: m.queue === 'video' ? 5 : null }, body: m.queue === 'agents' ? { runId: m.job } : { [m.queue === 'video' ? 'videoId' : 'jobId']: m.job, type: 'generate', engine: 'local', presetId: null } }
@@ -56,7 +61,7 @@ const logOf = (m) => {
 }
 
 export function standIn(port) {
-  const s = { seen: [], orders: [], how: {}, world: world(), jobs: new Map() }, streams = new Set(), kept = new Map()
+  const s = { seen: [], orders: [], logs: 0, how: {}, world: world(), jobs: new Map() }, streams = new Set(), kept = new Map()
   let goneUntil = 0
   const head = (req) => ({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] ?? '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Max-Age': '600', 'Cache-Control': 'no-store' })
   const send = (req, res, status, body) => { if (!res.headersSent) { res.writeHead(status, { ...head(req), 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)) } }
@@ -85,14 +90,16 @@ export function standIn(port) {
     if (cut === 'before') { req.socket.destroy(); return }
     if (s.how.slow) await new Promise((go) => setTimeout(go, s.how.slow))
     if (key && s.how.keeps !== false && kept.has(id)) { const was = kept.get(id); send(req, res, was.text === text ? 200 : 409, was.text === text ? was.answer : { status: false, code: 'ORDER_OTHER', message: 'This key belongs to another order.' }); return }
-    const n = String(s.jobs.size + 1), job = { jobId: `job${n}`, imageId: `job${n}`, id: n, status: 'queued', logs: [], createdAt: iso(0), prompt: 'x', kind: 'generate' }, answer = { status: true, data: path.includes('swarm') ? { chat: { chatId: 'c1', title: 'A chat', updatedAt: iso(0) }, message: { messageId: `m${n}`, role: 'user', content: JSON.parse(text).text, createdAt: iso(0) }, run: { runId: `r${n}`, status: 'queued', createdAt: iso(0) } } : job }
-    s.jobs.set(n, { ...job, path }); if (key) kept.set(id, { text, answer })
+    const n = String(s.jobs.size + 1), job = { jobId: `job${n}`, imageId: `job${n}`, id: n, status: 'queued', engine: 'local', logs: [], createdAt: iso(0), prompt: 'x', kind: 'generate' }, answer = { status: true, data: path.includes('swarm') ? { chat: { chatId: 'c1', title: 'A chat', updatedAt: iso(0) }, message: { messageId: `m${n}`, role: 'user', content: JSON.parse(text).text, createdAt: iso(0) }, run: { runId: `r${n}`, status: 'queued', createdAt: iso(0) } } : job }
+    s.jobs.set(n, { ...job, ...(path === '/api/yt-dl' && { ...JSON.parse(text), id: `job${n}`, progress: 0 }), path }); if (key) kept.set(id, { text, answer })
     if (cut === 'after') { req.socket.destroy(); return }
     send(req, res, 200, answer)
   }
 
   const http = createServer((req, res) => {
     const url = new URL(req.url, 'http://x'), path = url.pathname, q = url.searchParams, chunks = []
+    // Each request has a line of its own. Chrome sends a request again by itself when a line that was used before breaks.
+    res.shouldKeepAlive = false
     if (req.method === 'OPTIONS') { res.writeHead(204, head(req)); res.end(); return }
     req.on('data', (c) => chunks.push(c)); req.on('error', () => {})
     req.on('end', async () => {
@@ -111,7 +118,7 @@ export function standIn(port) {
           res.writeHead(200, { ...head(req), 'Content-Type': 'text/event-stream' }); const o = { res, q }; streams.add(o); res.on('close', () => streams.delete(o))
           frame(o, { whole: true, lines: s.world.lines, pc: s.world.pc, messages: how !== 'none', ...(how === 'none' ? { items: [], next: null } : page(q)) }); return undefined
         }
-        const [, id, verb] = /messages\/(\d+)(?:\/(again|out))?$/.exec(path) ?? [], m = s.world.messages.find((x) => x.id === Number(id))
+        const [, id, verb] = /messages\/([\w-]+)(?:\/(again|out))?$/.exec(path) ?? [], m = s.world.messages.find((x) => x.id === id)
         if (!m || s.how.press === 'gone') return send(req, res, 404, { status: false, code: 'NO_MESSAGE', message: 'No such message.' })
         if (!verb) return send(req, res, 200, { status: true, data: { message: content(m) } })
         if (s.how.press === 'broken') return send(req, res, 500, { status: false, message: 'The server could not write that down.' })
@@ -122,11 +129,13 @@ export function standIn(port) {
       const log = /^\/api\/orders\/(\w+)\/(.+)\/log$/.exec(path)
       if (log) {
         const m = s.world.messages.find((x) => x.job === log[2]), got = m ? logOf(m) : s.jobs.size ? { lines: [{ n: 1, at: iso(5000), step: 'received', say: 'Your order was received.' }, { n: 2, at: iso(4000), step: 'line', say: 'In line, 2 before it.', before: 2 }], state: 'queued', end: false } : null
-        if (!got || s.how.log === 'none') return send(req, res, 404, { status: false, code: 'NO_LOG', message: 'No log.' })
-        res.writeHead(200, { ...head(req), 'Content-Type': 'text/event-stream' }); res.write(`data: ${JSON.stringify({ ...got, lines: got.lines.filter((l) => l.n > Number(q.get('since') ?? 0)) })}\n\n`); s.logs = (s.logs ?? 0) + 1; res.on('close', () => { s.logs -= 1 })
+        if (!got || s.how.log === 'none') return send(req, res, 404, { status: false, code: 'NO_ORDER', message: 'No such order.' })
+        res.writeHead(200, { ...head(req), 'Content-Type': 'text/event-stream' }); res.write(`data: ${JSON.stringify({ ...got, lines: got.lines.filter((l) => l.n >= Number(q.get('since') ?? 0)) })}\n\n`); s.logs += 1; res.on('close', () => { s.logs -= 1 })
         s.tell = (f) => res.write(`data: ${JSON.stringify(f)}\n\n`); if (got.end) res.end(); return undefined
       }
       if (req.method === 'POST' && /^\/api\/(image-enhance|lipsync|audio|mesh\/generate|yt-dl|deepfake\/generate|combine|swarm\/messages|toolbox\/jobs|ai-video\/generate)$/.test(path)) return order(req, res, path, text)
+      if (path === '/api/ai-video/providers') return send(req, res, 200, { status: true, data: { providers: [], workers: { local: { online: true }, worker: { online: false } }, zsky: { usable: false }, ...(s.how.pc !== false && { pc: s.how.pc ?? { on: true, runs: Object.fromEntries(ALL.map((k) => [k, true])) } }) } })
+      if (path === '/api/yt-dl/list') { const items = [...s.jobs.values()].filter((j) => j.path === '/api/yt-dl').reverse(); return send(req, res, 200, { status: true, data: { items, total: items.length } }) }
       if (path === '/api/swarm/status') return send(req, res, 200, { status: true, data: { ok: true, models: [], limits: { remainingToday: 20, perDay: 40, perMinute: 6 } } })
       if (path === '/api/swarm/chats') return send(req, res, 200, { status: true, data: { items: [] } })
       const job = /^\/api\/(?:image-enhance|yt-dl|audio|lipsync|mesh)\/(?:status\/)?(?:job)?(\d+)$/.exec(path)
