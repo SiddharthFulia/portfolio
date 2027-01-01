@@ -54,8 +54,8 @@ export default {
   },
   examples: [
     { in: { pipes: [[2, 0], [5, 2], [2, 4], [6, 2], [7, 4], [7, 3], [7, 1]] }, out: [5, 6], why: 'With the tap at bed 5 two pipes are wrong: the one from 6 to 2 and the one from 7 to 4. At bed 6 there are two as well, from 5 to 2 and from 7 to 4. Every other bed needs three or more.' },
-    { in: { pipes: [[1, 0], [1, 2], [0, 3]] }, out: [1], why: 'From bed 1 the water reaches everything already, and no pipe has to be turned.' },
-    { in: { pipes: [[0, 3], [1, 4], [1, 3], [2, 4]] }, out: [0, 1, 2], why: 'The water runs into beds 3 and 4 from both sides. With the tap at one of them three pipes are wrong, at each of the others only two.' },
+    { in: { pipes: [[4, 2], [2, 0], [4, 5], [1, 3], [5, 1]] }, out: [4], why: 'From bed 4 the water reaches everything already, and no pipe has to be turned.' },
+    { in: { pipes: [[1, 5], [4, 2], [0, 5], [2, 3], [5, 2]] }, out: [0, 1], why: 'All water runs towards bed 3. With the tap at 0 or 1 two pipes are wrong, at 4 or 5 there are three, and at 2 and 3 even more.' },
   ],
   limits: [
     { is: '0 to 99,999 pipes', so: 'A walk through the whole garden for each of the 100,000 beds would take 10 billion steps.' },
@@ -435,7 +435,7 @@ function bestTaps(pipes) {
   mistakes: [
     { title: 'Every beginning is good', text: 'The best beds never have a pipe that leads into them, or moving the tap back along it would save one. But the other way round it does not hold: a bed from which water only runs away can still lie badly for the rest of the garden.', wrong: 'Takes every bed into which no pipe leads', shows: { pipes: [[0, 1], [1, 2], [2, 3], [4, 3]] } },
     { title: 'Mixing up one more and one less', text: 'Say it once in words: the tap moves from a to b, and the pipe lets water through from a to b. Before, this was right. Now the water has to get back to a, and the pipe is wrong. So it is one more.', wrong: 'Counts one more where it is one less', shows: { pipes: [[1, 0]] } },
-    { title: 'Stopping at the first best bed', text: 'Several beds can share the smallest number. So first find it, and then go through all beds once more and collect them. In this order the answer is sorted without any further work.', wrong: 'Returns only the first one', shows: { pipes: [[0, 3], [1, 4], [1, 3], [2, 4]] } },
+    { title: 'Stopping at the first best bed', text: 'Several beds can share the smallest number. So first find it, and then go through all beds once more and collect them. In this order the answer is sorted without any further work.', wrong: 'Returns only the first one', shows: { pipes: [[1, 5], [4, 2], [0, 5], [2, 3], [5, 2]] } },
     { title: 'Counting anew after every move', text: 'The number for the next bed is known at once from the one before. Whoever starts a new walk at each bed looks at all pipes again, though only one of them has changed.' },
   ],
   questions: [
