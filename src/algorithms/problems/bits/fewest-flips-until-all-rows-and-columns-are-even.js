@@ -492,7 +492,7 @@ function fewestFlips(table) {
     { title: 'Fearing that one row stays wrong', text: 'If three columns and one row are wrong, two columns are left after the first flip. Both are mended in the same row, which is turned over twice. An odd rest cannot happen, because both counts come from the same total.' },
   ],
   questions: [
-    { q: 'How do I find the cells that have to be flipped?', a: 'For each place, write down the wrong rows and the wrong columns. Join the first with the first, the second with the second, and so on. When one list is used up, take its table’s first row or column for all that remain.' },
+    { q: 'How do I find the cells that have to be flipped?', a: 'For each place, write down the wrong rows and the wrong columns. Join the first with the first, the second with the second, and so on. When one list is used up, use the first row (or the first column) for all that remain.' },
     { q: 'Is there only one best repair?', a: 'No. With two wrong rows and two wrong columns there are two ways to pair them, and the leftover flips can stand in any row. The number of flips is the same each time.' },
     { q: 'Can this find the fault that really happened?', a: 'If only a single bit was hit, yes: it lies where the wrong row and the wrong column cross. With more faults you learn that something is wrong, but not always what. Three flips can look like one.' },
     { q: 'Why does XOR say whether the number of ones is odd?', a: 'Each one turns the result over at its place. Two of them cancel out, so after an even number there is a 0 and after an odd number a 1.' },
