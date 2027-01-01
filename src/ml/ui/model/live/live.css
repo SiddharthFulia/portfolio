@@ -83,3 +83,4 @@
 @media (max-width: 999px) { .mlm-stage[data-draws] { height: auto; } .mlm-draw { height: auto; grid-template-rows: auto clamp(180px, calc((100vw - 84px) * var(--ratio, 0.75)), 460px) auto; } }
 @media (max-width: 699px) { .mlm-draw { padding: 12px; } }
 .mlm-drawn.ant-btn { min-height: 44px; margin-top: 8px; }
+.mlm-ask .ml-param > :is(.ant-select, .ml-param-wide) + small { margin-top: 6px; }
