@@ -88,6 +88,7 @@ export default {
     { name: 'The right colours in the wrong order', in: { floor: ['abba', 'baab'], picture: ['ab', 'ab'] } },
     { name: 'One column of stones', in: { floor: ['a', 'b', 'a', 'b'], picture: ['a', 'b'] } },
     { name: 'All nine colours', in: { floor: ['abcdefghi', 'bcdefghia'], picture: ['ghi', 'hia'] } },
+    { name: 'Two hits share a stone', in: { floor: ['aaaab'], picture: ['aa'] } },
   ],
   large: [60, 300],
   random(r, n) {

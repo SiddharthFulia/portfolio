@@ -89,6 +89,7 @@ export default {
     { name: 'Equal again behind a difference', in: withOrder('pilgrimpalgrim') },
     { name: 'A long common beginning', in: withOrder('seasideseasick') },
     { name: 'The whole text is the first line', in: withOrder('aabab') },
+    { name: 'Two lines go on after one letter', in: { text: 'nanaan', order: [3, 4, 1, 5, 2, 0] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {
