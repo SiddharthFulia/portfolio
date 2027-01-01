@@ -47,7 +47,7 @@ export default {
   ],
   limits: [
     { is: '1 to 100,000 rows and 1 to 100,000 columns', so: 'The table has up to 10 billion numbers. Written out, they would not fit into the memory of a computer.' },
-    { is: 'k from 1 to 10,000,000,000', so: 'Taking one card after the other takes too long. Both k and the count need more than 32 bits.' },
+    { is: 'k from 1 to 10,000,000,000, and never more than there are cards', so: 'Taking one card after the other takes too long. Both k and the count need more than 32 bits.' },
   ],
   hints: [
     'Nobody has to lay out the cards. Somebody shows you a 6: can you say how many cards have a 6 or less, without looking at every number?',
