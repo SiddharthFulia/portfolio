@@ -84,5 +84,9 @@ console.log(here.flatMap((l) => [undefined, ...versions(l)].map((v) => { const o
 const wide = jobs.filter((j) => j.p === PRINTS.p).map((j) => `${j.key.replace(' prints', '')} ${got.get(j.key)[1]?.ms?.toFixed?.(1)}`)
 if (wide.length) console.log(`${PRINTS.sizes[1]} printed lines, ms: ${wide.join(' · ')}`)
 if (away.length) console.log(`Not on this machine: ${away.join(', ')}`)
+// A room without its languages, or a name that fits nothing, must not look like a proof.
+if (!jobs.length) bad.push('Nothing ran.')
+if (ROOM) for (const l of away) bad.push(`${l}: not there`)
+if (!jobs.length || (ROOM && away.length)) console.log('This is no proof: something that was asked for did not run.')
 console.log(bad.length ? `${bad.length} wrong` : 'All right.')
 process.exitCode = bad.length ? 1 : 0
