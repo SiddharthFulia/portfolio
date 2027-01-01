@@ -22,13 +22,13 @@ export class AlgoError extends Error {
    in without bringing their things along left them for later: then the key stays at home. */
 const waits = () => { try { return who().kind === 'player' && localStorage.getItem(`${ASIDE}guest`) !== null } catch { return false } }
 
-async function call(method, path, { body, signal, timeout = 15_000, cache = 'no-store', keepalive } = {}) {
+async function call(method, path, { body, signal, timeout = 15_000, cache = 'no-store', keepalive, open = false } = {}) {
   const more = method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-Player': '1' }
-  const own = (method === 'GET' ? hasKey() : true) && !waits() ? { 'X-Client-Key': browserKey() } : {}
+  const own = !open && (method === 'GET' ? hasKey() : true) && !waits() ? { 'X-Client-Key': browserKey() } : {}
   let res
   try {
     res = await fetch(BASE + path, {
-      method, credentials: 'include', cache, keepalive, headers: { ...own, ...more }, body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
+      method, credentials: open ? 'omit' : 'include', cache, keepalive, headers: { ...own, ...more }, body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
       signal: signal ? AbortSignal.any?.([signal, AbortSignal.timeout(timeout)]) ?? signal : AbortSignal.timeout(timeout),
     })
   } catch {
@@ -49,8 +49,10 @@ const runHere = (run) => ({ ...run, lang: langHere(run.lang) })
 const mineHere = (mine) => ({ ...mine, solved: mine.solved.map((s) => ({ ...s, ...(s.lang && { lang: langHere(s.lang) }), ...(s.langs && { langs: s.langs.map(langHere) }) })) })
 const query = (o) => { const q = new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString(); return q && `?${q}` }
 
-/** { stars: { slug: n }, solved: { slug: n } }, the same for everybody. The browser asks with its ETag. */
-export const getCounts = () => call('GET', '/counts', { cache: 'no-cache' })
+/** { stars: { slug: n }, solved: { slug: n } }, the same for everybody. The browser asks with its ETag.
+    `open`: without cookie and key, because nobody has to say who they are. It is also how a server without these
+    routes is known: its 404 doesn't allow cookies, and the browser would show no answer at all. */
+export const getCounts = () => call('GET', '/counts', { cache: 'no-cache', open: true })
 /** { stars: [{ slug, at }], solved: [{ slug, at, lang, langs, ms }], tried: [{ slug, at, runs }] } */
 export const getMine = () => call('GET', '/mine').then(mineHere)
 /** What was solved before the server kept it. The answer is the same as of getMine(). */
