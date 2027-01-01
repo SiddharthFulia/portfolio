@@ -27,10 +27,13 @@ const running = () => !!now.job && !now.job.end && !now.gone
 /** A deploy of GitHub holds the same lock, without an id and without lines: nothing to follow, only to wait for. */
 const theirs = () => !running() && !!now.care?.busy && !now.care.busy.id
 
+/** An answer asked for before the end of a job may still call it at work. Its own last line knows better. */
+const over = (care, id) => (care?.busy?.id && care.busy.id === id ? { ...care, busy: null } : care)
+
 function finish(end) {
   following?.stop(); following = null
-  const { lines, job } = now
-  set({ job: { ...job, end: end.end, freedBytes: end.freedBytes ?? null, code: end.code ?? null, endedAt: end.at ?? end.endedAt ?? lines.at(-1)?.at ?? null }, lines: end.say ? [...lines, { ...end, ok: end.ok ?? end.end === 'done' }] : lines, ended: now.ended + 1, last: job.id, away: null, held: null })
+  const { lines } = now, job = { ...now.job, end: end.end, freedBytes: end.freedBytes ?? null, code: end.code ?? null, endedAt: end.at ?? end.endedAt ?? lines.at(-1)?.at ?? null }
+  set({ care: over(now.care, job.id), jobs: now.jobs?.map((j) => (j.id === job.id ? { ...j, ...job } : j)) ?? null, job, lines: end.say ? [...lines, { ...end, ok: end.ok ?? end.end === 'done' }] : lines, ended: now.ended + 1, last: job.id, away: null, held: null })
 }
 
 function watch(job) {
@@ -53,14 +56,14 @@ function watch(job) {
 export function look() {
   asking ??= (async () => {
     try {
-      const [care, jobs] = await Promise.all([getCare().then(withNames), getJobs().catch(() => now.jobs)])
+      const [fresh, jobs] = await Promise.all([getCare().then(withNames), getJobs().catch(() => now.jobs)]), care = over(fresh, now.last)
       set({ care, jobs, error: null, ...(!following && { away: null }) })
       if (running()) { // its lines can't be read: the end of it stands in the list, too
-        const over = now.held && jobs?.find((j) => j.id === now.job.id && j.end)
-        if (over) finish(over)
+        const end = now.held && jobs?.find((j) => j.id === now.job.id && j.end)
+        if (end) finish(end)
       } else {
         const id = remembered()
-        if (care.busy?.id && care.busy.id !== now.last) watch(care.busy)
+        if (care.busy?.id) watch(care.busy)
         else if (!now.job && id) { const job = jobs?.find((j) => j.id === id); if (job) watch({ ...job, end: null }); else remember(null) }
       }
     } catch (error) { set({ error, ...(theirs() && error.code === 'AWAY' && { away: now.away ?? Date.now() }) }) } finally { asking = null }
