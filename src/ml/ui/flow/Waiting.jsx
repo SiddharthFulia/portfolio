@@ -1,6 +1,7 @@
 // The line in front of the slot, with one's own place in it. Draws nothing for a run that does not wait.
 //
-//   <Waiting run={t} onHere={() => …} />      onHere: train the same in this browser instead
+//   <Waiting run={t} onHere={() => …} stays />      onHere: train the same in this browser instead
+//                                                    stays: the data lie only in this place, so no other one is offered
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../components/ui'
 import { useRead } from '../run/training.js'
@@ -44,13 +45,13 @@ function Line({ position, inLine }) {
   )
 }
 
-export default function Waiting({ run: t, onHere }) {
+export default function Waiting({ run: t, onHere, stays = false }) {
   const remote = useRead(t, (x) => x.remote), waits = remote && ['queued', 'feeding'].includes(remote.status) && remote.position > 0
   const left = useEstimate(waits ? remote.estimateMs : null), status = useStatus(Boolean(waits))
   const [moving, setMoving] = useState(false)
   if (!waits) return null
   const { position, inLine, where, why } = remote, other = where === 'gpu' ? 'server' : 'gpu', there = status?.[other]
-  const faster = there?.on && !there.warm && !there.busy && !there.waiting && !there.running && (left ?? 0) > 20_000 && (other !== 'gpu' || there.models?.includes(t.job?.slug))
+  const faster = !stays && there?.on && !there.warm && !there.busy && !there.waiting && !there.running && (left ?? 0) > 20_000 && (other !== 'gpu' || there.models?.includes(t.job?.slug))
   const move = async () => { setMoving(true); try { await t.move(other) } catch { /* its turn has just come */ } setMoving(false) }
   return (
     <section className="ml-panel mlf-waiting" aria-label="Your place in the line">

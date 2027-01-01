@@ -362,6 +362,9 @@ async function samples() {
   const back = q.url(); quiet(far, only.title); await far.close()
   const again = await open(back.slice(back.indexOf(AT)), { api: server.answer }), r = again.page; await result(r); await says(r, /Take Fashion-MNIST and predict the kind of clothes from 784 columns with Neural network on the graphics card/, `${at}: the run is found again with its set`); quiet(again, 'found again'); await again.close()
 
+  const queue = standIn({ line: true }), wait = await open(at, { api: queue.answer }), w = wait.page; await ready(w); await train(w); await w.locator('.mlf-waiting').waitFor({ timeout: 20000 })
+  const offers = await w.locator('.mlf-waiting button').allInnerTexts(); say(offers.join() === 'Leave the line', `${at}: while it waits, no place is offered that does not have the pictures`, offers.join(' | ')); queue.go(); await result(w); quiet(wait, 'in the line'); await wait.close()
+
   const off = await open(at, { api: standIn({ card: false }).answer, size: 'phone' }), o = off.page, line = await soon(() => o.locator('.mlst-card').innerText(), (t) => /off right now/.test(t))
   say(/off right now/.test(line) && await o.locator('[data-train][disabled]').count() === 1, `${at}: the card is off, and it says so`, line)
   await o.locator('.mlst-card').getByRole('button', { name: 'Handwritten digits' }).click(); await ready(o); await says(o, /Take Handwritten digits.+ in this browser/s, `${at}: the way to pictures that train here`); quiet(off, 'card off'); await off.close()
