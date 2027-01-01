@@ -98,11 +98,12 @@ export default {
     { name: 'Zeros in the middle', in: { digits: '10010' }, breaks: 'Cutting in front of a 0. The only place for a cut is in front of the second 1, and 10 is too small after 100.', catches: ['Lets numbers begin with 0'] },
     { name: 'Two numbers of 19 digits', in: { digits: '71111111111111111127111111111111111111' }, breaks: 'Turning the numbers into ordinary ones to compare them. After about 16 digits these get rounded, and then the two halves look equal.', catches: ['Compares them as rounded numbers'] },
     { name: 'Fourteen digits', make: (r) => ({ digits: '1' + range(0, 13).map(() => r.int(0, 2)).join('') }), breaks: 'Small mistakes that need several numbers behind each other, with zeros and equal digits in between.', catches: ['Lets numbers begin with 0', 'Wants each number to be larger'] },
+    { name: 'Two hundred digits, one of them a 2', make: () => ({ digits: '1'.repeat(99) + '2' + '1'.repeat(100) }), breaks: 'Comparing long neighbours as rounded numbers. The two halves differ in their last digit only.', catches: ['every-cut', 'Compares them as rounded numbers'] },
+    { name: 'Seven hundred digits', make: (r) => ({ digits: range(0, 700).map(() => r.int(1, 9)).join('') }), breaks: 'Numbers of 310 digits and more. As ordinary numbers with a point they are all infinite, and so all alike.', catches: ['every-cut', 'Compares them as rounded numbers'] },
     { name: 'Nothing but ones', size: 2000, make: (r, n) => ({ digits: '1'.repeat(n) }), want: ({ digits }) => partitions(digits.length), breaks: 'Trying each cut. And no remainder: the count has 46 digits here.', catches: ['every-cut', 'Forgets the remainder'] },
-    { name: 'One 2 among the ones', size: 2000, make: (r, n) => ({ digits: '1'.repeat((n >> 1) - 1) + '2' + '1'.repeat(n - (n >> 1)) }), breaks: 'Comparing long neighbours by their first digits only, or as rounded numbers. They differ in a single place.', catches: ['every-cut', 'Forgets the remainder', 'Compares them as rounded numbers'] },
+    { name: 'One 2 among the ones', size: 2000, make: (r, n) => ({ digits: '1'.repeat((n >> 1) - 1) + '2' + '1'.repeat(n - (n >> 1)) }), breaks: 'Comparing long neighbours by their first digits only. They differ in a single place.', catches: ['every-cut', 'Forgets the remainder'] },
     { name: 'Two digits again and again', size: 2000, make: (r, n) => ({ digits: '12'.repeat(n).slice(0, n) }), breaks: 'Mixing up the two digits by one place. 12 12 is allowed and 21 12 is not, all along the strip.', catches: ['every-cut', 'Forgets the remainder'] },
     { name: 'Largest size, by chance', size: 2000, make: (r, n) => ({ digits: '1' + range(1, n).map(() => r.int(0, 9)).join('') }), breaks: 'Trying each cut, or adding up all numbers before for each number.', catches: ['every-cut', 'Forgets the remainder'] },
-    { name: 'A 1 and then only zeros', size: 2000, make: (r, n) => ({ digits: '1' + '0'.repeat(n - 1) }), want: () => 1, breaks: 'Cutting in front of a 0. No cut is possible here, so the strip is one long number.' },
   ],
   random: (r, n = null) => ({ digits: n ? '1' + range(1, n).map(() => r.int(0, 9)).join('') : (r.int(0, 9) ? `${r.int(1, 3)}` : '0') + range(0, r.int(0, 7)).map(() => r.int(0, 3)).join('') }),
   worst: (n) => ({ digits: '1'.repeat(n) }),
@@ -660,7 +661,7 @@ function waysToCut(digits) {
   mistakes: [
     { title: 'Comparing texts of different length', text: 'As texts 9 comes after 103, because only the first letters count. Compare the lengths first. Digit by digit works only for numbers of the same length.', wrong: 'Compares them as texts', shows: { digits: '9103' } },
     { title: 'Forgetting to compare numbers of the same length', text: 'A longer number is always larger, but with equal length both can happen. This is the only case in which you have to look at the digits, and it must not be left out.', wrong: 'Takes any number of the same length', shows: { digits: '4331' } },
-    { title: 'Cutting in front of a 0', text: 'A piece such as 05 would be read as 5, but nobody would print that on a label. The 0 always belongs to the number before it.', wrong: 'Lets numbers begin with 0', shows: { digits: '0' } },
+    { title: 'Cutting in front of a 0', text: 'A piece such as 05 would be read as 5, but nobody would print that on a label. The 0 always belongs to the number before it.', wrong: 'Lets numbers begin with 0', shows: { digits: '305' } },
     { title: 'Turning long pieces into numbers', text: 'A piece can have 1,000 digits. 64 bits hold about 19, and in JavaScript a number is exact up to about 16. Above that two different pieces look equal. Keep them as texts.' },
   ],
   questions: [
