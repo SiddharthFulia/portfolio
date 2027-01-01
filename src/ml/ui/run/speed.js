@@ -7,7 +7,6 @@ const sure = (v) => Math.min(MOST, Math.max(LEAST, v))
 
 const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } }
 export const speed = () => { const { browser } = kept(); return browser > 0 ? sure(browser) : FIRST }
-export const speeds = () => ({ browser: speed() }) // until studio/CardSet.jsx asks for none
 export function learnSpeed(result) {
   const { cost, ms, stopped, stream } = result ?? {} // a file learned in pieces: its cost is that of training in memory, its time is not
   if (stopped || stream || !(cost?.ops > 1e6) || !(ms > 20)) return // too short to say anything
