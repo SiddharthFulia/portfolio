@@ -139,6 +139,12 @@ function Head({ slug }) {
   )
 }
 
+/** Train at the lower edge of a phone. It comes after the scroll that calls for it, and the round button back to the top looks at its corner only on a scroll: so it speaks up. */
+function Strip({ children }) {
+  useEffect(() => { const look = () => window.dispatchEvent(new Event('scroll')); look(); return look }, [])
+  return <div className="mlst-bottom" data-own-corner role="group" aria-label="Training">{children}</div>
+}
+
 export default function Studio() {
   const [address, putAddress] = useAddress(), wanted = address.get('run'), [held, setHeld] = useState(!!wanted)
   const plan = usePlan({ set: address.get('set'), model: address.get('model'), held }), { stage, facts, open, model, entry, slug, put, read } = plan
@@ -284,7 +290,7 @@ export default function Studio() {
       </div>
 
       {stage === 'ready' && !near && inside && !busy && (
-        <div className="mlst-bottom" role="group" aria-label="Training"><p><b>{entry?.title ?? 'No model yet'}</b> on {plural(facts.large ? facts.rows : facts.n, 'row')}</p>{button('primary')}</div>
+        <Strip><p><b>{entry?.title ?? 'No model yet'}</b> on {plural(facts.large ? facts.rows : facts.n, 'row')}</p>{button('primary')}</Strip>
       )}
       {dragging && stage === 'ready' && <div className="mlst-over" aria-hidden><p className="text-h2">Let go to read it</p></div>}
     </div>

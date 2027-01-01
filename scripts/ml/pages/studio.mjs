@@ -30,7 +30,17 @@ const answer = async (p) => { await p.waitForFunction(() => !/^\s*–?\s*$/.test
 const pick = async (p, field, text) => { const item = p.locator('.ant-select-dropdown:visible .ant-select-item', { hasText: text }).first(); for (let i = 0; i < 4 && !await item.isVisible(); i++) { await field.click(); await item.waitFor({ timeout: 6000 }).catch(() => {}) } await item.click(); await p.waitForTimeout(400) }
 const through = (p) => p.evaluate(async () => { for (let y = scrollY; y < document.documentElement.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)) } })
 
-/** The button at the lower edge of a phone: a solid strip, only over the open part, never over the training or what follows. */
+/** What lies on the button in the strip, once everything that fades has faded. Its right half is the corner of the button back to the top. */
+const onTrain = async () => {
+  const find = () => { const e = document.querySelector('.mlst-bottom .mlst-go'); return e?.checkVisibility() ? e : null }
+  if (!find()) return null
+  await Promise.all([find().closest('.mlst-bottom'), document.querySelector('[aria-label="Back to top"]')].flatMap((e) => e?.getAnimations() ?? []).map((a) => a.finished.catch(() => {})))
+  const go = find(); if (!go) return null // gone in the meantime
+  const r = go.getBoundingClientRect(), out = r.left < 0 || r.right > innerWidth || r.bottom > innerHeight ? [`Train is not whole in the window at ${Math.round(scrollY)}`] : []
+  for (const q of [0.5, 0.7, 0.9]) { const e = document.elementFromPoint(r.left + r.width * q, r.top + r.height / 2); if (!go.contains(e)) out.push(`“${e?.closest('button, a')?.getAttribute('aria-label') ?? e?.tagName}” lies on Train at ${Math.round(scrollY)}`) }
+  return out
+}
+/** The button at the lower edge of a phone: a solid strip, only over the open part, never over the training or what follows, and nothing over it. */
 async function strip(on, when) {
   const wrong = await on.page.evaluate(async () => {
     const out = [], wait = () => new Promise((r) => setTimeout(r, 90))
@@ -50,6 +60,12 @@ async function strip(on, when) {
     scrollTo(0, 0); return [...new Set(out)]
   })
   say(!wrong.length, `${on.name}, ${when}: the button at the edge covers nothing else`, wrong.slice(0, 4).join(' | '))
+  const jumps = [], turns = [], { width, height } = on.page.viewportSize(), end = await on.page.evaluate(() => document.documentElement.scrollHeight)
+  for (let y = 0; y < end; y += 400) { await on.page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y); await on.page.waitForTimeout(120); jumps.push(await on.page.evaluate(onTrain)) } // one scroll and no more, as with a key
+  await on.page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await on.page.mouse.move(width / 2, height / 2)
+  for (let y = 0; y < end; y += 300) { await on.page.mouse.wheel(0, 300); await on.page.waitForTimeout(120); turns.push(await on.page.evaluate(onTrain)) }
+  for (const [how, all] of [['a jump', jumps], ['the wheel', turns]]) if (all.some(Boolean)) say(!all.flat().some(Boolean), `${on.name}, ${when}: nothing lies on Train at the edge after ${how}`, [...new Set(all.flat().filter(Boolean))].slice(0, 3).join(' | '))
+  await on.page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
 }
 
 /* ── The ways in ── */
