@@ -226,6 +226,13 @@ test('chosen is what is recommended, until somebody says otherwise, and never a 
   assert.deepEqual([...U.chosenOf(all, [], new Map())], [], 'nothing recommended, nothing chosen')
   assert.deepEqual([...U.afterJob(new Map([['a', false], ['c', true]]))], [['a', false]], 'after a job: what was taken out stays out, what was added doesn\'t stay')
 })
+test('what went keeps the size that went, also where a rest is still there', () => {
+  const a = thing('a', 5 * GB, 'remove'), seen = U.seenWith(new Map(), [a, thing('b', GB, 'fine'), thing('c', GB, 'look'), thing('d', 0, 'fine'), thing('e', GB, null)]), size = (map) => [...map].map(([id, i]) => [id, i.sizeBytes / GB])
+  assert.deepEqual(size(seen), [['a', 5], ['b', 1]], 'only what may be recommended, and is there')
+  const rest = [thing('a', GB, 'remove'), thing('b', 2 * GB, 'fine')]
+  assert.deepEqual(size(U.seenWith(seen, rest, new Set(['a']))), [['a', 5], ['b', 2]]); assert.deepEqual(size(U.seenWith(seen, rest)), [['a', 1], ['b', 2]], 'once the job is put away, what is there now counts')
+  assert.deepEqual(size(U.seenWith(new Map(), rest, new Set(['a']))), [['a', 1], ['b', 2]], 'opened after it went: the rest is all that is known'); assert.deepEqual(size(U.seenWith(seen, undefined, new Set(['a']))), size(seen))
+})
 test('how the look stands: for the first time, over, not possible, nothing found', () => {
   const at = (advice, picks = []) => U.standOf({ supported: true, items: [], advice: { ids: [], ...advice } }, picks)
   assert.equal(at({ lookedAt: null, looking: true }), 'looking'); assert.equal(at({ lookedAt: null, looking: false }), 'unknown'); assert.equal(at({ lookedAt: DAYS(0), looking: false }), 'nothing')

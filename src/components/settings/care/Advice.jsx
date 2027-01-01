@@ -164,7 +164,7 @@ export default function Advice({ stand, rows, names, bar, picks, chosen, free, b
               <div>
                 <h2 className="text-h3 text-ink-1">{done ? 'Room made' : 'Make room'}</h2>
                 {(done || bytes > 0) && <Hero bytes={done || bytes}>{done ? 'got free' : 'can go'}</Hero>}
-                <p className="ad-says">{bytes > 0 ? goSays(picks) : kept ? 'Nothing more can go right now. What stayed says why.' : busy ? 'The last of it is on its way out.' : 'Nothing else is left that nobody uses.'}</p>
+                <p className="ad-says">{bytes > 0 ? goSays(picks) : kept ? 'Nothing more can go right now. What stayed says why.' : busy ? 'The last of it is on its way out.' : 'Nothing else of any size is left that nobody uses.'}</p>
                 <div ref={go} className="ad-do">
                   {bytes > 0 && <><Button size="large" variant="primary" disabled={busy || !free} onClick={onGo}>{free ?? 'Nothing chosen'}</Button>
                     <Button size="large" variant="subtle" disabled={busy} onClick={onAll}>{chosen.size ? 'Choose none' : 'Choose all'}</Button></>}
@@ -173,7 +173,7 @@ export default function Advice({ stand, rows, names, bar, picks, chosen, free, b
               {bar && <DiskBar bar={bar} idle={!bytes} />}
             </div>
             <div className="ad-groups">
-              <Group name="Not used" part="unused" text="Nothing on the server uses these. Once gone, they are gone for good." rows={unused} chosen={chosen} busy={busy} onChoose={onChoose} />
+              <Group name="Not used" part="unused" text="Nothing on the server uses these. They don't fill up again." rows={unused} chosen={chosen} busy={busy} onChoose={onChoose} />
               <Group name="Fills up again" part="back" text={fillsSays(back.map((r) => r.item))} rows={back} chosen={chosen} busy={busy} onChoose={onChoose} />
             </div>
           </>

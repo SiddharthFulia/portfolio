@@ -59,6 +59,9 @@ export const chosenOf = (all, picks, touched) => { const good = new Set(picks.ma
 /** After a job what was added goes back to how it was; what was taken out stays out. */
 export const afterJob = (touched) => new Map([...touched].filter(([, yes]) => !yes))
 
+/** Things as they were last seen with their reason. What just went keeps the size that went, also where a rest of it is still there. */
+export const seenWith = (was, items = [], went = new Set()) => new Map([...was, ...items.filter((i) => i.advice && i.sizeBytes > 0 && ['remove', 'fine'].includes(i.advice.verdict) && !(went.has(i.id) && was.has(i.id))).map((i) => [i.id, i])])
+
 /** A kind of thing nobody has looked at yet has no line: it isn't even known if there is something of it. */
 export const looked = (i) => i.can || i.sizeBytes !== null || !!i.advice
 

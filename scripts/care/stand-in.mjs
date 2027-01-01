@@ -110,7 +110,7 @@ export async function standIn(port = 3171) {
         if (id === 'site-logs' && s.set.tight) return [[700, { step: id, say: TIGHT, ok: false }]]
         if (id === 'journal') return [[700, { step: id, say: 'It is being cleaned.' }], [1400, () => { const bytes = s.disk.journal - 200 * MB; s.disk.journal = 200 * MB; return { step: id, say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
         const what = clean[id]
-        return [[700, { step: id, say: 'It is being cleaned.' }], [1400, () => { const bytes = s.disk[what]; s.disk[what] = 0; return { step: id, say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
+        return [[700, { step: id, say: 'It is being cleaned.' }], [1400, () => { const rest = s.set.rest === id ? 90 * MB : 0, bytes = s.disk[what] - rest; s.disk[what] = rest; return { step: id, say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
       })]
       case 'restart': {
         const names = job.ids[0] === 'all' ? NAMES : job.ids

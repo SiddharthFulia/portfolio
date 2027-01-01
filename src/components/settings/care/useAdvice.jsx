@@ -3,7 +3,7 @@
 // page: what is ticked in the card is ticked in its row too, and there is one sum.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Advice from './Advice'
-import { afterJob, barOf, chosenOf, knows, lastCleaned, looksSays, picksOf, refusals, rightsSays, standOf, stepOf, stillIn } from './unused'
+import { afterJob, barOf, chosenOf, knows, lastCleaned, looksSays, picksOf, refusals, rightsSays, seenWith, standOf, stepOf, stillIn } from './unused'
 import { canGo, free } from './rules'
 import { look } from './store'
 
@@ -34,9 +34,9 @@ export default function useAdvice({ state, all, gone: measured, busy, ask }) {
   const inUse = stillIn(stayed, care?.advice?.lookedAt), picks = picksOf(care, new Set([...gone, ...inUse]))
   const here = all.filter((i) => !gone.has(i.id)), chosen = chosenOf(here, picks, touched), picked = here.filter((i) => chosen.has(i.id)).sort((a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0))
 
-  // Things as they were last seen with their reason: the server forgets a thing that is gone, the row stays until the job is put away.
+  // The server forgets a thing that is gone, the row stays until the job is put away.
   const seen = useRef(new Map()), base = useRef({ care: null, gone })
-  for (const i of care?.items ?? []) if (i.advice && i.sizeBytes > 0 && ['remove', 'fine'].includes(i.advice.verdict)) seen.current.set(i.id, i)
+  seen.current = seenWith(seen.current, care?.items, went)
   if (base.current.care !== care) base.current = { care, gone: went }
   const since = [...went].filter((id) => !base.current.gone.has(id)).reduce((n, id) => n + (seen.current.get(id)?.sizeBytes ?? 0), 0)
 

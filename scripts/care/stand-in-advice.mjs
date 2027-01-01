@@ -5,6 +5,7 @@
 //   rights 'own'     it may only remove what is its own     inUse 'ollama'   a program uses that
 //   begins 'ollama'  a program begins to use it after it was recommended, and the job finds that out
 //   held 1           so many things in the trash are in use, and stay when it is emptied
+//   rest 'old-packages'   90 MB of it are still there afterwards
 //   odd true         what a server should never say: no reason, a dozen names, times from nowhere, an id nobody knows
 const MB = 1024 ** 2, GB = 1024 ** 3, ago = (days) => new Date(Date.now() - days * 86_400_000).toISOString()
 const RIGHTS = 'This needs administrator rights, and the server does not give them to the site.', LOOKING = 'This is being looked at right now.'
