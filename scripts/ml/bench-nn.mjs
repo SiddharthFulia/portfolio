@@ -1,5 +1,6 @@
 // How many training steps a second src/ml/core/nn makes: node scripts/ml/bench-nn.mjs [mlp|conv|lstm|transformer] [32|64]
 // Each case runs in a process of its own, as in a visitor's browser. A step: batch, forward, backward, Adam.
+// Counted in time of the processor, not of the clock, three times: the middle one counts. A busy machine still makes it slower (shared caches, lower clock).
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { makeNet } from '../../src/ml/core/nn/index.js'
@@ -61,9 +62,13 @@ const go = makeOptimiser('adam', { rate: 0.003 }, n.size)
 const all = () => { const l = step(); n.backward(l); go(n.theta, n.grad); return l.item() }
 for (let i = 0; i < 100; i++) all()
 globalThis.gc?.()
-const heap = process.memoryUsage().heapUsed
+const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1e6 }
 let steps = 0
-const begin = performance.now()
-while (performance.now() - begin < 1000 * Number(seconds)) { for (let i = 0; i < 10; i++) all(); steps += 10 }
-const took = (performance.now() - begin) / 1000
-console.log(`${which.padEnd(12)} ${bits} bits ${String(Math.round(steps / took)).padStart(6)} steps/s  ${n.size} parameters, tape ${(n.held / 1e6).toFixed(1)} MB. ${about}${test ? `; after ${steps + 100} steps ${test()}` : ''}`)
+const speeds = [0, 1, 2].map(() => {
+  const begin = cpu()
+  let k = 0, took = 0
+  while (took < Number(seconds)) { for (let i = 0; i < 10; i++) all(); k += 10; took = cpu() - begin }
+  steps += k
+  return Math.round(k / took)
+}).sort((a, b) => a - b)
+console.log(`${which.padEnd(12)} ${bits} bits ${String(speeds[1]).padStart(6)} steps/s (${speeds[0]} to ${speeds[2]})  ${n.size} parameters, tape ${(n.held / 1e6).toFixed(1)} MB. ${about}${test ? `; after ${steps + 100} steps ${test()}` : ''}`)
