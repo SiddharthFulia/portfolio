@@ -12,7 +12,7 @@ const key = (page, name) => page.locator('.mls-keys').first().getByRole('button'
 /** The page with its first run over, or at least on its way. */
 async function ready(path, more) {
   const on = await open(path, more), { page } = on
-  on.there = await until(page, () => document.querySelector('.mlm-parts') && document.querySelector('.mls-count b'), null, 60000)
+  on.there = await until(page, () => document.querySelector('.mlm-parts') && !document.querySelector('.mlm-turn') && document.querySelector('.mls-count b'), null, 60000)
   return on
 }
 const LONG = 240000 // the transformer may train for a minute, and takes two beside other tests
@@ -162,6 +162,56 @@ const uneven = (page) => page.evaluate(() => {
   return out
 })
 
+/** The parts below come one after the other. A press in the list of contents and an address with a formula in it lead there before the last one has come. */
+async function early(slug) {
+  const at = (id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r && r.height > 30 && !document.querySelector('.mlm-turn') && r.top < innerHeight * 0.9 && r.bottom > 80 && (r.top < 180 || scrollY + innerHeight > document.documentElement.scrollHeight - 4) }
+  const on = await open(`/ml/${slug}`, { slow: 4 }), { page } = on, name = `/ml/${slug}`, links = page.locator('.mlm-toc a')
+  if (!await until(page, () => document.querySelector('.mlm-toc a'), null, 60000)) return on.close()
+  const [heads, listed, left] = await page.evaluate(() => ['.mlm-part h2', '.mlm-toc a', '.mlm-turn'].map((q) => document.querySelectorAll(q).length)), id = (await links.last().getAttribute('href')).slice(1)
+  say(left > 1 && heads === listed, `${name}: every heading is there at once, and the parts come after each other`, `${heads} headings, ${left} parts to come`)
+  const was = await page.evaluate(() => new Promise((f) => { let gone = 0, most = 0; const id = setInterval(() => { const n = document.querySelectorAll('.mlm-in > :not(.mlm-turn)').length; if (n < most) gone++; most = Math.max(most, n) }, 10); setTimeout(() => { clearInterval(id); f(gone) }, 600) }))
+  say(!was, `${name}: what has come stays`)
+  await links.last().click(); say(await until(page, at, id, 20000), `${name}: a press in the list leads to ${id} while the parts still come`); quiet(on, 'after an early press')
+  const formula = await page.locator('.mlm-math article').first().getAttribute('id').catch(() => null); await on.close()
+  if (!formula) return
+  const to = await open(`/ml/${slug}#${formula}`, { slow: 4 })
+  say(await until(to.page, at, formula, 60000) && await to.page.evaluate((x) => document.activeElement?.id === x, formula), `${name}: an address with a formula in it leads to ${formula}`); quiet(to, 'after an address with a formula'); await to.close()
+}
+
+/** Back and a reload lead to the part where somebody was, also far down: it stands there from the first picture on, and stays. */
+async function back(slug) {
+  const on = await ready(`/ml/${slug}`), { page } = on, name = `/ml/${slug}`
+  if (!on.there) return on.close()
+  await trained(page)
+  const was = await page.evaluate(() => { // the middle of the tallest part of the lower half, so that a few pixels make no difference
+    const all = [...document.querySelectorAll('.mlm-part')], e = all.slice(all.length >> 1).sort((a, b) => b.offsetHeight - a.offsetHeight)[0], r = e.getBoundingClientRect()
+    scrollTo({ top: scrollY + r.top + r.height / 2 - 200, behavior: 'instant' }); return e.id
+  })
+  await wait(page, 600)
+  const record = () => {
+    const seen = window.__seen = [], tick = () => { if (location.pathname.startsWith('/ml/') && scrollY > 200) { const e = [...document.querySelectorAll('.mlm-part')].find((x) => x.getBoundingClientRect().bottom > 200); if (e && seen.at(-1) !== e.id) seen.push(e.id) } requestAnimationFrame(tick) }
+    tick()
+  }
+  const stays = async (how) => { await until(page, () => window.__seen?.length, null, 60000); await wait(page, 2500); const seen = await page.evaluate(() => window.__seen); say(seen.length === 1 && seen[0] === was, `${name}: ${how} leads to ${was} at once, and it stays there`, seen.join(', then ') || 'the page stays at its top') }
+  await page.evaluate(() => document.querySelector('.mlm-trail a').click()); await until(page, () => location.pathname === '/ml' && document.querySelector('.ml h1')); await wait(page, 800)
+  await page.evaluate(record); await page.goBack(); await stays('Back')
+  await page.addInitScript(record); await page.reload({ waitUntil: 'load' }); await stays('a reload'); quiet(on, 'after the way back'); await on.close()
+
+  // On a phone the page is short, and what stands below the parts is there before them: the same thing has to be at the same height again. A line of the stage more or less is fine.
+  const low = await ready(`/ml/${slug}`, { size: 'phone' }), small = low.page
+  if (!low.there) return low.close()
+  await trained(small); await small.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight * 0.45, behavior: 'instant' })); await wait(small, 1200)
+  const thing = await small.evaluate(() => { for (let y = 200; y < 740; y += 30) { const e = document.elementsFromPoint(innerWidth / 2 - 60, y).find((x) => !x.closest('.mls, nav[class*=fixed], header') && x.textContent.trim().length > 8 && x.textContent.length < 400); if (e) return [e.tagName, e.textContent.trim().slice(0, 40), e.getBoundingClientRect().top] } })
+  const again = async (how) => {
+    if (!thing) return
+    await until(small, () => document.querySelector('.mlm-parts') && !document.querySelector('.mlm-turn'), null, 60000); await trained(small); await wait(small, 2500)
+    const off = await small.evaluate(([tag, text, top]) => { const e = [...document.querySelectorAll(tag)].filter((x) => x.textContent.trim().startsWith(text)).at(-1); return e ? Math.round(e.getBoundingClientRect().top - top) : null }, thing)
+    say(off !== null && Math.abs(off) <= 60, `${name} phone: ${how} leads to the same place`, off === null ? 'it is not there' : `${off} px off`)
+  }
+  await small.evaluate(() => document.querySelector('.mlm-trail a').click()); await until(small, () => location.pathname === '/ml' && document.querySelector('.ml h1')); await wait(small, 800)
+  await small.goBack(); await again('Back'); await small.reload({ waitUntil: 'load' }); await again('a reload'); quiet(low, 'after the way back'); await low.close()
+}
+
 async function below(slug) {
   const on = await ready(`/ml/${slug}`), { page } = on, name = `/ml/${slug}`
   if (!on.there) return on.close()
@@ -244,7 +294,7 @@ async function live(slug) {
     const go = page.getByRole('button', { name: 'Train on it' })
     if (await go.isDisabled()) { say(await page.locator('.mlm-draw-wrong').innerText() !== '', `${name}: says why it can't train on a drawing`); await page.getByRole('button', { name: 'Undo' }).click() }
     await go.click(); say(await until(page, () => /world=\d/.test(location.search) && !document.querySelector('.mlm-draw') && document.querySelector('.mls-count b') && !document.querySelector('.mlm-stale span'), null, 30000), `${name}: trains on the drawn world, and the address knows it`)
-    quiet(on, 'after the drawing'); await page.goto(page.url().split('?')[0]); await until(page, () => document.querySelector('.mlm-parts') && document.querySelector('.mls-count b'), null, 60000)
+    quiet(on, 'after the drawing'); await page.goto(page.url().split('?')[0]); await until(page, () => document.querySelector('.mlm-parts') && !document.querySelector('.mlm-turn') && document.querySelector('.mls-count b'), null, 60000)
   }
   if (!(await page.locator('#try').count())) return on.close()
   await trained(page); await page.evaluate(() => document.getElementById('try').scrollIntoView())
@@ -314,14 +364,15 @@ async function credits() {
 }
 
 const LOOK = process.env.LOOK // only look at the pages, in more sizes, and press nothing
-const PARTS = { first, settings, compare, below, live, stops, costs }, only = (process.env.MODEL ?? '').split(',').filter(Boolean) // MODEL=costs,compare: only these parts of each page
+const PARTS = { first, settings, compare, early, back, below, live, stops, costs }, only = (process.env.MODEL ?? '').split(',').filter(Boolean) // MODEL=costs,compare: only these parts of each page
 export default async function model(names) {
   if (names[0] === 'sources') return credits()
   const all = names.length ? MODELS.filter((m) => names.includes(m.slug)) : MODELS, families = new Set()
   for (const { slug, family } of all) {
     const t = Date.now()
-    if (only.length) { await Promise.all(only.map((k) => PARTS[k](slug))); console.log(`      ${slug}: ${Math.round((Date.now() - t) / 1000)} s`); continue }
-    if (!LOOK) await Promise.all(Object.values(PARTS).map((part) => part(slug)))
+    const press = async (parts) => { if (parts.includes('early')) await early(slug); await Promise.all(parts.filter((k) => k !== 'early').map((k) => PARTS[k](slug))) } // the slowed page has the machine for itself
+    if (only.length) { await press(only); console.log(`      ${slug}: ${Math.round((Date.now() - t) / 1000)} s`); continue }
+    if (!LOOK) await press(Object.keys(PARTS))
     const whole = !families.has(family); families.add(family)
     const sizes = whole ? Object.keys(SIZES).flatMap((size) => ['dark', 'light'].map((theme) => [size, theme])) : [['wide', 'dark'], ['phone', 'light'], ...(LOOK ? [['narrow', 'dark'], ['low', 'light'], ['large', 'dark'], ['tablet', 'light'], ['small', 'dark'], ['lying', 'light']] : [])]
     const see = async () => { while (sizes.length) {

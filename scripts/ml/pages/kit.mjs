@@ -26,7 +26,7 @@ async function font(route) {
 }
 
 /** A page with everything that goes wrong on it written down. `api`: how the server answers, else it is not there. */
-export async function open(path, { size = 'wide', theme = 'dark', calm = false, api } = {}) {
+export async function open(path, { size = 'wide', theme = 'dark', calm = false, api, slow } = {}) {
   const [width, height] = SIZES[size], touch = width < 800 || height < 500
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1, reducedMotion: calm ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] })
   await context.addInitScript((t) => { try { localStorage.setItem('sid-theme', t) } catch { /* no storage */ } }, theme)
@@ -34,6 +34,7 @@ export async function open(path, { size = 'wide', theme = 'dark', calm = false, 
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)))
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|CORS/.test(m.text())) errors.push(m.text().slice(0, 200)) })
   await page.route((url) => !url.href.startsWith(BASE) && /^https?:/.test(url.href), (route) => (FONTS.test(new URL(route.request().url()).hostname) ? font(route) : api ? api(route) : route.abort()))
+  if (slow) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow }) // a processor so many times slower
   await page.goto(BASE + path, { waitUntil: 'load', timeout: 90000 })
   await page.waitForSelector('.ml h1', { timeout: 60000 })
   // by name: the fonts of the formulas are our own and always there
