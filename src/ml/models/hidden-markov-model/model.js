@@ -444,7 +444,8 @@ export default {
   ],
   where: ['browser', 'server'],
   cost({ n, params, way, look, classes }) {
-    const K = way === 'count' ? Math.max(2, classes || 2) : params.states, runs = way === 'count' ? 1 : (params.begin === 'tilted' ? 1 : params.starts) * params.rounds;
+    // the hard choice ends when no row changes its state: measured, each start needed 2 to 20 rounds, on noise and on hidden states alike
+    const K = way === 'count' ? Math.max(2, classes || 2) : params.states, runs = way === 'count' ? 1 : (params.begin === 'tilted' ? 1 : params.starts) * (way === 'hard' ? Math.min(params.rounds, 25) : params.rounds);
     return { ops: n * K * (K * 6 + 20) * (runs * (way === 'descent' ? 2 : 1) + 4) + (look ? 3e8 + n * K * 200 : 1e6), bytes: n * (K * 8 + 8 + 2 + K * 4) + 2e6 + (look ? n * K * 16 + 2e7 : 0) };
   },
   grads({ X, n, rng, data }) {

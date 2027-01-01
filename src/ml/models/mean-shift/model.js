@@ -289,8 +289,8 @@ export default {
   where: ['browser', 'server'],
   cost({ n, d, params, way, look }) {
     // measured: with two columns a climber took 21 to 204 rounds as a mean over all, on noise the most, with 8 to 30 columns 1 to 11
-    const steps = Math.min(params.rounds, way === 'gauss' ? Math.max(40, 440 / d) : 120), one = way === 'gauss' ? n * (6 + 1.6 * d) : Math.min(n, 300 + n * 0.7) * (4 + 1.4 * d), from = way === 'bins' ? Math.min(n, 400 * d) : n;
-    return { ops: from * steps * one * (way === 'gauss' ? 1 : 0.12) + 60 * n * d + n * 300 + (look ? 3e8 + 1200 * n * 60 * (d + 8) * (d <= 2 ? 1 : 0) : 0) + 1e5, bytes: 8 * n * d * 4 + 80 * n + (way === 'bins' ? 200 * n : 0) + 2e6 + (look ? 1.2e7 : 0) };
+    const steps = Math.min(params.rounds, way === 'gauss' ? Math.max(40, 440 / d) : 14), one = way === 'gauss' ? n * (6 + 1.6 * d) : Math.min(n, 300 + n * 0.7) * (4 + 1.4 * d), from = way === 'bins' ? Math.min(n, 400 * d) : n;
+    return { ops: from * steps * one + 60 * n * d + n * 300 + (look ? 3e8 + 1200 * n * 60 * (d + 8) * (d <= 2 ? 1 : 0) : 0) + 1e5, bytes: 8 * n * d * 4 + 80 * n + (way === 'bins' ? 200 * n : 0) + 2e6 + (look ? 1.2e7 : 0) };
   },
   grads: ({ X, n, d, params, way, rng }) => {
     const gauss = way === 'gauss', h = gauss ? 0.9 : 2.5 * Math.sqrt(d), G = makeGrid(X, n, d, h), to = new Float64Array(d), look = {}, start = Float64Array.from({ length: d }, (_, j) => X[j] + 0.1 * rng.normal());
