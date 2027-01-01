@@ -88,7 +88,7 @@ export default {
     { name: 'Largest size, smallest sum', size: 100000, make: (r, n) => ({ n, seconds: lowest(n) }), breaks: 'Moving every domino second by second. Together that is almost 5 billion seconds to save.', catches: ['second-by-second', 'Lets one knock over three', 'Adds up in 32 bits'] },
     { name: 'Largest size, one too few', size: 100000, make: (r, n) => ({ n, seconds: lowest(n) - 1 }), want: () => [], breaks: 'Searching for a line-up that does not exist. Each second is full, and the sum is still one too large.', catches: ['second-by-second', 'Takes the earliest line-up if the sum is too small'] },
     { name: 'Largest size, one line', size: 100000, make: (r, n) => ({ n, seconds: highest(n) }), breaks: 'Adding up in 32 bits. The sum is 4,999,950,000, and a number of 32 bits ends at 2,147,483,647.', catches: ['Adds up in 32 bits'] },
-    { name: 'Largest size, by chance', size: 100000, make: (r, n) => ({ n, seconds: r.int(lowest(n), lowest(n) * 20) }), breaks: 'Small mistakes when the last jump ends between two seconds that are in use.', catches: ['second-by-second', 'Always jumps to the first free second', 'Adds up in 32 bits'] },
+    { name: 'Largest size, by chance', size: 100000, make: (r, n) => ({ n, seconds: r.int(lowest(n), Math.min(highest(n), lowest(n) * 20)) }), breaks: 'Small mistakes when the last jump ends between two seconds that are in use.', catches: ['second-by-second', 'Always jumps to the first free second', 'Adds up in 32 bits'] },
   ],
   random(r, n) {
     const many = n ?? r.int(1, 9), low = lowest(many), high = highest(many)
