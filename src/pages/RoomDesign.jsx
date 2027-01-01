@@ -236,7 +236,7 @@ export default function RoomDesign() {
     // Mint the jobId BEFORE the upload starts so the breadcrumb
     // effect persists it immediately. If the tab closes mid-upload,
     // the next visit can still re-attach via /status/:jobId.
-    const newJob = newRoomJobId();
+    const newJob = newRoomJobId(file);
     setJobId(newJob);
     activeJobRef.current = newJob;
     setStage("analyzing");

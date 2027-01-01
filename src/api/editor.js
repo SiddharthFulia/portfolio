@@ -4,6 +4,7 @@
 // files. Errors are EditorError with { code, status, data, retryAfterMs }.
 import { getWorkspaceKey } from './swarm';
 import { noAnswer } from '../lib/plainError';
+import { placeOrder } from './order';
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 const BASE = `${BE_URL}/api/editor`;
@@ -26,7 +27,9 @@ const fromBody = (status, body, retryAfter) => new EditorError(body?.message || 
   data: body?.data ?? null,
 });
 
-async function call(method, path, { body, raw, type, signal, timeout = 20_000, keepalive } = {}) {
+//   ordered   it costs work: it goes out under a key, and again when a restart was in the way (lib/order.js).
+//             What it is about, where the request alone doesn't say it, or true
+async function call(method, path, { body, raw, type, signal, timeout = 20_000, keepalive, ordered } = {}) {
   const ctrl = new AbortController();
   const cancel = () => ctrl.abort();
   const timer = setTimeout(cancel, timeout);
@@ -35,7 +38,9 @@ async function call(method, path, { body, raw, type, signal, timeout = 20_000, k
     const headers = { 'X-Workspace-Key': getWorkspaceKey() };
     if (body) headers['Content-Type'] = 'application/json';
     if (raw) headers['Content-Type'] = type;
-    const res = await fetch(BASE + path, { method, headers, body: raw ?? (body ? JSON.stringify(body) : undefined), signal: ctrl.signal, keepalive });
+    const text = raw ?? (body ? JSON.stringify(body) : undefined);
+    const ask = (key) => fetch(BASE + path, { method, headers: { ...headers, ...key }, body: text, signal: ctrl.signal, keepalive });
+    const res = ordered ? await placeOrder(`/api/editor${path}`, [text, JSON.stringify(ordered)], ask, { signal: ctrl.signal, patience: timeout, ownKey: true }) : await ask();
     if (!res.ok) throw fromBody(res.status, await res.json().catch(() => null), res.headers.get('Retry-After'));
     return (await res.json()).data;
   } catch (err) {
@@ -68,7 +73,7 @@ export const getMedia = async (mediaId) => media(await call('GET', `/media/${id(
 export const deleteMedia = (mediaId, force = false) => call('DELETE', `/media/${id(mediaId)}${force ? '?force=1' : ''}`);
 
 /** Asks for a copy of the sound without background noise; follow cleanStatus. */
-export const cleanMedia = async (mediaId) => media(await call('POST', `/media/${id(mediaId)}/clean`, { body: {} }));
+export const cleanMedia = async (mediaId) => media(await call('POST', `/media/${id(mediaId)}/clean`, { body: {}, ordered: true }));
 
 /** One piece of a file. XMLHttpRequest, because fetch can't say how far an upload is. */
 export function putChunk(mediaId, index, blob, { sha, onProgress, signal } = {}) {
@@ -109,7 +114,8 @@ export const putOverlay = (projectId, key, blob) => call('PUT', `/projects/${id(
 
 // ── Exports ────────────────────────────────────────────────────
 
-export const startRender = async (projectId, settings) => render(await call('POST', `/projects/${id(projectId)}/renders`, { body: settings }));
+/** `state`: how the project stands. The same settings after a change are another film. */
+export const startRender = async (projectId, settings, state = null) => render(await call('POST', `/projects/${id(projectId)}/renders`, { body: settings, timeout: 40_000, ordered: [state] }));
 export const getRender = async (renderId) => render(await call('GET', `/renders/${id(renderId)}`));
 export const stopRender = async (renderId) => render(await call('POST', `/renders/${id(renderId)}/stop`, { body: {} }));
 export const listRenders = async () => list(await call('GET', '/renders')).map(render);

@@ -100,11 +100,11 @@ export function createExporter({ store, id, saver, clean: askClean, drawings = [
         await saver.flush();
         if (mine !== job) return null;
         let render;
-        try { render = await api.startRender(id, settings); } catch (err) {
+        try { render = await api.startRender(id, settings, store.get().rev); } catch (err) {
           if (err.code !== 'OVERLAY_MISSING') throw err;
           sent.clear();                       // the server tidied up: send them again
           await sendDrawings(mine);
-          render = await api.startRender(id, settings);
+          render = await api.startRender(id, settings, store.get().rev);
         }
         put(render);
         store.set((s) => ({ prepare: null, limits: s.limits && { ...s.limits, rendersLeft: Math.max(0, (s.limits.rendersLeft ?? 1) - 1) } }));
