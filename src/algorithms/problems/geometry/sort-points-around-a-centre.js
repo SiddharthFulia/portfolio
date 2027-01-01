@@ -22,6 +22,7 @@ export default {
   known: ['polar angle sort', 'cross product'],
   also: ['sort points by angle', 'clockwise order of points', 'angular sort without atan2'],
   level: 'medium',
+  sections: ['sorting'],
   tags: ['geometry', 'sorting', 'maths'],
   topics: ['convex-hull', 'sorting'],
   about: 'Bring points into the order in which a turning hand meets them, without rounded angles.',

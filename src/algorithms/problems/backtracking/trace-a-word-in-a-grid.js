@@ -34,6 +34,7 @@ export default {
   title: 'Trace a word in a grid of letters',
   also: ['word search', 'find a word in a grid', 'word search with backtracking'],
   level: 'medium',
+  sections: ['matrices'],
   tags: ['backtracking', 'depth-first search', 'matrix'],
   topics: ['graph-traversal', 'stacks'],
   about: 'Can a word be traced from cell to neighbouring cell of a letter grid without using any cell twice?',

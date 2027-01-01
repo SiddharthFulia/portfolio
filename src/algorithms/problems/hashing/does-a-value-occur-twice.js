@@ -7,6 +7,7 @@ export default {
   known: ['element distinctness problem'],
   also: ['find a duplicate', 'contains duplicate', 'are all values different', 'check for duplicates in an array'],
   level: 'easy',
+  sections: ['arrays'],
   tags: ['hash set', 'sorting'],
   topics: ['hash-tables', 'arrays', 'sorting'],
   about: 'Say whether at least one value stands in a list more than once, without comparing all pairs.',

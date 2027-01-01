@@ -38,6 +38,7 @@ export default {
   known: ['Morris traversal'],
   also: ['recover binary search tree', 'fix a BST with two swapped nodes', 'repair a search tree'],
   level: 'hard',
+  sections: ['binary-trees'],
   tags: ['tree', 'depth-first search', 'stack', 'sorting'],
   topics: ['bst', 'trees', 'stacks'],
   about: 'Two numbers of a search tree have changed places. Find out which two, and put them back without touching the shape.',

@@ -8,6 +8,7 @@ export default {
   known: ['binary heap', 'heap property', 'min-heap'],
   also: ['check whether an array is a heap', 'valid heap'],
   level: 'easy',
+  sections: ['binary-trees', 'design'],
   tags: ['heap', 'tree'],
   topics: ['heaps'],
   about: 'Read a list as a binary tree, level by level, and check that no value is larger than one directly below it.',

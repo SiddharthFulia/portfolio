@@ -14,6 +14,7 @@ export default {
   known: ['convex hull trick', 'lower envelope'],
   also: ['frog 3', 'dynamic programming with lines', 'cht'],
   level: 'hard',
+  sections: ['dp-sequences', 'geometry'],
   tags: ['dynamic programming', 'hull trick', 'queue', 'geometry'],
   topics: ['convex-hull'],
   about: 'Climb from hut to hut. Twice the height costs four times the effort, but each stage has a fixed fee as well. Where do you stop?',

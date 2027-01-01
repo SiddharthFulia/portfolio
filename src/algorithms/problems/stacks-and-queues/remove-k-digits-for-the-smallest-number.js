@@ -8,6 +8,7 @@ export default {
   title: 'Strike k digits for the smallest number',
   also: ['remove k digits', 'smallest number after removing digits', 'remove k digits for the smallest number'],
   level: 'medium',
+  sections: ['greedy'],
   tags: ['monotonic stack', 'stack', 'greedy'],
   topics: ['stacks'],
   about: 'Take exactly k digits out of a long number, so that the digits that stay form the smallest number possible.',

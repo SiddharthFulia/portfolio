@@ -7,6 +7,7 @@ export default {
   title: 'Read a tree level by level',
   known: ['level order traversal', 'breadth-first traversal'],
   level: 'easy',
+  sections: ['graph-search'],
   tags: ['tree', 'breadth-first search', 'depth-first search', 'queue'],
   topics: ['trees', 'queues', 'graph-traversal'],
   about: 'List the values of a binary tree floor by floor, each floor from left to right.',

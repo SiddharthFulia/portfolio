@@ -15,6 +15,7 @@ export default {
   known: ['balanced brackets'],
   also: ['longest valid parentheses', 'longest balanced substring'],
   level: 'hard',
+  sections: ['strings', 'dp-sequences'],
   tags: ['stack', 'dynamic programming'],
   topics: ['stacks'],
   about: 'A row of round brackets is full of mistakes. How long is the longest piece in which each one has its partner?',

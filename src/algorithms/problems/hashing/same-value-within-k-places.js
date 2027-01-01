@@ -6,6 +6,7 @@ export default {
   title: 'Same value within k places',
   also: ['contains duplicate ii', 'nearby duplicate', 'repeated number at distance at most k'],
   level: 'easy',
+  sections: ['sliding-window'],
   tags: ['hash map', 'hash set', 'sliding window'],
   topics: ['hash-tables', 'arrays'],
   about: 'Decide whether some number of a list comes again so soon that the two are at most k places apart.',

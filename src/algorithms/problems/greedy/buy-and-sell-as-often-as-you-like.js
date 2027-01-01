@@ -7,6 +7,7 @@ export default {
   title: 'Buy and sell as often as you like',
   also: ['best time to buy and sell stock with unlimited trades', 'stock buy and sell, many transactions'],
   level: 'easy',
+  sections: ['dp-sequences'],
   tags: ['greedy', 'dynamic programming'],
   topics: ['greedy-knapsack', 'arrays'],
   about: 'One price per day and any number of trades, one after the other. Find the largest gain of all trades together.',

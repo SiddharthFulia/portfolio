@@ -8,6 +8,7 @@ export default {
   known: ['heapsort'],
   also: ['heap sort in place', 'sort a list without extra memory'],
   level: 'medium',
+  sections: ['sorting'],
   tags: ['heap', 'sorting'],
   topics: ['heaps', 'sorting'],
   about: 'Put a list in order inside its own places, by taking the largest value off a heap again and again.',

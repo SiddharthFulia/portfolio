@@ -44,6 +44,7 @@ export default {
   known: ['BST deletion', 'Hibbard deletion'],
   also: ['delete node in a BST', 'remove a value from a binary search tree'],
   level: 'medium',
+  sections: ['binary-trees'],
   tags: ['tree', 'recursion', 'binary search'],
   topics: ['bst', 'trees', 'balanced-trees'],
   about: 'Take a number out of a search tree so that the order stays right, also when two branches hang below its node.',

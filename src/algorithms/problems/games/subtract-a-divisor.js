@@ -20,6 +20,7 @@ export default {
   title: 'Subtract a divisor',
   also: ['divisor game', 'game of divisors', 'odd or even game', 'subtract a factor of n'],
   level: 'easy',
+  sections: ['numbers'],
   tags: ['game theory', 'maths', 'dynamic programming', 'recursion'],
   topics: [],
   about: 'Two players in turn take a divisor away from a number. Find a short rule for who wins, and then prove that it always holds.',

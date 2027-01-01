@@ -11,6 +11,7 @@ export default {
   known: ["Tian Ji's horse race"],
   also: ['advantage shuffle', 'best line-up against a known one', 'maximum number of wins'],
   level: 'medium',
+  sections: ['two-pointers'],
   tags: ['greedy', 'sorting', 'two pointers'],
   topics: ['greedy-knapsack', 'sorting'],
   about: 'Two teams, one duel for each pair, and the stronger one wins. The other line-up is known. How do you set up your own team?',

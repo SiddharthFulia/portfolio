@@ -9,6 +9,7 @@ export default {
   title: 'Count stretches with exactly k different values',
   also: ['subarrays with k different integers', 'number of subarrays with k distinct elements'],
   level: 'hard',
+  sections: ['hashing'],
   tags: ['sliding window', 'hash map', 'counting'],
   topics: ['hash-tables', 'arrays'],
   about: 'Count the runs of neighbours in a list that hold exactly k different values, no more and no fewer.',

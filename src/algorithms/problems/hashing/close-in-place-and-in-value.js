@@ -19,6 +19,7 @@ export default {
   known: ['bucketing'],
   also: ['contains duplicate iii', 'nearby almost duplicate', 'two close numbers within k places'],
   level: 'hard',
+  sections: ['sliding-window'],
   tags: ['hash map', 'sliding window', 'sorting'],
   topics: ['hash-tables', 'balanced-trees'],
   about: 'Decide whether two numbers of a list stand at most k places apart and also differ by at most d.',

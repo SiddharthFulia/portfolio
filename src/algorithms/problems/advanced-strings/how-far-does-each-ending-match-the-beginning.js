@@ -7,6 +7,7 @@ export default {
   known: ['Z algorithm', 'Z function'],
   also: ['z array', 'longest common prefix with every suffix', 'prefix match lengths'],
   level: 'medium',
+  sections: ['strings'],
   tags: ['string matching', 'two pointers'],
   topics: ['kmp'],
   about: 'Say for each place of a text how many letters from there on agree with the start of the text.',

@@ -12,6 +12,7 @@ export default {
   known: ['Fenwick tree descent', 'bucket counts'],
   also: ['design a leaderboard', 'sum of the top k scores', 'live ranking'],
   level: 'medium',
+  sections: ['search-trees', 'range-queries'],
   tags: ['design', 'fenwick tree', 'counting', 'hash map', 'sorting'],
   topics: ['fenwick-trees'],
   about: 'Climbers win and lose points all day long. Say at any moment how many points the best k of them have together.',

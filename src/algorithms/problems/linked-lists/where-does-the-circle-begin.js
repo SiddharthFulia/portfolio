@@ -20,6 +20,7 @@ export default {
   known: ["Floyd's cycle finding", 'tortoise and hare'],
   also: ['start of the cycle in a linked list', 'linked list cycle II', 'cycle entry point'],
   level: 'medium',
+  sections: ['two-pointers'],
   tags: ['linked list', 'cycle finding', 'fast and slow pointers', 'hash set'],
   topics: ['linked-lists', 'hash-tables'],
   about: 'A linked list runs into a circle. Find the first node of the circle, the one at which everything starts to repeat.',

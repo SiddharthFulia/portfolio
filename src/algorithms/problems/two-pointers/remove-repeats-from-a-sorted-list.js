@@ -5,6 +5,7 @@ export default {
   title: 'Remove repeats from a sorted list',
   also: ['remove duplicates from sorted array', 'unique values in place', 'dedupe'],
   level: 'easy',
+  sections: ['arrays'],
   tags: ['two pointers'],
   topics: ['arrays'],
   about: 'Keep every value of a sorted list exactly once, in the list itself, and return the shortened list.',

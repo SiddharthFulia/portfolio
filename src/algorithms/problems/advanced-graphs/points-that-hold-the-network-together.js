@@ -17,6 +17,7 @@ export default {
   known: ['articulation points', 'Tarjan’s algorithm for cut vertices'],
   also: ['cut vertices', 'single point of failure in a network'],
   level: 'hard',
+  sections: ['graph-search'],
   tags: ['graph', 'depth-first search', 'tree', 'stack'],
   topics: ['graph-traversal', 'graphs'],
   about: 'A museum has many rooms with doors between them. Which rooms can never be closed, because others could no longer be reached?',

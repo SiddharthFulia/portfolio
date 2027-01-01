@@ -23,6 +23,7 @@ export default {
   known: ['contribution technique', 'mean absolute difference'],
   also: ['sum of absolute differences of all pairs', 'sum of distances between all points on a line', 'Gini mean difference'],
   level: 'medium',
+  sections: ['arrays'],
   tags: ['sorting', 'prefix sums', 'maths'],
   topics: ['sorting', 'arrays'],
   about: 'Every two numbers of a list have a difference. Add up all of them, without looking at five billion pairs.',

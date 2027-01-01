@@ -32,6 +32,7 @@ export default {
   known: ['minimax on a tree'],
   also: ['minimax value of a binary tree', 'max and min in turn on a tree', 'optimal strategy in a game tree', 'maximizer and minimizer'],
   level: 'easy',
+  sections: ['binary-trees', 'backtracking'],
   tags: ['game theory', 'tree', 'recursion', 'depth-first search'],
   topics: ['trees', 'graph-traversal'],
   about: 'Two players choose in turn, left or right, on the way down a tree. How many coins does the first one get at the end?',

@@ -20,6 +20,7 @@ export default {
   known: ['sum over subsets', 'zeta transform'],
   also: ['SOS dp', 'subset sum convolution first step', 'sum of all submasks for every mask'],
   level: 'hard',
+  sections: ['bits'],
   tags: ['dynamic programming', 'bitmask', 'prefix sums', 'bit tricks'],
   topics: [],
   about: 'A stand sells crêpes with toppings. For every selection of toppings you could take along: how many of yesterday\'s orders would be possible?',

@@ -7,6 +7,7 @@ export default {
   title: 'Merge two sorted lists from the back',
   also: ['merge sorted array', 'merge two sorted arrays in place'],
   level: 'easy',
+  sections: ['sorting'],
   tags: ['two pointers', 'sorting'],
   topics: ['arrays', 'sorting'],
   about: 'A sorted list has free room at its end for a second sorted one. Bring both into order there, without a third list.',

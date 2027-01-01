@@ -18,6 +18,7 @@ export default {
   known: ['Euler tour of a tree', 'Fenwick tree'],
   also: ['subtree sum with point updates', 'subtree queries', 'flatten a tree into an array', 'binary indexed tree on a tree', 'entry and exit times'],
   level: 'hard',
+  sections: ['range-queries'],
   tags: ['tree', 'fenwick tree', 'depth-first search', 'prefix sums', 'design'],
   topics: ['fenwick-trees', 'segment-trees', 'trees'],
   about: 'The nodes of a tree carry numbers that keep changing. In between comes the question for the sum of a node and everything below it.',

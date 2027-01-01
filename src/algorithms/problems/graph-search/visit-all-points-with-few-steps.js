@@ -26,6 +26,7 @@ export default {
   known: ['breadth-first search over states', 'shortest walk through all nodes'],
   also: ['shortest path visiting all nodes', 'visit every room'],
   level: 'hard',
+  sections: ['shortest-paths', 'dp-advanced'],
   tags: ['breadth-first search', 'bitmask', 'graph', 'dynamic programming'],
   topics: ['graph-traversal', 'graphs', 'queues'],
   about: 'The night watchman has to see every hall of the museum once. Where does he start, and how few doors does he have to go through?',

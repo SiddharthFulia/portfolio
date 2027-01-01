@@ -8,6 +8,7 @@ export default {
   title: 'Two numbers with the largest XOR',
   also: ['maximum xor of two numbers in an array', 'largest xor pair', 'binary trie'],
   level: 'medium',
+  sections: ['advanced-strings', 'search-trees'],
   tags: ['bit tricks', 'trie', 'hash set', 'greedy'],
   topics: ['tries', 'hash-tables'],
   about: 'Choose two numbers of a list so that as many of their high places in base two as possible are different.',

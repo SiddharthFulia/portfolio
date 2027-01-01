@@ -17,6 +17,7 @@ export default {
   known: ['Nim'],
   also: ['nim game', 'nim sum', 'game of nim with several piles', 'last stone wins', 'xor game'],
   level: 'medium',
+  sections: ['bits'],
   tags: ['game theory', 'bit tricks', 'memoization', 'recursion'],
   topics: [],
   about: 'Two players in turn take any number of stones from one pile, and the last stone wins. Can the first force it?',

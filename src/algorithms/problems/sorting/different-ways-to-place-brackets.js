@@ -17,6 +17,7 @@ export default {
   title: 'Different results from placing brackets',
   also: ['different ways to add parentheses', 'all results of an expression with brackets', 'evaluate every parenthesization'],
   level: 'medium',
+  sections: ['backtracking'],
   tags: ['divide and conquer', 'recursion', 'memoization'],
   topics: ['divide-conquer'],
   about: 'A line of numbers and signs may be bracketed in every possible way. Collect all results, by asking which sign is worked out last.',

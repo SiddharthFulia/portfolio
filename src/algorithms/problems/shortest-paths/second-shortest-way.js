@@ -21,6 +21,7 @@ export default {
   known: ["Dijkstra's algorithm", 'second shortest path', 'k shortest paths'],
   also: ['second minimum time to reach destination', 'next to shortest path'],
   level: 'hard',
+  sections: ['heaps'],
   tags: ['shortest path', 'heap', 'graph', 'dynamic programming'],
   topics: ['dijkstra-bellman', 'heaps', 'graphs'],
   about: 'A famous painting travels by the shortest way, and an empty van must arrive a little later. How long is its way at least?',

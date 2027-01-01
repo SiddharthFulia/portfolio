@@ -35,6 +35,7 @@ export default {
   known: ['Chinese remainder theorem', 'modular inverse'],
   also: ['CRT', 'system of congruences', 'simultaneous congruences', 'generalized chinese remainder'],
   level: 'hard',
+  sections: ['numbers'],
   tags: ['remainders', 'maths', 'simulation'],
   topics: [],
   about: 'You only know what a number leaves when it is divided by several others. Find the smallest one that fits.',

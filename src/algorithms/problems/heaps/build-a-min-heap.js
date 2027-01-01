@@ -7,6 +7,7 @@ export default {
   known: ['priority queue', 'binary heap'],
   also: ['implement a min heap', 'heap push and pop'],
   level: 'medium',
+  sections: ['design'],
   tags: ['heap', 'design'],
   topics: ['heaps'],
   about: 'Build a store with two calls: one puts a number in, the other takes the smallest number out.',

@@ -13,6 +13,7 @@ export default {
   title: 'Ones for all numbers up to n',
   also: ['counting bits', 'popcount of every number from 0 to n'],
   level: 'easy',
+  sections: ['dp-sequences', 'dp-advanced'],
   tags: ['bit tricks', 'dynamic programming', 'counting'],
   topics: [],
   about: 'How many ones does each number from 0 to n have in base two? Answers that are known already give the next ones.',

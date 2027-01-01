@@ -21,6 +21,7 @@ export default {
   known: ["Klee's measure problem"],
   also: ['length of the union of intervals', 'total covered length'],
   level: 'easy',
+  sections: ['geometry'],
   tags: ['greedy', 'intervals', 'sorting', 'sweep line'],
   topics: ['greedy-intervals', 'sorting'],
   about: 'Strokes lie on a line, some of them on top of each other. Measure how much of the line has at least one stroke.',

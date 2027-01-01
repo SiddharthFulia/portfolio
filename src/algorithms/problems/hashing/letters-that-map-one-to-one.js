@@ -7,6 +7,7 @@ export default {
   known: ['bijection'],
   also: ['isomorphic strings', 'isomorphic words', 'word pattern', 'one to one mapping of letters'],
   level: 'easy',
+  sections: ['strings'],
   tags: ['hash map'],
   topics: ['hash-tables'],
   about: 'Can one word become the other when each letter always turns into the same letter, and no two into one?',

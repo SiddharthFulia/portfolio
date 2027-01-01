@@ -34,6 +34,7 @@ export default {
   title: 'At most k trades',
   also: ['best time to buy and sell stock iii', 'best time to buy and sell stock iv', 'at most two transactions'],
   level: 'hard',
+  sections: ['dp-grids'],
   tags: ['dynamic programming', 'recursion'],
   topics: [],
   about: 'You know the price of salt on each day and may trade only so many times. Find the largest gain that can be made.',

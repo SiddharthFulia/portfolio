@@ -39,6 +39,7 @@ export default {
   title: 'Search tree from a root-first walk',
   also: ['construct BST from preorder traversal', 'rebuild a search tree from its preorder list', 'preorder to BST'],
   level: 'medium',
+  sections: ['binary-trees'],
   tags: ['tree', 'recursion', 'binary search'],
   topics: ['bst', 'trees'],
   about: 'Somebody reads a search tree aloud: a node, then all on its left, then all on its right. Draw the tree from this list alone.',

@@ -7,6 +7,7 @@ export default {
   known: ['LFU cache', 'least frequently used'],
   also: ['design an lfu cache', 'cache that counts uses'],
   level: 'hard',
+  sections: ['hashing', 'linked-lists'],
   tags: ['design', 'hash map', 'linked list', 'heap'],
   topics: ['hash-tables', 'linked-lists', 'heaps'],
   about: 'A board has room for a few notes. When a new one comes, the note that was used the fewest times has to make way.',

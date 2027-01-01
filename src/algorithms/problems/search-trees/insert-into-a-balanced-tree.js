@@ -36,6 +36,7 @@ export default {
   known: ['AVL tree', 'self-balancing tree', 'tree rotation'],
   also: ['AVL insertion', 'balanced BST insert', 'height-balanced tree'],
   level: 'hard',
+  sections: ['binary-trees'],
   tags: ['tree', 'recursion'],
   topics: ['balanced-trees', 'bst'],
   about: 'Values arrive one after the other, often in rising order. Keep the search tree low all the time by turning nodes.',

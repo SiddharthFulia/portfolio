@@ -22,6 +22,7 @@ export default {
   known: ["Smith's rule"],
   also: ['weighted shortest processing time', 'minimum weighted completion time', 'order jobs by weight and length'],
   level: 'hard',
+  sections: ['sorting'],
   tags: ['greedy', 'sorting'],
   topics: ['greedy-knapsack', 'sorting'],
   about: 'Every task takes some days and costs a fee for each day until it is done. In which order is the total smallest?',

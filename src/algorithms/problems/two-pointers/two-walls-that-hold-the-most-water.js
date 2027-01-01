@@ -5,6 +5,7 @@ export default {
   title: 'Two walls that hold the most water',
   also: ['container with most water', 'largest container between two lines'],
   level: 'medium',
+  sections: ['arrays', 'geometry'],
   tags: ['two pointers', 'greedy', 'sorting'],
   topics: ['arrays'],
   about: 'Choose two walls out of a row so that the water between them, up to the lower one, is as much as possible.',

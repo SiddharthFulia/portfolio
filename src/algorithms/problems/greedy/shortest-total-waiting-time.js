@@ -16,6 +16,7 @@ export default {
   known: ['shortest job first'],
   also: ['minimum waiting time', 'one counter, many customers'],
   level: 'easy',
+  sections: ['sorting'],
   tags: ['greedy', 'sorting'],
   topics: ['greedy-knapsack', 'sorting'],
   about: 'One tap, many people, and each of them needs it for a different time. In which order do all together wait the least?',

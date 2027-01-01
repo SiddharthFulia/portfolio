@@ -6,6 +6,7 @@ export default {
   known: ['circular buffer', 'ring buffer'],
   also: ['design circular queue', 'bounded queue'],
   level: 'medium',
+  sections: ['stacks-and-queues'],
   tags: ['design', 'queue', 'remainders'],
   topics: ['queues', 'arrays'],
   about: 'Build a queue in a list of fixed length, so that places which have become free are used again and nothing has to move.',

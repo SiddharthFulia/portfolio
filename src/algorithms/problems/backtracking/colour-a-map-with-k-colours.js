@@ -15,6 +15,7 @@ export default {
   known: ['graph colouring'],
   also: ['graph coloring', 'm coloring problem', 'k-colorable graph', 'map coloring', 'chromatic number'],
   level: 'medium',
+  sections: ['advanced-graphs'],
   tags: ['backtracking', 'graph', 'recursion', 'bitmask'],
   topics: ['graphs', 'stacks'],
   about: 'Are k colours enough to paint all points of a network so that two linked points never look the same?',

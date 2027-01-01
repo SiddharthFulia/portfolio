@@ -17,6 +17,7 @@ export default {
   title: 'Flatten a tree into a line',
   also: ['flatten binary tree to linked list', 'tree to a list of right children', 'preorder list in place'],
   level: 'medium',
+  sections: ['linked-lists'],
   tags: ['tree', 'linked list', 'recursion', 'depth-first search'],
   topics: ['trees', 'linked-lists', 'stacks'],
   about: 'A group of hikers holds hands like a tree. The path gets narrow: put them all in single file.',

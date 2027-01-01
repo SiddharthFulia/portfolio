@@ -32,6 +32,7 @@ export default {
   known: ['de Bruijn sequence', 'Eulerian circuit'],
   also: ['de Bruijn graph', 'shortest superstring of all k-letter words', 'cracking the safe', 'prefer-largest greedy'],
   level: 'hard',
+  sections: ['advanced-strings'],
   tags: ['graph', 'stack', 'greedy', 'backtracking'],
   topics: ['graph-traversal', 'graphs'],
   about: 'A drummer wants to practise every pattern of k strokes in one row without a pause. Find a shortest row in which all of them come up.',

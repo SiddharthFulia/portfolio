@@ -8,6 +8,7 @@ export default {
   title: 'Turn over k cards for the largest sum',
   also: ['largest sum after k sign changes', 'k negations', 'maximise the sum by flipping signs'],
   level: 'easy',
+  sections: ['heaps'],
   tags: ['greedy', 'sorting', 'heap'],
   topics: ['greedy-knapsack', 'heaps'],
   about: 'Every card has a number on the front and the same number with the other sign on the back. Which ones do you turn over?',

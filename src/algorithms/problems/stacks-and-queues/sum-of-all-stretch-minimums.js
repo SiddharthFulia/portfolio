@@ -8,6 +8,7 @@ export default {
   known: ['contribution technique'],
   also: ['sum of subarray minimums', 'sum of minimums of all subarrays'],
   level: 'hard',
+  sections: ['arrays'],
   tags: ['monotonic stack', 'stack', 'combinations'],
   topics: ['stacks', 'arrays'],
   about: 'Take the smallest value of every stretch of neighbours and add them all up, without going through all the stretches.',

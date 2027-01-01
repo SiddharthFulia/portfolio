@@ -21,6 +21,7 @@ export default {
   known: ['union-find', 'bottleneck spanning tree'],
   also: ['earliest moment when everyone becomes friends', 'time until the graph is connected'],
   level: 'medium',
+  sections: ['binary-search', 'offline-methods'],
   tags: ['union-find', 'binary search', 'sorting', 'graph'],
   topics: ['dsu', 'mst', 'sorting'],
   about: 'The tide goes out, and one sandbank after the other falls dry. From which moment on can you walk from every island to every other?',

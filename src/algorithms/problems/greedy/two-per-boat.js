@@ -6,6 +6,7 @@ export default {
   title: 'Two per boat',
   also: ['boats to save people', 'pairs under a weight limit'],
   level: 'medium',
+  sections: ['two-pointers'],
   tags: ['greedy', 'sorting', 'two pointers'],
   topics: ['greedy-knapsack', 'sorting'],
   about: 'A boat takes two people at most and only a certain weight. How few boats bring a whole group across the river?',

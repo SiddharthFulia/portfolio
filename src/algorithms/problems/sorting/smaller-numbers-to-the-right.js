@@ -8,6 +8,7 @@ export default {
   known: ['Lehmer code', 'inversion table'],
   also: ['count of smaller numbers after self', 'count smaller elements to the right'],
   level: 'hard',
+  sections: ['range-queries', 'offline-methods'],
   tags: ['divide and conquer', 'fenwick tree', 'coordinate compression', 'binary search', 'sorting'],
   topics: ['fenwick-trees', 'divide-conquer', 'sorting', 'segment-trees', 'balanced-trees'],
   about: 'Say for every number of a list how many of the numbers behind it are smaller, without looking at each pair.',

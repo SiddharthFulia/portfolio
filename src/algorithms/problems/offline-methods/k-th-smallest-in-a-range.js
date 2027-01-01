@@ -19,6 +19,7 @@ export default {
   known: ['wavelet tree', 'order statistics'],
   also: ['kth smallest in a subarray', 'range k-th order statistic', 'k-th number in a range', 'persistent segment tree', 'merge sort tree', 'parallel binary search'],
   level: 'hard',
+  sections: ['range-queries'],
   tags: ['divide and conquer', 'prefix sums', 'sorting', 'counting'],
   topics: ['sorting', 'divide-conquer', 'searching'],
   about: 'Many questions about one list: which number would stand at place k if the part between two places were sorted?',

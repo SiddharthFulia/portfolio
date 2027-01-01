@@ -50,6 +50,7 @@ export default {
   title: 'Write out nested repeats',
   also: ['decode string', 'decode nested repeats', 'run-length encoding with brackets'],
   level: 'medium',
+  sections: ['strings'],
   tags: ['stack', 'recursion'],
   topics: ['stacks'],
   about: 'In 2[ab3[c]] a number says how often its brackets are repeated, and brackets may stand inside brackets. Write it all out.',

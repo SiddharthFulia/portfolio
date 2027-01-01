@@ -18,6 +18,7 @@ export default {
   known: ['interval map', 'amortized cost', 'treap'],
   also: ['range module', 'interval set', 'add remove and query ranges'],
   level: 'hard',
+  sections: ['search-trees'],
   tags: ['design', 'intervals', 'binary search', 'tree'],
   topics: ['bst', 'balanced-trees', 'greedy-intervals'],
   about: 'A snow plough clears stretches of a mountain road, and new snow covers others. Say at any time whether a stretch is open.',

@@ -37,6 +37,7 @@ export default {
   known: ['tree iterator', 'lazy traversal'],
   also: ['binary search tree iterator', 'BST iterator', 'next smallest value one at a time'],
   level: 'medium',
+  sections: ['design'],
   tags: ['tree', 'stack', 'design', 'depth-first search'],
   topics: ['bst', 'stacks', 'trees'],
   about: 'Build a walker that names the values of a search tree one at a time, from the smallest on, and stops whenever you like.',

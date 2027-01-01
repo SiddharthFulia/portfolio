@@ -18,6 +18,7 @@ export default {
   known: ['quickselect', 'order statistic'],
   also: ['kth largest element in an array', 'selection algorithm'],
   level: 'medium',
+  sections: ['heaps'],
   tags: ['heap', 'sorting', 'divide and conquer'],
   topics: ['sorting', 'heaps', 'divide-conquer'],
   about: 'Find the number that would stand at the k-th place if a list were sorted from the top.',

@@ -8,6 +8,7 @@ export default {
   known: ['frequency stack', 'one stack per count'],
   also: ['maximum frequency stack', 'max frequency stack', 'freqstack'],
   level: 'hard',
+  sections: ['hashing', 'stacks-and-queues'],
   tags: ['design', 'stack', 'hash map', 'heap', 'counting'],
   topics: ['stacks', 'heaps', 'hash-tables'],
   about: 'Guests throw slips with songs into a box. The song on most slips is played next, and one of its slips is gone then.',

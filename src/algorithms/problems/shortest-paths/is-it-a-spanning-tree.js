@@ -8,6 +8,7 @@ export default {
   title: 'Check for a spanning tree',
   also: ['graph valid tree', 'is it a spanning tree', 'spanning tree weight', 'check for a tree', 'cycle in an undirected graph'],
   level: 'easy',
+  sections: ['tree-techniques', 'graph-search'],
   tags: ['spanning tree', 'graph', 'union-find', 'depth-first search'],
   topics: ['mst', 'dsu', 'graph-traversal', 'graphs'],
   about: 'A plan shows the cables between the lamps of a garden. Does every lamp get power, and is no cable there for nothing?',

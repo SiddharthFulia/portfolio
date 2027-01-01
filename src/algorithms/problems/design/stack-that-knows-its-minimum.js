@@ -3,6 +3,7 @@ export default {
   title: 'A stack that knows its minimum',
   also: ['min stack'],
   level: 'medium',
+  sections: ['stacks-and-queues'],
   tags: ['stack', 'design'],
   topics: ['stacks'],
   about: 'Build a stack that can name its smallest value at any moment without searching.',

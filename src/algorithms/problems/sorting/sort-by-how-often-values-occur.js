@@ -9,6 +9,7 @@ export default {
   title: 'Sort by how often values occur',
   also: ['frequency sort', 'sort array by decreasing frequency', 'sort by count, then by value'],
   level: 'medium',
+  sections: ['hashing'],
   tags: ['sorting', 'hash map', 'counting'],
   topics: ['sorting', 'hash-tables'],
   about: 'Rewrite a list so that frequent values stand in front. Where two are equally frequent, the smaller one goes first.',

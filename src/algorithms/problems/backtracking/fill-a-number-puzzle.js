@@ -74,6 +74,7 @@ export default {
   known: ['Sudoku'],
   also: ['sudoku solver', 'solve a sudoku'],
   level: 'hard',
+  sections: ['matrices'],
   tags: ['backtracking', 'matrix', 'bitmask'],
   topics: ['graph-traversal'],
   about: 'Fill the empty cells of a number puzzle so that no row, column or box holds a digit twice.',

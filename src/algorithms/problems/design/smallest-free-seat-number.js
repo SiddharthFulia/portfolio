@@ -19,6 +19,7 @@ export default {
   known: ['heap of returned numbers', 'high-water mark'],
   also: ['seat reservation manager', 'smallest number in infinite set', 'smallest available id'],
   level: 'medium',
+  sections: ['heaps'],
   tags: ['design', 'heap', 'hash set', 'greedy'],
   topics: ['heaps', 'hash-tables'],
   about: 'Everyone who comes into the reading room gets the free seat with the smallest number, while others get up and go.',

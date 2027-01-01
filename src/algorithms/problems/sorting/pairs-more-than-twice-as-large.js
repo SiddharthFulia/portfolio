@@ -7,6 +7,7 @@ export default {
   title: 'Pairs more than twice as large',
   also: ['reverse pairs', 'count important inversions', 'significant inversions', 'pairs with nums[i] > 2 * nums[j]'],
   level: 'hard',
+  sections: ['two-pointers'],
   tags: ['divide and conquer', 'sorting', 'two pointers', 'binary search'],
   topics: ['divide-conquer', 'sorting', 'searching'],
   about: 'Count the pairs of places in which the earlier number is more than twice the later one, without comparing every pair.',

@@ -23,6 +23,7 @@ export default {
   known: ['square root decomposition', "mo's algorithm"],
   also: ['range mode query', 'mode of a subarray', 'most common element in a range', 'mo with rollback'],
   level: 'hard',
+  sections: ['range-queries'],
   tags: ['offline queries', 'square root blocks', 'hash map', 'counting', 'sorting'],
   topics: ['hash-tables', 'sorting'],
   about: 'Answer many questions about one list: which value occurs most often between two places? If several do, the smallest one counts.',

@@ -26,6 +26,7 @@ export default {
   known: ['minimax path', 'bottleneck shortest path', "Dijkstra's algorithm"],
   also: ['path with minimum effort', 'minimize the maximum step', 'smallest largest edge on a path'],
   level: 'medium',
+  sections: ['binary-search', 'matrices'],
   tags: ['shortest path', 'heap', 'binary search', 'matrix', 'graph'],
   topics: ['dijkstra-bellman', 'searching', 'heaps', 'dsu'],
   about: 'A delivery robot crosses a yard of uneven stone slabs. How high must it be able to climb to get to the door?',

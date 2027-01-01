@@ -27,6 +27,7 @@ export default {
   known: ['collinear points', 'hash map of slopes'],
   also: ['max points on a straight line', 'largest set of collinear points'],
   level: 'hard',
+  sections: ['hashing'],
   tags: ['geometry', 'hash map', 'maths'],
   topics: ['hash-tables', 'sorting'],
   about: 'How many of the given points can one straight line hit, without trusting rounded slopes?',

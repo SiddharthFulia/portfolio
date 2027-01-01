@@ -9,6 +9,7 @@ export default {
   title: 'What three sorted lists have in common',
   also: ['common elements in three sorted arrays', 'intersection of three sorted arrays', 'intersection of three sorted lists'],
   level: 'easy',
+  sections: ['binary-search'],
   tags: ['two pointers', 'binary search'],
   topics: ['arrays', 'searching'],
   about: 'Three lists are in order already. Find the values that appear in all of them, with one walk and no extra memory.',

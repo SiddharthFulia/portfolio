@@ -6,6 +6,7 @@ export default {
   title: 'Longest rising stretch',
   also: ['longest continuous increasing subsequence', 'longest increasing subarray', 'longest increasing run'],
   level: 'easy',
+  sections: ['arrays'],
   tags: ['dynamic programming'],
   topics: ['dp-lis', 'arrays'],
   about: 'Find the longest run of neighbours in a list in which each number is larger than the one before it.',

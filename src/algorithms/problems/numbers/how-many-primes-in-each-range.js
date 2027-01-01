@@ -27,6 +27,7 @@ export default {
   known: ['prime counting with prefix sums', 'range queries on primes'],
   also: ['count primes between two numbers', 'sieve and running totals', 'primes in an interval'],
   level: 'easy',
+  sections: ['binary-search', 'range-queries'],
   tags: ['primes', 'prefix sums', 'binary search'],
   topics: ['sieve', 'arrays'],
   about: 'Count the primes between two numbers, for thousands of pairs, with one sieve and one subtraction each.',

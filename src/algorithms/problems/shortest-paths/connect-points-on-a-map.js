@@ -10,6 +10,7 @@ export default {
   known: ['minimum spanning tree', "Prim's algorithm", "Kruskal's algorithm"],
   also: ['min cost to connect all points', 'Manhattan distance', 'Euclidean minimum spanning tree'],
   level: 'medium',
+  sections: ['geometry'],
   tags: ['spanning tree', 'greedy', 'geometry', 'union-find', 'graph'],
   topics: ['mst', 'dsu', 'graphs'],
   about: 'All houses of a new estate need fast internet. How few blocks of cable are enough to connect them along the streets?',

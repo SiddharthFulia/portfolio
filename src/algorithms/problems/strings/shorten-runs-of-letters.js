@@ -9,6 +9,7 @@ export default {
   known: ['run-length encoding'],
   also: ['string compression', 'RLE', 'compress a string with counts'],
   level: 'easy',
+  sections: ['two-pointers'],
   tags: ['two pointers', 'simulation'],
   topics: ['arrays'],
   about: 'Write each run of equal letters as the letter and its number, and leave single letters as they are.',

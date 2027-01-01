@@ -15,6 +15,7 @@ export default {
   title: 'Fewest flips of k neighbours',
   also: ['minimum number of k consecutive bit flips', 'flip k consecutive bits', 'turn all zeros into ones by flipping windows'],
   level: 'hard',
+  sections: ['arrays', 'greedy'],
   tags: ['sliding window', 'greedy', 'queue', 'remainders'],
   topics: ['arrays', 'queues'],
   about: 'One move flips k neighbouring values of a row of 0s and 1s. Find the fewest moves that turn the whole row into 1s.',

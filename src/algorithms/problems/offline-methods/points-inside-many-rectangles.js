@@ -33,6 +33,7 @@ export default {
   known: ['sweep line', 'fenwick tree'],
   also: ['orthogonal range counting', '2d range counting queries', 'offline rectangle count', 'binary indexed tree with a sweep'],
   level: 'hard',
+  sections: ['range-queries', 'geometry'],
   tags: ['offline queries', 'sweep line', 'fenwick tree', 'sorting', 'binary search'],
   topics: ['fenwick-trees', 'sorting'],
   about: 'Points lie on a plane, and many rectangles are named. How many points lie inside each one, the edges included?',

@@ -10,6 +10,7 @@ export default {
   known: ["Mo's algorithm", 'square root decomposition'],
   also: ['distinct values query', 'range distinct query', 'count distinct elements in subarray'],
   level: 'hard',
+  sections: ['range-queries'],
   tags: ['offline queries', 'square root blocks', 'fenwick tree', 'hash map', 'sorting'],
   topics: ['fenwick-trees', 'sorting', 'hash-tables'],
   about: 'Many questions about one list: how many different values stand between two of its places? All questions are known beforehand.',

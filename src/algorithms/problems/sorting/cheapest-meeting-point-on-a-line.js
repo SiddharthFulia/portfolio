@@ -10,6 +10,7 @@ export default {
   known: ['median', 'one-dimensional Weber problem'],
   also: ['best meeting point', 'minimum moves to equal array elements', 'median minimises the sum of distances'],
   level: 'medium',
+  sections: ['geometry'],
   tags: ['sorting', 'divide and conquer', 'maths'],
   topics: ['sorting'],
   about: 'Friends live along one road and want to meet. Find the place for which all their ways together are as short as possible.',

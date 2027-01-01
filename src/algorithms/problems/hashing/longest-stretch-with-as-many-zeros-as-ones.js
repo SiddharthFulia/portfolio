@@ -6,6 +6,7 @@ export default {
   title: 'Longest stretch with as many zeros as ones',
   also: ['contiguous array', 'equal number of 0 and 1', 'longest balanced run of zeros and ones'],
   level: 'medium',
+  sections: ['arrays'],
   tags: ['prefix sums', 'hash map', 'sorting'],
   topics: ['hash-tables', 'arrays'],
   about: 'Find how long a run in a list of zeros and ones can be when it has to hold equally many of both.',

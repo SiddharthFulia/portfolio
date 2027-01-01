@@ -18,6 +18,7 @@ export default {
   known: ['minimum vertex cover of a tree'],
   also: ['vertex cover on a tree', 'cover all edges of a tree', 'smallest set of nodes that touches all edges', 'greedy from the leaves'],
   level: 'easy',
+  sections: ['greedy'],
   tags: ['tree', 'greedy', 'depth-first search'],
   topics: ['trees'],
   about: 'Choose as few nodes of a tree as possible, so that every line of the tree has a chosen node at one of its two ends.',

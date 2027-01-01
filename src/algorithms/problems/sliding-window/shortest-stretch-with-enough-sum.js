@@ -7,6 +7,7 @@ export default {
   title: 'Shortest stretch with a sum of at least s',
   also: ['minimum size subarray sum', 'smallest subarray with given sum'],
   level: 'medium',
+  sections: ['arrays'],
   tags: ['sliding window', 'prefix sums', 'binary search'],
   topics: ['arrays', 'searching'],
   about: 'All numbers are positive. Find out how few neighbours are enough to reach a given sum.',

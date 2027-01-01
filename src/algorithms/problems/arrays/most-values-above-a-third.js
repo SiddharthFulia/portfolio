@@ -10,6 +10,7 @@ export default {
   known: ['Misra-Gries summary', 'Boyer-Moore majority vote'],
   also: ['majority element ii', 'elements that appear more than n/3 times', 'heavy hitters'],
   level: 'medium',
+  sections: ['hashing', 'greedy'],
   tags: ['counting', 'hash map', 'sorting'],
   topics: ['arrays', 'hash-tables'],
   about: 'Find every value that takes up more than a third of the places in a list, with only a few variables.',

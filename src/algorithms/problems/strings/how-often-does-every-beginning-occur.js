@@ -16,6 +16,7 @@ export default {
   title: 'How often does every beginning occur',
   also: ['number of occurrences of each prefix', 'count prefixes in a string', 'prefix frequency'],
   level: 'medium',
+  sections: ['advanced-strings'],
   tags: ['string matching', 'counting', 'tree'],
   topics: ['kmp'],
   about: 'For each beginning of a text, count at how many places of the text it stands. Copies may overlap.',

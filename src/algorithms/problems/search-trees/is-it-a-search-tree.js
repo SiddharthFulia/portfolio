@@ -23,6 +23,7 @@ export default {
   title: 'Is this really a search tree',
   also: ['validate binary search tree', 'validate BST', 'check whether a binary tree is a BST'],
   level: 'medium',
+  sections: ['binary-trees'],
   tags: ['tree', 'recursion', 'depth-first search', 'stack'],
   topics: ['bst', 'trees'],
   about: 'Check that every value on the left of a node is smaller and every value on the right is larger, all the way down.',

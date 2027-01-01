@@ -15,6 +15,7 @@ export default {
   known: ['breadth-first search'],
   also: ['bfs', 'level-order traversal of a graph', 'visit nodes by distance'],
   level: 'easy',
+  sections: ['stacks-and-queues', 'shortest-paths'],
   tags: ['breadth-first search', 'graph', 'queue'],
   topics: ['graph-traversal', 'queues', 'graphs'],
   about: 'Which mountain huts can you reach after one day, after two days, and so on? Visit a graph from near to far.',

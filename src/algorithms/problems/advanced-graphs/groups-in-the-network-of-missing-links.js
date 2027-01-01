@@ -26,6 +26,7 @@ export default {
   known: ['components of the complement graph'],
   also: ['connected components of the complement', 'inverse graph', 'graph given by its missing edges', 'complement of a graph'],
   level: 'hard',
+  sections: ['graph-search'],
   tags: ['graph', 'breadth-first search', 'queue', 'counting'],
   topics: ['graph-traversal', 'graphs', 'queues'],
   about: 'Every whale hears every other one, except where ice lies between two of them. All who hear a song sing it on. How many different songs are there?',

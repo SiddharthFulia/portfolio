@@ -12,6 +12,7 @@ export default {
   known: ['square root decomposition', 'lazy addition'],
   also: ['range add count greater than x', 'sqrt decomposition with sorted blocks', 'count values above a limit with range updates', 'lazy update'],
   level: 'hard',
+  sections: ['binary-search', 'range-queries'],
   tags: ['square root blocks', 'sorting', 'binary search'],
   topics: ['sorting', 'searching', 'arrays'],
   about: 'Whole stretches of a row grow by the same number. In between, count how many values have reached x.',

@@ -14,6 +14,7 @@ export default {
   known: ["Legendre's formula"],
   also: ['factorial trailing zeroes', 'trailing zeros of a factorial', 'how many zeros does 100 factorial end with'],
   level: 'easy',
+  sections: ['number-theory'],
   tags: ['maths', 'counting', 'primes'],
   topics: ['sieve'],
   about: 'With how many zeros does the product 1 · 2 · 3 · … · n end? For large n without ever working it out.',

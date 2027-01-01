@@ -11,6 +11,7 @@ export default {
   known: ['Hamming numbers', 'regular numbers'],
   also: ['ugly number', 'ugly numbers', '5-smooth numbers', 'multiples of 2 3 and 5 only'],
   level: 'medium',
+  sections: ['heaps'],
   tags: ['maths', 'primes', 'heap', 'dynamic programming'],
   topics: ['heaps'],
   about: 'List the first n numbers that have no prime factor except 2, 3 and 5, in rising order.',

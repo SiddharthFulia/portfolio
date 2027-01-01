@@ -35,6 +35,7 @@ export default {
   known: ['tic-tac-toe'],
   also: ['find winner on a tic tac toe game', 'tic tac toe winner', 'design tic-tac-toe', 'valid tic tac toe'],
   level: 'easy',
+  sections: ['matrices'],
   tags: ['simulation', 'matrix', 'counting'],
   topics: [],
   about: 'The moves of a game are given in order. Has somebody a full line, is it a draw, or can the game go on?',

@@ -40,6 +40,7 @@ export default {
   known: ['greedy choice'],
   also: ['maximize capital', 'pick projects with limited capital', 'initial public offering'],
   level: 'hard',
+  sections: ['greedy'],
   tags: ['heap', 'greedy', 'sorting'],
   topics: ['heaps', 'greedy-knapsack'],
   about: 'Each project needs a minimum budget and adds a profit. Take on at most k, one after the other, to end with the most money.',

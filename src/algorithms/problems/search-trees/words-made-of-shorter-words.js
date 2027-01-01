@@ -9,6 +9,7 @@ export default {
   known: ['trie', 'compound words'],
   also: ['concatenated words', 'find compound words in a list', 'word break for a whole dictionary'],
   level: 'hard',
+  sections: ['advanced-strings', 'dp-sequences'],
   tags: ['trie', 'dynamic programming', 'hash set', 'sorting', 'recursion'],
   topics: ['tries', 'hash-tables', 'sorting'],
   about: 'A dictionary wants to list compounds like teapot apart from the rest. Find all words that can be put together from other words of the list.',

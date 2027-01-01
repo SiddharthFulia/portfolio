@@ -21,6 +21,7 @@ export default {
   known: ['backtracking on a DAG', 'path enumeration'],
   also: ['all paths from source to target', 'list all paths in an acyclic graph'],
   level: 'medium',
+  sections: ['backtracking'],
   tags: ['backtracking', 'graph', 'depth-first search', 'recursion'],
   topics: ['graph-traversal', 'stacks', 'topological-sort'],
   about: 'Ski slopes lead down from the top of a mountain and meet again and again. List every run that takes you to the valley.',

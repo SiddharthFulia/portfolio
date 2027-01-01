@@ -27,6 +27,7 @@ export default {
   known: ['dynamic programming on a tree'],
   also: ['binary tree maximum path sum', 'maximum path sum', 'path with the largest sum'],
   level: 'hard',
+  sections: ['tree-techniques'],
   tags: ['tree', 'dynamic programming', 'recursion', 'depth-first search'],
   topics: ['trees', 'graph-traversal'],
   about: 'Find the path in a binary tree whose values add up to the largest sum, with gains and losses on the way.',

@@ -16,6 +16,7 @@ export default {
   known: ['single-linkage clustering', "Kruskal's algorithm", "Prim's algorithm"],
   also: ['maximum spacing clustering', 'k clusters with the largest spacing', 'k groups as far apart as possible'],
   level: 'medium',
+  sections: ['geometry'],
   tags: ['spanning tree', 'greedy', 'union-find', 'geometry', 'sorting'],
   topics: ['mst', 'dsu', 'sorting'],
   about: 'Several choirs rehearse in the tents of one meadow at the same time. Share out the tents so that nobody hears the wrong song.',

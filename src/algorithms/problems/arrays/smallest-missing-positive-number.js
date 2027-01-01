@@ -5,6 +5,7 @@ export default {
   title: 'Smallest missing positive number',
   also: ['first missing positive', 'smallest positive number not in an array', 'cyclic sort', 'mex'],
   level: 'hard',
+  sections: ['hashing'],
   tags: ['hash set', 'cycle finding'],
   topics: ['arrays', 'hash-tables'],
   about: 'Find the smallest whole number from 1 upwards that does not occur in an unsorted list.',

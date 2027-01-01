@@ -20,6 +20,7 @@ export default {
   known: ['counting paths in a DAG'],
   also: ['number of paths in a directed acyclic graph', 'all paths from source to target count'],
   level: 'medium',
+  sections: ['dp-advanced'],
   tags: ['topological order', 'dynamic programming', 'graph', 'memoization', 'depth-first search'],
   topics: ['topological-sort', 'graph-traversal'],
   about: 'A marble run with forks and tubes that only lead down. In how many different ways can a marble get from start to goal?',

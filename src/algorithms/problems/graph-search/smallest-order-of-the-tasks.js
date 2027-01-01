@@ -19,6 +19,7 @@ export default {
   known: ['lexicographically smallest topological order'],
   also: ['smallest topological sort', 'topological sort with a heap', 'dictionary order'],
   level: 'medium',
+  sections: ['heaps'],
   tags: ['topological order', 'heap', 'greedy', 'graph'],
   topics: ['topological-sort', 'heaps'],
   about: 'A film is shot scene by scene, and some scenes have to wait for others. Of all allowed orders, find the first one in the dictionary.',

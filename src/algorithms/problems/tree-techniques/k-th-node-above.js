@@ -17,6 +17,7 @@ export default {
   known: ['level ancestor', 'binary lifting', 'jump pointers'],
   also: ['k-th ancestor of a tree node', 'kth parent', 'ancestor queries', 'level ancestor problem'],
   level: 'medium',
+  sections: ['offline-methods'],
   tags: ['tree', 'binary lifting', 'offline queries', 'depth-first search', 'stack'],
   topics: ['trees', 'stacks'],
   about: 'For many nodes of a tree, name the one that is k steps nearer to the root, or say that there is none.',

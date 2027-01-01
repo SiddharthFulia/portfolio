@@ -24,6 +24,7 @@ export default {
   known: ['sparse table', 'range minimum query'],
   also: ['static RMQ', 'range minimum without updates', 'min of subarray queries'],
   level: 'medium',
+  sections: ['offline-methods'],
   tags: ['sparse table', 'dynamic programming', 'bit tricks'],
   topics: ['segment-trees'],
   about: 'A list never changes, but thousands of questions ask for the smallest number between two of its places.',

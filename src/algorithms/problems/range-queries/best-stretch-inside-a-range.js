@@ -11,6 +11,7 @@ export default {
   known: ['maximum subarray sum queries', 'segment tree'],
   also: ['maximum sum segment in a range', 'dynamic maximum subarray', 'max sum subsegment query'],
   level: 'hard',
+  sections: ['design'],
   tags: ['segment tree', 'divide and conquer', 'design'],
   topics: ['segment-trees', 'divide-conquer'],
   about: 'Find the run of neighbours with the largest sum between two places of a list, while single numbers change.',

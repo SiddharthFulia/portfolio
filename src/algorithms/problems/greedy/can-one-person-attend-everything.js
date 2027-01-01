@@ -6,6 +6,7 @@ export default {
   title: 'Can one person attend everything',
   also: ['meeting rooms', 'do any two intervals overlap', 'calendar conflict'],
   level: 'easy',
+  sections: ['sorting'],
   tags: ['intervals', 'sorting', 'greedy'],
   topics: ['greedy-intervals', 'sorting'],
   about: 'A calendar holds appointments in any order. Find out whether two of them get in the way of each other.',

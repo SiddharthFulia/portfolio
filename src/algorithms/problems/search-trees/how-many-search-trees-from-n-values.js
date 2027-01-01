@@ -19,6 +19,7 @@ export default {
   known: ['Catalan numbers'],
   also: ['unique binary search trees', 'number of binary tree shapes', 'count structurally different BSTs'],
   level: 'medium',
+  sections: ['binary-trees', 'number-theory'],
   tags: ['dynamic programming', 'combinations', 'tree', 'recursion', 'remainders'],
   topics: ['bst', 'trees'],
   about: 'The numbers 1 to n can hang in a search tree in many shapes. Work out how many there are, without drawing them.',

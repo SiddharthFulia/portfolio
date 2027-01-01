@@ -7,6 +7,7 @@ export default {
   title: 'Is this sentence a palindrome',
   also: ['valid palindrome', 'reads the same backwards', 'mirror sentence'],
   level: 'easy',
+  sections: ['strings'],
   tags: ['two pointers'],
   topics: ['arrays'],
   about: 'Does a sentence read the same from both ends when spaces, signs and capital letters are ignored?',

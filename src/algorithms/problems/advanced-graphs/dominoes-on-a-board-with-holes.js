@@ -23,6 +23,7 @@ export default {
   known: ['maximum domino placement'],
   also: ['domino tiling with blocked cells', 'broken profile dynamic programming', 'bipartite matching on a grid'],
   level: 'hard',
+  sections: ['dp-grids', 'dp-advanced'],
   tags: ['matching', 'dynamic programming', 'bitmask', 'backtracking', 'matrix'],
   topics: ['graphs', 'graph-traversal'],
   about: 'Sun loungers two squares long shall stand on a flat roof between the chimneys. How many of them find room at most?',

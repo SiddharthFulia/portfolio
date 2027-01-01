@@ -39,6 +39,7 @@ export default {
   known: ['wildcard matching'],
   also: ['glob patterns'],
   level: 'hard',
+  sections: ['strings'],
   tags: ['dynamic programming', 'string matching', 'greedy', 'recursion'],
   topics: ['dp-lcs'],
   about: 'In a pattern, ? stands for exactly one letter and * for any number of letters. Does the pattern fit the whole text?',

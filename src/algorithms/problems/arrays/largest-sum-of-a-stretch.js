@@ -6,6 +6,7 @@ export default {
   known: ["Kadane's algorithm"],
   also: ['maximum subarray', 'maximum subarray sum', 'largest contiguous sum'],
   level: 'medium',
+  sections: ['dp-sequences'],
   tags: ['dynamic programming', 'divide and conquer', 'recursion'],
   topics: ['arrays', 'divide-conquer'],
   about: 'Find the run of neighbouring numbers with the largest total when some of the numbers are negative.',

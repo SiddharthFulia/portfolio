@@ -29,6 +29,7 @@ export default {
   known: ["Euclid's algorithm", "Stein's algorithm"],
   also: ['gcd', 'highest common factor', 'hcf of two numbers', 'reduce a fraction'],
   level: 'easy',
+  sections: ['backtracking', 'number-theory'],
   tags: ['maths', 'remainders'],
   topics: [],
   about: 'Find the largest number that divides two numbers, by trying, by subtracting and by Euclid’s remainders.',

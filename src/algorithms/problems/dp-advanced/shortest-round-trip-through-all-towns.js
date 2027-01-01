@@ -38,6 +38,7 @@ export default {
   known: ['travelling salesman problem', 'Held and Karp'],
   also: ['shortest tour', 'visit all cities once'],
   level: 'hard',
+  sections: ['shortest-paths', 'backtracking'],
   tags: ['dynamic programming', 'bitmask', 'graph', 'shortest path'],
   topics: ['graphs'],
   about: 'Visit every town exactly once and come back to the start. Which round takes the least time?',

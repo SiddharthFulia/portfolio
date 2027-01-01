@@ -31,6 +31,7 @@ export default {
   known: ['hash consing'],
   also: ['find duplicate subtrees', 'equal subtrees', 'repeated parts of a tree'],
   level: 'medium',
+  sections: ['hashing', 'tree-techniques'],
   tags: ['tree', 'hash map', 'depth-first search', 'recursion'],
   topics: ['trees', 'hash-tables'],
   about: 'The plan of a cupboard is a tree of parts. Which parts are needed more than once and can be made in advance?',

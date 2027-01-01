@@ -14,6 +14,7 @@ export default {
   known: ['Prefix XOR'],
   also: ['maximum subarray xor', 'largest xor subarray', 'maximum xor of a contiguous subarray'],
   level: 'hard',
+  sections: ['search-trees'],
   tags: ['bit tricks', 'prefix sums', 'divide and conquer', 'greedy'],
   topics: ['divide-conquer', 'arrays'],
   about: 'In a list of numbers, find the run of neighbours that gives the largest result when you combine it with XOR.',

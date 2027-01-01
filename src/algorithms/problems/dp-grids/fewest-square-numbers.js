@@ -30,6 +30,7 @@ export default {
   known: ["Lagrange's four-square theorem"],
   also: ['perfect squares', 'write a number as a sum of squares'],
   level: 'medium',
+  sections: ['numbers'],
   tags: ['dynamic programming', 'maths', 'remainders'],
   topics: ['dp-knapsack'],
   about: 'Write a number as a sum of 1, 4, 9, 16 and so on, with as few of them as possible. The answer is never above four.',

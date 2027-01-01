@@ -21,6 +21,7 @@ export default {
   known: ['preorder traversal'],
   also: ['binary tree preorder traversal', 'pre-order walk', 'node before its children'],
   level: 'easy',
+  sections: ['backtracking'],
   tags: ['tree', 'recursion', 'stack', 'depth-first search'],
   topics: ['trees', 'stacks', 'graph-traversal'],
   about: 'Write the table of contents of a binary tree: every node before all that hangs below it, the left part first.',

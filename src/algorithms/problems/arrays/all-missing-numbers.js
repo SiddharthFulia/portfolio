@@ -9,6 +9,7 @@ export default {
   known: ['marking in place'],
   also: ['find all numbers disappeared in an array', 'find all missing numbers', 'missing elements from 1 to n'],
   level: 'easy',
+  sections: ['hashing'],
   tags: ['hash set', 'counting'],
   topics: ['arrays', 'hash-tables'],
   about: 'A list of n numbers between 1 and n holds some of them twice. Name every number from 1 to n that never occurs.',

@@ -10,6 +10,7 @@ export default {
   known: ['Fibonacci numbers', 'matrix exponentiation', 'fast doubling'],
   also: ['n-th fibonacci number modulo m', 'fibonacci in log n', 'fibonacci matrix power', 'last digits of a fibonacci number'],
   level: 'medium',
+  sections: ['dp-advanced', 'number-theory'],
   tags: ['maths', 'matrix', 'divide and conquer', 'remainders'],
   topics: ['divide-conquer'],
   about: 'Every number is the sum of the two before it. What stands at place one quadrillion, if only the rest of a division is asked for?',

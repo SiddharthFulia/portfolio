@@ -22,6 +22,7 @@ export default {
   known: ['suffix array', 'rolling hash'],
   also: ['longest repeated substring', 'longest duplicate substring', 'longest repeating substring'],
   level: 'hard',
+  sections: ['binary-search'],
   tags: ['suffix array', 'rolling hash', 'binary search', 'hash set'],
   topics: ['searching', 'hash-tables'],
   about: 'Find the longest run of letters that a text contains at two places or more. The places may overlap.',

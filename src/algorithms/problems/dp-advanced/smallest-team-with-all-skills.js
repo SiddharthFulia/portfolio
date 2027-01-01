@@ -35,6 +35,7 @@ export default {
   known: ['set cover'],
   also: ['smallest sufficient team', 'minimum set cover with a bitmask', 'fewest people that cover all skills'],
   level: 'hard',
+  sections: ['bits'],
   tags: ['dynamic programming', 'bitmask', 'breadth-first search', 'combinations'],
   topics: [],
   about: 'A station in the ice cannot do without certain skills, and every applicant has a few of them. How small can the crew be?',

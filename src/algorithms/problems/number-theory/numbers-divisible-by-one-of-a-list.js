@@ -15,6 +15,7 @@ export default {
   known: ['inclusion-exclusion principle'],
   also: ['count multiples of any of k numbers', 'sieve formula', 'include exclude'],
   level: 'medium',
+  sections: ['numbers'],
   tags: ['maths', 'counting', 'bitmask', 'recursion'],
   topics: ['sieve'],
   about: 'How many numbers from 1 to n can be divided by at least one of k given numbers, for n up to a quadrillion?',

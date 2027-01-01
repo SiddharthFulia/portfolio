@@ -4,6 +4,7 @@ export default {
   known: ['union of intervals'],
   also: ['combine time ranges'],
   level: 'medium',
+  sections: ['sorting'],
   tags: ['intervals', 'sorting', 'greedy', 'sweep line'],
   topics: ['greedy-intervals', 'sorting'],
   about: 'Turn a pile of overlapping time ranges into the few separate ranges that cover the same time.',

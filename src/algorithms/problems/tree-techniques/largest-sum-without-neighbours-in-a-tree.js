@@ -20,6 +20,7 @@ export default {
   known: ['maximum weight independent set on a tree'],
   also: ['house robber on a tree', 'tree dp with take and skip', 'party without direct bosses', 'include exclude on a tree'],
   level: 'medium',
+  sections: ['binary-trees', 'dp-advanced'],
   tags: ['tree', 'dynamic programming', 'depth-first search', 'recursion'],
   topics: ['trees'],
   about: 'Choose nodes of a tree so that no two chosen ones are linked directly and their values add up to as much as possible.',

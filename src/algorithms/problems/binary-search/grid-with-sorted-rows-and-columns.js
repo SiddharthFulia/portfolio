@@ -9,6 +9,7 @@ export default {
   known: ['saddleback search', 'staircase search'],
   also: ['search a 2d matrix with sorted rows and columns', 'search in a young tableau'],
   level: 'medium',
+  sections: ['matrices'],
   tags: ['binary search', 'matrix', 'two pointers'],
   topics: ['searching', 'divide-conquer'],
   about: 'In a grid every row rises to the right and every column rises downwards. Is a certain number in it?',

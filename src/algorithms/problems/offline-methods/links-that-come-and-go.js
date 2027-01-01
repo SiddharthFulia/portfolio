@@ -37,6 +37,7 @@ export default {
   known: ['offline dynamic connectivity', 'union-find with rollback', 'segment tree over time'],
   also: ['dynamic connectivity', 'edges with a lifetime', 'connectivity queries over time', 'dsu on a segment tree'],
   level: 'hard',
+  sections: ['graph-search'],
   tags: ['union-find', 'segment tree', 'divide and conquer', 'graph', 'offline queries'],
   topics: ['dsu', 'segment-trees', 'divide-conquer'],
   about: 'Every link of a network has a beginning and an end. For many moments the question is whether two points are connected right then.',

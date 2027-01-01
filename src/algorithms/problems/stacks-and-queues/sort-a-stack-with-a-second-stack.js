@@ -6,6 +6,7 @@ export default {
   known: ['insertion sort'],
   also: ['sort a stack using another stack', 'sort stack with a temporary stack'],
   level: 'easy',
+  sections: ['sorting'],
   tags: ['stack', 'sorting'],
   topics: ['stacks', 'sorting'],
   about: 'Heavy crates should lie below and light ones on top. There is only one free place for a second stack.',

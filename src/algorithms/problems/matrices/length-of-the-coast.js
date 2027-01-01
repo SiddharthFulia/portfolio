@@ -18,6 +18,7 @@ export default {
   title: 'Length of the coast',
   also: ['island perimeter', 'perimeter of a shape in a grid', 'outline length of grid cells'],
   level: 'easy',
+  sections: ['geometry'],
   tags: ['matrix', 'counting', 'geometry'],
   topics: ['arrays'],
   about: 'A map is made of land and water cells. On how many sides does land touch water or the edge of the map?',

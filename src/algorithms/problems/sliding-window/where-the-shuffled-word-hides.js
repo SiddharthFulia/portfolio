@@ -8,6 +8,7 @@ export default {
   title: 'Where a shuffled word hides',
   also: ['anagram search', 'find all anagrams in a string', 'permutation in string', 'find a permutation of a pattern'],
   level: 'medium',
+  sections: ['hashing'],
   tags: ['sliding window', 'hash map', 'counting'],
   topics: ['hash-tables', 'arrays'],
   about: 'Find every place in a text where a given word begins, with its letters in any order.',

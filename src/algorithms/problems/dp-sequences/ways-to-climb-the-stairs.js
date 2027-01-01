@@ -22,6 +22,7 @@ export default {
   known: ['Fibonacci numbers'],
   also: ['climbing stairs', 'count the ways up a staircase'],
   level: 'easy',
+  sections: ['backtracking', 'dp-grids'],
   tags: ['dynamic programming', 'memoization', 'recursion', 'counting'],
   topics: [],
   about: 'A cat takes one or two steps with each leap. Count in how many ways it can get up a staircase.',

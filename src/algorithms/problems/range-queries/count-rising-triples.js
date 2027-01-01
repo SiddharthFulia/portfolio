@@ -13,6 +13,7 @@ export default {
   known: ['Fenwick tree'],
   also: ['increasing triplets', 'count increasing subsequences of length three', 'number of ordered triplets'],
   level: 'medium',
+  sections: ['offline-methods'],
   tags: ['fenwick tree', 'coordinate compression', 'counting'],
   topics: ['fenwick-trees'],
   about: 'In how many ways can three places of a list be chosen so that their numbers rise from left to right?',

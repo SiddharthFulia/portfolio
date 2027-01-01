@@ -22,6 +22,7 @@ export default {
   known: ['layered graph', "Dijkstra's algorithm", 'state space search'],
   also: ['shortest path with k free edges', 'k zero cost flights', 'shortest path in a layered graph'],
   level: 'hard',
+  sections: ['heaps'],
   tags: ['shortest path', 'graph', 'heap', 'dynamic programming'],
   topics: ['dijkstra-bellman', 'heaps', 'graphs'],
   about: 'An old carpet carries you along a path in no time, but only for a few flights. Where do you fly to reach the palace soonest?',

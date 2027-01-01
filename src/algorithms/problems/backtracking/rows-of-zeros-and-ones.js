@@ -7,6 +7,7 @@ export default {
   title: 'All rows of zeros and ones',
   also: ['generate binary strings', 'all binary strings of length n', 'binary numbers with n digits'],
   level: 'easy',
+  sections: ['bits'],
   tags: ['backtracking', 'recursion', 'bitmask'],
   topics: ['stacks'],
   about: 'List all rows of n signs, each of them 0 or 1, in rising order.',

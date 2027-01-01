@@ -12,6 +12,7 @@ export default {
   title: 'Largest product of a stretch',
   also: ['maximum product subarray', 'largest contiguous product'],
   level: 'medium',
+  sections: ['dp-sequences'],
   tags: ['dynamic programming', 'prefix sums'],
   topics: ['arrays'],
   about: 'Find the run of neighbouring numbers with the largest product, with negative numbers and zeros in between.',

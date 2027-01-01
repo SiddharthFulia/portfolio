@@ -18,6 +18,7 @@ export default {
   known: ['tree knapsack', 'knapsack on a tree'],
   also: ['tree dp with k nodes', 'dependency knapsack', 'choose k nodes connected to the root', 'maximum sum connected subtree of size k'],
   level: 'hard',
+  sections: ['dp-advanced'],
   tags: ['tree', 'dynamic programming', 'depth-first search', 'recursion'],
   topics: ['trees', 'dp-knapsack'],
   about: 'Pick at most k nodes of a tree with the largest sum of values, where a node may be taken only if its parent is taken too.',

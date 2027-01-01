@@ -20,6 +20,7 @@ export default {
   known: ['order statistics tree', 'Fenwick tree'],
   also: ['order statistic tree', 'k-th smallest with insert and delete', 'count smaller elements in a changing set'],
   level: 'medium',
+  sections: ['range-queries', 'design'],
   tags: ['fenwick tree', 'segment tree', 'design', 'binary search', 'tree'],
   topics: ['fenwick-trees', 'segment-trees', 'bst'],
   about: 'Numbers come and go. At any time you want the k-th smallest of them, or how many of them are smaller than a given one.',

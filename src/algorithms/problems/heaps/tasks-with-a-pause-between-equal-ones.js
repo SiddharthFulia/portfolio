@@ -15,6 +15,7 @@ export default {
   title: 'Tasks with a pause between equal ones',
   also: ['task scheduler with cooldown', 'least time to finish all tasks'],
   level: 'medium',
+  sections: ['greedy'],
   tags: ['heap', 'greedy', 'counting', 'queue'],
   topics: ['heaps', 'greedy-knapsack'],
   about: 'Exercises of the same kind need a pause between them. Choose the order and find out how soon the whole list can be done.',

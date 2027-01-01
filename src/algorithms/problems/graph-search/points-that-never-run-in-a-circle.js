@@ -12,6 +12,7 @@ export default {
   known: ['three-colour depth-first search', "Kahn's algorithm"],
   also: ['eventual safe states', 'nodes that cannot reach a cycle', 'terminal nodes'],
   level: 'medium',
+  sections: ['advanced-graphs'],
   tags: ['cycle finding', 'topological order', 'depth-first search', 'graph'],
   topics: ['topological-sort', 'graph-traversal', 'graphs'],
   about: 'In a marble run every cup may have several tubes leading on. From which cups is it certain that the marble comes to rest?',

@@ -24,6 +24,7 @@ export default {
   title: 'Outline of a skyline',
   known: ['skyline problem'],
   level: 'hard',
+  sections: ['geometry'],
   tags: ['heap', 'divide and conquer', 'sweep line', 'sorting'],
   topics: ['heaps', 'divide-conquer'],
   about: 'Buildings hide each other when seen from far away. Give every place where the visible height of the city changes.',

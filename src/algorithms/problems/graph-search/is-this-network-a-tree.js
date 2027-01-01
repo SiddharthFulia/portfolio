@@ -18,6 +18,7 @@ export default {
   known: ['union-find', 'spanning tree'],
   also: ['graph valid tree', 'connected and acyclic', 'tree check'],
   level: 'easy',
+  sections: ['tree-techniques', 'advanced-graphs'],
   tags: ['graph', 'union-find', 'breadth-first search', 'tree'],
   topics: ['graphs', 'graph-traversal', 'dsu', 'trees'],
   about: 'A mole wants exactly one way between any two chambers of its burrow: nothing cut off, and no tunnel dug for nothing. Is it so?',

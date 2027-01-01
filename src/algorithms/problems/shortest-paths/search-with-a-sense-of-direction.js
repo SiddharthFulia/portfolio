@@ -16,6 +16,7 @@ export default {
   known: ['A* search', 'Hadlock\'s algorithm', 'breadth-first search'],
   also: ['A star pathfinding on a grid', 'heuristic search', 'Manhattan distance heuristic'],
   level: 'medium',
+  sections: ['matrices'],
   tags: ['shortest path', 'heap', 'matrix', 'breadth-first search'],
   topics: ['dijkstra-bellman', 'heaps', 'graph-traversal'],
   about: 'A snail smells the lettuce and knows how far away it is. How does that help to find the shortest way without crawling over the whole garden?',

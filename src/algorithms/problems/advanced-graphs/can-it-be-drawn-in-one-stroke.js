@@ -23,6 +23,7 @@ export default {
   known: ['Eulerian graph', 'Seven Bridges of Königsberg'],
   also: ['Euler path exists', 'odd degree vertices', 'unicursal figure'],
   level: 'easy',
+  sections: ['graph-search'],
   tags: ['graph', 'counting', 'depth-first search', 'union-find'],
   topics: ['graphs', 'graph-traversal', 'dsu'],
   about: 'Can a figure of icing be drawn on a cake without lifting the bag and without drawing any line twice? Counting is enough to tell.',

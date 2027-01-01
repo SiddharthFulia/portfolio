@@ -17,6 +17,7 @@ export default {
   title: 'Largest sum of a stretch in a ring',
   also: ['maximum circular subarray', 'maximum sum circular subarray', 'circular kadane'],
   level: 'medium',
+  sections: ['dp-sequences'],
   tags: ['dynamic programming', 'prefix sums'],
   topics: ['arrays'],
   about: 'The list is closed to a ring. Find the largest sum of neighbours, where a stretch may run over the seam.',

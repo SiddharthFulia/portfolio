@@ -7,6 +7,7 @@ export default {
   known: ['patience sorting'],
   also: ['patience card game piles', 'piles of cards'],
   level: 'easy',
+  sections: ['binary-search'],
   tags: ['greedy', 'binary search', 'simulation'],
   topics: ['dp-lis', 'searching'],
   about: 'Put each card on the leftmost pile whose top card is not smaller, or open a new pile. Count the piles.',

@@ -19,6 +19,7 @@ export default {
   known: ['union by size'],
   also: ['size of the largest connected component online', 'incremental connectivity'],
   level: 'easy',
+  sections: ['offline-methods'],
   tags: ['union-find', 'graph', 'counting', 'breadth-first search'],
   topics: ['dsu', 'graph-traversal'],
   about: 'Ferry lines open one after the other between islands. How many islands does the largest connected group have after each opening?',

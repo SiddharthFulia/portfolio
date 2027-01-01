@@ -12,6 +12,7 @@ export default {
   title: 'Numbers up to a total',
   also: ['can i win', 'race to a total with each number once', 'numbers game without repetition', 'win by reaching the sum first'],
   level: 'medium',
+  sections: ['dp-advanced'],
   tags: ['game theory', 'memoization', 'recursion', 'bitmask'],
   topics: [],
   about: 'Two players add numbers from 1 to k, each number only once. Whoever reaches the total first wins. Can the first player make sure of it?',

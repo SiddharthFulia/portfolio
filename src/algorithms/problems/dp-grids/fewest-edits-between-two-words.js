@@ -22,6 +22,7 @@ export default {
   title: 'Fewest edits between two words',
   known: ['edit distance', 'Levenshtein distance'],
   level: 'hard',
+  sections: ['strings'],
   tags: ['dynamic programming', 'recursion'],
   topics: ['dp-lcs'],
   about: 'Turn one word into another by deleting, inserting and replacing single letters. What is the smallest number of changes?',

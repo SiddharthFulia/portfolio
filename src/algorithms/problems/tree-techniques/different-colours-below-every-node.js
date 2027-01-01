@@ -16,6 +16,7 @@ export default {
   known: ['small to large merging'],
   also: ['distinct colours in every subtree', 'distinct values in subtree', 'merge smaller set into larger', 'dsu on tree', 'sack technique'],
   level: 'hard',
+  sections: ['offline-methods'],
   tags: ['tree', 'hash set', 'counting', 'depth-first search'],
   topics: ['trees', 'hash-tables'],
   about: 'Every node of a tree has a colour. Find for each node how many different colours there are among itself and all nodes below it.',

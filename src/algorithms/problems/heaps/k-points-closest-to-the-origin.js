@@ -14,6 +14,7 @@ export default {
   known: ['k nearest neighbours'],
   also: ['k closest points to origin', 'nearest points to zero'],
   level: 'medium',
+  sections: ['sorting', 'geometry'],
   tags: ['heap', 'sorting', 'divide and conquer', 'geometry'],
   topics: ['heaps', 'sorting'],
   about: 'Out of many points on a map, give the k that lie nearest to the point 0, 0, in any order.',

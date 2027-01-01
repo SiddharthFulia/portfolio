@@ -5,6 +5,7 @@ export default {
   title: 'Best day to buy and best day to sell',
   also: ['best time to buy and sell stock', 'stock buy and sell', 'maximum profit with one trade', 'max profit'],
   level: 'easy',
+  sections: ['dp-sequences', 'greedy'],
   tags: ['greedy', 'dynamic programming'],
   topics: ['arrays'],
   about: 'Given one price per day, find the largest gain from buying once and selling on a later day.',

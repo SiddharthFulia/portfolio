@@ -15,6 +15,7 @@ export default {
   known: ['longest path in a directed acyclic graph'],
   also: ['longest path with numbered points', 'reconstruct the longest path'],
   level: 'easy',
+  sections: ['dp-sequences'],
   tags: ['graph', 'dynamic programming', 'topological order'],
   topics: ['topological-sort', 'graph-traversal', 'graphs'],
   about: 'First the wheel, then the cart, then the coach. Which is the longest row of inventions where each one builds on the one before?',

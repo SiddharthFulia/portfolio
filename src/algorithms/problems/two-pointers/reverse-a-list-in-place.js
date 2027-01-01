@@ -6,6 +6,7 @@ export default {
   title: 'Reverse a list in place',
   also: ['reverse array', 'reverse string', 'turn a list around'],
   level: 'easy',
+  sections: ['arrays'],
   tags: ['two pointers'],
   topics: ['arrays'],
   about: 'Turn the order of a list around inside the list itself, so that no second list is needed.',

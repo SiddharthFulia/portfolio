@@ -8,6 +8,7 @@ export default {
   known: ['suffix precomputation', 'offline queries'],
   also: ['distinct elements in suffix', 'count distinct from index to end', 'suffix distinct count'],
   level: 'easy',
+  sections: ['hashing'],
   tags: ['offline queries', 'hash set', 'prefix sums', 'sorting'],
   topics: ['hash-tables', 'arrays', 'sorting'],
   about: 'For many places of a list: how many different values stand from there to its end? One walk from the back answers all.',

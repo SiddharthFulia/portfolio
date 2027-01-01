@@ -27,6 +27,7 @@ export default {
   title: 'Cut into the fewest palindromes',
   also: ['palindrome partitioning minimum cuts', 'fewest palindromic pieces', 'minimum cuts for palindromes'],
   level: 'hard',
+  sections: ['dp-grids'],
   tags: ['dynamic programming', 'recursion', 'two pointers'],
   topics: [],
   about: 'Cut a text into as few pieces as possible so that each piece reads the same from both ends.',

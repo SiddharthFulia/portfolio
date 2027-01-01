@@ -7,6 +7,7 @@ export default {
   known: ['median'],
   also: ['median of two sorted arrays', 'k-th smallest of two sorted lists'],
   level: 'hard',
+  sections: ['two-pointers'],
   tags: ['binary search', 'divide and conquer', 'two pointers'],
   topics: ['searching', 'divide-conquer', 'arrays'],
   about: 'Find the value that would stand in the middle if two sorted lists were merged, without merging them.',

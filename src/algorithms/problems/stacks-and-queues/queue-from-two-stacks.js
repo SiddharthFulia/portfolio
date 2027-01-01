@@ -7,6 +7,7 @@ export default {
   title: 'A queue made of two stacks',
   also: ['implement queue using stacks', 'queue with two stacks'],
   level: 'easy',
+  sections: ['design'],
   tags: ['queue', 'stack', 'design'],
   topics: ['queues', 'stacks'],
   about: 'Let numbers leave in the order in which they came, with nothing inside but two stacks.',

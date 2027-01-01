@@ -14,6 +14,7 @@ export default {
   known: ['binary search on the answer'],
   also: ['find k-th smallest pair distance', 'k-th closest pair of numbers', 'k-th smallest absolute difference'],
   level: 'hard',
+  sections: ['two-pointers', 'sorting'],
   tags: ['binary search', 'sorting', 'two pointers', 'heap'],
   topics: ['searching', 'sorting'],
   about: 'Every two numbers of a list have a difference. Find the k-th smallest of all of them without writing down billions.',

@@ -7,6 +7,7 @@ export default {
   known: ['monotonic queue', 'max queue'],
   also: ['queue with maximum', 'queue with getmax', 'min queue'],
   level: 'medium',
+  sections: ['stacks-and-queues'],
   tags: ['design', 'queue', 'monotonic stack', 'stack'],
   topics: ['queues', 'stacks'],
   about: 'Parcels enter a belt at one end and leave it at the other. The motor wants to know at any time how heavy the heaviest one is.',

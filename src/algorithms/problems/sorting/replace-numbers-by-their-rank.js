@@ -8,6 +8,7 @@ export default {
   known: ['coordinate compression', 'dense ranking'],
   also: ['rank transform of an array', 'compress values', 'order rank'],
   level: 'easy',
+  sections: ['binary-search', 'offline-methods'],
   tags: ['sorting', 'coordinate compression', 'binary search'],
   topics: ['sorting', 'searching', 'fenwick-trees'],
   about: 'Turn the numbers of a list into 1, 2, 3 and so on, so that their order stays and equal numbers stay equal.',

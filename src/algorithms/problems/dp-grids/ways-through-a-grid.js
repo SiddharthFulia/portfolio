@@ -11,6 +11,7 @@ export default {
   known: ['Pascal’s triangle', 'lattice paths'],
   also: ['unique paths', 'robot in a grid'],
   level: 'easy',
+  sections: ['matrices'],
   tags: ['dynamic programming', 'recursion', 'maths'],
   topics: [],
   about: 'From the top left corner of a grid to the bottom right one, only to the right or down. How many different ways are there?',

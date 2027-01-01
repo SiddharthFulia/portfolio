@@ -7,6 +7,7 @@ export default {
   title: 'Longest run of consecutive numbers',
   also: ['longest consecutive sequence', 'longest streak of numbers', 'longest consecutive elements'],
   level: 'medium',
+  sections: ['arrays'],
   tags: ['hash set', 'sorting'],
   topics: ['hash-tables', 'sorting'],
   about: 'From a pile of unsorted numbers, find how many can be laid in a row without a gap, such as 4, 5, 6, 7.',

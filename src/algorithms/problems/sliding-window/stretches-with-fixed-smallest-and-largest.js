@@ -8,6 +8,7 @@ export default {
   title: 'Stretches with a fixed smallest and largest value',
   also: ['count subarrays with fixed bounds', 'subarrays with given minimum and maximum', 'number of subarrays where min is a and max is b'],
   level: 'hard',
+  sections: ['arrays'],
   tags: ['sliding window', 'counting'],
   topics: ['arrays'],
   about: 'Count the stretches of a list whose smallest value is exactly low and whose largest value is exactly high.',

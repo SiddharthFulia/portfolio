@@ -18,6 +18,7 @@ export default {
   known: ['two-dimensional Fenwick tree', '2D binary indexed tree'],
   also: ['range sum query 2D mutable', 'submatrix sum with updates', '2D BIT'],
   level: 'hard',
+  sections: ['matrices', 'design'],
   tags: ['fenwick tree', 'matrix', 'design'],
   topics: ['fenwick-trees'],
   about: 'Name the total of any rectangle in a grid of numbers, although single cells get a new number again and again.',

@@ -10,6 +10,7 @@ export default {
   title: 'Largest rectangle of ones',
   also: ['maximal rectangle', 'largest all-ones submatrix'],
   level: 'hard',
+  sections: ['stacks-and-queues', 'dp-grids'],
   tags: ['monotonic stack', 'stack', 'matrix', 'prefix sums'],
   topics: ['stacks'],
   about: 'A grid holds zeros and ones. How large is the largest rectangle in it that consists of ones only?',

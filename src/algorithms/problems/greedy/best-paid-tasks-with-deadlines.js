@@ -13,6 +13,7 @@ export default {
   known: ['job sequencing with deadlines'],
   also: ['job sequencing problem', 'unit tasks with penalties'],
   level: 'medium',
+  sections: ['offline-methods'],
   tags: ['greedy', 'sorting', 'union-find', 'heap'],
   topics: ['greedy-knapsack', 'dsu', 'heaps'],
   about: 'Each task takes a day, has a last day and brings in money. One task per day: which ones do you do to earn the most?',

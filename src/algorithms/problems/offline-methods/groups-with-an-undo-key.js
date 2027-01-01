@@ -26,6 +26,7 @@ export default {
   known: ['union-find with rollback', 'union by size'],
   also: ['dsu with rollback', 'disjoint set union with undo', 'offline dynamic connectivity', 'persistent union-find'],
   level: 'hard',
+  sections: ['graph-search', 'design'],
   tags: ['union-find', 'stack', 'design', 'graph'],
   topics: ['dsu', 'stacks'],
   about: 'Points are linked, the last link is taken back, and in between comes the question whether two points hang together. All of it quickly.',

@@ -20,6 +20,7 @@ export default {
   known: ["Floyd's cycle finding", 'tortoise and hare'],
   also: ['linked list cycle', 'cycle detection in a linked list', 'loop in a linked list'],
   level: 'easy',
+  sections: ['hashing', 'two-pointers'],
   tags: ['linked list', 'cycle finding', 'fast and slow pointers', 'hash set'],
   topics: ['linked-lists', 'hash-tables'],
   about: 'Follow the arrows of a linked list and say whether they ever come to an end.',

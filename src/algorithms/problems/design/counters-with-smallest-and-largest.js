@@ -8,6 +8,7 @@ export default {
   known: ['doubly linked list of groups', 'hash map'],
   also: ['all o(1) data structure', 'most and least frequent key', 'increment and decrement with max and min key'],
   level: 'medium',
+  sections: ['linked-lists'],
   tags: ['design', 'hash map', 'linked list', 'counting'],
   topics: ['hash-tables', 'linked-lists'],
   about: 'Votes for ice cream come and go one at a time. Name the flavour with the most and the one with the fewest, at once.',

@@ -7,6 +7,7 @@ export default {
   known: ['snapshot array', 'version history'],
   also: ['design a snapshot array', 'list with versions', 'persistent array'],
   level: 'medium',
+  sections: ['binary-search'],
   tags: ['design', 'binary search', 'hash map'],
   topics: ['searching', 'hash-tables', 'arrays'],
   about: 'Take a photo of a lamp board whenever you like, and ask later how bright a lamp was on any of them, without copying the board.',

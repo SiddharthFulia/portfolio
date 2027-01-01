@@ -27,6 +27,7 @@ export default {
   known: ['moving median', 'median filter', 'lazy deletion'],
   also: ['sliding window median', 'rolling median', 'median of each subarray of size k'],
   level: 'hard',
+  sections: ['sliding-window'],
   tags: ['two heaps', 'heap', 'sliding window', 'sorting'],
   topics: ['heaps', 'sorting'],
   about: 'A window of k places moves over a list of numbers. At every stop, name the value in the middle of those inside.',

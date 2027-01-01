@@ -11,6 +11,7 @@ export default {
   title: 'See as many exhibitions as possible',
   also: ['most events, one per day', 'maximum number of events that can be attended', 'unit tasks with a first and a last day'],
   level: 'medium',
+  sections: ['heaps'],
   tags: ['greedy', 'intervals', 'heap', 'sorting'],
   topics: ['greedy-intervals', 'heaps', 'sorting'],
   about: 'Each exhibition is open for some days, and you have time for one a day. Which one do you see today, and which can wait?',

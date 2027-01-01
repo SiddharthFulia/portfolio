@@ -8,6 +8,7 @@ export default {
   known: ['moving average', 'running sum'],
   also: ['moving average from data stream', 'rolling mean', 'sliding window average'],
   level: 'easy',
+  sections: ['sliding-window', 'stacks-and-queues'],
   tags: ['design', 'queue', 'sliding window'],
   topics: ['queues', 'arrays'],
   about: 'A thermometer reports a number every hour. After each one, give the average of the last k of them without adding all up again.',

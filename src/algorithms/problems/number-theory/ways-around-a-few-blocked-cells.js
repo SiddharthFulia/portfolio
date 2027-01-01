@@ -22,6 +22,7 @@ export default {
   known: ['grid paths with obstacles', 'first blocked cell'],
   also: ['unique paths with obstacles', 'lattice paths avoiding points', 'inclusion and exclusion on a grid', 'count grid paths with walls'],
   level: 'medium',
+  sections: ['dp-grids'],
   tags: ['combinations', 'counting', 'sorting', 'remainders'],
   topics: [],
   about: 'A wire runs over a very large raster, only to the right and down. A few points are faulty. How many ways are left?',

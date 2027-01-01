@@ -6,6 +6,7 @@ export default {
   known: ['time stamps', 'version history'],
   also: ['time based key-value store', 'time map', 'price on a given day'],
   level: 'medium',
+  sections: ['binary-search'],
   tags: ['design', 'hash map', 'binary search'],
   topics: ['hash-tables', 'searching'],
   about: 'Prices of rooms change from time to time. Keep them so that you can say what any room cost on any day.',

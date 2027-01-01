@@ -18,6 +18,7 @@ export default {
   known: ['word ladder', 'Doublets', 'bidirectional search'],
   also: ['shortest transformation sequence', 'word chain by changing one letter'],
   level: 'hard',
+  sections: ['hashing', 'shortest-paths'],
   tags: ['breadth-first search', 'hash map', 'graph', 'string matching'],
   topics: ['graph-traversal', 'queues', 'hash-tables'],
   about: 'Change one letter at a time, and every step has to be a word of the list. How few changes lead from one word to another?',

@@ -27,6 +27,7 @@ export default {
   known: ['guess the number, higher or lower'],
   also: ['guess number higher or lower ii', 'minimum money to guarantee a win', 'guessing game with cost', 'minimax interval dp'],
   level: 'medium',
+  sections: ['dp-advanced'],
   tags: ['game theory', 'dynamic programming', 'sliding window', 'recursion'],
   topics: ['dp-knapsack'],
   about: 'Every wrong guess costs as many coins as the number you named. How many coins are enough, whatever the secret number is?',

@@ -14,6 +14,7 @@ export default {
   known: ['postorder traversal', 'iterative tree traversal'],
   also: ['binary tree postorder traversal', 'iterative postorder', 'left right root'],
   level: 'medium',
+  sections: ['stacks-and-queues'],
   tags: ['tree', 'stack', 'recursion', 'depth-first search'],
   topics: ['trees', 'stacks', 'graph-traversal'],
   about: 'List a binary tree so that every node comes after everything below it, even if the tree is one long branch.',

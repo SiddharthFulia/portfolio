@@ -16,6 +16,7 @@ export default {
   known: ['square root decomposition'],
   also: ['bouncing balls', 'holes', 'sqrt decomposition with jumps', 'jump pointers with changes', 'count jumps until the end of an array'],
   level: 'hard',
+  sections: ['design'],
   tags: ['square root blocks', 'simulation', 'design'],
   topics: ['arrays'],
   about: 'Each spring throws a ball some places further. Count the jumps until the ball is out, while springs are being exchanged.',

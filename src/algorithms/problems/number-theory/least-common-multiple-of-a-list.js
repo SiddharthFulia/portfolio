@@ -21,6 +21,7 @@ export default {
   known: ["Euclid's algorithm", 'prime factorization'],
   also: ['lcm of an array', 'smallest number divisible by all', 'lowest common multiple', 'LCM and GCD'],
   level: 'easy',
+  sections: ['numbers'],
   tags: ['maths', 'remainders', 'primes'],
   topics: ['sieve'],
   about: 'Find the smallest number that every number of a list divides, without trying all of them.',

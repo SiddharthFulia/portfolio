@@ -17,6 +17,7 @@ export default {
   known: ['New 21 game'],
   also: ['draw numbers until the total is at least k', 'probability with a sliding window'],
   level: 'medium',
+  sections: ['sliding-window'],
   tags: ['dynamic programming', 'sliding window', 'maths', 'recursion'],
   topics: [],
   about: 'An old pump brings a different amount with each stroke and stops when there is enough. How likely is it that the barrel does not spill over?',

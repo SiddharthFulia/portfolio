@@ -10,6 +10,7 @@ export default {
   known: ['prefix-free code', 'trie'],
   also: ['phone list', 'prefix code check', 'no string is a prefix of another'],
   level: 'easy',
+  sections: ['advanced-strings'],
   tags: ['trie', 'sorting', 'string matching'],
   topics: ['tries', 'sorting'],
   about: 'A telephone connects as soon as the digits make up a whole number. Check that every number of a list can still be reached.',

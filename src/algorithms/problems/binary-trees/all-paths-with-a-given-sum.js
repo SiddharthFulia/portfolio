@@ -29,6 +29,7 @@ export default {
   known: ['backtracking'],
   also: ['path sum ii', 'all root to leaf paths with sum', 'list every path that adds up to a target'],
   level: 'medium',
+  sections: ['backtracking'],
   tags: ['tree', 'backtracking', 'depth-first search', 'breadth-first search', 'recursion'],
   topics: ['trees', 'stacks'],
   about: 'In a story book the reader decides how it goes on. List every way through the book that has exactly the pages you want.',

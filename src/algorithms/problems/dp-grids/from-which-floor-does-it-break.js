@@ -22,6 +22,7 @@ export default {
   known: ['egg drop'],
   also: ['egg dropping puzzle', 'dropping test pieces', 'two eggs and a tall building'],
   level: 'hard',
+  sections: ['binary-search'],
   tags: ['dynamic programming', 'recursion', 'maths'],
   topics: ['searching'],
   about: 'With a few test pieces, find the highest floor from which one survives a fall. How many tries are enough, whatever happens?',

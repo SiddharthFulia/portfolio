@@ -14,6 +14,7 @@ export default {
   known: ['Submask enumeration'],
   also: ['all submasks of a mask', 'enumerate subsets of a bitmask', 'submasks in descending order'],
   level: 'easy',
+  sections: ['backtracking', 'dp-advanced'],
   tags: ['bit tricks', 'bitmask', 'combinations'],
   topics: [],
   about: 'List every number whose ones in base two all stand where a given number has ones too.',

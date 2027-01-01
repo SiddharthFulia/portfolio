@@ -13,6 +13,7 @@ export default {
   known: ['modular arithmetic', 'casting out nines'],
   also: ['remainder of sums and products', 'large number modulo m', 'mod of an expression'],
   level: 'easy',
+  sections: ['numbers'],
   tags: ['remainders', 'maths', 'simulation'],
   topics: [],
   about: 'A long row of additions, subtractions and multiplications: find the remainder of its huge result by m.',

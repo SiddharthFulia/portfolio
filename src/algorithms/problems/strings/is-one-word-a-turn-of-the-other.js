@@ -16,6 +16,7 @@ export default {
   known: ['string rotation', 'cyclic shift'],
   also: ['rotate string', 'check if strings are rotations', 'circular word', 'necklace'],
   level: 'easy',
+  sections: ['advanced-strings'],
   tags: ['string matching'],
   topics: ['kmp'],
   about: 'Decide whether a word turns into another one when letters move from its front to its back.',

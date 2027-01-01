@@ -33,6 +33,7 @@ export default {
   known: ['domino tiling', 'broken profile'],
   also: ['domino tilings of a rectangle', 'bitmask dp on a grid', 'dimer covering', 'plug dp'],
   level: 'hard',
+  sections: ['dp-grids'],
   tags: ['dynamic programming', 'bitmask', 'counting', 'matrix'],
   topics: [],
   about: 'Dominoes of two cells cover a board without gaps. In how many ways can that be done? Remember only the edge, not the whole board.',

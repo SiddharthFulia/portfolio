@@ -16,6 +16,7 @@ export default {
   known: ['digital root', 'casting out nines'],
   also: ['add digits', 'repeated digit sum', 'sum of the digits of the sum'],
   level: 'easy',
+  sections: ['number-theory'],
   tags: ['maths', 'digit by digit', 'remainders'],
   topics: [],
   about: 'Add up the digits of a number, then the digits of the sum, and so on, until a single digit is left.',

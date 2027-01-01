@@ -50,6 +50,7 @@ export default {
   known: ['tree isomorphism', 'AHU algorithm'],
   also: ['free tree isomorphism', 'canonical form of a tree', 'compare unrooted trees', 'tree centre'],
   level: 'hard',
+  sections: ['advanced-graphs'],
   tags: ['tree', 'graph', 'hash map', 'sorting', 'backtracking'],
   topics: ['trees', 'hash-tables', 'sorting'],
   about: 'Two pupils have drawn a molecule, each with atoms in other places and with other numbers. Find out whether it is the same molecule.',

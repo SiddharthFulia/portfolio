@@ -10,6 +10,7 @@ export default {
   known: ['merge sort', 'bottom-up merge sort', 'insertion sort'],
   also: ['sort list', 'merge sort on a linked list', 'order the nodes of a list'],
   level: 'medium',
+  sections: ['sorting'],
   tags: ['linked list', 'sorting', 'divide and conquer', 'fast and slow pointers'],
   topics: ['linked-lists', 'sorting', 'divide-conquer'],
   about: 'Bring the nodes of a linked list into rising order by moving arrows, and be much faster than quadratic.',

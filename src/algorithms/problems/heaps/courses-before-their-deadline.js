@@ -43,6 +43,7 @@ export default {
   title: 'Courses before their deadline',
   also: ['course schedule with deadlines', 'most jobs with length and deadline'],
   level: 'hard',
+  sections: ['dp-sequences', 'greedy'],
   tags: ['heap', 'greedy', 'sorting', 'dynamic programming'],
   topics: ['heaps', 'greedy-knapsack', 'sorting'],
   about: 'Every course takes some days and has a last day. Do one at a time and finish as many of them as possible.',

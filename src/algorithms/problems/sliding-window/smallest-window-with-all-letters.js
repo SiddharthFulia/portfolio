@@ -8,6 +8,7 @@ export default {
   title: 'Smallest window that holds all letters',
   also: ['minimum window substring', 'shortest substring containing all characters'],
   level: 'hard',
+  sections: ['hashing', 'strings'],
   tags: ['sliding window', 'hash map', 'counting', 'binary search'],
   topics: ['hash-tables', 'arrays'],
   about: 'Find the shortest piece of a text that contains every letter of a second word, as often as it occurs there.',

@@ -29,6 +29,7 @@ export default {
   known: ['linear Diophantine equation', 'extended Euclidean algorithm'],
   also: ['ax + by = c in whole numbers', 'two variable integer equation', 'smallest non-negative solution of ax + by = c'],
   level: 'medium',
+  sections: ['geometry'],
   tags: ['remainders', 'cycle finding', 'maths'],
   topics: [],
   about: 'Find whole numbers x and y with a · x + b · y = c, take the smallest x, or say that there are none.',

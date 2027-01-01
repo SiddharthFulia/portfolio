@@ -6,6 +6,7 @@ export default {
   known: ['LRU cache', 'least recently used'],
   also: ['design an lru cache', 'cache with limited size'],
   level: 'medium',
+  sections: ['linked-lists'],
   tags: ['design', 'hash map', 'linked list'],
   topics: ['hash-tables', 'linked-lists'],
   about: 'Keep only as many pairs as there is room for. When a new one comes, the pair not used for the longest time has to go.',

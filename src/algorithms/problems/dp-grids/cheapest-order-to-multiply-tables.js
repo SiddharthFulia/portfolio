@@ -24,6 +24,7 @@ export default {
   known: ['matrix chain multiplication'],
   also: ['matrix chain ordering'],
   level: 'hard',
+  sections: ['dp-advanced'],
   tags: ['dynamic programming', 'memoization', 'recursion', 'matrix'],
   topics: [],
   about: 'Tables of numbers are multiplied in a row. The order of the steps changes the work, not the result. Find the least work.',

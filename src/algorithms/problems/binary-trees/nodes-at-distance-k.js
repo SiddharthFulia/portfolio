@@ -22,6 +22,7 @@ export default {
   title: 'All nodes at distance k',
   also: ['all nodes distance k in binary tree', 'nodes k steps away from a target', 'k-th ring around a node'],
   level: 'medium',
+  sections: ['tree-techniques'],
   tags: ['tree', 'breadth-first search', 'depth-first search', 'hash map', 'recursion'],
   topics: ['trees', 'graph-traversal'],
   about: 'An ant walks k tunnels through its nest without turning round, up or down. In which chambers can it end?',

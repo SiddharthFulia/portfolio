@@ -10,6 +10,7 @@ export default {
   known: ['row-major order'],
   also: ['search a 2d matrix', 'search in a row-wise sorted matrix', 'binary search on a flattened grid'],
   level: 'medium',
+  sections: ['matrices'],
   tags: ['binary search', 'matrix'],
   topics: ['searching'],
   about: 'Each row of a grid rises and begins above the end of the row before. In which row and column does a number stand?',

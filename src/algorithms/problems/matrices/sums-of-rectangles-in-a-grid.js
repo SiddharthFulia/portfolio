@@ -12,6 +12,7 @@ export default {
   known: ['summed-area table', 'two-dimensional prefix sums'],
   also: ['range sum query 2D', 'submatrix sum queries', 'integral image'],
   level: 'medium',
+  sections: ['range-queries'],
   tags: ['prefix sums', 'matrix'],
   topics: ['arrays'],
   about: 'Answer thousands of questions for the total of a rectangle inside a grid whose numbers never change.',

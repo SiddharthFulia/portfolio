@@ -20,6 +20,7 @@ export default {
   known: ['largest empty square'],
   also: ['maximal square', 'biggest square in a binary matrix'],
   level: 'medium',
+  sections: ['matrices'],
   tags: ['dynamic programming', 'matrix'],
   topics: [],
   about: 'A grid holds zeros and ones. Find the largest square that has only ones in it, and say how many cells it covers.',

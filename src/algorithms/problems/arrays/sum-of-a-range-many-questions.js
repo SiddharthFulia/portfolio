@@ -9,6 +9,7 @@ export default {
   known: ['prefix sums'],
   also: ['range sum query', 'range sum query immutable', 'cumulative sum', 'running totals'],
   level: 'easy',
+  sections: ['range-queries', 'design'],
   tags: ['prefix sums'],
   topics: ['arrays'],
   about: 'Answer many questions for the total between two places of a list that never changes.',

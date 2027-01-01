@@ -16,6 +16,7 @@ export default {
   known: ['palindromic tree', 'eertree'],
   also: ['count distinct palindromic substrings', 'number of unique palindromes in a string', 'palindrome automaton'],
   level: 'hard',
+  sections: ['strings'],
   tags: ['string matching', 'hash set', 'tree'],
   topics: ['hash-tables', 'tries'],
   about: 'Every different piece of a text that reads the same from both sides gets a card. How many cards does the whole text need?',

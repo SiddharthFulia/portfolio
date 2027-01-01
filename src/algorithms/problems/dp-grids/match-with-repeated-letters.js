@@ -41,6 +41,7 @@ export default {
   known: ['regular expression matching'],
   also: ['regular expression with point and star'],
   level: 'hard',
+  sections: ['strings'],
   tags: ['dynamic programming', 'string matching', 'recursion', 'breadth-first search'],
   topics: ['dp-lcs'],
   about: 'In a pattern, a point is any letter, and x* is the letter x any number of times. Does the pattern describe the whole text?',

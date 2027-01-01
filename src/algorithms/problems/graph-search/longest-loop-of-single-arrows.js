@@ -17,6 +17,7 @@ export default {
   known: ['cycle detection', 'functional graph'],
   also: ['longest cycle in a graph', 'cycles of a function'],
   level: 'medium',
+  sections: ['advanced-graphs'],
   tags: ['cycle finding', 'graph', 'topological order'],
   topics: ['topological-sort', 'graphs', 'linked-lists'],
   about: 'In the yard each child throws the ball always to the same other child. How many children can stay in the game for good?',

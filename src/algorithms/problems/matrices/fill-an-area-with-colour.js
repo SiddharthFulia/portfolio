@@ -17,6 +17,7 @@ export default {
   known: ['flood fill'],
   also: ['paint bucket tool'],
   level: 'easy',
+  sections: ['graph-search', 'backtracking'],
   tags: ['depth-first search', 'breadth-first search', 'matrix', 'queue', 'recursion'],
   topics: ['graph-traversal', 'queues', 'stacks'],
   about: 'The paint bucket of a drawing program: recolour the clicked cell and everything of the same colour that is connected with it.',

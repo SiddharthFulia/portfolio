@@ -27,6 +27,7 @@ export default {
   known: ['k-way merge'],
   also: ['smallest range covering elements from k lists', 'shortest interval with one number of each list'],
   level: 'hard',
+  sections: ['two-pointers', 'sliding-window'],
   tags: ['heap', 'sliding window', 'binary search', 'sorting'],
   topics: ['heaps', 'searching'],
   about: 'Several sorted lists of numbers. Find the shortest range that contains at least one number of each of them.',

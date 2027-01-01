@@ -20,6 +20,7 @@ export default {
   known: ['lexicographic order', 'digit tree'],
   also: ['k-th smallest number in lexicographical order', 'numbers sorted as text', 'denary tree'],
   level: 'hard',
+  sections: ['numbers'],
   tags: ['trie', 'digit by digit', 'counting', 'depth-first search', 'maths'],
   topics: ['tries', 'trees'],
   about: 'A folder sorts the photos 1 to n as text: 1, 10, 100, 11 and so on. Find out which one stands at a given place.',

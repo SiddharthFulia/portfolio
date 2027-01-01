@@ -6,6 +6,7 @@ export default {
   title: 'Largest rectangle under a skyline',
   also: ['largest rectangle in histogram', 'maximum area in a bar chart'],
   level: 'hard',
+  sections: ['arrays', 'geometry'],
   tags: ['monotonic stack', 'stack', 'segment tree', 'divide and conquer'],
   topics: ['stacks', 'segment-trees', 'divide-conquer'],
   about: 'Houses of different height stand wall to wall. Find the area of the largest rectangle that fits on their fronts.',

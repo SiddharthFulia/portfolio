@@ -14,6 +14,7 @@ export default {
   known: ['distance transform'],
   also: ['01 matrix', 'nearest zero in a binary matrix', 'taxicab distance transform'],
   level: 'medium',
+  sections: ['dp-grids'],
   tags: ['dynamic programming', 'breadth-first search', 'matrix', 'queue'],
   topics: ['graph-traversal', 'queues'],
   about: 'A hall has desks and floor sockets. For every place in the hall, how long is the cable to the nearest socket?',

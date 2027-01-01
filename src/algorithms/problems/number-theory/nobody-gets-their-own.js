@@ -15,6 +15,7 @@ export default {
   known: ['derangements', 'hat check problem'],
   also: ['permutations without a fixed point', 'subfactorial', 'secret santa count', 'montmort matching problem'],
   level: 'medium',
+  sections: ['dp-advanced'],
   tags: ['combinations', 'counting', 'recursion', 'dynamic programming'],
   topics: [],
   about: 'After a concert everybody takes some umbrella in the dark. In how many ways does nobody go home with their own?',

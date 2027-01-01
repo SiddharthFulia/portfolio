@@ -18,6 +18,7 @@ export default {
   known: ['validate a parent array'],
   also: ['valid tree from parent pointers', 'cycle in a parent list', 'single root check'],
   level: 'easy',
+  sections: ['graph-search'],
   tags: ['tree', 'cycle finding', 'graph'],
   topics: ['trees', 'graphs'],
   about: 'For every node one parent is given, or none. Check whether all of them hang together as one tree, with one root and no circle.',

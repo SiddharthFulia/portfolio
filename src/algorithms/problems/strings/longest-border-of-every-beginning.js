@@ -7,6 +7,7 @@ export default {
   known: ['prefix function', 'failure table'],
   also: ['longest proper prefix which is also suffix', 'LPS array', 'pi table', 'KMP table'],
   level: 'medium',
+  sections: ['advanced-strings'],
   tags: ['string matching'],
   topics: ['kmp'],
   about: 'For every beginning of a word, find how long the longest start of it is that is also its end.',

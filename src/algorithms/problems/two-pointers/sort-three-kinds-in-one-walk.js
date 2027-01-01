@@ -8,6 +8,7 @@ export default {
   known: ['Dutch national flag'],
   also: ['sort colors', 'sort zeros, ones and twos', 'three-way partition'],
   level: 'medium',
+  sections: ['arrays', 'sorting'],
   tags: ['two pointers', 'sorting', 'counting'],
   topics: ['arrays', 'sorting'],
   about: 'A list holds nothing but the values 0, 1 and 2. Bring it into order in the list itself, best in a single walk.',

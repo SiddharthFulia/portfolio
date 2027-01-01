@@ -8,6 +8,7 @@ export default {
   title: 'Order in waves',
   also: ['wave sort', 'wiggle sort', 'zigzag order of a list', 'sort a list in wave form'],
   level: 'medium',
+  sections: ['arrays'],
   tags: ['sorting', 'greedy'],
   topics: ['sorting', 'arrays'],
   about: 'Rearrange a list so that it goes up and down in turn. That needs much less than a sorted list, and one walk is enough.',

@@ -6,6 +6,7 @@ export default {
   title: 'Two texts typed with a delete key',
   also: ['backspace string compare', 'compare strings with backspaces', 'same text after deleting'],
   level: 'easy',
+  sections: ['stacks-and-queues'],
   tags: ['two pointers', 'stack', 'simulation'],
   topics: ['stacks', 'arrays'],
   about: 'Every # in a row of keys deletes the letter before it. Do two such rows leave the same text on the screen?',

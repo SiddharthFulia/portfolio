@@ -9,6 +9,7 @@ export default {
   known: ['trial division', 'primality test'],
   also: ['check whether a number is prime', 'prime or composite'],
   level: 'easy',
+  sections: ['number-theory'],
   tags: ['primes', 'remainders', 'maths'],
   topics: ['sieve'],
   about: 'Decide whether a number is prime, and see why trying divisors up to its square root is enough.',

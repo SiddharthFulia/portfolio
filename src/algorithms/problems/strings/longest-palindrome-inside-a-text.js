@@ -7,6 +7,7 @@ export default {
   known: ['palindromic substring'],
   also: ['longest palindromic substring', 'longest mirror word', 'Manacher'],
   level: 'medium',
+  sections: ['two-pointers', 'dp-grids'],
   tags: ['two pointers', 'dynamic programming'],
   topics: [],
   about: 'Find the longest piece of a text that reads the same from left to right and from right to left.',

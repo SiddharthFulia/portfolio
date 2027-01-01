@@ -29,6 +29,7 @@ export default {
   title: 'Fewest stops for fuel',
   also: ['minimum number of refueling stops', 'gas stations on the way'],
   level: 'hard',
+  sections: ['dp-sequences', 'greedy'],
   tags: ['heap', 'greedy', 'dynamic programming', 'recursion'],
   topics: ['heaps', 'greedy-knapsack'],
   about: 'The petrol stations along a road hold different amounts of fuel. Reach the goal with as few stops as possible.',

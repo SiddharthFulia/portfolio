@@ -26,6 +26,7 @@ export default {
   title: 'Longest stretch without shared bits',
   also: ['longest nice subarray', 'longest subarray with pairwise and equal to zero', 'numbers without common bits in a row'],
   level: 'medium',
+  sections: ['sliding-window'],
   tags: ['bit tricks', 'bitmask', 'sliding window'],
   topics: ['arrays'],
   about: 'How many neighbours in a list get along without two of them having a 1 at the same place in base two?',

@@ -21,6 +21,7 @@ export default {
   known: ['nearest common ancestor', 'LCA'],
   also: ['lowest common ancestor of a binary tree', 'first common boss', 'where two branches meet'],
   level: 'medium',
+  sections: ['tree-techniques'],
   tags: ['tree', 'lowest common ancestor', 'recursion', 'depth-first search'],
   topics: ['trees', 'graph-traversal'],
   about: 'Find the lowest node of a binary tree that has both given nodes below it, or is one of them.',

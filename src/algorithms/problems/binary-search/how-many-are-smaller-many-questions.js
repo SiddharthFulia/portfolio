@@ -9,6 +9,7 @@ export default {
   title: 'How many are smaller, asked many times',
   also: ['count of smaller elements', 'rank of a value', 'lower bound for many queries', 'answering queries on an unsorted list'],
   level: 'easy',
+  sections: ['search-trees', 'offline-methods'],
   tags: ['binary search', 'sorting', 'offline queries', 'two pointers'],
   topics: ['searching', 'sorting'],
   about: 'A list in no order, and many numbers. For each of them, say how many entries of the list are smaller.',

@@ -6,6 +6,7 @@ export default {
   known: ['fast exponentiation', 'square and multiply'],
   also: ['modular exponentiation', 'modpow', 'binary exponentiation', 'power by halving', 'last digits of a power'],
   level: 'medium',
+  sections: ['number-theory'],
   tags: ['divide and conquer', 'remainders', 'recursion', 'bit tricks', 'maths'],
   topics: ['divide-conquer'],
   about: 'Find the remainder of a power whose exponent has up to 16 digits, by squaring instead of multiplying.',

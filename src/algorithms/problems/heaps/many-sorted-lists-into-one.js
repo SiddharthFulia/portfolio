@@ -20,6 +20,7 @@ export default {
   known: ['k-way merge', 'tournament of lists'],
   also: ['merge k sorted lists', 'merge sorted arrays with a heap', 'external merge'],
   level: 'hard',
+  sections: ['sorting', 'linked-lists'],
   tags: ['heap', 'divide and conquer', 'sorting'],
   topics: ['heaps', 'divide-conquer', 'sorting'],
   about: 'Turn many sorted lists into a single sorted one without sorting everything again from the start.',

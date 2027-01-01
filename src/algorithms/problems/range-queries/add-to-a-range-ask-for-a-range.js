@@ -8,6 +8,7 @@ export default {
   known: ['lazy propagation', 'segment tree', 'Fenwick tree'],
   also: ['range update range query', 'range add range sum', 'lazy segment tree'],
   level: 'hard',
+  sections: ['design'],
   tags: ['segment tree', 'fenwick tree', 'difference array', 'prefix sums', 'design'],
   topics: ['segment-trees', 'fenwick-trees'],
   about: 'Raise whole stretches of a list by an amount and ask for sums in between, without touching each number.',

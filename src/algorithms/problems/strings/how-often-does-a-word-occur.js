@@ -15,6 +15,7 @@ export default {
   known: ['Knuth-Morris-Pratt'],
   also: ['count occurrences of a substring', 'KMP', 'overlapping matches', 'count pattern in text'],
   level: 'easy',
+  sections: ['advanced-strings'],
   tags: ['string matching', 'counting'],
   topics: ['kmp'],
   about: 'Count all places in a text where a word begins, also when two copies of the word overlap.',

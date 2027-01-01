@@ -10,6 +10,7 @@ export default {
   known: ['running maximum', 'offline queries'],
   also: ['best item for each query', 'prefix maximum with binary search', 'best quality under a price'],
   level: 'medium',
+  sections: ['binary-search'],
   tags: ['offline queries', 'sorting', 'binary search', 'two pointers', 'prefix sums'],
   topics: ['sorting', 'searching'],
   about: 'Things have a price and a quality, and many people have a budget. Find the highest quality that each of them can pay for.',

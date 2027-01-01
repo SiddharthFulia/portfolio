@@ -25,6 +25,7 @@ export default {
   known: ['assignment problem', 'Hungarian method'],
   also: ['minimum cost matching', 'one job for each worker'],
   level: 'hard',
+  sections: ['advanced-graphs'],
   tags: ['dynamic programming', 'bitmask', 'matching', 'graph', 'shortest path'],
   topics: ['graphs'],
   about: 'Every helper does exactly one job, and each of them asks another price for each job. Share the jobs out so that the total is lowest.',

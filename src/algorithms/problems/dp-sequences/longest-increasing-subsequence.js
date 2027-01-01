@@ -7,6 +7,7 @@ export default {
   known: ['LIS'],
   also: ['longest rising selection'],
   level: 'medium',
+  sections: ['binary-search'],
   tags: ['dynamic programming', 'binary search', 'greedy'],
   topics: ['dp-lis', 'searching'],
   about: 'Cross out as few numbers as possible so that the rest rises from left to right.',

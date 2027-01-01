@@ -42,6 +42,7 @@ export default {
   title: 'Smallest difference in a search tree',
   also: ['minimum absolute difference in BST', 'minimum distance between BST nodes', 'two closest values of a tree'],
   level: 'easy',
+  sections: ['binary-trees'],
   tags: ['tree', 'depth-first search', 'stack'],
   topics: ['bst', 'trees'],
   about: 'Radio stations hang in a search tree by their frequency. How close together are the two that are closest to each other?',

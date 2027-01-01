@@ -25,6 +25,7 @@ export default {
   known: ['Floyd-Warshall algorithm', 'triangle inequality'],
   also: ['check a distance matrix', 'is the matrix a metric'],
   level: 'easy',
+  sections: ['matrices'],
   tags: ['matrix', 'shortest path', 'graph'],
   topics: ['floyd-warshall', 'graphs', 'dijkstra-bellman'],
   about: 'A zoo wants to print a table with the walking minutes between its animals. Find out whether the numbers can be right at all.',

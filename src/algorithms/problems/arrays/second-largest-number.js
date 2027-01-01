@@ -6,6 +6,7 @@ export default {
   title: 'Second largest number',
   also: ['second highest value', 'second maximum', 'runner-up score'],
   level: 'easy',
+  sections: ['sorting'],
   tags: ['sorting'],
   topics: ['arrays', 'sorting'],
   about: 'Find the largest number of a list that is smaller than the maximum, or say that there is none.',

@@ -23,6 +23,7 @@ export default {
   known: ['longest path in a DAG'],
   also: ['longest increasing path in a matrix', 'longest uphill path', 'longest strictly increasing walk'],
   level: 'hard',
+  sections: ['graph-search', 'dp-grids'],
   tags: ['memoization', 'topological order', 'depth-first search', 'matrix', 'dynamic programming'],
   topics: ['topological-sort', 'graph-traversal'],
   about: 'A goat only ever climbs to a higher cell next to its own. Over how many cells can its longest climb lead?',

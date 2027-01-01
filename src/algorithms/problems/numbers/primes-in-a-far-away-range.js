@@ -14,6 +14,7 @@ export default {
   known: ['segmented sieve', 'sieve of Eratosthenes'],
   also: ['primes between two large numbers', 'primes in an interval', 'prime generator for a range'],
   level: 'hard',
+  sections: ['number-theory'],
   tags: ['primes', 'maths', 'remainders'],
   topics: ['sieve'],
   about: 'Find the primes among some thousand neighbouring numbers that lie as far out as a trillion.',

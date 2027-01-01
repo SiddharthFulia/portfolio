@@ -18,6 +18,7 @@ export default {
   known: ["Kadane's algorithm"],
   also: ['maximum sum submatrix', 'max sum rectangle in a 2D matrix', 'maximum subarray in two dimensions', 'two-dimensional Kadane'],
   level: 'hard',
+  sections: ['dp-grids'],
   tags: ['matrix', 'dynamic programming', 'prefix sums'],
   topics: ['arrays'],
   about: 'Every square of a wood brings a gain or a loss. Which rectangle of squares is worth the most in total?',

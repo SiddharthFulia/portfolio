@@ -25,6 +25,7 @@ export default {
   known: ["Euler's totient function"],
   also: ['totient of every number up to n', 'phi sieve', 'count reduced fractions', 'farey fractions'],
   level: 'medium',
+  sections: ['number-theory'],
   tags: ['maths', 'counting', 'primes'],
   topics: ['sieve'],
   about: 'For each bottom number up to n, count the fractions that are already as short as possible, all in one go.',

@@ -19,6 +19,7 @@ export default {
   known: ['mex (minimum excluded value)', 'offline queries'],
   also: ['range mex queries', 'smallest number not in a subarray', 'mex of a segment'],
   level: 'hard',
+  sections: ['range-queries'],
   tags: ['offline queries', 'segment tree', 'sorting', 'hash set'],
   topics: ['segment-trees', 'sorting'],
   about: 'Children stand in a row, each with a number on a card. For many stretches of the row: how far can they count from 0 without a gap?',

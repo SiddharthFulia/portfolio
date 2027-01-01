@@ -26,6 +26,7 @@ export default {
   known: ['monotonic queue'],
   also: ['longest subarray with absolute difference at most a limit', 'longest continuous subarray with bounded difference'],
   level: 'hard',
+  sections: ['stacks-and-queues'],
   tags: ['sliding window', 'queue', 'heap'],
   topics: ['queues', 'heaps'],
   about: 'Find the longest run of neighbours in which the largest and the smallest number differ by at most d.',

@@ -8,6 +8,7 @@ export default {
   known: ['palindrome'],
   also: ['palindrome linked list', 'symmetric linked list', 'does a list equal its reverse'],
   level: 'easy',
+  sections: ['two-pointers'],
   tags: ['linked list', 'fast and slow pointers', 'stack', 'two pointers'],
   topics: ['linked-lists', 'stacks'],
   about: 'Do the values of a linked list read the same from both ends? The arrows only lead forwards.',

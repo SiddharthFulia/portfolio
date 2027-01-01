@@ -9,6 +9,7 @@ export default {
   known: ['critical path', 'longest path in a graph without circles'],
   also: ['parallel courses', 'minimum number of semesters', 'topological levels'],
   level: 'medium',
+  sections: ['advanced-graphs'],
   tags: ['topological order', 'graph', 'breadth-first search', 'dynamic programming'],
   topics: ['topological-sort', 'graph-traversal', 'graphs'],
   about: 'A theatre builds a stage set. Many jobs can be done in the same shift, but some have to wait for others.',

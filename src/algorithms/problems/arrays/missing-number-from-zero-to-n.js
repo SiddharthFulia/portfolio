@@ -6,6 +6,7 @@ export default {
   title: 'The one missing number',
   also: ['missing number', 'find the missing number from 0 to n', 'missing number in array'],
   level: 'easy',
+  sections: ['numbers', 'bits'],
   tags: ['maths', 'bit tricks', 'hash set'],
   topics: ['arrays', 'hash-tables'],
   about: 'A list holds all numbers from 0 to n except one, in any order. Name the one that is missing.',

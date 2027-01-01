@@ -38,6 +38,7 @@ export default {
   known: ['sweep line', 'union-find'],
   also: ['minimum interval to include each query', 'shortest interval containing a point', 'heap of open intervals'],
   level: 'hard',
+  sections: ['heaps'],
   tags: ['offline queries', 'heap', 'intervals', 'union-find', 'sweep line'],
   topics: ['greedy-intervals', 'heaps', 'dsu'],
   about: 'Many ranges overlap on one line. For each of many points name the length of the shortest range that holds it, or say there is none.',

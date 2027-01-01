@@ -12,6 +12,7 @@ export default {
   known: ['cyclicity of powers'],
   also: ['unit digit of a to the power b', 'units digit of a large power', 'last digit of a^b'],
   level: 'easy',
+  sections: ['numbers'],
   tags: ['remainders', 'cycle finding', 'maths'],
   topics: [],
   about: 'What is the last digit of a power whose factor and exponent both have up to 16 digits?',

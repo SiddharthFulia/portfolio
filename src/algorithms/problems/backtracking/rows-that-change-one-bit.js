@@ -31,6 +31,7 @@ export default {
   known: ['Gray code'],
   also: ['gray code generator', 'reflected binary code', 'binary numbers that differ by one bit'],
   level: 'medium',
+  sections: ['bits'],
   tags: ['backtracking', 'recursion', 'bit tricks'],
   topics: ['divide-conquer', 'stacks'],
   about: 'Put all numbers of n digits in base two into an order in which neighbours differ in one digit only.',

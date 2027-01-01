@@ -23,6 +23,7 @@ export default {
   known: ['rotating calipers', 'convex hull', 'diameter of a point set'],
   also: ['maximum distance between two points', 'farthest pair of points', 'antipodal pairs'],
   level: 'hard',
+  sections: ['two-pointers'],
   tags: ['geometry', 'sorting', 'two pointers'],
   topics: ['convex-hull', 'sorting'],
   about: 'Find the largest distance between any two of 50,000 points without comparing all pairs.',

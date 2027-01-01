@@ -19,6 +19,7 @@ export default {
   known: ['falling factorial', 'variations without repetition'],
   also: ['count numbers with unique digits', 'numbers with repeated digits', 'numbers without a digit that occurs twice'],
   level: 'medium',
+  sections: ['numbers'],
   tags: ['counting', 'combinations', 'digit by digit', 'backtracking', 'maths'],
   topics: [],
   about: 'A box holds one metal digit of each kind, 0 to 9. Which house numbers from 1 to n can be laid with them, and how many are there?',

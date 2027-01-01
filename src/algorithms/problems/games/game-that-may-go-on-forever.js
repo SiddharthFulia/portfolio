@@ -18,6 +18,7 @@ export default {
   known: ['retrograde analysis', 'endgame tablebase'],
   also: ['game on a graph with cycles', 'win lose or draw for each node', 'loopy game', 'cat and mouse game', 'backward induction on a graph'],
   level: 'hard',
+  sections: ['graph-search'],
   tags: ['game theory', 'graph', 'queue', 'breadth-first search'],
   topics: ['graph-traversal', 'queues'],
   about: 'Two players move one train along tracks that may run in circles. From where can you win, and from where does nobody ever win?',

@@ -19,6 +19,7 @@ export default {
   known: ['top k of a stream', 'online selection'],
   also: ['kth largest element in a stream', 'leaderboard cut'],
   level: 'easy',
+  sections: ['design'],
   tags: ['heap', 'sorting'],
   topics: ['heaps'],
   about: 'Results come in one after another. After each one, name the k-th largest of all that have arrived so far.',

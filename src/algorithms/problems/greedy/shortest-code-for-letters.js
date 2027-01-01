@@ -51,6 +51,7 @@ export default {
   known: ['Huffman coding'],
   also: ['optimal prefix code', 'huffman tree', 'text compression'],
   level: 'medium',
+  sections: ['heaps'],
   tags: ['greedy', 'heap', 'tree'],
   topics: ['greedy-knapsack', 'heaps'],
   about: 'Give every sign a row of bits so that no row begins another one and the whole message gets as short as possible.',

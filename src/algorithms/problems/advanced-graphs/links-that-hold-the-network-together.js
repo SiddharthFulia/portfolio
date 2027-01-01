@@ -21,6 +21,7 @@ export default {
   known: ['bridges of a graph', 'Tarjan’s bridge-finding algorithm'],
   also: ['cut edges', 'critical connections in a network'],
   level: 'hard',
+  sections: ['tree-techniques', 'graph-search'],
   tags: ['graph', 'depth-first search', 'union-find', 'tree'],
   topics: ['graph-traversal', 'graphs', 'dsu'],
   about: 'Villages are joined by power cables. For which cables is there no detour, so that somebody is cut off as soon as one of them breaks?',

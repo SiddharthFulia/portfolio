@@ -13,6 +13,7 @@ export default {
   known: ['inorder traversal', 'Morris traversal'],
   also: ['binary tree inorder traversal', 'read a tree from left to right', 'in-order walk'],
   level: 'easy',
+  sections: ['search-trees'],
   tags: ['tree', 'recursion', 'stack', 'depth-first search'],
   topics: ['trees', 'stacks', 'bst'],
   about: 'List the values of a binary tree so that each node comes after its left part and before its right part.',

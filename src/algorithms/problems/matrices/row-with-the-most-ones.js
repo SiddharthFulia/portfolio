@@ -9,6 +9,7 @@ export default {
   title: 'Row with the most ones',
   also: ['row with maximum number of 1s', 'leftmost column with a one'],
   level: 'easy',
+  sections: ['binary-search'],
   tags: ['binary search', 'two pointers', 'matrix'],
   topics: ['searching', 'arrays'],
   about: 'In every row of a grid all zeros stand before the ones. Which row has the most ones? You need not look at every cell.',

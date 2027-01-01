@@ -40,6 +40,7 @@ export default {
   known: ['treap', 'Cartesian tree'],
   also: ['build a treap from keys and priorities', 'Cartesian tree from an array', 'maximum binary tree'],
   level: 'medium',
+  sections: ['binary-trees'],
   tags: ['tree', 'monotonic stack', 'recursion', 'sorting'],
   topics: ['bst', 'stacks', 'balanced-trees'],
   about: 'Every room has a door number and a count of visits. Build the one search tree in which more visited rooms always hang higher.',

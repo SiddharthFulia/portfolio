@@ -25,6 +25,7 @@ export default {
   known: ['palindromic subsequence'],
   also: ['longest palindromic subsequence', 'longest mirrored selection of letters'],
   level: 'medium',
+  sections: ['strings'],
   tags: ['dynamic programming', 'recursion'],
   topics: ['dp-lcs'],
   about: 'Take letters out of a word until the rest reads the same from both ends. How many of them can stay at most?',

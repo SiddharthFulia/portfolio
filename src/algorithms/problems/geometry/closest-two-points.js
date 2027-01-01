@@ -13,6 +13,7 @@ export default {
   known: ['closest pair of points', 'divide and conquer', 'sweep line'],
   also: ['closest pair', 'minimum distance between two points', 'nearest two points'],
   level: 'hard',
+  sections: ['sorting'],
   tags: ['geometry', 'divide and conquer', 'sorting'],
   topics: ['divide-conquer', 'sorting'],
   about: 'Halve the points by x, solve each half, then look for closer pairs only in a narrow strip.',

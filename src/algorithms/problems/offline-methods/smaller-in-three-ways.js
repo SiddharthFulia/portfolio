@@ -20,6 +20,7 @@ export default {
   known: ['CDQ divide and conquer', 'inversion counting'],
   also: ['3d partial order', 'three-dimensional dominance', 'dominance pairs', 'triples smaller in every coordinate'],
   level: 'hard',
+  sections: ['sorting'],
   tags: ['divide and conquer', 'counting', 'sorting', 'fenwick tree'],
   topics: ['divide-conquer', 'sorting', 'fenwick-trees'],
   about: 'Everybody has a place in three rankings. In how many pairs is one of the two ahead in every single ranking?',

@@ -7,6 +7,7 @@ export default {
   title: 'Can the end be reached by jumps',
   also: ['jump game', 'farthest reach'],
   level: 'medium',
+  sections: ['arrays'],
   tags: ['greedy', 'dynamic programming', 'recursion'],
   topics: [],
   about: 'Each stone in a row says how far you may jump from it at most. Find out whether there is a way to the last one.',

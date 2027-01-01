@@ -11,6 +11,7 @@ export default {
   title: 'Pairs of words that form a palindrome',
   also: ['palindrome pairs', 'concatenated palindromes', 'mirror words'],
   level: 'hard',
+  sections: ['hashing', 'advanced-strings'],
   tags: ['string matching', 'hash map'],
   topics: ['hash-tables'],
   about: 'Words stand on cards. Find all pairs of cards that read the same from both sides when they are laid side by side.',

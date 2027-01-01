@@ -35,6 +35,7 @@ export default {
   known: ['discrete logarithm', 'baby-step giant-step'],
   also: ['discrete log modulo a prime', 'solve a^x = b mod p', 'shanks algorithm'],
   level: 'hard',
+  sections: ['numbers'],
   tags: ['square root blocks', 'hash map', 'meet in the middle', 'remainders', 'maths'],
   topics: ['hash-tables'],
   about: 'How often do you have to multiply by a until the remainder by a prime m is b? Find the smallest number.',

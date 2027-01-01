@@ -8,6 +8,7 @@ export default {
   known: ['anagram'],
   also: ['valid anagram', 'anagram check', 'permutation of a string'],
   level: 'easy',
+  sections: ['strings'],
   tags: ['counting', 'sorting'],
   topics: ['hash-tables', 'sorting'],
   about: 'Decide whether two words are made of the same letters, each of them used equally often.',

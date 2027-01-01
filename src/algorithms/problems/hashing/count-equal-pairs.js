@@ -15,6 +15,7 @@ export default {
   known: ['handshake problem'],
   also: ['number of good pairs', 'count pairs of equal elements', 'count identical pairs'],
   level: 'easy',
+  sections: ['arrays'],
   tags: ['hash map', 'counting'],
   topics: ['hash-tables'],
   about: 'Count how many pairs of places in a list hold the same value, told as handshakes between guests.',

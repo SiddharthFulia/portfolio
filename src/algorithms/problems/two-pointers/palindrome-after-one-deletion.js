@@ -10,6 +10,7 @@ export default {
   title: 'Palindrome after one deletion',
   also: ['valid palindrome ii', 'almost a palindrome', 'palindrome with one removal'],
   level: 'easy',
+  sections: ['strings', 'greedy'],
   tags: ['two pointers', 'recursion', 'greedy'],
   topics: ['arrays'],
   about: 'Does a word read the same from both ends once you take out at most one letter? Close in from both sides.',

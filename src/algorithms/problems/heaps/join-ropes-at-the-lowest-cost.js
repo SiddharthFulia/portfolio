@@ -28,6 +28,7 @@ export default {
   known: ['optimal merge pattern'],
   also: ['connect ropes with minimum cost', 'cheapest way to merge files'],
   level: 'easy',
+  sections: ['greedy'],
   tags: ['heap', 'greedy', 'queue'],
   topics: ['heaps', 'greedy-knapsack'],
   about: 'Tying two ropes together costs as much as both are long. Make one rope out of all of them as cheaply as possible.',

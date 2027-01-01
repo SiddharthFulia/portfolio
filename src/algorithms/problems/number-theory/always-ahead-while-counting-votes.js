@@ -25,6 +25,7 @@ export default {
   known: ['ballot problem', 'reflection principle'],
   also: ["bertrand's ballot theorem", 'lattice paths that stay above the diagonal', 'andre reflection', 'catalan numbers by mirroring'],
   level: 'medium',
+  sections: ['dp-advanced'],
   tags: ['combinations', 'counting', 'dynamic programming', 'remainders'],
   topics: [],
   about: 'The winner of a vote is known. In how many orders can the slips be read out so that the winner is ahead all the time?',

@@ -7,6 +7,7 @@ export default {
   known: ['trie', 'prefix tree'],
   also: ['implement trie', 'dictionary with prefix search', 'digital tree'],
   level: 'medium',
+  sections: ['advanced-strings', 'design'],
   tags: ['trie', 'design', 'hash map', 'tree'],
   topics: ['tries', 'hash-tables'],
   about: 'Build a store for words that also knows at once whether any word begins with the letters you have so far.',

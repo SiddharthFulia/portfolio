@@ -13,6 +13,7 @@ export default {
   known: ['Fenwick tree', 'binary indexed tree', 'lowest set bit'],
   also: ['BIT query path', 'fenwick prefix query cells'],
   level: 'easy',
+  sections: ['bits'],
   tags: ['fenwick tree', 'bit tricks', 'maths'],
   topics: ['fenwick-trees'],
   about: 'Each cell of a Fenwick tree holds the sum of a few neighbours. Name the cells that add up to the first k numbers.',

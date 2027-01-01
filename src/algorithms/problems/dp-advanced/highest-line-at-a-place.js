@@ -26,6 +26,7 @@ export default {
   known: ['Li Chao tree', 'convex hull trick'],
   also: ['maximum of lines at x', 'line container', 'add a line, ask for the maximum'],
   level: 'hard',
+  sections: ['geometry'],
   tags: ['segment tree', 'hull trick', 'geometry', 'divide and conquer', 'design'],
   topics: ['segment-trees'],
   about: 'Beams of light cross a valley, and more are switched on all the time. How high is the highest one over a given place?',

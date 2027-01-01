@@ -23,6 +23,7 @@ export default {
   known: ["Floyd's cycle finding", 'tortoise and hare'],
   also: ['find the duplicate number', 'duplicate in an array of n + 1 integers'],
   level: 'medium',
+  sections: ['two-pointers', 'linked-lists'],
   tags: ['cycle finding', 'fast and slow pointers', 'binary search', 'hash set'],
   topics: ['arrays', 'linked-lists', 'searching'],
   about: 'A list of n + 1 numbers from 1 to n holds exactly one value more than once. Find it without changing the list.',

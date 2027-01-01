@@ -24,6 +24,7 @@ export default {
   title: 'Cheapest way through a grid',
   also: ['minimum path sum', 'cheapest path in a matrix', 'grid path with costs'],
   level: 'easy',
+  sections: ['shortest-paths', 'matrices'],
   tags: ['dynamic programming', 'memoization', 'recursion', 'matrix'],
   topics: [],
   about: 'Every field of a grid has a price. Walk from the top left to the bottom right, only right or down, and pay as little as possible.',

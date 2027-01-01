@@ -20,6 +20,7 @@ export default {
   known: ['Möbius function', 'Möbius inversion'],
   also: ['coprime pairs', 'mobius function', 'count relatively prime pairs', 'gcd equal to 1'],
   level: 'hard',
+  sections: ['numbers'],
   tags: ['maths', 'primes', 'counting'],
   topics: ['sieve'],
   about: 'In a list of up to 100,000 numbers, count every two that have no factor above 1 in common, without trying all pairs.',

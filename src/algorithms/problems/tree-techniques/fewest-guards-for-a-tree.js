@@ -18,6 +18,7 @@ export default {
   known: ['minimum dominating set of a tree'],
   also: ['binary tree cameras', 'dominating set on a tree', 'fewest cameras to watch every node', 'tree dp with three states', 'fewest watchmen'],
   level: 'hard',
+  sections: ['binary-trees', 'greedy'],
   tags: ['tree', 'greedy', 'dynamic programming', 'depth-first search'],
   topics: ['trees', 'graph-traversal'],
   about: 'A guard at a node of a tree watches this node and all its neighbours. How few guards are enough to watch every node?',

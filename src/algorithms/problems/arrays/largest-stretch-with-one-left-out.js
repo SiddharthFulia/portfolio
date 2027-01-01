@@ -10,6 +10,7 @@ export default {
   known: ["Kadane's algorithm with two states"],
   also: ['maximum subarray sum with one deletion', 'maximum sum subarray removing at most one element', 'kadane with one skip'],
   level: 'medium',
+  sections: ['dp-sequences'],
   tags: ['dynamic programming', 'prefix sums'],
   topics: ['arrays'],
   about: 'Find the largest sum of a run of neighbouring numbers when you may leave out one number inside of it.',

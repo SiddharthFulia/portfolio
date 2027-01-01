@@ -22,6 +22,7 @@ export default {
   known: ['centre of a tree'],
   also: ['center of a tree', 'minimum height trees', 'tree center by peeling leaves'],
   level: 'medium',
+  sections: ['tree-techniques'],
   tags: ['tree', 'graph', 'breadth-first search', 'topological order'],
   topics: ['trees', 'graph-traversal', 'topological-sort'],
   about: 'Knots and strings without a circle. Lift them at one knot and the rest hangs down. Where does it hang least deep?',

@@ -28,6 +28,7 @@ export default {
   known: ['tree diameter', 'weighted diameter'],
   also: ['diameter of a weighted tree', 'farthest pair of nodes in a tree', 'double sweep', 'two BFS diameter'],
   level: 'medium',
+  sections: ['dp-advanced'],
   tags: ['tree', 'depth-first search', 'breadth-first search', 'dynamic programming'],
   topics: ['trees', 'graph-traversal', 'graphs'],
   about: 'Every line of a tree has a length. Find the greatest distance that any two of its points have from each other.',

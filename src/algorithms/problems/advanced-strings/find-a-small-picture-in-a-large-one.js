@@ -26,6 +26,7 @@ export default {
   known: ['two-dimensional pattern matching', 'rolling hash in two dimensions'],
   also: ['2D pattern matching', 'Rabin-Karp for a matrix', 'Baker-Bird algorithm', 'find a submatrix in a matrix'],
   level: 'hard',
+  sections: ['matrices'],
   tags: ['rolling hash', 'string matching', 'matrix'],
   topics: ['hash-tables'],
   about: 'An old floor is laid with coloured stones. At how many places does it show the small picture from a pattern book?',

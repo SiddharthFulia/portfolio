@@ -17,6 +17,7 @@ export default {
   known: ['stone merging', 'optimal merge of a row'],
   also: ['minimum cost to cut a stick', 'minimum cost to merge stones'],
   level: 'hard',
+  sections: ['dp-grids'],
   tags: ['dynamic programming', 'prefix sums', 'recursion'],
   topics: [],
   about: 'Raking two neighbouring piles together costs as much as both weigh. Make one pile of them all with the least effort.',

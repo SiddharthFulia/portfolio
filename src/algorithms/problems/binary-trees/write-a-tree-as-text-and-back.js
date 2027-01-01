@@ -57,6 +57,7 @@ export default {
   known: ['serialization', 'preorder traversal'],
   also: ['serialize and deserialize binary tree', 'encode and decode a tree', 'tree to string and back', 'save a binary tree'],
   level: 'medium',
+  sections: ['design'],
   tags: ['tree', 'design', 'recursion', 'stack'],
   topics: ['trees', 'stacks'],
   about: 'Turn a binary tree into one line of text, and build the same tree again from nothing but such a line.',

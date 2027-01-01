@@ -7,6 +7,7 @@ export default {
   known: ['balanced brackets'],
   also: ['minimum add to make parentheses valid', 'minimum insertions to balance brackets', 'how many brackets are missing'],
   level: 'easy',
+  sections: ['greedy'],
   tags: ['stack', 'counting', 'greedy'],
   topics: ['stacks'],
   about: 'Some brackets were forgotten. How many must be written in at least, so that each one finds its partner?',

@@ -15,6 +15,7 @@ export default {
   known: ["Booth's algorithm", 'minimal rotation'],
   also: ['lexicographically minimal string rotation', 'least rotation', 'smallest cyclic shift', 'necklace'],
   level: 'medium',
+  sections: ['strings'],
   tags: ['string matching', 'two pointers'],
   topics: ['kmp'],
   about: 'A word is written around a ring. Where do you have to start reading so that it comes first in the dictionary?',

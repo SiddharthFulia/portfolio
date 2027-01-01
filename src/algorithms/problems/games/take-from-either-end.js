@@ -23,6 +23,7 @@ export default {
   title: 'Take from either end',
   also: ['predict the winner', 'stone game', 'pick from both ends', 'coins in a line', 'optimal strategy for a game'],
   level: 'medium',
+  sections: ['dp-grids'],
   tags: ['game theory', 'dynamic programming', 'recursion'],
   topics: ['dp-knapsack'],
   about: 'Two players in turn take the first or the last number of a row. By how much can the first one be ahead?',

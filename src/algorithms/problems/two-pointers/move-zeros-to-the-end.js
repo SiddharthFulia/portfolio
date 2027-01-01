@@ -6,6 +6,7 @@ export default {
   known: ['stable partition'],
   also: ['move zeroes', 'push all zeros to the right'],
   level: 'easy',
+  sections: ['arrays'],
   tags: ['two pointers'],
   topics: ['arrays'],
   about: 'Bring all zeros of a list to its end, in the list itself, while the other numbers keep their order.',

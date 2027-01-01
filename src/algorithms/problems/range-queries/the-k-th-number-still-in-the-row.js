@@ -14,6 +14,7 @@ export default {
   known: ['order statistic with deletions', 'binary lifting on a Fenwick tree'],
   also: ['k-th remaining element', 'find k-th in a Fenwick tree', 'order statistics tree'],
   level: 'hard',
+  sections: ['binary-search'],
   tags: ['fenwick tree', 'segment tree', 'binary search', 'binary lifting', 'counting'],
   topics: ['fenwick-trees', 'segment-trees', 'searching'],
   about: 'Numbers leave a row one after the other, always the k-th of those still there. Find out each time which number that is.',

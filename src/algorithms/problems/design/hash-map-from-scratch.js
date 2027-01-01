@@ -6,6 +6,7 @@ export default {
   known: ['hash table', 'separate chaining'],
   also: ['design hashmap', 'dictionary'],
   level: 'easy',
+  sections: ['hashing', 'linked-lists'],
   tags: ['design', 'hash map', 'remainders'],
   topics: ['hash-tables', 'linked-lists', 'arrays'],
   about: 'Build put, get and remove for whole numbers with nothing but lists, and still find each key after a look or two.',

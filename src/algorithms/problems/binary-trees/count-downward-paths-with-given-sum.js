@@ -25,6 +25,7 @@ export default {
   known: ['prefix sums with a hash map'],
   also: ['path sum iii', 'paths in a tree that sum to k', 'number of downward paths with sum'],
   level: 'medium',
+  sections: ['hashing', 'tree-techniques'],
   tags: ['tree', 'prefix sums', 'hash map', 'depth-first search', 'counting'],
   topics: ['trees', 'hash-tables'],
   about: 'Profits and losses hang in a tree of departments. How many lines from a boss down to somebody below come to exactly k?',

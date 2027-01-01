@@ -7,6 +7,7 @@ export default {
   known: ['string period'],
   also: ['shortest repeating pattern of each prefix', 'smallest period of a string', 'prefix periods'],
   level: 'medium',
+  sections: ['advanced-strings'],
   tags: ['string matching'],
   topics: ['kmp'],
   about: 'Coloured tiles are laid in a row. After each tile find the length of the shortest pattern that repeats from the front.',

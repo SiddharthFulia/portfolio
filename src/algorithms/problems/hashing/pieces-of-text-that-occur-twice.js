@@ -9,6 +9,7 @@ export default {
   known: ['k-mer counting'],
   also: ['repeated dna sequences', 'repeated substrings of length k', 'duplicate substrings of fixed length'],
   level: 'medium',
+  sections: ['sliding-window', 'advanced-strings'],
   tags: ['hash set', 'hash map', 'sliding window', 'rolling hash'],
   topics: ['hash-tables'],
   about: 'List every piece of k neighbouring letters that a long text holds at least twice, and name each only once.',

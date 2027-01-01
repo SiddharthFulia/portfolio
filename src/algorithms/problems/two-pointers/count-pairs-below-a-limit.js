@@ -11,6 +11,7 @@ export default {
   title: 'How many pairs stay below a limit',
   also: ['count pairs whose sum is less than target', 'count pairs with sum less than k', 'pairs with a smaller sum'],
   level: 'easy',
+  sections: ['sorting'],
   tags: ['two pointers', 'sorting', 'counting', 'prefix sums'],
   topics: ['arrays', 'sorting'],
   about: 'Count the pairs of numbers in a list that together stay under a given limit, without looking at every pair.',

@@ -13,6 +13,7 @@ export default {
   known: ['selection in a sorted matrix'],
   also: ['kth smallest element in a sorted matrix', 'k-th smallest in rows and columns'],
   level: 'medium',
+  sections: ['heaps', 'matrices'],
   tags: ['binary search', 'heap', 'matrix'],
   topics: ['searching', 'heaps'],
   about: 'The rows and the columns of a square grid rise. Find its k-th smallest number without sorting all of them.',

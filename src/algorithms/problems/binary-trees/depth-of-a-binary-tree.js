@@ -15,6 +15,7 @@ export default {
   known: ['height of a tree'],
   also: ['maximum depth of a binary tree', 'how many levels a tree has'],
   level: 'easy',
+  sections: ['tree-techniques', 'backtracking'],
   tags: ['tree', 'recursion', 'depth-first search', 'breadth-first search'],
   topics: ['trees', 'graph-traversal'],
   about: 'How many nodes lie on the longest way from the root of a binary tree down to a leaf?',

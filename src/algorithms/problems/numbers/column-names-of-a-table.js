@@ -19,6 +19,7 @@ export default {
   known: ['bijective numeration'],
   also: ['excel sheet column title', 'spreadsheet column name', 'number to letters', 'base 26 without a zero'],
   level: 'easy',
+  sections: ['strings'],
   tags: ['maths', 'digit by digit', 'remainders'],
   topics: [],
   about: 'The columns of a table are called A to Z, then AA, AB and so on. Which name belongs to a given column number?',

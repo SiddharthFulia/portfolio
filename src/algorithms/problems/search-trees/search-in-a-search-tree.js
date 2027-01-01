@@ -27,6 +27,7 @@ export default {
   known: ['binary search tree', 'BST lookup'],
   also: ['search in a BST', 'find a value in a binary search tree'],
   level: 'easy',
+  sections: ['binary-search', 'binary-trees'],
   tags: ['tree', 'binary search', 'recursion'],
   topics: ['bst', 'searching', 'trees'],
   about: 'Smaller values hang on the left, larger ones on the right. Say whether a number is in such a tree.',

@@ -18,6 +18,7 @@ export default {
   known: ['longest palindromic prefix'],
   also: ['shortest palindrome', 'make a palindrome by prepending letters'],
   level: 'hard',
+  sections: ['advanced-strings'],
   tags: ['string matching', 'rolling hash', 'two pointers'],
   topics: ['kmp'],
   about: 'Put as few letters as possible in front of a word so that it reads the same in both directions.',

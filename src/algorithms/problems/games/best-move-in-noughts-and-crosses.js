@@ -145,6 +145,7 @@ export default {
   known: ['minimax', 'tic-tac-toe solver'],
   also: ['minimax algorithm tic tac toe', 'best move in tic tac toe', 'alpha beta pruning tic tac toe', 'optimal play'],
   level: 'medium',
+  sections: ['backtracking'],
   tags: ['game theory', 'backtracking', 'recursion', 'memoization'],
   topics: ['stacks'],
   about: 'A board of 3 by 3 is partly filled. How does the game end if X and O both play as well as possible?',

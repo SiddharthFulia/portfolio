@@ -6,6 +6,7 @@ export default {
   title: 'Build a word from given letters',
   also: ['ransom note', 'can construct', 'word from letter tiles', 'enough letters for a word'],
   level: 'easy',
+  sections: ['strings'],
   tags: ['hash map', 'counting'],
   topics: ['hash-tables'],
   about: 'Are there enough letters in a box to lay a word, when every letter can be used only once?',

@@ -46,6 +46,7 @@ export default {
   known: ['Chinese postman problem', 'route inspection problem'],
   also: ['arc routing', 'minimum weight T-join', 'shortest closed walk that covers every edge', 'street sweeper route', 'make a graph Eulerian'],
   level: 'hard',
+  sections: ['shortest-paths'],
   tags: ['graph', 'shortest path', 'matching', 'bitmask', 'dynamic programming'],
   topics: ['floyd-warshall', 'graphs'],
   about: 'A sweeping machine has to drive along every street of a town and come back. Which streets does it drive twice to be done soonest?',

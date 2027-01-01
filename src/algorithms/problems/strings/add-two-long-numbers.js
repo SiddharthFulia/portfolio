@@ -13,6 +13,7 @@ export default {
   known: ['column addition'],
   also: ['add strings', 'big integer addition', 'large number arithmetic'],
   level: 'easy',
+  sections: ['two-pointers'],
   tags: ['simulation', 'maths', 'two pointers'],
   topics: ['arrays'],
   about: 'Two numbers are given as text with thousands of digits. Work out their sum and return it as text.',

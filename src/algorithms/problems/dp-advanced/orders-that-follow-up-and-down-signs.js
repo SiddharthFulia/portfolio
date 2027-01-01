@@ -20,6 +20,7 @@ export default {
   known: ['Entringer numbers', 'zigzag permutation', 'descents of a permutation'],
   also: ['valid permutations for di sequence', 'di sequence', 'up down permutations', 'alternating permutations'],
   level: 'hard',
+  sections: ['dp-sequences'],
   tags: ['dynamic programming', 'counting', 'prefix sums', 'combinations'],
   topics: [],
   about: 'A music box plays each note once. You only remember where the tune went up and where it went down. How many tunes can it have been?',

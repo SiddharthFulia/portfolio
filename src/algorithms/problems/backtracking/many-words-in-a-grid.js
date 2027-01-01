@@ -35,6 +35,7 @@ export default {
   known: ['trie'],
   also: ['word search ii', 'boggle solver', 'multiple words in a letter grid'],
   level: 'hard',
+  sections: ['search-trees', 'matrices'],
   tags: ['backtracking', 'trie', 'depth-first search', 'matrix'],
   topics: ['tries', 'graph-traversal', 'stacks'],
   about: 'Which words of a list can be traced through neighbouring cells of a letter grid, no cell used twice?',

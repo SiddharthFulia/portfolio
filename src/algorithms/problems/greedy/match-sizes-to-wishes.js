@@ -6,6 +6,7 @@ export default {
   title: 'Match sizes to wishes',
   also: ['assign cookies', 'greedy matching of two sorted lists'],
   level: 'easy',
+  sections: ['two-pointers', 'sorting'],
   tags: ['greedy', 'sorting', 'two pointers'],
   topics: ['greedy-knapsack', 'sorting'],
   about: 'Everyone wants a piece of at least a certain size and gets one at most. How many can go home satisfied?',

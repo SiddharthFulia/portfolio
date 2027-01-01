@@ -8,6 +8,7 @@ export default {
   known: ['inversions of a list', 'Kendall tau distance'],
   also: ['count inversions', 'inversion count', 'number of inversions'],
   level: 'medium',
+  sections: ['offline-methods'],
   tags: ['divide and conquer', 'sorting', 'fenwick tree', 'coordinate compression'],
   topics: ['divide-conquer', 'fenwick-trees', 'sorting'],
   about: 'How unsorted is a list? Count the pairs of places in which the larger number stands before the smaller one.',

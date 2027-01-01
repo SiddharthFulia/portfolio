@@ -18,6 +18,7 @@ export default {
   known: ['linear partitioning'],
   also: ['split array largest sum', 'painters partition', 'book allocation', 'minimize the maximum sum of parts'],
   level: 'medium',
+  sections: ['dp-grids'],
   tags: ['binary search', 'greedy', 'dynamic programming'],
   topics: ['searching', 'greedy-intervals'],
   about: 'Cut a list into at most k runs so that the largest sum of a run becomes as small as it can be.',

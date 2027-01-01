@@ -39,6 +39,7 @@ export default {
   known: ['point in convex polygon', 'binary search', 'triangle fan'],
   also: ['points inside a convex polygon', 'logarithmic point in polygon', 'convex polygon queries'],
   level: 'medium',
+  sections: ['binary-search'],
   tags: ['geometry', 'binary search', 'maths'],
   topics: ['convex-hull', 'searching'],
   about: 'Answer for 50,000 points whether a shape with 50,000 corners contains them, in 16 steps each.',

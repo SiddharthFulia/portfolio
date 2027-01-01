@@ -9,6 +9,7 @@ export default {
   title: 'Pieces made of all given words',
   also: ['substring with concatenation of all words', 'find concatenated words in any order', 'all words once without gaps'],
   level: 'hard',
+  sections: ['hashing'],
   tags: ['sliding window', 'hash map', 'counting'],
   topics: ['hash-tables', 'arrays'],
   about: 'Find every place in a text without spaces where all words of a list follow each other, each used once, in any order.',

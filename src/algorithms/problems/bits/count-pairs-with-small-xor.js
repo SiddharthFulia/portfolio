@@ -11,6 +11,7 @@ export default {
   known: ['Binary trie'],
   also: ['count pairs with xor less than k', 'count pairs with xor in a range', 'pairs with xor below a limit'],
   level: 'hard',
+  sections: ['search-trees'],
   tags: ['bit tricks', 'trie', 'hash map', 'counting'],
   topics: ['tries', 'hash-tables'],
   about: 'How many pairs of numbers have an XOR below a limit? The digits of the limit split the question into a few easy ones.',

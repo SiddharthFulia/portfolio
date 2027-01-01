@@ -6,6 +6,7 @@ export default {
   known: ['cyclic shift'],
   also: ['rotate array', 'rotate array right by k', 'circular shift'],
   level: 'easy',
+  sections: ['two-pointers'],
   tags: ['two pointers', 'remainders'],
   topics: ['arrays'],
   about: 'Move every number k places to the right, and let those that fall off the end come back at the front.',

@@ -10,6 +10,7 @@ export default {
   known: ['common prefix', 'trie'],
   also: ['longest common prefix', 'LCP of strings', 'prefix tree'],
   level: 'easy',
+  sections: ['advanced-strings', 'search-trees'],
   tags: ['string matching', 'divide and conquer', 'trie'],
   topics: ['tries', 'divide-conquer'],
   about: 'Find the longest beginning that all words of a list share, letter by letter from the front.',

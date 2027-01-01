@@ -29,6 +29,7 @@ export default {
   title: 'Shortest stretch with a large OR',
   also: ['shortest subarray with or at least k', 'minimum length subarray bitwise or', 'or sliding window'],
   level: 'hard',
+  sections: ['sliding-window'],
   tags: ['bit tricks', 'sliding window', 'counting'],
   topics: ['arrays'],
   about: 'Combine neighbours in a list with OR. How few of them are enough to reach a given number?',

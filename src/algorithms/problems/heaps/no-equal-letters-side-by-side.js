@@ -9,6 +9,7 @@ export default {
   title: 'No equal letters side by side',
   also: ['reorganize string', 'rearrange characters so that no two adjacent are equal'],
   level: 'medium',
+  sections: ['greedy'],
   tags: ['heap', 'greedy', 'counting'],
   topics: ['heaps', 'greedy-knapsack'],
   about: 'Rearrange the letters of a word so that no two equal ones are neighbours, or find out that it cannot be done.',

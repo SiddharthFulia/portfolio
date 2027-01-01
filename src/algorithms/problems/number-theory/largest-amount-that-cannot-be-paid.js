@@ -11,6 +11,7 @@ export default {
   known: ['Frobenius coin problem', 'chicken nugget theorem'],
   also: ['frobenius number of two coins', 'largest non representable number', 'postage stamp problem'],
   level: 'medium',
+  sections: ['numbers'],
   tags: ['maths', 'remainders', 'dynamic programming'],
   topics: ['dp-knapsack'],
   about: 'Two kinds of coins, no change given: which is the largest price that nobody can pay exactly?',

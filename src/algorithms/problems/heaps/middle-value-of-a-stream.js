@@ -24,6 +24,7 @@ export default {
   known: ['running median', 'two heaps'],
   also: ['find median from data stream', 'median of a stream'],
   level: 'hard',
+  sections: ['design'],
   tags: ['two heaps', 'heap', 'sorting'],
   topics: ['heaps', 'sorting'],
   about: 'Numbers arrive one after another. After each one, name the value that would stand in the middle if they were sorted.',

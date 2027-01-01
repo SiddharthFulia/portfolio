@@ -16,6 +16,7 @@ export default {
   title: 'Height of a tree from a list of parents',
   also: ['height of a tree from a parent array', 'depth from parent pointers', 'compute tree height'],
   level: 'easy',
+  sections: ['tree-techniques', 'graph-search'],
   tags: ['tree', 'breadth-first search', 'memoization', 'graph'],
   topics: ['trees', 'graph-traversal'],
   about: 'A herd book says for each elephant who its mother is. How many generations does the herd have?',

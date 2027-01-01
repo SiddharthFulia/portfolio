@@ -29,6 +29,7 @@ export default {
   known: ['indexed heap', 'lazy deletion'],
   also: ['decrease key', 'updatable priority queue'],
   level: 'medium',
+  sections: ['design'],
   tags: ['heap', 'hash map', 'design'],
   topics: ['heaps', 'dijkstra-bellman'],
   about: 'Build a store that always gives you the most urgent thing first, and in which you can change how urgent something is.',

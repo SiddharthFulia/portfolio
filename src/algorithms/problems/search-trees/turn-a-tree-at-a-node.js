@@ -35,6 +35,7 @@ export default {
   known: ['tree rotation', 'right rotation'],
   also: ['rotate a binary tree right', 'AVL rotation'],
   level: 'easy',
+  sections: ['binary-trees'],
   tags: ['tree', 'recursion'],
   topics: ['balanced-trees', 'bst', 'trees'],
   about: 'Bring the left child of a node up into its place without breaking the order. Balanced trees do it all the time.',

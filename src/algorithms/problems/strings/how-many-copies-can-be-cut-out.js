@@ -16,6 +16,7 @@ export default {
   title: 'How many copies can be cut out',
   also: ['count non-overlapping occurrences', 'maximum number of disjoint substrings', 'str.count'],
   level: 'easy',
+  sections: ['greedy'],
   tags: ['greedy', 'string matching', 'dynamic programming'],
   topics: ['kmp', 'greedy-intervals'],
   about: 'A word is printed on a strip of cloth many times. Cut out as many whole copies as you can, no letter can be used twice.',

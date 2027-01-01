@@ -6,6 +6,7 @@ export default {
   title: 'Rain that stays between the bars',
   also: ['trapping rain water', 'trapped rainwater', 'water between buildings'],
   level: 'hard',
+  sections: ['arrays', 'stacks-and-queues'],
   tags: ['two pointers', 'monotonic stack', 'prefix sums'],
   topics: ['arrays', 'stacks'],
   about: 'Bars of different height stand side by side in the rain. Work out how much water stays lying between them.',

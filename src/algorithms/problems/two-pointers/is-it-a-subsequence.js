@@ -7,6 +7,7 @@ export default {
   known: ['subsequence test'],
   also: ['is subsequence', 'word by crossing out letters'],
   level: 'easy',
+  sections: ['strings'],
   tags: ['two pointers', 'binary search', 'recursion'],
   topics: ['arrays', 'searching', 'dp-lcs'],
   about: 'Can a word be got from another one by crossing out letters only, so that the rest keeps its order?',

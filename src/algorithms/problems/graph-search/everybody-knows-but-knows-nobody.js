@@ -10,6 +10,7 @@ export default {
   known: ['celebrity problem', 'universal sink'],
   also: ['find the celebrity', 'town judge'],
   level: 'easy',
+  sections: ['advanced-graphs'],
   tags: ['graph', 'matrix', 'greedy'],
   topics: ['graphs'],
   about: 'The new captain came on board today. All sailors know him from a picture, he knows none of them. Find him with few questions.',

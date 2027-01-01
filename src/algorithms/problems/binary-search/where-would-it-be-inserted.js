@@ -6,6 +6,7 @@ export default {
   known: ['lower bound', 'insertion point'],
   also: ['search insert position', 'first number not smaller than x'],
   level: 'easy',
+  sections: ['search-trees'],
   tags: ['binary search'],
   topics: ['searching', 'arrays'],
   about: 'Find the place at which a new number has to be put into a sorted list so that the list stays sorted.',

@@ -56,6 +56,7 @@ export default {
   known: ['Miller-Rabin test', "Fermat's little theorem"],
   also: ['miller rabin primality test', 'strong pseudoprime', 'primality of 64-bit numbers', 'fermat test'],
   level: 'hard',
+  sections: ['numbers'],
   tags: ['primes', 'randomness', 'maths', 'remainders'],
   topics: [],
   about: 'Say with about a thousand multiplications whether a number with 18 digits is prime, without looking for a divisor.',

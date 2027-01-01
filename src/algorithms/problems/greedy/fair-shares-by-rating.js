@@ -8,6 +8,7 @@ export default {
   title: 'Fair shares by rating',
   also: ['candy', 'distribute candy to children', 'fewest gifts with ratings'],
   level: 'hard',
+  sections: ['arrays'],
   tags: ['greedy'],
   topics: [],
   about: 'Whoever has more points than a neighbour must get more treats. Hand out as few as possible without breaking this rule.',

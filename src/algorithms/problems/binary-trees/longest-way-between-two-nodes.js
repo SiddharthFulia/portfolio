@@ -28,6 +28,7 @@ export default {
   known: ['diameter of a tree'],
   also: ['diameter of binary tree', 'longest path in a binary tree', 'width of a tree'],
   level: 'medium',
+  sections: ['tree-techniques'],
   tags: ['tree', 'recursion', 'depth-first search'],
   topics: ['trees', 'graph-traversal'],
   about: 'How many steps apart are the two nodes of a binary tree that lie farthest from each other?',

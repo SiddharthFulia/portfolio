@@ -31,6 +31,7 @@ export default {
   known: ['Aho-Corasick', 'trie'],
   also: ['multi pattern matching', 'dictionary matching', 'find all keywords in a text'],
   level: 'hard',
+  sections: ['strings', 'search-trees'],
   tags: ['trie', 'string matching', 'queue'],
   topics: ['tries', 'kmp'],
   about: 'List every place in a text where a word of a list ends, together with the word.',

@@ -15,6 +15,7 @@ export default {
   known: ['suffix array', 'prefix doubling'],
   also: ['sort all suffixes', 'lexicographic order of suffixes', 'suffix sorting'],
   level: 'hard',
+  sections: ['sorting'],
   tags: ['suffix array', 'sorting', 'counting'],
   topics: ['sorting'],
   about: 'List the starting places of all endings of a text in dictionary order.',

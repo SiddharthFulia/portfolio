@@ -6,6 +6,7 @@ export default {
   known: ['back and forward buttons'],
   also: ['design browser history', 'navigation history', 'browser back button'],
   level: 'easy',
+  sections: ['linked-lists', 'stacks-and-queues'],
   tags: ['design', 'stack', 'simulation'],
   topics: ['stacks', 'arrays'],
   about: 'Follow references through a thick lexicon, go some pages back, some forward again, and always know where you are.',

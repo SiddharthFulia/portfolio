@@ -30,6 +30,7 @@ export default {
   known: ['balance factor', 'AVL tree'],
   also: ['balance factor of each node', 'height difference of left and right subtree', 'left height minus right height'],
   level: 'easy',
+  sections: ['binary-trees'],
   tags: ['tree', 'recursion', 'depth-first search', 'breadth-first search'],
   topics: ['balanced-trees', 'trees'],
   about: 'Write into every node of a tree by how many levels its left side is deeper than its right one. Balanced trees live on this number.',

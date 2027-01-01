@@ -35,6 +35,7 @@ export default {
   known: ['tree diameter', 'eccentricity'],
   also: ['height of a tree from every node', 'farthest node from every node', 'maximum distance to any node', 'radius and centre of a tree'],
   level: 'hard',
+  sections: ['dp-advanced'],
   tags: ['tree', 'breadth-first search', 'topological order'],
   topics: ['trees', 'graph-traversal'],
   about: 'A tree can be hung up at any of its nodes. Say for each node how high the tree is then: how far the farthest one is.',

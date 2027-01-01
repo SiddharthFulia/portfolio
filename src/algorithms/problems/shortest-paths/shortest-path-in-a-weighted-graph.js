@@ -15,6 +15,7 @@ export default {
   known: ["Dijkstra's algorithm", 'single-source shortest path'],
   also: ['weighted graph'],
   level: 'medium',
+  sections: ['heaps'],
   tags: ['shortest path', 'graph', 'heap', 'greedy'],
   topics: ['dijkstra-bellman', 'graphs', 'heaps'],
   about: 'Find how far it is from one town to another when every road has its own length.',

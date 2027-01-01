@@ -8,6 +8,7 @@ export default {
   title: 'Longest selection with a fixed step',
   also: ['longest arithmetic subsequence of given difference'],
   level: 'easy',
+  sections: ['hashing'],
   tags: ['dynamic programming', 'hash map'],
   topics: ['dp-lis', 'hash-tables'],
   about: 'Runners pass by with numbers on their shirts. Pick as many as you can so that each number is the last one plus a fixed step.',

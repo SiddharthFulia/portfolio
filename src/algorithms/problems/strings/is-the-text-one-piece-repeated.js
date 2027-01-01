@@ -7,6 +7,7 @@ export default {
   known: ['smallest period of a string'],
   also: ['repeated substring pattern', 'string period', 'primitive word'],
   level: 'easy',
+  sections: ['advanced-strings'],
   tags: ['string matching', 'maths'],
   topics: ['kmp'],
   about: 'Decide whether a text consists of several copies of a shorter piece, laid one after the other.',

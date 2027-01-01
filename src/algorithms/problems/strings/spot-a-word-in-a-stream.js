@@ -21,6 +21,7 @@ export default {
   known: ['online string matching'],
   also: ['stream of characters', 'detect a pattern in a character stream', 'keyword spotting'],
   level: 'medium',
+  sections: ['advanced-strings', 'design'],
   tags: ['string matching', 'design'],
   topics: ['kmp'],
   about: 'Letters arrive one at a time and cannot be read again. Say after each one if the last letters are the secret word.',

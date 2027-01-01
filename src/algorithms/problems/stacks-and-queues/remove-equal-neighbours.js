@@ -5,6 +5,7 @@ export default {
   title: 'Remove equal neighbours until none are left',
   also: ['remove all adjacent duplicates in string', 'candy crush in one row'],
   level: 'easy',
+  sections: ['strings'],
   tags: ['stack', 'simulation'],
   topics: ['stacks'],
   about: 'Two equal letters that touch vanish together, and the row closes up. Say what remains when nothing touches any more.',

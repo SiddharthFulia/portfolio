@@ -31,6 +31,7 @@ export default {
   known: ['coordinate compression', 'flood fill'],
   also: ['compress coordinates', 'count regions on a large grid', 'number of areas divided by lines', 'grid compression'],
   level: 'hard',
+  sections: ['matrices'],
   tags: ['coordinate compression', 'matrix', 'depth-first search', 'union-find', 'sweep line'],
   topics: ['graph-traversal', 'sorting', 'dsu'],
   about: 'A flat world has a billion squares per side and a few hundred straight walls. Into how many separate areas do they divide it?',

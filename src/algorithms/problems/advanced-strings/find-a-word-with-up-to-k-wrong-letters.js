@@ -14,6 +14,7 @@ export default {
   known: ['kangaroo jumps', 'rolling hash'],
   also: ['string matching with k mismatches', 'approximate pattern matching', 'hamming distance search', 'fuzzy search with substitutions'],
   level: 'hard',
+  sections: ['binary-search'],
   tags: ['rolling hash', 'binary search', 'string matching', 'prefix sums'],
   topics: ['searching', 'hash-tables'],
   about: 'Find every place in a long text where a word fits if at most k of its letters may be wrong.',

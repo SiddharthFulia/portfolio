@@ -7,6 +7,7 @@ export default {
   known: ['path normalization', 'canonical path'],
   also: ['simplify path', 'simplify unix path'],
   level: 'medium',
+  sections: ['strings'],
   tags: ['stack', 'simulation'],
   topics: ['stacks'],
   about: 'Bring a path such as /art/box/../map/./ink into its shortest form, without dots and extra slashes.',

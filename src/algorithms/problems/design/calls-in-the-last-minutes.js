@@ -12,6 +12,7 @@ export default {
   known: ['sliding window counter', 'ring of counters'],
   also: ['design hit counter', 'number of recent calls', 'rate limiter', 'hits in the last five minutes'],
   level: 'easy',
+  sections: ['sliding-window', 'stacks-and-queues'],
   tags: ['design', 'queue', 'sliding window', 'remainders'],
   topics: ['queues'],
   about: 'A mountain rescue station wants to know how often the phone rang in the last five minutes, at any second of the day.',

@@ -28,6 +28,7 @@ export default {
   title: 'A stack made of queues',
   also: ['implement stack using queues', 'stack with one queue'],
   level: 'easy',
+  sections: ['design'],
   tags: ['stack', 'queue', 'design'],
   topics: ['queues', 'stacks'],
   about: 'Hand out the newest number first, although everything inside waits in lines where the oldest leaves first.',

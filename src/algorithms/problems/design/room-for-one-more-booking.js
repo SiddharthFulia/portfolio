@@ -20,6 +20,7 @@ export default {
   known: ['interval calendar', 'treap'],
   also: ['my calendar i', 'calendar booking', 'accept bookings that do not overlap'],
   level: 'medium',
+  sections: ['search-trees'],
   tags: ['design', 'intervals', 'binary search', 'tree'],
   topics: ['bst', 'balanced-trees', 'greedy-intervals'],
   about: 'A hall is lent out by the hour. Say yes to each request that disturbs nobody, without going through the whole diary.',

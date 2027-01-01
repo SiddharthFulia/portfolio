@@ -18,6 +18,7 @@ export default {
   title: 'One more piece of land',
   also: ['making a large island', 'largest island after one flip', 'change one zero to one'],
   level: 'hard',
+  sections: ['graph-search'],
   tags: ['depth-first search', 'matrix', 'graph', 'hash set', 'union-find'],
   topics: ['graph-traversal', 'dsu'],
   about: 'You may turn a single cell of water into land. How large can an island become if the new cell joins several of them?',

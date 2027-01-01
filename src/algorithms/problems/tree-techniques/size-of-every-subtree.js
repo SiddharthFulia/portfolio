@@ -15,6 +15,7 @@ export default {
   title: 'Size of every subtree',
   also: ['subtree sizes', 'count descendants of every node', 'number of nodes below each node'],
   level: 'easy',
+  sections: ['binary-trees'],
   tags: ['tree', 'depth-first search', 'counting', 'topological order'],
   topics: ['trees', 'graph-traversal'],
   about: 'Every node of a tree knows only its parent. Say for each one how many nodes hang below it, itself included.',

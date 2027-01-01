@@ -25,6 +25,7 @@ export default {
   title: 'Split into k equal groups',
   also: ['partition to k equal sum subsets', 'k partition', 'matchsticks to square', 'fair distribution'],
   level: 'hard',
+  sections: ['dp-advanced'],
   tags: ['backtracking', 'recursion', 'bitmask', 'memoization', 'sorting'],
   topics: ['stacks'],
   about: 'Can a list of weights be shared out into k groups so that each group weighs the same?',

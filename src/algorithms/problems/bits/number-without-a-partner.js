@@ -7,6 +7,7 @@ export default {
   title: 'The number without a partner',
   also: ['single number', 'find the element that appears once', 'lonely integer'],
   level: 'easy',
+  sections: ['hashing'],
   tags: ['bit tricks', 'hash set'],
   topics: ['hash-tables'],
   about: 'Every value stands in a list twice, only one stands there once. Which one is it?',

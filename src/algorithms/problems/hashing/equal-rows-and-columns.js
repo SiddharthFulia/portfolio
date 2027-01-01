@@ -11,6 +11,7 @@ export default {
   title: 'Equal rows and columns',
   also: ['equal row and column pairs', 'rows that equal columns', 'matching rows and columns of a matrix'],
   level: 'medium',
+  sections: ['matrices'],
   tags: ['hash map', 'matrix', 'counting'],
   topics: ['hash-tables', 'arrays'],
   about: 'Count how often a row of a square grid shows the same numbers in the same order as one of its columns.',

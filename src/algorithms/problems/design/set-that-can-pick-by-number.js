@@ -7,6 +7,7 @@ export default {
   known: ['randomized set', 'swap with the last'],
   also: ['insert delete getrandom o(1)', 'random element of a set', 'raffle drum'],
   level: 'medium',
+  sections: ['hashing'],
   tags: ['design', 'hash map', 'randomness'],
   topics: ['hash-tables', 'arrays'],
   about: 'Raffle tickets go into a drum and are taken back out. At any moment you want to draw one of them, each with the same chance.',

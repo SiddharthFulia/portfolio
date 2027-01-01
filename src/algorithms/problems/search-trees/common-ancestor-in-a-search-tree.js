@@ -36,6 +36,7 @@ export default {
   known: ['lowest common ancestor', 'LCA'],
   also: ['lowest common ancestor of a binary search tree', 'LCA in a BST', 'where two ways part'],
   level: 'easy',
+  sections: ['tree-techniques'],
   tags: ['tree', 'lowest common ancestor', 'binary search'],
   topics: ['bst', 'trees'],
   about: 'Two hikers walk down through a search tree, each to a hut of their own. At which hut do their ways part?',

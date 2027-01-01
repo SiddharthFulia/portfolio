@@ -43,6 +43,7 @@ export default {
   known: ['Steiner tree', 'Dreyfus–Wagner algorithm'],
   also: ['minimum Steiner tree in a graph', 'connect the terminals', 'Steiner points', 'cheapest tree through given nodes'],
   level: 'hard',
+  sections: ['shortest-paths', 'dp-advanced'],
   tags: ['graph', 'bitmask', 'dynamic programming', 'shortest path', 'spanning tree'],
   topics: ['mst', 'floyd-warshall', 'graphs'],
   about: 'A storm has blocked all roads of a valley. Which ones do you clear, so that a few important places can reach each other in the fewest hours of work?',

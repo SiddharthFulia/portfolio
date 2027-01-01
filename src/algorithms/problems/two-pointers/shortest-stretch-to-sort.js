@@ -7,6 +7,7 @@ export default {
   title: 'Shortest stretch that needs sorting',
   also: ['shortest unsorted continuous subarray', 'minimum window sort', 'smallest part to sort'],
   level: 'medium',
+  sections: ['arrays'],
   tags: ['two pointers', 'sorting'],
   topics: ['arrays', 'sorting'],
   about: 'One run of neighbours may be taken out, sorted and put back. How short can it be so that the whole list is in order?',

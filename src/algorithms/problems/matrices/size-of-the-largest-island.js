@@ -13,6 +13,7 @@ export default {
   title: 'Size of the largest island',
   also: ['max area of island', 'largest connected component in a grid'],
   level: 'easy',
+  sections: ['graph-search'],
   tags: ['depth-first search', 'union-find', 'matrix', 'graph'],
   topics: ['graph-traversal', 'dsu'],
   about: 'Land cells that share a side form an island. How many cells does the largest island on the map have?',

@@ -7,6 +7,7 @@ export default {
   known: ['transitive closure', "Warshall's algorithm"],
   also: ['reachability matrix', 'Floyd-Warshall for reachability'],
   level: 'medium',
+  sections: ['advanced-graphs'],
   tags: ['graph', 'depth-first search', 'matrix', 'dynamic programming', 'bit tricks'],
   topics: ['floyd-warshall', 'graph-traversal', 'graphs'],
   about: 'Lifts and slopes of a ski area lead one way only. Say for every two huts whether you can get from one to the other.',

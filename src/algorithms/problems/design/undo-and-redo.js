@@ -14,6 +14,7 @@ export default {
   known: ['command pattern', 'two stacks'],
   also: ['design undo redo', 'text editor history', 'undo stack'],
   level: 'medium',
+  sections: ['stacks-and-queues'],
   tags: ['design', 'stack', 'hash map'],
   topics: ['stacks', 'hash-tables'],
   about: 'Write numbers into a table, take the changes back one by one, and bring them back again when you went too far.',

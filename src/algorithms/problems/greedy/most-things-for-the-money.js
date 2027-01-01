@@ -7,6 +7,7 @@ export default {
   title: 'Most things for the money',
   also: ['maximum number of items within a budget', 'maximum toys'],
   level: 'easy',
+  sections: ['sorting'],
   tags: ['greedy', 'sorting', 'recursion'],
   topics: ['greedy-knapsack', 'sorting'],
   about: 'You have a certain amount of money and a shelf full of prices. Take home as many things as you can.',

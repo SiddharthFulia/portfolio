@@ -20,6 +20,7 @@ export default {
   known: ['maximum clique'],
   also: ['max clique problem', 'largest complete subgraph', 'largest set of people who all know each other'],
   level: 'hard',
+  sections: ['backtracking'],
   tags: ['backtracking', 'meet in the middle', 'bitmask', 'graph'],
   topics: ['graphs', 'stacks'],
   about: 'Find the largest group of people in which everyone is friends with everyone else.',

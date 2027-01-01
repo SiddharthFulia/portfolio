@@ -16,6 +16,7 @@ export default {
   title: 'Next larger arrangement',
   also: ['next permutation', 'lexicographic successor', 'next greater permutation'],
   level: 'medium',
+  sections: ['two-pointers'],
   tags: ['backtracking', 'sorting', 'two pointers'],
   topics: ['arrays'],
   about: 'Rearrange a list of numbers into the arrangement that comes right after it in dictionary order.',

@@ -24,6 +24,7 @@ export default {
   known: ['monotonic queue'],
   also: ['sliding window maximum', 'maximum of each subarray of size k', 'moving maximum'],
   level: 'hard',
+  sections: ['arrays', 'stacks-and-queues'],
   tags: ['sliding window', 'queue', 'heap'],
   topics: ['queues', 'heaps'],
   about: 'A window of k places moves over a list. Give the largest number inside at every place where it stops.',

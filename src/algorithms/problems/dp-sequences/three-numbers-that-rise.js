@@ -5,6 +5,7 @@ export default {
   title: 'Three numbers that rise',
   also: ['increasing triplet subsequence', 'rising triple', 'increasing subsequence of length three'],
   level: 'easy',
+  sections: ['greedy'],
   tags: ['greedy', 'dynamic programming'],
   topics: ['dp-lis', 'arrays'],
   about: 'Are there three trees along a path, each taller than the one before, so that three lanterns can hang higher and higher?',

@@ -8,6 +8,7 @@ export default {
   title: 'First negative number in every window',
   also: ['first negative integer in every window of size k', 'first negative number in each subarray of length k'],
   level: 'easy',
+  sections: ['stacks-and-queues'],
   tags: ['sliding window', 'queue', 'two pointers'],
   topics: ['queues', 'arrays'],
   about: 'A window of k places moves over a list. For each place where it stops, give the first negative number inside it, or 0.',

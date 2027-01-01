@@ -30,6 +30,7 @@ export default {
   known: ['partition problem'],
   also: ['partition equal subset sum', 'split a list into two equal halves'],
   level: 'medium',
+  sections: ['bits'],
   tags: ['dynamic programming', 'recursion', 'bit tricks'],
   topics: ['dp-knapsack'],
   about: 'Can a list of numbers be divided into two groups that have the same total? Every number belongs to exactly one of them.',

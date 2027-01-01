@@ -19,6 +19,7 @@ export default {
   known: ['Mahonian numbers', 'inversion of a permutation'],
   also: ['k inverse pairs array', 'count permutations with k inversions', 'permutations with exactly k swaps'],
   level: 'hard',
+  sections: ['number-theory'],
   tags: ['dynamic programming', 'counting', 'prefix sums', 'combinations'],
   topics: ['sorting'],
   about: 'People of different height line up before a stage. In how many orders is a view blocked exactly k times? Let the tallest one come last.',

@@ -13,6 +13,7 @@ export default {
   known: ['merge step of merge sort', 'dummy node'],
   also: ['merge two sorted lists', 'join sorted linked lists', 'zip two ordered chains'],
   level: 'easy',
+  sections: ['two-pointers'],
   tags: ['linked list', 'two pointers', 'recursion', 'sorting'],
   topics: ['linked-lists', 'sorting'],
   about: 'Join two linked lists that are in order to a single one in order, by moving their arrows.',

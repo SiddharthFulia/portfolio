@@ -16,6 +16,7 @@ export default {
   known: ['tandem repeats', 'rolling hash'],
   also: ['longest square substring', 'longest tandem repeat', 'repeated substring back to back', 'squares in a string'],
   level: 'hard',
+  sections: ['strings', 'binary-search'],
   tags: ['rolling hash', 'binary search', 'string matching', 'prefix sums'],
   topics: [],
   about: 'Find the longest piece of a text that is followed directly by its own copy.',

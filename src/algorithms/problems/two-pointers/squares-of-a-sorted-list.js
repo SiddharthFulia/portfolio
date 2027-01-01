@@ -7,6 +7,7 @@ export default {
   title: 'Squares of a sorted list in order',
   also: ['squares of a sorted array', 'sorted squares'],
   level: 'easy',
+  sections: ['sorting'],
   tags: ['two pointers', 'sorting'],
   topics: ['arrays', 'sorting'],
   about: 'Square every number of a rising list, negative ones too, and give the squares back in rising order.',

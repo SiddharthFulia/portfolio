@@ -13,6 +13,7 @@ export default {
   known: ['move-to-front with a Fenwick tree', 'stack distance'],
   also: ['queries on a permutation with a key', 'movie stack', 'move to front transform positions'],
   level: 'medium',
+  sections: ['linked-lists'],
   tags: ['fenwick tree', 'simulation', 'counting'],
   topics: ['fenwick-trees'],
   about: 'Again and again an item is taken out of a pile and put on top. Say each time how many items were lying on it.',

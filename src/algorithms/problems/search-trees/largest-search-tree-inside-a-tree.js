@@ -35,6 +35,7 @@ export default {
   title: 'The largest branch that is still in order',
   also: ['largest BST in a binary tree', 'largest binary search tree subtree', 'biggest search tree inside a tree'],
   level: 'hard',
+  sections: ['binary-trees'],
   tags: ['tree', 'depth-first search', 'recursion'],
   topics: ['bst', 'trees'],
   about: 'A tree was once a search tree, then numbers got mixed up. Find the largest branch in which you can still search.',

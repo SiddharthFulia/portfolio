@@ -16,6 +16,7 @@ export default {
   known: ['prefix sums with remainders'],
   also: ['subarray sums divisible by k', 'count subarrays with sum divisible by k', 'continuous subarray sum'],
   level: 'medium',
+  sections: ['hashing', 'number-theory'],
   tags: ['prefix sums', 'remainders', 'counting'],
   topics: ['arrays', 'hash-tables'],
   about: 'Count the runs of neighbouring numbers whose sum leaves no remainder when it is divided by k.',

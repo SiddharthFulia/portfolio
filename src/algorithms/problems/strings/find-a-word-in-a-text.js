@@ -18,6 +18,7 @@ export default {
   known: ['substring search', 'Knuth-Morris-Pratt', 'Rabin-Karp'],
   also: ['implement strStr', 'indexOf', 'KMP', 'string matching', 'needle in a haystack'],
   level: 'easy',
+  sections: ['advanced-strings'],
   tags: ['string matching', 'rolling hash'],
   topics: ['kmp'],
   about: 'Give the place where a word first occurs in a longer text, or -1 if it is not in it.',

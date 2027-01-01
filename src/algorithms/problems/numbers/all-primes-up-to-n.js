@@ -11,6 +11,7 @@ export default {
   known: ['sieve of Eratosthenes'],
   also: ['list of prime numbers', 'count primes', 'prime sieve'],
   level: 'easy',
+  sections: ['number-theory'],
   tags: ['primes', 'maths'],
   topics: ['sieve'],
   about: 'List all prime numbers up to a limit, first number by number, then all at once with a sieve.',

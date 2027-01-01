@@ -13,6 +13,7 @@ export default {
   known: ["Euler's totient function"],
   also: ['euler totient', 'phi function', 'count coprime numbers', 'relatively prime numbers up to n'],
   level: 'medium',
+  sections: ['number-theory'],
   tags: ['maths', 'primes', 'counting', 'remainders'],
   topics: ['sieve'],
   about: 'How many numbers from 1 to n have no factor above 1 in common with n, for n up to a trillion?',

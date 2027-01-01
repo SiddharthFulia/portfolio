@@ -9,6 +9,7 @@ export default {
   known: ['prefix sums with a hash map'],
   also: ['subarray sum equals k', 'count subarrays with sum k', 'number of contiguous subarrays with a given sum'],
   level: 'medium',
+  sections: ['hashing'],
   tags: ['prefix sums', 'hash map', 'counting'],
   topics: ['arrays', 'hash-tables'],
   about: 'Count how many runs of neighbouring numbers add up to exactly the number you are looking for.',

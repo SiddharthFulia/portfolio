@@ -37,6 +37,7 @@ export default {
   known: ['counting digit by digit'],
   also: ['number of digit one', 'count ones from 1 to n', 'digit one in all numbers up to n', 'digits in page numbers'],
   level: 'hard',
+  sections: ['dp-advanced'],
   tags: ['maths', 'counting', 'digit by digit'],
   topics: [],
   about: 'Write all numbers from 1 to n one after the other and say how many ones that takes, for n up to a quadrillion.',

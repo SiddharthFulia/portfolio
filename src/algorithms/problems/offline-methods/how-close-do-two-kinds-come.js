@@ -22,6 +22,7 @@ export default {
   known: ['square root decomposition'],
   also: ['sqrt decomposition', 'shortest distance between two words', 'heavy and light values', 'smallest distance between two colours', 'closest pair of two types'],
   level: 'hard',
+  sections: ['two-pointers'],
   tags: ['offline queries', 'square root blocks', 'hash map', 'two pointers'],
   topics: ['hash-tables', 'arrays'],
   about: 'Things of many kinds stand in a row. For many pairs of kinds: how far apart are the nearest two of them?',

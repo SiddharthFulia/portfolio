@@ -14,6 +14,7 @@ export default {
   known: ['Nim'],
   also: ['winning moves in nim', 'nim sum', 'find the winning move with xor', 'nim game all winning moves'],
   level: 'medium',
+  sections: ['bits'],
   tags: ['game theory', 'bit tricks'],
   topics: [],
   about: 'Buttons lie in several tins, and the last one taken wins. List every first move after which the other player cannot win any more.',

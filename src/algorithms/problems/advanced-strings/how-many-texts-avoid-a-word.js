@@ -23,6 +23,7 @@ export default {
   known: ['string matching automaton'],
   also: ['count strings without a given substring', 'strings that do not contain a pattern', 'KMP dynamic programming', 'forbidden substring'],
   level: 'hard',
+  sections: ['dp-advanced'],
   tags: ['string matching', 'dynamic programming', 'counting'],
   topics: ['kmp'],
   about: 'A weaver makes striped ribbons, but the mark of another workshop must not show up in them. How many different ribbons are left?',

@@ -8,6 +8,7 @@ export default {
   title: 'Sort in a given order',
   also: ['relative sort array', 'custom sort order', 'sort a list by the order of another list', 'sort by index in a second array'],
   level: 'easy',
+  sections: ['hashing'],
   tags: ['sorting', 'hash map', 'counting'],
   topics: ['sorting', 'hash-tables'],
   about: 'A second list says which value comes first, second and third. Sort by it, and put unknown values at the end, rising.',

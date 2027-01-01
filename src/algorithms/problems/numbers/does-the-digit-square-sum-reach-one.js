@@ -23,6 +23,7 @@ export default {
   known: ['happy numbers', "Floyd's cycle finding"],
   also: ['happy number', 'sum of the squares of the digits', 'is it a happy number'],
   level: 'easy',
+  sections: ['hashing'],
   tags: ['maths', 'cycle finding', 'fast and slow pointers', 'hash set', 'digit by digit'],
   topics: ['hash-tables', 'linked-lists'],
   about: 'Square the digits of a number, add them up, and repeat. Does the number reach 1, or does it run in a circle?',

@@ -7,6 +7,7 @@ export default {
   title: 'All divisors of a number',
   also: ['find all factors of a number', 'factors of n', 'print all divisors'],
   level: 'easy',
+  sections: ['number-theory'],
   tags: ['maths', 'remainders', 'primes'],
   topics: ['sieve'],
   about: 'List all numbers that divide n without a rest, in rising order, also when n has 13 digits.',

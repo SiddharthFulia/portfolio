@@ -7,6 +7,7 @@ export default {
   known: ['union-find', 'disjoint set union'],
   also: ['dynamic connectivity', 'quick find and quick union', 'path compression', 'union by size'],
   level: 'easy',
+  sections: ['advanced-graphs'],
   tags: ['union-find', 'graph', 'design'],
   topics: ['dsu', 'graphs'],
   about: 'Telephone lines are laid one after the other. In between comes the question whether two farms can already talk to each other.',

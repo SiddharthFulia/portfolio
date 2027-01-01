@@ -12,6 +12,7 @@ export default {
   known: ['meet in the middle'],
   also: ['4sum ii', 'four sum count', 'four lists zero sum'],
   level: 'medium',
+  sections: ['offline-methods'],
   tags: ['hash map', 'meet in the middle', 'counting'],
   topics: ['hash-tables'],
   about: 'Count the ways to take one number from each of four lists so that the total is exactly zero.',

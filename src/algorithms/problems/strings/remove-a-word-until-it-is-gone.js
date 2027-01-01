@@ -16,6 +16,7 @@ export default {
   title: 'Remove a word until it is gone',
   also: ['remove all occurrences of a substring', 'delete a substring repeatedly', 'string explosion'],
   level: 'medium',
+  sections: ['stacks-and-queues'],
   tags: ['stack', 'string matching', 'simulation'],
   topics: ['stacks', 'kmp'],
   about: 'Delete the first copy of a word from a text, again and again, also copies that only come together when one is deleted.',

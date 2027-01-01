@@ -10,6 +10,7 @@ export default {
   title: 'Many words, one long text',
   also: ['number of matching subsequences', 'count words that are subsequences', 'many subsequence checks at once'],
   level: 'medium',
+  sections: ['strings', 'offline-methods'],
   tags: ['two pointers', 'hash map', 'queue', 'binary search'],
   topics: ['hash-tables', 'arrays'],
   about: 'Which of many words can be read in a long text if you may skip letters? One walk through the text answers it for all of them.',

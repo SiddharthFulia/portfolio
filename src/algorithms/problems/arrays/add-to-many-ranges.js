@@ -8,6 +8,7 @@ export default {
   known: ['difference array'],
   also: ['range addition', 'range update', 'imos method'],
   level: 'medium',
+  sections: ['range-queries', 'offline-methods'],
   tags: ['difference array', 'prefix sums', 'sweep line'],
   topics: ['arrays'],
   about: 'Carry out many orders of the kind “add this to all places from here to there” and give the list at the end.',

@@ -19,6 +19,7 @@ export default {
   known: ['0-1 BFS', "Dijkstra's algorithm", 'breadth-first search by levels'],
   also: ['minimum obstacle removal to reach corner', 'zero-one breadth-first search', 'minimum walls to remove in a grid'],
   level: 'hard',
+  sections: ['graph-search', 'matrices'],
   tags: ['shortest path', 'breadth-first search', 'matrix', 'heap'],
   topics: ['dijkstra-bellman', 'queues', 'graph-traversal'],
   about: 'A mouse wants to get from one corner of a cheese to the other. Holes are free, walls it has to gnaw. How many walls at least?',

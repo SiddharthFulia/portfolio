@@ -18,6 +18,7 @@ export default {
   known: ['suffix-prefix overlap'],
   also: ['portmanteau', 'merge two strings', 'compress words', 'shortest common superstring of two words'],
   level: 'medium',
+  sections: ['advanced-strings'],
   tags: ['string matching'],
   topics: ['kmp'],
   about: 'Write the second word after the first, so that its beginning covers as much of the end of the first word as it can.',

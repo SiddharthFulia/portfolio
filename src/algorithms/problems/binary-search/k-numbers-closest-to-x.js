@@ -10,6 +10,7 @@ export default {
   title: 'The k numbers closest to x',
   also: ['find k closest elements', 'k nearest values in a sorted array', 'k closest numbers to a target'],
   level: 'medium',
+  sections: ['two-pointers'],
   tags: ['binary search', 'sorting', 'two pointers', 'sliding window'],
   topics: ['searching'],
   about: 'Pick the k numbers of a sorted list that lie nearest to x. They stand side by side, so only the start of their window is unknown.',

@@ -25,6 +25,7 @@ export default {
   title: 'Different hats for everyone',
   also: ['number of ways to wear different hats to each other', 'count matchings with a bitmask', 'permanent of a matrix'],
   level: 'hard',
+  sections: ['bits'],
   tags: ['dynamic programming', 'bitmask', 'counting', 'matching'],
   topics: [],
   about: 'Every actor names the hats that suit them, and no hat can be worn twice. Count the ways to dress them all, by asking the hats instead of the actors.',

@@ -12,6 +12,7 @@ export default {
   known: ['weighted interval scheduling'],
   also: ['maximum profit in job scheduling', 'weighted job scheduling'],
   level: 'hard',
+  sections: ['sorting', 'binary-search'],
   tags: ['dynamic programming', 'sorting', 'binary search', 'intervals'],
   topics: ['greedy-intervals', 'searching'],
   about: 'One crane, many requests with a start, an end and a pay. Accept jobs that do not overlap and earn as much as possible.',

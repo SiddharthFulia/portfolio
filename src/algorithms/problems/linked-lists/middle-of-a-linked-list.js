@@ -7,6 +7,7 @@ export default {
   known: ['slow and fast pointer'],
   also: ['find the middle node', 'half of a linked list', 'split a linked list in the middle'],
   level: 'easy',
+  sections: ['two-pointers'],
   tags: ['linked list', 'fast and slow pointers'],
   topics: ['linked-lists'],
   about: 'Find the node in the middle of a linked list whose length nobody has told you.',

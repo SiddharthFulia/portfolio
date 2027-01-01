@@ -7,6 +7,7 @@ export default {
   known: ['set intersection'],
   also: ['intersection of two arrays', 'common elements of two lists'],
   level: 'easy',
+  sections: ['arrays'],
   tags: ['hash set', 'sorting', 'two pointers'],
   topics: ['hash-tables', 'sorting'],
   about: 'List every value that occurs in the first list as well as in the second, each of them once.',

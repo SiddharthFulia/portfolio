@@ -8,6 +8,7 @@ export default {
   known: ['pigeonhole principle', 'bucket sort'],
   also: ['maximum gap', 'largest gap in sorted order in linear time', 'maximum difference between successive elements'],
   level: 'hard',
+  sections: ['arrays'],
   tags: ['sorting', 'maths'],
   topics: ['sorting', 'searching'],
   about: 'If the list were sorted, how far apart would the two most distant neighbours be? It can be told without sorting.',

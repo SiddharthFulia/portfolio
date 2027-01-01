@@ -21,6 +21,7 @@ export default {
   known: ['Sudoku'],
   also: ['valid sudoku', 'sudoku check', 'is the sudoku board valid'],
   level: 'medium',
+  sections: ['matrices'],
   tags: ['hash set', 'matrix'],
   topics: ['hash-tables', 'arrays'],
   about: 'Say whether a half-filled number puzzle already breaks a rule: no number twice in a row, a column or a box.',

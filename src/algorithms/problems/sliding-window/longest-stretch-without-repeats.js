@@ -5,6 +5,7 @@ export default {
   title: 'Longest stretch without a repeated letter',
   also: ['longest substring with distinct characters', 'longest substring without duplicates'],
   level: 'medium',
+  sections: ['hashing', 'strings'],
   tags: ['sliding window', 'hash set', 'hash map'],
   topics: ['hash-tables', 'arrays'],
   about: 'Find how long the longest piece of a text is in which no letter comes twice.',

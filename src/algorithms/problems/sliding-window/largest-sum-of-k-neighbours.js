@@ -8,6 +8,7 @@ export default {
   title: 'Largest sum of k neighbours',
   also: ['maximum sum subarray of size k', 'fixed size sliding window', 'moving sum'],
   level: 'easy',
+  sections: ['arrays'],
   tags: ['sliding window', 'prefix sums'],
   topics: ['arrays'],
   about: 'Find the largest total of exactly k numbers that stand next to each other in a list.',

@@ -6,6 +6,7 @@ export default {
   title: 'Farthest pair that does not fall',
   also: ['maximum width ramp', 'maximum j minus i with a[j] at least a[i]', 'longest distance between a smaller and a larger element'],
   level: 'medium',
+  sections: ['two-pointers', 'stacks-and-queues'],
   tags: ['monotonic stack', 'two pointers', 'sorting'],
   topics: ['arrays', 'stacks'],
   about: 'Find two places in a list as far apart as possible, so that the later number is not below the earlier one.',

@@ -11,6 +11,7 @@ export default {
   title: 'Is it a power of two',
   also: ['power of two', 'check if a number is a power of 2'],
   level: 'easy',
+  sections: ['numbers'],
   tags: ['bit tricks', 'maths'],
   topics: [],
   about: 'Decide whether a whole number is 1, 2, 4, 8 or a higher power of two.',

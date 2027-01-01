@@ -8,6 +8,7 @@ export default {
   known: ['bipartite graph', 'two-colouring'],
   also: ['is the graph bipartite', 'possible bipartition', 'odd cycle'],
   level: 'medium',
+  sections: ['advanced-graphs'],
   tags: ['graph', 'breadth-first search', 'union-find'],
   topics: ['graph-traversal', 'dsu', 'graphs'],
   about: 'Two tents, many children, and some pairs that must not sleep in the same tent. Is there a way to share them out?',

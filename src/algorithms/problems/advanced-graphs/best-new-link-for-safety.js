@@ -49,6 +49,7 @@ export default {
   known: ['adding an edge to leave the fewest bridges'],
   also: ['minimise bridges with one new edge', 'bridge tree diameter', 'longest path in the bridge tree'],
   level: 'hard',
+  sections: ['tree-techniques'],
   tags: ['graph', 'tree', 'depth-first search', 'breadth-first search'],
   topics: ['graphs', 'trees', 'graph-traversal'],
   about: 'A space station with tunnels between its modules, and material for one more. Where does it help most, should any of the tunnels be hit?',

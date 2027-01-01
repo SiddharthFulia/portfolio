@@ -8,6 +8,7 @@ export default {
   known: ['trie with counters', 'prefix tree'],
   also: ['prefix count', 'number of strings with prefix', 'startsWith count'],
   level: 'easy',
+  sections: ['advanced-strings'],
   tags: ['trie', 'counting', 'sorting', 'binary search', 'hash map'],
   topics: ['tries', 'sorting', 'searching'],
   about: 'Say for many beginnings how many words of a list start with them, without comparing each word every time.',

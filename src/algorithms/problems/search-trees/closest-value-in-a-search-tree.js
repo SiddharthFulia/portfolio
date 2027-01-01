@@ -44,6 +44,7 @@ export default {
   title: 'Closest value in a search tree',
   also: ['closest binary search tree value', 'nearest value in a BST', 'nearest neighbour in a search tree'],
   level: 'easy',
+  sections: ['binary-search'],
   tags: ['tree', 'binary search'],
   topics: ['bst', 'trees'],
   about: 'A resistor of the wanted value is out of stock. Find the one that comes nearest to it, without opening every drawer.',

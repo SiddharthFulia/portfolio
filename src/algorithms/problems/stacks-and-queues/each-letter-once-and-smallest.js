@@ -7,6 +7,7 @@ export default {
   title: 'Each letter once, smallest order',
   also: ['remove duplicate letters', 'smallest subsequence of distinct characters', 'lexicographically smallest unique letters'],
   level: 'hard',
+  sections: ['strings', 'greedy'],
   tags: ['stack', 'monotonic stack', 'greedy'],
   topics: ['stacks'],
   about: 'Children wear letters on a stage. One of each letter may stay. Who has to go, so that their word comes first in the dictionary?',

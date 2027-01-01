@@ -20,6 +20,7 @@ export default {
   title: 'Longest palindrome from given letters',
   also: ['longest palindrome', 'build the longest palindrome', 'longest palindrome by rearranging letters'],
   level: 'easy',
+  sections: ['greedy'],
   tags: ['hash map', 'hash set', 'counting', 'greedy'],
   topics: ['hash-tables'],
   about: 'Lay the longest row that reads the same from both sides out of a heap of letters, and say how long it is.',

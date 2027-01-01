@@ -14,6 +14,7 @@ export default {
   known: ['meet in the middle'],
   also: ['subset sum with large values', 'split and list', 'closest subsequence sum'],
   level: 'hard',
+  sections: ['two-pointers', 'backtracking'],
   tags: ['meet in the middle', 'recursion', 'hash set', 'two pointers', 'bitmask'],
   topics: ['sorting', 'searching', 'hash-tables'],
   about: 'Can some of 40 very large numbers add up to exactly a given sum? Two halves of the list make the search a million times shorter.',

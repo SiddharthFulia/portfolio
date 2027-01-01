@@ -13,6 +13,7 @@ export default {
   known: ["Manacher's algorithm"],
   also: ['all palindromic radii', 'longest palindromic substring in linear time', 'palindrome lengths at every center'],
   level: 'hard',
+  sections: ['two-pointers', 'strings'],
   tags: ['two pointers', 'rolling hash', 'binary search'],
   topics: ['searching'],
   about: 'For every letter and every gap of a text give the length of the longest palindrome that has its middle there.',

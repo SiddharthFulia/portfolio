@@ -8,6 +8,7 @@ export default {
   title: 'Shortest stretch with enough sum, negatives allowed',
   also: ['shortest subarray with sum at least k', 'shortest subarray with negative numbers', 'monotonic deque on prefix sums'],
   level: 'hard',
+  sections: ['arrays', 'sliding-window'],
   tags: ['queue', 'prefix sums', 'binary search'],
   topics: ['queues'],
   about: 'A road goes up and down. How short can a piece of it be whose end lies at least k metres higher than its beginning?',

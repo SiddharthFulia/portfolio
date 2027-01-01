@@ -11,6 +11,7 @@ export default {
   known: ['trie', 'wildcard search'],
   also: ['add and search words', 'word dictionary with dots', 'crossword solver'],
   level: 'medium',
+  sections: ['advanced-strings'],
   tags: ['trie', 'depth-first search', 'hash set', 'recursion', 'string matching'],
   topics: ['tries', 'hash-tables', 'graph-traversal'],
   about: 'In a crossword some letters are still missing. Find out for each gap whether a word of your list would fit into it.',

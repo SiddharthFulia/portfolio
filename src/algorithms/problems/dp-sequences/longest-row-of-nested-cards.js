@@ -10,6 +10,7 @@ export default {
   title: 'Longest row of nested cards',
   also: ['russian doll envelopes', 'two-dimensional longest increasing subsequence', 'stack of boxes'],
   level: 'hard',
+  sections: ['sorting', 'binary-search'],
   tags: ['dynamic programming', 'sorting', 'binary search'],
   topics: ['dp-lis', 'sorting'],
   about: 'A card can lie on another one if it is both narrower and lower. Build the tallest stack of cards with a rim showing everywhere.',

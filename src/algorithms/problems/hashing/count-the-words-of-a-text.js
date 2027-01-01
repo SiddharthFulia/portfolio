@@ -8,6 +8,7 @@ export default {
   title: 'Most frequent word of a text',
   also: ['most common word', 'count words', 'word frequency'],
   level: 'easy',
+  sections: ['strings'],
   tags: ['hash map', 'counting', 'sorting'],
   topics: ['hash-tables', 'sorting'],
   about: 'Find the word a text uses most often, no matter whether it is written with capitals or has a comma behind it.',

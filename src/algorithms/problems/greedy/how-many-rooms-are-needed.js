@@ -9,6 +9,7 @@ export default {
   known: ['interval partitioning', 'interval graph colouring'],
   also: ['meeting rooms', 'minimum number of platforms', 'busiest moment'],
   level: 'medium',
+  sections: ['heaps'],
   tags: ['greedy', 'intervals', 'heap', 'sorting', 'sweep line'],
   topics: ['greedy-intervals', 'heaps', 'sorting'],
   about: 'Meetings overlap. How many rooms does a house need at least so that every meeting has one for itself?',

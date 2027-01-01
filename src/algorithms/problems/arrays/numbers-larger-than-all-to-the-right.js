@@ -7,6 +7,7 @@ export default {
   known: ['leaders of an array'],
   also: ['leaders in an array', 'array leaders', 'elements greater than all elements to the right'],
   level: 'easy',
+  sections: ['stacks-and-queues'],
   tags: ['stack', 'monotonic stack'],
   topics: ['arrays', 'stacks'],
   about: 'List all numbers that are larger than every number behind them, and see why it helps to begin at the end.',

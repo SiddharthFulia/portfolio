@@ -14,6 +14,7 @@ export default {
   title: 'Group words with the same letters',
   also: ['group anagrams', 'anagram classes', 'canonical form'],
   level: 'medium',
+  sections: ['strings'],
   tags: ['hash map', 'sorting', 'counting'],
   topics: ['hash-tables', 'sorting'],
   about: 'Put all words that are made of the same letters into one group, without comparing them with each other.',

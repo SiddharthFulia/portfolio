@@ -16,6 +16,7 @@ export default {
   known: ['breadth-first search'],
   also: ['minimum depth of a binary tree', 'nearest leaf to the root', 'smallest depth of a tree'],
   level: 'easy',
+  sections: ['shortest-paths'],
   tags: ['tree', 'recursion', 'depth-first search', 'breadth-first search', 'queue'],
   topics: ['trees', 'queues', 'graph-traversal'],
   about: 'A water slide forks on its way down and ends in several pools. How many basins does the shortest ride go through?',

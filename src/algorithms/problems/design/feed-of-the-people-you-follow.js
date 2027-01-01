@@ -8,6 +8,7 @@ export default {
   known: ['news feed', 'merge of k lists'],
   also: ['design a social feed', 'timeline of followed users', 'latest posts'],
   level: 'medium',
+  sections: ['heaps'],
   tags: ['design', 'heap', 'hash map', 'hash set'],
   topics: ['heaps', 'hash-tables'],
   about: 'In a club everybody writes notes and follows some others. Show each member the newest notes of the people that matter to them.',

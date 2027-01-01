@@ -7,6 +7,7 @@ export default {
   known: ['integer square root', 'Heron’s method', 'Newton’s method'],
   also: ['sqrt(x)', 'square root without a library'],
   level: 'easy',
+  sections: ['numbers'],
   tags: ['binary search', 'maths'],
   topics: ['searching'],
   about: 'Find the largest whole number whose square is not larger than n, without a root function.',

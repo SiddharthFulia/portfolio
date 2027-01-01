@@ -24,6 +24,7 @@ export default {
   known: ['insertion sort', 'k-sorted list'],
   also: ['sort a k-sorted array', 'sort an almost sorted array', 'nearly sorted array'],
   level: 'easy',
+  sections: ['sorting'],
   tags: ['heap', 'sorting'],
   topics: ['heaps', 'sorting'],
   about: 'In this list no number is more than k places away from where it belongs. Use that to sort it with less work.',

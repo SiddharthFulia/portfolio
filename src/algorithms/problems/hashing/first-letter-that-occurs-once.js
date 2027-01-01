@@ -8,6 +8,7 @@ export default {
   title: 'First letter that occurs only once',
   also: ['first non-repeating character', 'first unique character in a string', 'first unique letter'],
   level: 'easy',
+  sections: ['strings'],
   tags: ['counting', 'hash map', 'queue'],
   topics: ['hash-tables', 'queues'],
   about: 'Find the place of the first letter in a text that appears nowhere else in it.',

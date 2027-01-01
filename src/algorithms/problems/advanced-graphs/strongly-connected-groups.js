@@ -25,6 +25,7 @@ export default {
   known: ['strongly connected components', 'Tarjan’s algorithm', 'Kosaraju’s algorithm'],
   also: ['SCC', 'strong components of a directed graph'],
   level: 'hard',
+  sections: ['graph-search'],
   tags: ['strong components', 'depth-first search', 'graph', 'stack'],
   topics: ['graph-traversal', 'graphs', 'stacks'],
   about: 'A town with one-way streets only. Which squares belong together, because you can drive from each to each and also back?',
