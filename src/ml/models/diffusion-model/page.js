@@ -68,7 +68,7 @@ export default {
   bad: [
     'Making one row takes many looks at the net.',
     'With few steps the rows lie between the groups, as the bars show.',
-    'More steps do not repair a small net: after 600 learning steps about 60 % of the new rows on Ring of eight lie further than four deviations from every group. With the formula it is none.',
+    'More steps back do not repair a net that learned too little: after 600 learning steps about 60 % of the new rows on Ring of eight lie further than four deviations from every group. Four times as many units change little, with the formula it is none.',
     'With few data and a long training it learns rows by heart.',
     'The loss hardly says how good new rows are: most of it can never go away.',
     'Pictures need more than this page gives them: after 600 steps with a small net, many of the new digits can hardly be read.',

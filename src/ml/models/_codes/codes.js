@@ -5,6 +5,8 @@ import { eigSym, gram, svd } from '../../core/linalg.js';
 import { say, someRows } from '../../core/fit.js';
 
 export const percent = (v) => `${say(100 * v)} %`;
+/** The class of a row behind its number. A class that is a number itself gets the word, or “row 3 (3)” would say nothing. */
+export const kindOf = (name) => (/^[\d.,−-]+$/.test(name) ? `class ${name}` : short(name));
 export const short = (text, most = 16) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
 
 /**

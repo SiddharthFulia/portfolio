@@ -148,10 +148,29 @@ export function makeLearner(guess, { d, size, rate, rounds, average }) {
 /* ── How far two clouds of rows are apart ── */
 const few = (X, n, d, most) => (n <= most ? [X, n] : [takeRows(X, d, Int32Array.from({ length: most }, (_, i) => Math.floor((i * n) / most))), most]);
 function between(U, u, V, v, d, same) {                  // mean distance of a row of U to a row of V, or of two different rows of U
+  const pairs = same ? (u * (u - 1)) / 2 : u * v, quick = d >= 16 ? products(U, u, V, v, d, same) : NaN;
+  if (Number.isFinite(quick)) return pairs ? quick / pairs : 0;
   let sum = 0;
   for (let i = 0; i < u; i++) for (let j = same ? i + 1 : 0; j < v; j++) { let e = 0; for (let k = 0, p = i * d, q = j * d; k < d; k++) { const w = U[p++] - V[q++]; e += w * w; } sum += Math.sqrt(e); }
-  const pairs = same ? (u * (u - 1)) / 2 : u * v;
   return pairs ? sum / pairs : 0;
+}
+/** The sum of the same distances through |a − b|² = |a|² + |b|² − 2·a·b, four rows of V at once. Twice as fast when the rows have many columns. */
+function products(U, u, V, v, d, same) {
+  const squares = (X, n) => Float64Array.from({ length: n }, (_, i) => { let e = 0; for (let k = i * d; k < i * d + d; k++) e += X[k] * X[k]; return e; });
+  const A = squares(U, u), B = same ? A : squares(V, v), root = (i, j, dot) => Math.sqrt(Math.max(0, A[i] + B[j] - 2 * dot));
+  let sum = 0;
+  for (let i = 0; i < u; i++) {
+    const p = i * d;
+    let j = same ? i + 1 : 0;
+    for (; j + 3 < v; j += 4) {
+      const q = j * d, r = q + d, s = r + d, t = s + d;
+      let a = 0, b = 0, c = 0, e = 0;
+      for (let k = 0; k < d; k++) { const x = U[p + k]; a += x * V[q + k]; b += x * V[r + k]; c += x * V[s + k]; e += x * V[t + k]; }
+      sum += root(i, j, a) + root(i, j + 1, b) + root(i, j + 2, c) + root(i, j + 3, e);
+    }
+    for (; j < v; j++) { let a = 0; for (let k = 0; k < d; k++) a += U[p + k] * V[j * d + k]; sum += root(i, j, a); }
+  }
+  return sum;
 }
 /**
  * The energy distance 2·E|a − b| − E|a − a′| − E|b − b′| of a sample A to the rows B. It is 0 only when both come from the same distribution. Pairs of

@@ -6,7 +6,7 @@ import { gram, qr, svd } from '../../core/linalg.js';
 import { makeOptimiser, schedules } from '../../core/optim.js';
 import { makeRng } from '../../core/rng.js';
 import { asFunction, makeNet } from '../../core/nn/index.js';
-import { axesOf, codesAt, directions, examplesOf, greyOf, gridOf, mapOf, openMap, packMap, percent, placesOf, reliefOf, scaleFrom, scaleOf, short, spectrumOf, tableOf } from '../_codes/codes.js';
+import { axesOf, codesAt, directions, examplesOf, greyOf, gridOf, kindOf, mapOf, openMap, packMap, percent, placesOf, reliefOf, scaleFrom, scaleOf, short, spectrumOf, tableOf } from '../_codes/codes.js';
 
 const PART = 512, DRAWN = 24;                            // rows that go through the net together, units of a layer that are drawn
 
@@ -73,11 +73,11 @@ function painter(s, Z, { y, n, d, classes, names, columns, data }, known) {
   const sure = Math.min(n, Math.max(m, Math.floor(5e7 / (d * d)))), world = known ?? directions(Z, sure, d), { values, vectors, lost } = world, grey = data?.picture, most = data?.most ?? 1;
   const shown = examplesOf(y, n, classes), E = new Float64Array(shown.length * d), one = shown[Math.min(3, shown.length - 1)];
   shown.forEach((r, i) => E.set(Z.subarray(r * d, r * d + d), i * d));
-  const name = (r) => (y && classes ? `row ${r + 1} (${short(names[y[r]])})` : `row ${r + 1}`), colour = y ? Float32Array.from(few, (r) => y[r]) : null;
+  const name = (r) => (y && classes ? `row ${r + 1} (${kindOf(names[y[r]])})` : `row ${r + 1}`), colour = y ? Float32Array.from(few, (r) => y[r]) : null;
   const first = values[0] > 0 ? values[0] : 1, u = (j) => vectors.subarray(j * d, j * d + d), path = [];
   const turn = (rows, count) => unapply(rows, count, d, s), layers = [...sizes, ...sizes.slice(0, -1).reverse()];
   let map = null, curve = null;
-  const label = (l) => (l === 0 ? (grey ? `${d} points` : `${d} columns`) : l === layers.length - 1 ? 'copy' : l === sizes.length - 1 ? `middle, ${k}` : 'hidden layer');
+  const label = (l) => (l === 0 ? (grey ? 'points' : 'columns') : l === layers.length - 1 ? 'copy' : l === sizes.length - 1 ? 'middle' : `layer ${l < sizes.length ? l : l - 1}`);
   const cut = (from, r0, c0) => { const r = Math.min(DRAWN, r0), c = Math.min(DRAWN, c0), v = new Float32Array(r * c); for (let a = 0; a < r; a++) for (let b = 0; b < c; b++) v[a * c + b] = from[a * c0 + b]; return { rows: r, cols: c, values: v }; };
   /** How much of direction j comes back: the slope of the copy against the row along v_j. */
   const comesBack = (copy, j) => { const v = u(j); let a = 0, b = 0; for (let i = 0; i < m; i++) { let p = 0, q = 0; for (let t = 0; t < d; t++) { p += P[i * d + t] * v[t]; q += copy[i * d + t] * v[t]; } a += p * q; b += p * p; } return b > 0 ? a / b : 0; };
@@ -145,6 +145,15 @@ function measureOf(s, T, spoiled, m, strength) {
   return spoiled ? { loss: loss / m, clean: lost / m } : s.silent ? { loss: loss / m, lost: lost / m, speaking: speak / m } : { loss: lost / m };
 }
 
+const big = (text) => text.replace(/^r/, 'R');
+/** What the error says at the middle: the slope of number 1, or of the unit that speaks loudest. */
+const partOf = ({ z }, silent) => (silent ? z.reduce((a, v, i) => (v > z[a] ? i : a), 0) : 0);
+function pullOf(one, silent = false) {
+  const q = partOf(one, silent), v = one.dz[q];
+  return `At the middle number ${q + 1} has the slope ${say(v)}${v === 0 ? ', so moving it a little changes nothing' : `: a little ${v > 0 ? 'less' : 'more'} of it lowers the loss`}.`;
+}
+const slopeOf = (one, silent = false) => { const q = partOf(one, silent); return { [`\\partial L / \\partial z_{${q + 1}}`]: say(one.dz[q]) }; };
+
 /* ── Training with bends ── */
 function* learn(s, Z, input, finish) {
   const { n, d, params, way, rng, look } = input, { rounds, rate, decay } = params, { net } = s, size = Math.min(n, params.size), many = Math.ceil(n / size), total = rounds * many;
@@ -155,10 +164,10 @@ function* learn(s, Z, input, finish) {
   const measure = () => measureOf(s, T, spoiled, some.length, strength);
   let now = measure(), work = 0, step = 0;
   const first = now.loss, paint = look ? painter(s, Z, input) : null, grain = look && noisy ? Float64Array.from({ length: paint.shown.length * d }, () => level * still.normal()) : null;
-  const keep = look ? thin(rounds, 90) : null, middle = Math.round(rounds / 2), k = s.k, of = rounds + 2, clean = () => now.clean ?? now.lost ?? now.loss;
+  const keep = look ? thin(rounds, 90) : null, middle = Math.round(rounds / 2), k = s.k, of = rounds + 2, goal = noisy ? 'noise' : s.silent ? 'sparse' : 'objective', clean = () => now.clean ?? now.lost ?? now.loss;
   const as = () => { const q = paint.world.lost.findIndex((v) => v <= clean()); return q < 1 ? '' : ` PCA needs ${q} ${q === 1 ? 'direction' : 'directions'} for that.`; };
   if (yield look
-    ? { phase: 'start', step: 0, of, say: `${d} numbers have to pass through ${s.silent ? `${k} units` : `a middle of ${k}`}. With random weights the copies lose ${percent(clean())} of the variation.`, eq: 'objective', put: { L: say(now.loss), n }, values: now, views: paint.now({ whole: true, noise: grain, speaking: now.speaking }) }
+    ? { phase: 'start', step: 0, of, say: `${d} numbers have to pass through ${s.silent ? `${k} units` : `a middle of ${k}`}. With random weights the copies lose ${percent(clean())} of the variation.`, eq: goal, put: { L: say(now.loss), n }, values: now, views: paint.now({ whole: true, noise: grain, speaking: now.speaking }) }
     : { phase: 'start', step: 0, of, values: now }) return finish(s);
   for (let round = 1; round <= rounds; round++) {
     const close = look && (round <= 2 || round === middle), old = clean();
@@ -186,13 +195,13 @@ function* learn(s, Z, input, finish) {
     if (!look) { if (round % Math.ceil(rounds / 100) === 0) { work = 0; if (yield { phase: 'learn', step: round, of, values: now }) return finish(s); } continue; }
     if (!close && !keep(round)) continue;
     const more = s.silent ? ` On average ${say(now.speaking)} of ${k} units speak.` : as();
-    if (yield { phase: 'learn', step: round, of, say: `Round ${round}, ${many} ${many === 1 ? 'step' : 'steps'}: the share that is lost ${sayPair(old, clean(), { show: (v, digits) => `${say(100 * v, digits)} %` })}.${more}`, eq: 'adam', put: { eta: say(schedules.cosine(step, total, rate)) }, values: now, views: paint.now({ made: round % Math.ceil(rounds / 12) === 0, noise: grain, speaking: now.speaking }) }) return finish(s);
+    if (yield { phase: 'learn', step: round, of, say: `Round ${round}, ${many} ${many === 1 ? 'step' : 'steps'}: the share that is lost ${sayPair(old, clean(), { show: (v, digits) => `${say(100 * v, digits)} %` })}.${more}`, eq: 'adam', put: { '\\eta_t': say(schedules.cosine(step - 1, total, rate)) }, values: now, views: paint.now({ made: round % Math.ceil(rounds / 12) === 0, noise: grain, speaking: now.speaking }) }) return finish(s);
   }
   const end = finish(s);
   if (!look) yield { phase: 'done', step: of, of, values: now };
   else {
     yield* strange(s, Z, input, paint, rounds + 1, of, now, { made: true, noise: grain, final: true, speaking: now.speaking });
-    yield { phase: 'done', step: of, of, say: s.silent ? `The copies lose ${percent(clean())} with ${say(now.speaking)} of ${k} units for a row, on average. PCA with ${Math.round(now.speaking)} directions loses ${percent(paint.world.lost[Math.min(d, Math.round(now.speaking))])}.` : `Through a middle of ${k} the copies lose ${percent(clean())} of the variation, PCA with ${k} ${k === 1 ? 'direction' : 'directions'} loses ${percent(paint.world.lost[k])}.`, eq: 'objective', put: { L: say(now.loss) }, values: now, views: { plane: { marks: null } } };
+    yield { phase: 'done', step: of, of, say: s.silent ? `The copies lose ${percent(clean())} with ${say(now.speaking)} of ${k} units for a row, on average. PCA with ${Math.round(now.speaking)} ${Math.round(now.speaking) === 1 ? 'direction' : 'directions'} loses ${percent(paint.world.lost[Math.min(d, Math.round(now.speaking))])}.` : `Through a middle of ${k} the copies lose ${percent(clean())} of the variation, PCA with ${k} ${k === 1 ? 'direction' : 'directions'} loses ${percent(paint.world.lost[k])}.`, eq: goal, put: { L: say(now.loss) }, values: now, views: { plane: { marks: null } } };
   }
   return end;
 
@@ -202,9 +211,9 @@ function* learn(s, Z, input, finish) {
     const mark = { x: one.at.x[0], y: k === 1 ? one.loss : one.at.y[0], label: 'this row', tone: 'main' }, far = Math.sqrt(x.reduce((a, v, i) => a + (seen[i] - v) ** 2, 0) / s.total);
     const list = Array.from(one.z.subarray(0, 3), (v) => say(v)).join(', '), on = one.z.filter((v) => v > 0).length;
     if (noisy && (yield { ...here, phase: 'spoil', say: `Every number of ${paint.name(r)} gets noise of deviation ${say(level)}. The noise is ${say(far)} times as long as a usual row.`, eq: 'noise', put: { sigma: say(level) }, views: { net: paint.net([Float64Array.from(seen)], 'forward', 0) } })) return true;
-    if (yield { ...here, phase: 'squeeze', say: s.silent ? `${short(paint.name(r), 30)}: ${on} of ${k} units of the middle speak, the others stay at 0.` : `From ${paint.name(r)} only ${k === 1 ? 'one number is' : `${k} numbers are`} left: ${list}${k > 3 ? ' …' : ''}.`, eq: 'encoder', put: { z: `[${list}${k > 3 ? ', …' : ''}]` }, views: { net: paint.net(one.acts.map((a, l) => (l <= L ? a : null)), 'forward', L), plane: { marks: [mark] } } }) return true;
+    if (yield { ...here, phase: 'squeeze', say: s.silent ? `${big(short(paint.name(r), 30))}: ${on} of ${k} units of the middle speak, the others stay at 0.` : `From ${paint.name(r)} only ${k === 1 ? 'one number is' : `${k} numbers are`} left: ${list}${k > 3 ? ' …' : ''}.`, eq: s.silent ? 'sparse' : 'encoder', put: { z: `[${list}${k > 3 ? ', …' : ''}]` }, views: { net: paint.net(one.acts.map((a, l) => (l <= L ? a : null)), 'forward', L), plane: { marks: [mark] } } }) return true;
     if (yield { ...here, phase: 'rebuild', say: `The way back makes ${d} numbers out of ${k === 1 ? 'this one' : `these ${k}`}. In this row ${percent(one.loss)} of the usual variation is wrong.`, eq: 'decoder', put: { z: `[${list}${k > 3 ? ', …' : ''}]` }, views: { net: paint.net(one.acts, 'forward', 2 * L) } }) return true;
-    return yield { ...here, phase: 'blame', say: `The error goes back layer by layer. At the middle it says: a little more of number 1 changes the loss by ${say(one.dz[0])}.`, eq: 'delta', put: { 'dL/dz_1': say(one.dz[0]) }, views: { net: paint.net(one.slopes, 'backward', L), plane: { marks: null } } };
+    return yield { ...here, phase: 'blame', say: `The error goes back layer by layer. ${pullOf(one, s.silent)}`, eq: 'delta', put: slopeOf(one, s.silent), views: { net: paint.net(one.slopes, 'backward', L), plane: { marks: null } } };
   }
 }
 
@@ -212,7 +221,7 @@ function* learn(s, Z, input, finish) {
 function* strange(s, Z, { n }, paint, step, of, values, how) {
   const e = errorsOf(s, Z, n), order = Array.from(e.keys()).sort((a, b) => e[b] - e[a]), usual = e[order[n >> 1]], spot = (r) => { const at = placesOf(s.map, codesOf(s, Z.subarray(r * s.d, r * s.d + s.d), 1), 1); return { x: at.x[0], y: s.k === 1 ? e[r] : at.y[0], label: paint.name(r), tone: 'bad' }; };
   const views = paint.now(how), top = order.slice(0, Math.min(8, n)), ratio = e[top[0]] / (usual || 1);
-  yield { phase: 'strange', step, of, say: `${paint.name(top[0]).replace(/^r/, 'R')} is rebuilt worst: it loses ${percent(e[top[0]])}${usual > 1e-12 ? `, ${say(ratio)} times as much as the row in the middle of the list` : ''}.`, eq: 'strange', put: { i: top[0] + 1, e: say(e[top[0]]) }, values,
+  yield { phase: 'strange', step, of, say: `${big(paint.name(top[0]))} is rebuilt worst: it loses ${percent(e[top[0]])}${usual > 1e-12 ? `, ${say(ratio)} times as much as the row in the middle of the list` : ''}.`, eq: 'strange', put: { i: top[0] + 1, e: say(e[top[0]]) }, values,
     views: { ...views, plane: { ...views.plane, marks: top.slice(0, 5).map(spot) }, bars: { title: 'The rows that lose most, as shares of the mean variation', items: top.map((r) => ({ label: paint.name(r), value: e[r], tone: 'bad' })), line: { value: mean(e), label: 'mean' } } } };
 }
 
@@ -251,7 +260,7 @@ function* descend(s, Z, input, finish) {
   const first = loss, best = net.theta.slice(), say1 = (v) => `${say(v)}°`, see = () => (look ? { loss, angle: turned() } : { loss });
   if (look) paint.setCurve(flowCurve({ values, vectors }, d, k, W, D, rate * steps));
   if (yield look
-    ? { phase: 'start', step: 0, of, say: `No bends, ${k === 1 ? 'one number' : `${k} numbers`} in the middle, all weights near 0. The copies lose ${percent(loss)}. The best plane would lose ${percent(lost[k])}.`, eq: 'objective', put: { L: say(loss), n }, values: see(), views: paint.now({ whole: true }) }
+    ? { phase: 'start', step: 0, of, say: `No bends, ${k === 1 ? 'one number' : `${k} numbers`} in the middle, all weights ${start <= 0.05 ? 'near 0' : 'small random numbers'}. The copies lose ${percent(loss)}. The best plane would lose ${percent(lost[k])}.`, eq: 'objective', put: { L: say(loss), n }, values: see(), views: paint.now({ whole: true }) }
     : { phase: 'start', step: 0, of, values: see() }) return finish(s);
   const rest = look ? thin(steps, 60) : null, keep = (step) => step <= 50 || rest(step);
   let t = 1, work = 0;
@@ -294,7 +303,7 @@ function* descend(s, Z, input, finish) {
     const r = paint.one, x = Z.slice(r * d, r * d + d), one = paint.inside(x, x, 0), here = { step: at - 1, of, values: see() }, list = Array.from(one.z.subarray(0, 3), (v) => say(v)).join(', ');
     if (yield { ...here, phase: 'squeeze', say: `From ${paint.name(r)} only ${k === 1 ? 'one number is' : `${k} numbers are`} left: ${list}${k > 3 ? ' …' : ''}. Each is a weighted sum.`, eq: 'encoder', put: { z: `[${list}${k > 3 ? ', …' : ''}]` }, views: { net: paint.net(one.acts.map((a, l) => (l < 2 ? a : null)), 'forward', 1), plane: { marks: [{ x: one.at.x[0], y: k === 1 ? one.loss : one.at.y[0], label: 'this row', tone: 'main' }] } } }) return true;
     if (yield { ...here, phase: 'rebuild', say: `The way back makes ${d} numbers out of ${k === 1 ? 'this one' : `these ${k}`}. In this row ${percent(one.loss)} of the usual variation is wrong.`, eq: 'decoder', put: { z: `[${list}${k > 3 ? ', …' : ''}]` }, views: { net: paint.net(one.acts, 'forward', 2) } }) return true;
-    return yield { ...here, phase: 'blame', say: `The error goes back. At the middle it says: a little more of number 1 changes the loss by ${say(one.dz[0])}.`, eq: 'delta', put: { 'dL/dz_1': say(one.dz[0]) }, views: { net: paint.net(one.slopes, 'backward', 1), plane: { marks: null } } };
+    return yield { ...here, phase: 'blame', say: `The error goes back. ${pullOf(one)}`, eq: 'delta', put: slopeOf(one), views: { net: paint.net(one.slopes, 'backward', 1), plane: { marks: null } } };
   }
 }
 /**
@@ -356,7 +365,7 @@ const pieces = {
   first(s, { look, sample }) {
     if (!look || !sample?.n) return null;
     const { paint } = paintFor(s, s.learn, sample);
-    return { phase: 'start', say: `${s.net.size} weights start as small random numbers. Now the rows come in pieces.`, eq: 'objective', views: paint.now({ whole: true }) };
+    return { phase: 'start', say: `${say([...s.into.layers, ...s.back.layers].reduce((a, { W }) => a + W.size, 0), 9)} weights start as small random numbers. Now the rows come in pieces.`, eq: 'objective', views: paint.now({ whole: true }) };
   },
   piece(s, { X, n }, c) {
     const { net, d, k, learn: l } = s, { params, way } = l, { rng } = c;
@@ -372,7 +381,7 @@ const pieces = {
       l.now = { loss: (2 * J) / s.total };
       for (; l.t < goal; l.t++) { for (let i = 0; i < d * k; i++) { W[i] -= rate * gW[i]; D[i] -= rate * gD[i]; } J = plainLoss(A, d, k, W, D, gW, gD); }
       if (over) l.now = { loss: (2 * J) / s.total };
-      put = { eta: say(rate) }; text = `${pass}: ${l.n} rows are added up. After ${l.t} steps the copies lose ${percent((2 * J) / s.total)}.`;
+      put = { eta: say(rate) }; text = `${pass}: ${say(l.n, 9)} ${l.n === 1 ? 'row is' : 'rows are'} added up. After ${l.t} steps the copies lose ${percent((2 * J) / s.total)}.`;
       if (c.look && !l.world && l.n > d) l.world = spectrumOf(A, d);
     } else if (n) {
       const size = Math.min(n, params.size), many = Math.max(1, Math.round(n / size)), order = rng.order(n), dust = level ? rng.fork('noise') : null, rateAt = (share) => schedules.cosine(c.step + share, c.steps, params.rate);
@@ -384,8 +393,8 @@ const pieces = {
         net.backward(lossOf(s, seen, x, strength));
         l.go(net.theta, net.grad, rateAt(q / many));
       }
-      l.t += many; put = { eta: say(rateAt(1)) };
-      text = over ? `After ${l.t} steps: before the last ${n} rows were learned, their copies lost ${percent(l.now.clean ?? l.now.lost ?? l.now.loss)}.` : `${pass}: ${many} ${many === 1 ? 'step' : 'steps'}. Before learning from them, the copies of these rows lost ${percent(l.now.clean ?? l.now.lost ?? l.now.loss)}.`;
+      l.t += many; put = { '\\eta_t': say(rateAt((many - 1) / many)) };
+      text = over ? `After ${l.t} steps: before the last ${n === 1 ? 'row was learned, its copy' : `${say(n, 9)} rows were learned, their copies`} lost ${percent(l.now.clean ?? l.now.lost ?? l.now.loss)}.` : `${pass}: ${many} ${many === 1 ? 'step' : 'steps'}. Before learning from them, the copies of these rows lost ${percent(l.now.clean ?? l.now.lost ?? l.now.loss)}.`;
     }
     if (n) s.map = mapOf(codesOf(s, Z, few), few, k);
     const phase = over ? 'done' : 'learn';

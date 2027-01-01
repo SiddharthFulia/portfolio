@@ -53,14 +53,14 @@ export default {
     view: 'flow',
   },
   ways: {
-    straight: { say: 'Every row gets any noise. Lines cross a lot, the net learns their mean, and the paths bend where groups part. With a few steps this is already enough.', good: 'Nothing to compute besides the net. On Ring of eight, 5 steps come to 0.034, where diffusion trained alike needs 8 steps of DDIM for 0.032.', bad: 'One single step gives little: at the start all arrows point to the middle of the data.' },
-    paired: { say: 'The cheapest deal between 64 rows and 64 noises is found in every batch. Lines hardly cross any more, so each place has nearly one velocity.', good: 'Two steps are enough in the plane: 0.018 on Ring of eight, as good as 50 steps of DDIM.', bad: 'The deal takes extra time, here the training took more than a third longer. With many columns all noises are about equally far, and the gain shrinks: on the digits it helps with one step and hardly with five.' },
-    again: { say: 'Half of the training learns a first wind. Then its own paths give the partners for the second half, and the net learns to go there directly.', good: 'Nearly straight paths, also in many columns. One step on the digits comes to 0.089, twice as near as with partners by chance.', bad: 'Mistakes of the first half are learned as truth by the second, so with many steps it is a little worse: 0.040 against 0.033 on the digits with 25.' },
+    straight: { say: 'Every row gets any noise. Lines cross a lot, the net learns their mean, and the paths bend where groups part. With a few steps this is already enough.', good: 'Nothing to compute besides the net. On Ring of eight, 5 steps come to 0.027, where diffusion trained alike needs 8 steps of DDIM for 0.026.', bad: 'One single step gives little: at the start all arrows point to the middle of the data.' },
+    paired: { say: 'The cheapest deal between 64 rows and 64 noises is found in every batch. Lines hardly cross any more, so each place has nearly one velocity.', good: 'Two steps are enough in the plane: 0.014 on Ring of eight, as good as 50 steps of DDIM with 0.015, means of 20 starts.', bad: 'The deal takes extra time, here the training took more than a third longer. With many columns all noises are about equally far, and the gain shrinks: on the digits it helps with one step and hardly with five.' },
+    again: { say: 'Half of the training learns a first wind. Then its own paths give the partners for the second half, and the net learns to go there directly.', good: 'Nearly straight paths, also in many columns. One step on the digits comes to 0.098, with partners by chance to 0.19. Both are means of twelve starts.', bad: 'Mistakes of the first half are learned as truth by the second, so with many steps it is worse: 0.046 against 0.033 on the digits with 25.' },
     rows: { say: 'The mean over all lines to the known rows, worked out anew for every point. This is the field that a perfect net would learn from these rows.', good: 'No training. It shows what the equation does when nothing is learned wrong.', bad: 'With enough steps every path ends on an old row. Nothing new is made.' },
   },
   cost: { train: t`O(T\, m\, P)`, predict: t`O(K P)`, memory: 'O(P)', say: 'P is the number of weights, T the training steps, m the lines in a batch, K the looks at the net for one new row. One training step costs the same as for diffusion. Dealing out near partners adds work of the order of 64³ for each team of 64, at worst.' },
   good: [
-    'Few steps: with the same net, data and time as a diffusion model it came nearer with 5 steps (mean of three starts, 600 learning steps: 0.034 against 0.078 on Ring of eight, 0.050 against 0.082 on Two spirals). With 50 steps there was little between them.',
+    'Few steps: with the same net, data and time as a diffusion model it came nearer with 5 steps. Means of 20 starts with 600 learning steps: 0.027 against 0.068 on Ring of eight, 0.036 against 0.061 on Two spirals. With 50 steps there was little between them.',
     'The training is a plain regression, and no schedule of noise has to be chosen.',
     'It can start from any cloud, not only from the bell curve, for example to turn one kind of data into another.',
     'The density of each row comes out of the same field. Beyond 8 columns the page computes only a lower bound, which is much quicker.',
@@ -68,7 +68,7 @@ export default {
   bad: [
     'The loss stays high even when all is well, so it does not tell you when to stop.',
     'No fresh chance on the way: what went wrong early is carried along to the end.',
-    'A small net draws the edges too softly. On Ring of eight more than half of the new rows lie further than four deviations from every group, even with 50 steps and near partners. The formula leaves none there.',
+    'The net draws the edges too softly. On Ring of eight more than half of the new rows lie further than four deviations from every group, even with 50 steps and near partners. The formula leaves none there.',
     'The formula shows where a perfect net would end: it gives back old rows. A large net that trains for long on few rows goes that way.',
     'Many columns need a larger net and more time. With the settings of this page only some of the new digits are clear.',
   ],

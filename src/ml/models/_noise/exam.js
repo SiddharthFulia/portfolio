@@ -72,7 +72,7 @@ export function nearest(made, k, Z, n, d) {
   const few = Math.min(n, KNOWN), list = Int32Array.from({ length: few }, (_, i) => Math.floor((i * n) / few));
   const least = (p, self) => { let best = Infinity; for (const r of list) { if (r === self) continue; let v = 0; for (let j = 0; j < d; j++) v += (p[j] - Z[r * d + j]) ** 2; if (v < best) best = v; } return Math.sqrt(best); };
   const half = (all) => all.sort((a, b) => a - b)[all.length >> 1], a = half(Array.from({ length: k }, (_, i) => least(made.subarray(i * d, i * d + d), -1))), b = half(Array.from(list.slice(0, 200), (r) => least(Z.subarray(r * d, r * d + d), r)));
-  return `The nearest old row is ${say(a, 2)} away at the median, between two old rows it is ${say(b, 2)}.`;
+  return `The nearest old row is ${say(a < 1e-9 ? 0 : a, 2)} away at the median${Number.isFinite(b) ? `, between two old rows it is ${say(b, 2)}` : ''}.`;
 }
 
 /** One marked row, its noise, and what the net makes of it. Gives the numbers of the sentence and the marks for the plane. */

@@ -116,7 +116,7 @@ function* train({ X, y, n, d, classes, columns, params, way, rng, look, show, da
   const pull = (t) => (g, k, out) => { const f = -0.5 * GROW[schedule].beta(t); for (let q = 0; q < k * d; q++) out[q] = f * g[q]; };
   const images = (title, z, k, place) => (picture ? { pictures: { ...paint.pictures(z, k, s.most), title } } : { pictures: film.put(z, k, place) });
   if (yield look
-    ? { phase: 'dissolve', step: 0, of, eq: 'forward', put: { t: 0 }, say: `${many(n)} rows, not changed yet. From here on noise is mixed in, little by little, until nothing of them is left.`, values: valuesOf({ apart: 0 }),
+    ? { phase: 'dissolve', step: 0, of, eq: 'forward', put: { t: 0 }, say: `${many(n)} ${n === 1 ? 'row' : 'rows'}, not changed yet. From here on noise is mixed in, little by little, until nothing of them is left.`, values: valuesOf({ apart: 0 }),
       views: { plane: paint.plane(x, m, 1, 0, { title: 'The rows over their density', c: paint.known, whole: true }), flow: paint.flow(pull(0.02), 'Forward: pull, chance', walks, walks[0][0]), series: paint.series(x, m, 1, 0, true), ...images('Rows into noise', x, m, 0), 'bars:steps': compare(net ? 'before the training' : null) } }
     : { phase: 'dissolve', step: 0, of, values: valuesOf() }) return s;
   if (look) for (let k = 1; k <= DISSOLVE; k++) {
@@ -143,7 +143,7 @@ function* train({ X, y, n, d, classes, columns, params, way, rng, look, show, da
       learner.settle(); loss = exam.loss(); off = exam.off();
       if (!Number.isFinite(loss) || loss > 1e3 * (1 + first)) {
         tape.theta.set(before); loss = exam.loss(); off = exam.off();
-        yield look ? { phase: 'learn', step, of, eq: 'step', put: { '\\eta': rate }, say: 'The steps are too long: the loss explodes instead of falling. Take a smaller learning rate.', values: valuesOf({ slope: 0 }) } : { phase: 'learn', step, of, values: valuesOf({ slope: 0 }) };
+        yield look ? { phase: 'learn', step, of, eq: 'step', put: { '\\eta': rate }, say: 'The steps are too long: the loss explodes instead of falling. Take a smaller learning rate.', values: valuesOf() } : { phase: 'learn', step, of, values: valuesOf() };
         return s;
       }
       if (!look) { if (yield { phase: 'learn', step, of, values: valuesOf({ slope }) }) return s; continue; }
@@ -200,7 +200,7 @@ function* train({ X, y, n, d, classes, columns, params, way, rng, look, show, da
   function near(step, when) {
     const mix = mixAt(schedule, 0.3), q = closeUp({ paint, d, mix, see: (x, k, at, C, E) => see(s, x, k, at, C, E) }), m = paint.count;
     return {
-      phase: 'guess', step, of, eq: 'loss', put: { t: 0.3, L: say(q.one) }, values: valuesOf({ slope }),
+      phase: 'guess', step, of, eq: 'loss', put: { t: 0.3, L: say(q.one) }, values: valuesOf(slope ? { slope } : {}),
       say: d <= 3 ? `${when}: the noise in the marked row is ${q.true}, the net sees ${q.seen}. That is a miss of ${say(q.one)}, and ${say(q.all)} over all rows.` : `${when}: the net misses the ${d} numbers of noise in one row by ${say(q.one)} on average, squared, and by ${say(q.all)} over all rows.`,
       views: { plane: { ...paint.plane(q.at, m, mix.a, mix.s, { title: 'Rows with noise at t = 0.3, and one guess', c: paint.known }), ...q.marks }, flow: paint.flow(against(mix), 'Field, t = 0.3'), series: paint.series(q.at, m, mix.a, mix.s) },
     };

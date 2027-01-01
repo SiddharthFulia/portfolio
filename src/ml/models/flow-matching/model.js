@@ -122,7 +122,7 @@ function* train({ X, y, n, d, classes, columns, params, way, rng, look, show, da
   const flowing = (t) => (g, k, out) => { const a = Math.min(t, 0.95); mid.clean(g, k, a, 1 - a, out); for (let q = 0; q < k * d; q++) out[q] = (out[q] - g[q]) / (1 - a); };
   const images = (title, x, k, place) => (picture ? { pictures: { ...paint.pictures(x, k, s.most), title } } : { pictures: { ...film.put(x, k, place), title: 'Into noise, and back' } });
   if (yield look
-    ? { phase: 'slide', step: 0, of, eq: 'line', put: { t: 1 }, say: `${many(n)} rows, not moved yet. Each gets a partner made of pure noise${way === 'paired' ? ', chosen so that all lines are short' : ', by chance'}, and slides along a straight line to it.`, values: valuesOf({ apart: 0 }),
+    ? { phase: 'slide', step: 0, of, eq: 'line', put: { t: 1 }, say: `${many(n)} ${n === 1 ? 'row' : 'rows'}, not moved yet. Each gets a partner made of pure noise${way === 'paired' ? ', chosen so that all lines are short' : ', by chance'}, and slides along a straight line to it.`, values: valuesOf({ apart: 0 }),
       views: { plane: paint.plane(paint.clean, m, 1, 0, { title: 'The rows over their density', c: paint.known, whole: true }), flow: paint.flow(flowing(0.95), 'Mean velocity, t = 1', lines(1), paint.spot(paint.clean, 0)), series: paint.series(paint.clean, m, 1, 0, true), ...images('Rows slide into noise', paint.clean, m, 0), 'bars:steps': compare(net ? 'before the training' : null) } }
     : { phase: 'slide', step: 0, of, values: valuesOf() }) return s;
   if (look) for (let k = 1; k <= SLIDE; k++) {
@@ -157,7 +157,7 @@ function* train({ X, y, n, d, classes, columns, params, way, rng, look, show, da
       learner.settle(); loss = exam.loss(); off = exam.off();
       if (!Number.isFinite(loss) || loss > 1e3 * (1 + first)) {
         tape.theta.set(before); loss = exam.loss(); off = exam.off();
-        yield look ? { phase: 'learn', step, of, eq: 'step', put: { '\\eta': rate }, say: 'The steps are too long: the loss explodes instead of falling. Take a smaller learning rate.', values: valuesOf({ slope: 0 }) } : { phase: 'learn', step, of, values: valuesOf({ slope: 0 }) };
+        yield look ? { phase: 'learn', step, of, eq: 'step', put: { '\\eta': rate }, say: 'The steps are too long: the loss explodes instead of falling. Take a smaller learning rate.', values: valuesOf() } : { phase: 'learn', step, of, values: valuesOf() };
         return s;
       }
       if (!look) { if (yield { phase: 'learn', step, of, values: valuesOf({ slope }) }) return s; continue; }
@@ -219,7 +219,7 @@ function* train({ X, y, n, d, classes, columns, params, way, rng, look, show, da
   function near(step, when) {
     const mix = mixAt(0.5), q = closeUp({ paint, d, mix, see: seen }), m = paint.count;
     return {
-      phase: 'guess', step, of, eq: 'loss', put: { t: 0.5, L: say(4 * q.one) }, values: valuesOf({ slope }),
+      phase: 'guess', step, of, eq: 'loss', put: { t: 0.5, L: say(4 * q.one) }, values: valuesOf(slope ? { slope } : {}),
       say: d <= 3 ? `${when}: the marked line ends at the noise ${q.true}, the net expects ${q.seen}. The mean squared miss of its velocity is ${say(4 * q.one)}.` : `${when}: the velocity of one line is missed by ${say(4 * q.one)} on average over the ${d} numbers, squared, and by ${say(4 * q.all)} over all rows.`,
       views: { plane: { ...paint.plane(q.at, m, mix.a, mix.s, { title: 'Half way, t = 0.5, and one guess', c: paint.known }), ...q.marks }, flow: paint.flow(speedAt(0.5), net ? 'Learned velocity' : 'Velocity, t = 0.5'), series: paint.series(q.at, m, mix.a, mix.s) },
     };
