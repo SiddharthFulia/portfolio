@@ -1,0 +1,110 @@
+// Which models go with a table and a question, the fitting ones first, each with one sentence why.
+//
+//   facts   { task, y: 'number' | 'class' | 'none', n, d, classes, target }      what is known of the table
+//   advise(models, facts)  → { first: [{ model, why }], more: [{ model, why }], not: [{ model, why }] }
+//   whyNot(model, facts)   → null, or the sentence that says why it can't take these data
+//   rowsFor(model, n)      how many of n rows it learns from here
+const many = (v) => Math.round(v).toLocaleString('en-US')
+
+export const TASKS = [
+  { id: 'classification', label: 'Predict a category', verb: 'predict', say: 'Every row belongs to one of a few kinds. The model learns to name the kind of a new row.' },
+  { id: 'regression', label: 'Predict a number', verb: 'predict', say: 'Every row has a number you care about, such as a price. The model learns to guess it for a new row.' },
+  { id: 'clustering', label: 'Find groups', verb: 'find groups', say: 'No column is the answer. The model puts rows together that are alike.' },
+  { id: 'anomaly', label: 'Find unusual rows', verb: 'find unusual rows', say: 'No column is the answer. The model looks for rows that are unlike all others.' },
+  { id: 'reduction', label: 'Make fewer columns', verb: 'make fewer columns', say: 'Many columns become two or three that keep as much as possible, so that you can see the rows in one picture.' },
+]
+export const taskOf = (id) => TASKS.find((t) => t.id === id) ?? TASKS[0]
+
+// In the order they are worth trying on a table. `from`, `to`: rows between which a model is a good first choice.
+const FIRST = {
+  classification: [
+    ['random-forest', 'Many small trees vote. Right most of the time on tables, without any setting.', { from: 80 }],
+    ['logistic-regression', 'One straight border and a probability for every row. Quick, and you can read its weights.'],
+    ['softmax-regression', 'A straight border between every two kinds. Quick, and you can read its weights.'],
+    ['second-order-boosting', 'Each new tree mends the mistakes of the trees before it. Often the best on tables.', { from: 200 }],
+    ['k-nearest-neighbours', 'Looks up the known rows that are most like the new one. Nothing to train.', { to: 20000 }],
+    ['gaussian-naive-bayes', 'Learns from very few rows, in one pass over the table.'],
+    ['neural-network', 'Finds borders of any shape. It wants some hundred rows or more.', { from: 300 }],
+    ['decision-tree', 'A few questions with two answers each. You can follow every decision.'],
+    ['gradient-boosting', 'Small trees in a row, each one fitted to what is still wrong.', { from: 200 }],
+    ['kernel-svm', 'Draws the border with the widest free strip, also a bent one.', { to: 5000 }],
+  ],
+  regression: [
+    ['linear-regression', 'A weighted sum of the columns. Quick, easy to read, and the one to beat.'],
+    ['regression-tree', 'A few questions with two answers each lead to a number. You can follow every step.'],
+    ['ridge-regression', 'A weighted sum that stays calm when columns say the same thing twice.'],
+    ['gradient-boosting', 'Small trees in a row, each one fitted to what is still wrong.', { from: 100 }],
+    ['second-order-boosting', 'Each new tree mends the mistakes of the trees before it.', { from: 200 }],
+    ['polynomial-regression', 'A curve instead of a straight line, for one or a few columns.'],
+    ['lasso', 'A weighted sum that leaves out the columns it does not need.'],
+    ['gaussian-process', 'A smooth curve that also says how sure it is at every place.', { to: 1000 }],
+    ['kernel-ridge', 'A smooth curve through the rows, of any shape.', { to: 3000 }],
+    ['bayesian-linear-regression', 'A line with an honest range around it.'],
+  ],
+  clustering: [
+    ['k-means', 'You say how many groups, it finds their centres. Quick on any table.'],
+    ['gaussian-mixture', 'Groups may be stretched and overlap. Each row gets a probability for every group.'],
+    ['dbscan', 'Finds the number of groups by itself, in any shape, and leaves strays alone.', { to: 20000 }],
+    ['hierarchical-clustering', 'Joins the nearest rows step by step, so you see groups within groups.', { to: 2000 }],
+  ],
+  anomaly: [
+    ['isolation-forest', 'Cuts the table at random. Unusual rows are alone after a few cuts.'],
+    ['gaussian-mixture', 'Learns where rows usually lie. What lies far outside is unusual.'],
+    ['dbscan', 'Rows without enough neighbours belong to no group.', { to: 20000 }],
+    ['autoencoder', 'Learns to rebuild usual rows. Unusual ones come out wrong.', { from: 300 }],
+  ],
+  reduction: [
+    ['pca', 'Turns the table so that the first columns hold most of the differences. One pass, always the same answer.'],
+    ['umap', 'Keeps neighbours together. Good for seeing groups in many columns.', { from: 50 }],
+    ['t-sne', 'Keeps near rows near. The classic picture of many columns in two.', { to: 5000 }],
+    ['kernel-pca', 'Like PCA, for shapes that are bent.', { to: 2000 }],
+    ['independent-components', 'Takes mixed signals apart into the ones they were made of.'],
+    ['self-organising-map', 'Lays the rows out on a small map.'],
+    ['autoencoder', 'A network squeezes the columns through a narrow middle.', { from: 300 }],
+  ],
+}
+
+const OTHERS = {
+  pictures: 'It learns from pictures, not from a table.',
+  sequence: 'It learns from text or from values in their order.',
+  generation: 'It makes new examples. Its own page shows how.',
+  control: 'It learns by trying, not from a table.',
+  recommend: 'It needs a table of people, things and stars.',
+  lesson: 'Its page explains one idea. There is nothing to use afterwards.',
+}
+const ASKED = { classification: 'category', regression: 'number' }
+
+export function whyNot(model, { task, y, n, d, classes, target }) {
+  const { needs } = model
+  if (OTHERS[model.task] && !FIRST[task]?.some(([slug]) => slug === model.slug)) return OTHERS[model.task]
+  if (!needs) return OTHERS.lesson
+  const suits = model.task === task || FIRST[task]?.some(([slug]) => slug === model.slug)
+  if (!suits || (needs.y !== 'none' && needs.y !== y)) {
+    if (ASKED[task] && model.task === 'regression') return `It predicts a number, and ${target ? `“${target}”` : 'the answer'} is a category.`
+    if (ASKED[task] && model.task === 'classification') return `It predicts a category, and ${target ? `“${target}”` : 'the answer'} is a number.`
+    if (model.task === 'clustering') return 'It finds groups. Change the question to use it.'
+    if (model.task === 'anomaly') return 'It finds unusual rows. Change the question to use it.'
+    if (model.task === 'reduction') return 'It makes fewer columns. Change the question to use it.'
+    return `It needs a ${needs.y === 'class' ? 'category' : 'number'} to predict.`
+  }
+  const [least] = needs.rows ?? [1], [thin, wide] = needs.features ?? [1, Infinity], most = needs.classes?.[1]
+  if (n < least) return `It needs at least ${many(least)} rows, here are ${many(n)}.`
+  if (d < thin) return `It needs at least ${many(thin)} columns, here ${d === 1 ? 'is 1' : `are ${many(d)}`}.`
+  if (d > wide) return `It takes at most ${many(wide)} columns, here are ${many(d)}.`
+  if (y === 'class' && most && classes > most) return most === 2 ? `It tells two categories apart, here are ${many(classes)}.` : `It takes at most ${many(most)} categories, here are ${many(classes)}.`
+  return null
+}
+
+export const rowsFor = (model, n) => Math.min(n, model?.needs?.rows?.[1] ?? Infinity)
+
+export function advise(models, facts) {
+  const order = new Map((FIRST[facts.task] ?? []).map(([slug, why, when = {}], i) => [slug, { why, at: i + ((facts.n < (when.from ?? 0)) || (facts.n > (when.to ?? Infinity)) ? 20 : 0) }]))
+  const fit = [], not = []
+  for (const model of models) {
+    const why = whyNot(model, facts), known = order.get(model.slug)
+    if (why) not.push({ model, why })
+    else fit.push({ model, why: known?.why ?? model.about, at: known?.at ?? 40 })
+  }
+  fit.sort((a, b) => a.at - b.at)
+  return { first: fit.slice(0, 4), more: fit.slice(4), not }
+}
