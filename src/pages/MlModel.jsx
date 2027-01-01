@@ -61,11 +61,11 @@ function Near({ slug, family }) {
   )
 }
 
-/** The stage speaks first: its words and formulas would push down what is there below it already, on a phone by half a screen. So the buttons below it, the parts and the cards at the end come behind it, each at its place. After a while the rest comes in any case, and at once for somebody who goes `deep`. */
+/** The stage speaks first: its words and formulas would push down what is there below it already, on a phone by half a screen. So the buttons below it, the parts and the cards at the end come behind it, each at its place. After a while the rest comes in any case, later when a run is under way and its first step is near, and at once for somebody who goes `deep`. */
 function useBelow(t, deep) {
-  const said = useRead(t, (r) => r.count > 0), [below, setBelow] = useState(deep)
+  const [said, near] = useRead(t, (r) => [r.count > 0, r.state === 'running']), [below, setBelow] = useState(deep)
   useEffect(() => { lower().catch(() => {}) }, []) // fetched meanwhile
-  useEffect(() => { const late = setTimeout(() => setBelow(true), said ? 0 : 2500); return () => clearTimeout(late) }, [said])
+  useEffect(() => { const late = setTimeout(() => setBelow(true), said ? 0 : near ? 8000 : 2500); return () => clearTimeout(late) }, [said, near])
   return below
 }
 
