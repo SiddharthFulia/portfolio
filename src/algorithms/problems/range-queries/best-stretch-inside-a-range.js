@@ -75,6 +75,7 @@ export default {
     { name: 'A part that costs too much to cross', in: { charges: [0, 0, 0, 5, 3, -9, -9, 3, 4], calls: [['gain', 0, 8], ['gain', 4, 8], ['set', 5, 1], ['set', 6, 1], ['gain', 0, 8]] } },
     { name: 'Zeros between losses', in: { charges: [-2, 0, -2, 0, 0, -2], calls: [['gain', 0, 5], ['gain', 0, 0], ['gain', 2, 5]] } },
     { name: 'Largest numbers', in: { charges: [1000, 1000, -1000, 1000, 1000], calls: [['gain', 0, 4], ['set', 2, 1000], ['gain', 0, 4], ['set', 2, -1000], ['gain', 1, 3]] } },
+    { name: 'A single section that costs', in: { charges: [-5], calls: [['gain', 0, 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {

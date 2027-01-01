@@ -74,6 +74,7 @@ export default {
     { name: 'Single metres', in: { heights: [5, 5, 5, 5, 5, 5], calls: [['fill', 2, 2, 1], ['fill', 5, 5, 2], ['height', 1], ['height', 2], ['height', 3], ['height', 5]] } },
     { name: 'Layers in each other', in: { heights: [0, 0, 0, 0, 0, 0, 0], calls: [['fill', 0, 6, 1], ['fill', 1, 5, 1], ['fill', 2, 4, 1], ['fill', 3, 3, 1], ['height', 3], ['height', 1], ['height', 6]] } },
     { name: 'Every metre after three layers', in: { heights: range(1, 14), calls: [['fill', 0, 7, 30], ['fill', 5, 12, 40], ['fill', 8, 8, -9], ...range(0, 13).map((i) => ['height', i])] } },
+    { name: 'One question and nothing filled', in: { heights: [7], calls: [['height', 0]] } },
   ],
   large: [1000, 50000],
   random(r, size) {

@@ -64,6 +64,7 @@ export default {
     { name: 'Always in the middle', in: { better: [0, 1, 1, 2, 2, 3, 3] } },
     { name: 'First and last in turn', in: { better: [0, 1, 0, 3, 0, 5, 0] } },
     { name: 'One more than a power of two', in: { better: [0, 1, 0, 2, 4, 3, 1, 7, 5, 0, 10, 6, 6, 2, 13, 9, 16] } },
+    { name: 'Each one is beaten by all before', in: { better: [0, 1, 2, 3, 4] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 7)) { return { better: range(0, n).map((i) => r.int(0, i)) } },

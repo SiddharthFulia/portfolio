@@ -70,6 +70,7 @@ export default {
     { name: 'Below zero', in: { nums: [0, 0, 0], calls: [['add', 0, 2, -99], ['sum', 0, 2], ['add', 1, 1, 99], ['sum', 0, 1]] } },
     { name: 'More than 32 bits can hold', in: { nums: range(0, 3000).map(() => 0), calls: [['add', 0, 2999, 1000000], ['sum', 0, 2999], ['add', 0, 2499, 999999], ['sum', 1, 2998], ['add', 0, 2999, -1000000], ['sum', 0, 2999]] } },
     { name: 'All ranges after two additions', in: { nums: [3, 1, 4, 1, 5], calls: [['add', 1, 3, 10], ['add', 0, 2, 1], ...range(0, 5).flatMap((a) => range(a, 5).map((b) => ['sum', a, b]))] } },
+    { name: 'One question and nothing added', in: { nums: [7], calls: [['sum', 0, 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {

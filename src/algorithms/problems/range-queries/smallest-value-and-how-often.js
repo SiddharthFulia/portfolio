@@ -76,6 +76,7 @@ export default {
     { name: 'A price that joins the lowest one', in: { prices: [3, 4, 5, 6], calls: [['set', 2, 3], ['cheapest', 0, 3], ['set', 3, 3], ['cheapest', 0, 3], ['set', 3, 3], ['cheapest', 1, 3]] } },
     { name: 'All ranges of six stations', in: { prices: [2, 1, 2, 2, 1, 2], calls: range(0, 6).flatMap((a) => range(a, 6).map((b) => ['cheapest', a, b])) } },
     { name: 'Lowest and highest price', in: { prices: [999, 1, 999, 999], calls: [['cheapest', 2, 3], ['cheapest', 0, 3], ['set', 1, 999], ['cheapest', 0, 3]] } },
+    { name: 'A single station', in: { prices: [5], calls: [['cheapest', 0, 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {

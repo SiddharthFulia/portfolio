@@ -86,6 +86,7 @@ export default {
     { name: 'Each panel by itself', in: { power: [[1, 2, 4], [8, 16, 32]], calls: [['set', 0, 1, 64], ...range(0, 2).flatMap((r) => range(0, 3).map((c) => ['sum', r, c, r, c]))] } },
     { name: 'Rectangles in the middle', in: { power: [[9, 9, 9, 9, 9], [9, 1, 2, 3, 9], [9, 4, 5, 6, 9], [9, 7, 8, 1, 9], [9, 9, 9, 9, 9]], calls: [['sum', 1, 1, 3, 3], ['set', 2, 2, 0], ['sum', 1, 1, 3, 3], ['sum', 2, 1, 2, 3], ['sum', 1, 3, 3, 3]] } },
     { name: 'All clouds, then full sun', in: { power: [[99, 99], [99, 99]], calls: [['set', 0, 0, 0], ['set', 0, 1, 0], ['set', 1, 0, 0], ['set', 1, 1, 0], ['sum', 0, 0, 1, 1], ['set', 1, 0, 99], ['sum', 0, 0, 1, 1], ['sum', 1, 0, 1, 1]] } },
+    { name: 'A single panel', in: { power: [[9]], calls: [['sum', 0, 0, 0, 0]] } },
   ],
   large: [100, 200],
   random(r, n) {

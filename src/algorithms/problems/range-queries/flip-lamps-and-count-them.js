@@ -74,6 +74,7 @@ export default {
     { name: 'Two flips that overlap', in: { lamps: [1, 1, 0, 0, 1, 0], calls: [['flip', 0, 3], ['flip', 2, 5], ['count', 0, 5], ['count', 2, 3], ['count', 4, 5]] } },
     { name: 'All on, then all off', in: { lamps: [1, 1, 1, 1, 1, 1, 1], calls: [['count', 0, 6], ['flip', 0, 6], ['count', 0, 6], ['count', 3, 5]] } },
     { name: 'All stretches after three flips', in: { lamps: [0, 1, 1, 0, 1], calls: [['flip', 1, 3], ['flip', 0, 1], ['flip', 0, 4], ...range(0, 5).flatMap((a) => range(a, 5).map((b) => ['count', a, b]))] } },
+    { name: 'One question and no flip', in: { lamps: [1], calls: [['count', 0, 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {

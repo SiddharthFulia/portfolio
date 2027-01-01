@@ -69,6 +69,7 @@ export default {
     { name: 'High water outside of the range', in: { levels: [9, 1, 1, 1, 1, 1, 9], calls: [['above', 1, 5, 1], ['above', 1, 5, 0], ['above', 0, 5, 5], ['above', 1, 6, 5]] } },
     { name: 'All ranges of five hours', in: { levels: [2, 6, 4, 6, 1], calls: range(0, 5).flatMap((a) => range(a, 5).map((b) => ['above', a, b, 3])) } },
     { name: 'Dry and flooded', in: { levels: [0, 20000, 0, 20000], calls: [['above', 0, 3, 0], ['above', 0, 3, 19999], ['above', 0, 3, 20000], ['above', 2, 2, 0]] } },
+    { name: 'One question, just at the mark', in: { levels: [7], calls: [['above', 0, 0, 7]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {

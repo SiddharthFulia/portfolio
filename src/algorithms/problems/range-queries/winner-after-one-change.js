@@ -87,6 +87,7 @@ export default {
     { name: 'All equal, then each one weaker', in: { strength: [6, 6, 6, 6], changes: [[0, 5], [1, 5], [2, 5], [3, 5]] } },
     { name: 'The same robot every evening', in: { strength: [4, 8, 2, 7, 5, 1, 3, 6], changes: [[5, 9], [5, 8], [5, 7], [5, 100]] } },
     { name: 'Sixteen robots', in: { strength: range(0, 16).map((i) => (i * 7) % 16), changes: [[7, 0], [14, 0], [5, 0], [12, 99], [0, 99]] } },
+    { name: 'A single change', in: { strength: [3, 8], changes: [[0, 9]] } },
   ],
   large: [1024, 65536],
   random(r, size) {

@@ -67,6 +67,7 @@ export default {
     { name: 'All ranges of five numbers', in: { nums: [30, 10, 50, 20, 40], calls: range(0, 5).flatMap((a) => range(a, 5).map((b) => ['min', a, b])) } },
     { name: 'All equal', in: { nums: [6, 6, 6, 6, 6], calls: [['min', 0, 4], ['set', 3, 7], ['min', 3, 3], ['min', 2, 4]] } },
     { name: 'Lowest and highest value', in: { nums: [99, 99, -99], calls: [['min', 0, 1], ['min', 0, 2], ['set', 2, 99], ['min', 0, 2]] } },
+    { name: 'A single large number', in: { nums: [99], calls: [['min', 0, 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {

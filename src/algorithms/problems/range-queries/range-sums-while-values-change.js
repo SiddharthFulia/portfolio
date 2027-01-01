@@ -70,6 +70,7 @@ export default {
     { name: 'All ranges of five numbers', in: { nums: [1, 20, 300, 4, 50], calls: range(0, 5).flatMap((a) => range(a, 5).map((b) => ['sum', a, b])) } },
     { name: 'Every number becomes 0', in: { nums: [3, 1, 2], calls: [['set', 0, 0], ['set', 1, 0], ['set', 2, 0], ['sum', 0, 2]] } },
     { name: 'Largest numbers', in: { nums: [999, 999, 999, 0], calls: [['sum', 0, 3], ['set', 3, 999], ['sum', 0, 3]] } },
+    { name: 'One question and no change', in: { nums: [9], calls: [['sum', 0, 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {

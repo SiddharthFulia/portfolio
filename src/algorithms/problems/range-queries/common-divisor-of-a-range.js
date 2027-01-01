@@ -95,6 +95,7 @@ export default {
     { name: 'The odd one stands at the end', in: { ropes: [20, 40, 60, 80, 90], calls: [['divisor', 0, 3], ['divisor', 0, 4], ['divisor', 3, 4]] } },
     { name: 'All equally long', in: { ropes: [14, 14, 14], calls: [['divisor', 0, 2], ['set', 2, 21], ['divisor', 0, 2], ['set', 2, 14], ['divisor', 0, 2]] } },
     { name: 'Longest and shortest ropes', in: { ropes: [100000, 99999, 1, 100000], calls: [['divisor', 0, 1], ['divisor', 3, 3], ['divisor', 2, 3], ['set', 2, 50000], ['divisor', 2, 3]] } },
+    { name: 'A single rope', in: { ropes: [12], calls: [['divisor', 0, 0]] } },
   ],
   large: [1000, 20000],
   random(r, n) {

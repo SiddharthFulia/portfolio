@@ -74,6 +74,7 @@ export default {
     { name: 'The whole season twice', in: { prices: [4, 8, 1, 3, 7], calls: [['fill', 0, 4, 10], ['fill', 0, 4, 6], ['sum', 0, 4], ['sum', 3, 4]] } },
     { name: 'All ranges after three orders', in: { prices: [3, 1, 4, 1, 5], calls: [['fill', 1, 3, 10], ['fill', 0, 1, 7], ['fill', 3, 4, 2], ...range(0, 5).flatMap((a) => range(a, 5).map((b) => ['sum', a, b]))] } },
     { name: 'The highest price everywhere', in: { prices: range(0, 60).map(() => 1000), calls: [['sum', 0, 59], ['fill', 7, 48, 999], ['sum', 0, 59], ['fill', 0, 59, 1000], ['sum', 1, 58]] } },
+    { name: 'One question and nothing filled', in: { prices: [6], calls: [['sum', 0, 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {

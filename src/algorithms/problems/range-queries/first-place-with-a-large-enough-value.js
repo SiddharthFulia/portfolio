@@ -70,6 +70,7 @@ export default {
     { name: 'The largest number falls', in: { beds: [2, 9, 3, 4], calls: [['set', 1, 1], ['find', 0, 5], ['find', 0, 4], ['find', 0, 2], ['set', 3, 0], ['find', 0, 4], ['find', 1, 3]] } },
     { name: 'Several large ones, all starts', in: { beds: [1, 6, 1, 7, 6], calls: range(0, 5).flatMap((s) => [5, 7].map((x) => ['find', s, x])) } },
     { name: 'Nothing free, then everything', in: { beds: [0, 0, 0], calls: [['find', 0, 1], ['set', 1, 1000], ['find', 0, 1000], ['find', 2, 1]] } },
+    { name: 'No hut has a bed', in: { beds: [0], calls: [['find', 0, 1]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {

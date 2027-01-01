@@ -72,6 +72,7 @@ export default {
     { name: 'Zeros on both sides of the range', in: { factors: [0, -2, 5, 0], calls: [['sign', 1, 2], ['sign', 0, 2], ['sign', 1, 3]] } },
     { name: 'Only minus signs, all ranges', in: { factors: [-1, -1, -1, -1, -1], calls: range(0, 5).flatMap((a) => range(a, 5).map((b) => ['sign', a, b])) } },
     { name: 'A product no number can hold', in: { factors: range(0, 120).map((i) => (i % 40 ? 1000 : -1000)), calls: [['sign', 0, 119], ['sign', 1, 119], ['set', 60, 0], ['sign', 0, 119]] } },
+    { name: 'A single 0', in: { factors: [0], calls: [['sign', 0, 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 8)) {
