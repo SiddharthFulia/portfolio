@@ -9,6 +9,7 @@
 // Nothing runs while nothing moves: no frames, no textures, no canvases.
 import { getTier } from "../../../lib/perfTier";
 import { onFlight, inFlight } from "../flythrough/inFlight";
+import { breathe } from "../afterPaint";
 import { quiet } from "../quiet";
 import { COLS, LETTER, ROWS, drawLetters } from "./letters";
 import { FRAG, VERT } from "./shader";
@@ -110,6 +111,11 @@ const loaded = (img) => (img.complete && img.naturalWidth ? Promise.resolve() : 
 
 const live = (it) => items.get(it.canvas) === it && !dead;
 
+// All who came near while the shader was being built wait for the same promise.
+// One after the other, or together they hold up the page for half a second.
+let line = Promise.resolve();
+const turn = () => (line = line.then(breathe));
+
 async function prepare(it) {
   if (it.state !== "far" || dead || inFlight() || getTier() === "low") return;
   it.state = "loading";
@@ -118,7 +124,11 @@ async function prepare(it) {
     await ready;
     const img = it.root.querySelector("img");
     if (img) await loaded(img);
+    await turn();
     if (!live(it) || it.state !== "loading") return;
+    const r = it.root.getBoundingClientRect();
+    if (r.bottom < 0) { rest(it, "done"); it.played = true; return; } // passed meanwhile
+    if (r.top > window.innerHeight + AHEAD) { it.state = "far"; return; } // `near` tells when it comes back
     const from = img ? await createImageBitmap(img) : tile(it.hue);
     if (!live(it) || it.state !== "loading") { from.close?.(); return; }
     it.tex = texture(from);
