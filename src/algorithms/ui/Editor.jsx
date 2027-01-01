@@ -1,10 +1,11 @@
 // A small code editor: a text field on top of the same text in colour. Both grow
 // with the code and scroll together, because only the frame around them scrolls.
 //
-//   <Editor value lang label errorLine onChange onRun onRefuse />
+//   <Editor ref value lang label errorLine onChange onRun onRefuse onFocus />
+//     ref        { focus(), type(text), step(-1 | 1), undo(), tab() }, for a row of keys above the keyboard of a phone
 //     onRun      Ctrl+Enter
 //     onRefuse   a sentence, when more is typed or pasted than fits
-import { useEffect, useMemo, useRef } from 'react'
+import { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import { languageOf } from '../code/languages.js'
 import { LIMITS } from '../run/limits.js'
 import { Line } from './CodeView'
@@ -21,10 +22,33 @@ function type(el, text, from = el.selectionStart, to = el.selectionEnd) {
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-export default function Editor({ value, lang, label, errorLine, onChange, onRun, onRefuse }) {
-  const area = useRef(null), free = useRef(false)
+// Every line the selection touches, changed by f and written in one go.
+function eachLine(el, f) {
+  const { selectionStart: a, selectionEnd: b, value: v } = el
+  const from = v.lastIndexOf('\n', a - 1) + 1, end = v.indexOf('\n', b > a && v[b - 1] === '\n' ? b - 1 : b), to = end < 0 ? v.length : end
+  const old = v.slice(from, to), next = f(old.split('\n')).join('\n')
+  if (next === old) return
+  type(el, next, from, to)
+  if (old.includes('\n')) el.setSelectionRange(from, from + next.length)
+  else { const at = Math.max(from, a + next.length - old.length); el.setSelectionRange(at, at) }
+}
+
+const Colours = memo(function Colours({ value, lang, errorLine }) {
   const lines = useMemo(() => highlight(value, lang), [value, lang])
+  return <pre aria-hidden><code>{lines.map((of, i) => <Line key={i} n={i + 1} of={of} err={errorLine === i + 1} />)}</code></pre>
+})
+
+export default forwardRef(function Editor({ value, lang, label, errorLine, onChange, onRun, onRefuse, onFocus }, ref) {
+  const area = useRef(null), free = useRef(false)
   const { note } = languageOf(lang), step = lang === 'python' ? '    ' : '  '
+
+  useImperativeHandle(ref, () => ({
+    focus: () => area.current.focus({ preventScroll: true }),
+    type: (text) => { const el = area.current; if (PAIRS[text]) { const at = el.selectionStart; type(el, text + PAIRS[text]); el.setSelectionRange(at + 1, at + 1) } else type(el, text) },
+    step: (by) => { const el = area.current, at = Math.max(0, Math.min(el.value.length, (by < 0 ? el.selectionStart : el.selectionEnd) + by)); el.setSelectionRange(at, at) },
+    undo: () => document.execCommand('undo'),
+    tab: () => type(area.current, step),
+  }), [step])
 
   useEffect(() => {
     if (!errorLine) return
@@ -32,21 +56,11 @@ export default function Editor({ value, lang, label, errorLine, onChange, onRun,
     if (row && (row.offsetTop < box.scrollTop || row.offsetTop > box.scrollTop + box.clientHeight - 40)) box.scrollTop = row.offsetTop - box.clientHeight / 2
   }, [errorLine])
 
-  // Every line the selection touches, changed by f and written in one go.
-  const eachLine = (el, f) => {
-    const { selectionStart: a, selectionEnd: b, value: v } = el
-    const from = v.lastIndexOf('\n', a - 1) + 1, end = v.indexOf('\n', b > a && v[b - 1] === '\n' ? b - 1 : b), to = end < 0 ? v.length : end
-    const old = v.slice(from, to), next = f(old.split('\n')).join('\n')
-    if (next === old) return
-    type(el, next, from, to)
-    if (old.includes('\n')) el.setSelectionRange(from, from + next.length)
-    else { const at = Math.max(from, a + next.length - old.length); el.setSelectionRange(at, at) }
-  }
-
   const onKeyDown = (e) => {
     const el = e.currentTarget, { selectionStart: a, selectionEnd: b, value: v } = el
     if (e.nativeEvent.isComposing) return
-    if (e.key === 'Escape') { free.current = true; return }
+    // The first Escape frees the Tab key, the second one belongs to the page.
+    if (e.key === 'Escape') { if (!free.current) { free.current = true; e.preventDefault() } return }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onRun(); return }
     if (e.key === '/' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault()
@@ -90,14 +104,14 @@ export default function Editor({ value, lang, label, errorLine, onChange, onRun,
   return (
     <div className="alg-code alg-editor" data-lenis-prevent>
       <div className="alg-sheet">
-        <pre aria-hidden><code>{lines.map((of, i) => <Line key={i} n={i + 1} of={of} err={errorLine === i + 1} />)}</code></pre>
+        <Colours value={value} lang={lang} errorLine={errorLine} />
         <textarea
           ref={area} value={value} aria-label={label} aria-description="Tab indents. Press Escape, then Tab, to leave the editor. Control and Enter runs the code."
           spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" wrap="off" data-lang={lang}
           onChange={(e) => (e.target.value.length > LIMITS.code ? onRefuse(FULL) : onChange(e.target.value.replace(/\t/g, step)))}
-          onKeyDown={onKeyDown} onPaste={onPaste}
+          onKeyDown={onKeyDown} onPaste={onPaste} onFocus={() => onFocus?.(true)} onBlur={() => onFocus?.(false)}
         />
       </div>
     </div>
   )
-}
+})

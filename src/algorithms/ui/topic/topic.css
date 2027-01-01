@@ -206,9 +206,5 @@
 
 @media (max-width: 639px) { .tp-crumbs > .tp-opener { width: 44px; padding: 0; } .tp-crumbs > .tp-opener > span:not(.ant-btn-icon) { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* In the view to work in, one line has to hold everything. */
-[data-work] .tp-crumbs { flex: none; flex-direction: row-reverse; align-items: center; gap: 12px; }
-[data-work] .tp-crumbs > .tp-opener { width: 44px; padding: 0; }
-[data-work] .tp-crumbs > .tp-opener > span:not(.ant-btn-icon) { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 1599px) { [data-work] .tp-crumbs > .alg-trail a:nth-child(2)::after { content: none; } [data-work] .tp-crumbs > .alg-trail a:nth-child(3) { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { .tp-frame :is(a, button, svg, summary) { transition: none !important; } }
