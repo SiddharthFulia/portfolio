@@ -45,7 +45,7 @@ export const WORDS = {
   RATE_MINUTE: { title: 'That was a bit fast', say: 'Only a few runs can be started in one minute.', ways: ['retry', 'here'] },
   RATE_DAY: { title: 'No more runs there today', say: 'You have started as many runs as one person may in a day. In this browser there is no such limit.', ways: ['here', 'signIn'] },
   TIME_USED: { title: 'Your time there is used up for today', say: 'The server and the card are shared, so everybody has the same time in a day. In this browser there is no limit.', ways: ['here', 'signIn'] },
-  PIECES_USED: { title: 'You have sent as much as one day allows', say: 'The run rests and keeps what it has learned. Go on tomorrow, or train in this browser, where nothing has to be sent.', ways: ['here', 'signIn'] },
+  PIECES_USED: { title: 'More than one day allows', say: ({ data }) => (data?.bytes ? `This training would send ${size(data.bytes)}, and ${size(data.left ?? 0)} are left for you today. Take a sample of the file, or train in this browser, where nothing has to be sent.` : 'The run rests and keeps what it has learned. Go on tomorrow, or train in this browser, where nothing has to be sent.'), ways: ['here', 'signIn'] },
   TOO_MANY: { title: 'You have enough runs there already', say: 'Each person can have a few that wait, work or rest. Stop one of them, or train in this browser.', ways: ['saved', 'here'] },
   QUEUE_FULL: { title: 'The line is full', say: 'So many people are waiting that a place in the line would take too long. Try again in a few minutes.', ways: ['here', 'retry'] },
   BUSY: { title: 'Very busy right now', own: true, say: 'The server had no hand free for this run. Try it again in a moment.', ways: ['retry', 'here'] },

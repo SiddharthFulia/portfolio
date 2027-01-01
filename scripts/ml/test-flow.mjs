@@ -134,6 +134,9 @@ same('a score that everybody knows', it.scoreOf({ scores: { test: { accuracy: 0.
 ok('one of the model alone waits for its name', it.scoreOf({ scores: { test: { noise: 0.25 } } }).label === null); same('and is written as the model says', it.scoreOf({ scores: { test: { noise: 0.25 } } }, { noise: { label: 'Rows in no group', better: 'down', form: 'percent' } }), { key: 'noise', label: 'Rows in no group', text: '25%' })
 same('a name that is missing is made of words', it.scoreOf({ scores: { train: { meanSurprise: -1.234 } } }, {}), { key: 'meanSurprise', label: 'Mean surprise', text: '−1.23' }); ok('no scores, no number', it.scoreOf({ scores: null }) === null && it.scoreOf({ scores: { test: { a: null } } }) === null)
 
+/* ── A file that is more than one day allows: refused at the order, nothing rests ── */
+{ const at = (data) => it.wordsFor({ code: 'PIECES_USED', message: 'm', data }).say; ok('a refused order says how much it is, and not that a run rests', /would send 6\.1 GB, and 4(\.0)? GB are left/.test(at({ bytes: 6573497280, left: 4294967296 })) && !/rests/.test(at({ bytes: 6573497280, left: 4294967296 })), at({ bytes: 6573497280, left: 4294967296 })); ok('in the middle of a run it rests', /The run rests/.test(at(null))) }
+
 /* ── Requests ── */
 const turn = (...list) => { asked.length = 0; let i = 0; answer = () => list[Math.min(i++, list.length - 1)] }
 turn({ json: { data: { runs: 1 } } }); same('an answer', await it.getStatus(), { runs: 1 }); ok('the key travels in the header only', asked[0].headers['x-client-key']?.length >= 24 && !asked[0].url.includes(asked[0].headers['x-client-key']))
