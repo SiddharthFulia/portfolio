@@ -152,7 +152,7 @@ export default {
       *steps({ root, dials, numbers }) {
         const m = machine(root), v = passed(m), shown = []
         const draw = (at, say, vars, tone) => ({ at, say, vars, tree: { cells: m.value.map((_, i) => sign(m, i)), kids: m.kids, root: 0, tone, notes: Object.fromEntries(m.value.map((_, i) => i).filter((i) => m.kids[i].length || v[i] !== m.value[i]).map((i) => [i, v[i]])) }, shown: { cells: [...shown, ...Array(dials.length - shown.length).fill('')], tone: { kept: range(0, shown.length) } } })
-        yield draw('begin', `Work out every box once, from the lowest level up. The display begins with ${v[0]}.`, {}, { kept: range(0, m.value.length).filter((i) => m.kids[i].length) })
+        yield draw(m.kids[0].length ? ['own', 'begin'] : 'own', `${m.kids[0].length ? 'Work out every box once, from the lowest level up.' : 'There is no box, only one dial.'} The display begins with ${v[0]}.`, {}, { kept: range(0, m.value.length).filter((i) => m.kids[i].length) })
         for (const [k, d] of dials.entries()) {
           let i = m.dials[d]
           const way = [i], was = m.value[i]
@@ -190,7 +190,7 @@ def display_after_turns(root, dials, numbers):
             waiting += [low[i] + 1, low[i]]
         else:
             ends.append(i)
-    value = [part.value % m for part in parts]
+    value = [part.value % m for part in parts]                   #@ own
     for i in range(len(parts) - 1, -1, -1):
         if low[i]:
             a, b = value[low[i]], value[low[i] + 1]
@@ -224,7 +224,7 @@ function displayAfterTurns(root, dials, numbers) {
     if (low[i]) waiting.push(low[i] + 1, low[i]);
     else ends.push(i);
   }
-  const value = parts.map((part) => ((part.value % m) + m) % m);
+  const value = parts.map((part) => ((part.value % m) + m) % m);  //@ own
   for (let i = parts.length - 1; i >= 0; i--) {
     if (!low[i]) continue;
     const a = value[low[i]], b = value[low[i] + 1];
@@ -271,7 +271,7 @@ class Solution {
     }
     long[] value = new long[parts.size()];
     for (int i = parts.size() - 1; i >= 0; i--) {
-      if (low[i] == 0) { value[i] = Math.floorMod(kind[i], m); continue; }
+      if (low[i] == 0) { value[i] = Math.floorMod(kind[i], m); continue; }  //@ own
       long a = value[low[i]], b = value[low[i] + 1];
       value[i] = (kind[i] == 1 ? a + b : a * b) % m;             //@ begin
     }
@@ -317,7 +317,7 @@ vector<int> displayAfterTurns(TreeNode* root, const vector<int>& dials,
   }
   vector<long long> value(parts.size());
   for (int i = (int)parts.size() - 1; i >= 0; i--) {
-    if (!low[i]) { value[i] = (kind[i] + m) % m; continue; }
+    if (!low[i]) { value[i] = (kind[i] + m) % m; continue; }     //@ own
     long long a = value[low[i]], b = value[low[i] + 1];
     value[i] = (kind[i] == 1 ? a + b : a * b) % m;               //@ begin
   }
