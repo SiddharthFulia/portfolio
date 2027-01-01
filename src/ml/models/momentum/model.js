@@ -81,25 +81,26 @@ function* train({ params, way, look }) {
   const own = tuned ? 2 / (big + small) : Math.min(eta, 0.99 * limit), plain = walkWith(land, start, { way: 'heavy', eta: own, beta: 0, rounds });
   const plainAt = (k) => { const j = Math.min(k, plain.last); return [plain.X[2 * j], plain.X[2 * j + 1]]; };
   const of = Math.max(1, lost ? last + 1 : last), values = (k) => ({ loss: loss(k), plain: land.f(...plainAt(k)), energy: loss(k) - land.least + (step(k)[0] ** 2 + step(k)[1] ** 2) / (2 * eta) });
+  const bestOf = (k = last) => { let best = k; for (let j = 0; j <= last; j++) if (loss(j) < loss(best)) best = j; return best; };
+  const ends = () => (lost ? { ...values(bestOf()), plain: values(last).plain } : values(last));         // the last frame shows what comes back
   const result = (k) => {
-    let best = k;
-    if (lost) for (let j = 0; j <= last; j++) if (loss(j) < loss(best)) best = j;
+    const best = lost ? bestOf(k) : k;
     const end = way === 'restart' ? {} : { equation: equation(land, start, how, [Math.max(1, last)])[0].slice(0, 2) };
     return { ground, stretch, theta: Float64Array.from(place(best)), ahead: k === last && !lost ? [...walk.y] : place(best), loss: loss(best), steps: best, rate: eta, momentum: beta, restarts: back.filter((j) => j <= k).length, ...end };
   };
   const keep = look ? thin(of, 104) : (k) => k % 1000 === 0, paint = look ? pictures() : null;
   const open = tuned ? `From the bends ${num(big)} and ${num(small)} follow the rate ${num(eta)} and the momentum ${num(beta)}.`
     : way === 'growing' || way === 'restart' ? `The walk starts at rest at ${spot(start)}. The momentum grows from 0 towards 1, the rate is ${num(eta)}.` : `The walk starts at rest at ${spot(start)}. Each step keeps ${num(beta)} of the speed, the rate is ${num(eta)}.`;
-  if (yield look ? { phase: 'start', step: 0, of, say: open, eq: tuned ? 'tuned' : 'oscillator', put: { eta: num(eta), beta: num(beta) }, values: values(0), views: paint.views(0, true) } : { phase: 'start', step: 0, of, values: values(0) }) return result(0);
+  if (yield look ? { phase: 'start', step: 0, of, say: open, eq: tuned ? 'tuned' : 'oscillator', put: { eta: num(eta), ...(way === 'growing' || way === 'restart' ? {} : { beta: num(beta) }) }, values: values(0), views: paint.views(0, true) } : { phase: 'start', step: 0, of, values: values(0) }) return result(0);
 
   for (let k = 1, seen = 0; k <= of; k++) {
     const over = k === of, now = Math.min(k, last), before = Math.max(0, now - 1), turned = back.includes(k);
-    if (!look) { if (over || keep(k)) { if (yield { phase: over ? 'done' : 'step', step: k, of, values: values(now) }) return result(now); } continue; }
+    if (!look) { if (over || keep(k)) { if (yield { phase: over ? 'done' : 'step', step: k, of, values: over ? ends() : values(now) }) return result(now); } continue; }
     const near = k <= 3 && !over, part = way === 'growing' || way === 'restart' ? (k > 1 ? (k - 2) / (k + 1) : 0) : beta;
     if (near) {
       const at = ahead(way) ? [place(before)[0] - part * step(before)[0], place(before)[1] - part * step(before)[1]] : place(before), g = land.slope(...at), v = [V[2 * k], V[2 * k + 1]];
       if (ahead(way)) yield { phase: 'ahead', step: k - 1, of, say: k === 1 ? `There is no speed yet, so looking ahead shows the start ${spot(at)}.` : part === 0 ? `The momentum is still 0, so looking ahead stays at ${spot(at)}.` : `With ${num(part)} of its speed the walk would come to ${spot(at)}. The slope is measured there.`, eq: 'ahead', put: { beta: num(part), y: spot(at) }, values: values(before) };
-      yield { phase: 'slope', step: k - 1, of, say: `At ${spot(at)} the slope is ${spot(g)}.`, eq: 'slope', put: { g: spot(g) }, values: values(before) };
+      yield { phase: 'slope', step: k - 1, of, say: `At ${spot(at)} the slope is ${spot(g)}.`, eq: 'slope', put: { '\\nabla L(\\theta)': spot(g) }, values: values(before) };
       yield { phase: 'speed', step: k - 1, of, say: k === 1 || part === 0 ? `${k === 1 ? 'The speed was zero' : 'None of the old speed is kept'}, so the speed is the slope: ${spot(v)}.` : `${num(part)} of the old speed plus the new slope makes the speed ${spot(v)}.`, eq: 'velocity', put: { beta: num(part), v: spot(v) }, values: values(before) };
     }
     if (turned && seen < 8) {
@@ -108,18 +109,19 @@ function* train({ params, way, look }) {
       if (!over) continue;
     }
     if (!(near || over || keep(k))) { paint.pass(now); continue; }
-    const frame = { phase: over ? 'done' : 'step', step: k, of, values: values(now), views: paint.views(now, false) };
+    const frame = { phase: over ? 'done' : 'step', step: k, of, values: over ? ends() : values(now), views: paint.views(now, false) };
+    if (over && lost) { const b = bestOf(); frame.views.surface.at = inside(land, place(b)); frame.views.flow.at = paint.where(b); }
     if (over) Object.assign(frame, ending());
     else if (near) { const old = land.slope(...place(before)), alone = [place(before)[0] - eta * old[0], place(before)[1] - eta * old[1]]; Object.assign(frame, { say: k === 1 ? `Step 1 goes to ${spot(place(k))}, as plain descent would.` : `Step ${k} goes to ${spot(place(k))}. The slope alone would lead to ${spot(alone)}.`, eq: 'step', put: { eta: num(eta) } }); }
-    else Object.assign(frame, { say: `Step ${k}: the loss is ${num(loss(k))}. Plain descent has ${num(land.f(...plainAt(k)))} after as many steps.`, eq: way === 'growing' ? 'bound' : 'oscillator', put: way === 'growing' ? { k, L: num(loss(k) - land.least) } : { t: num(k * r) } });
+    else Object.assign(frame, { say: `Step ${num(k)}: the loss is ${num(loss(k))}. Plain descent has ${num(land.f(...plainAt(k)))} after as many steps.`, eq: way === 'growing' ? 'bound' : 'oscillator', put: way === 'growing' ? { k, L: num(loss(k) - land.least) } : { t: num(k * r) } });
     if (yield frame) return result(now);
   }
   return result(last);
 
   function ending() {
-    if (lost) return { say: `The steps are too long: after ${of} steps the loss is out of all bounds. The best place on the way is kept.`, eq: 'step', put: { eta: num(eta) } };
+    if (lost) return { say: `The steps are too long: after ${num(of)} steps the loss is out of all bounds. Kept: ${bestOf() ? `step ${num(bestOf())}` : 'the start'}, the best place on the way, with a loss of ${num(loss(bestOf()))}.`, eq: 'step', put: { eta: num(eta) } };
     const gap = paint.gap(last), tail = way === 'restart' ? ` The speed was set to zero ${back.length} ${back.length === 1 ? 'time' : 'times'}.` : ` The equation ends ${num(gap)} away.`;
-    return { say: `After ${last} steps the loss is ${num(loss(last))}, plain descent has ${num(land.f(...plainAt(last)))}.${tail}`, eq: way === 'growing' ? 'bound' : tuned ? 'tuned' : 'oscillator', put: { k: last } };
+    return { say: `After ${num(last)} steps the loss is ${num(loss(last))}, plain descent has ${num(land.f(...plainAt(last)))}.${tail}`, eq: way === 'growing' ? 'bound' : tuned ? 'tuned' : 'oscillator', put: tuned ? { eta: num(eta), beta: num(beta) } : { k: last } };
   }
 
   /* ── The place and the speed along the flat direction, both directions over time, the loss as a power of ten ── */
@@ -146,6 +148,7 @@ function* train({ params, way, look }) {
     move(0, true);
     return {
       pass: (k) => move(k, false),
+      where: (k) => [Q(k), P(k)],
       gap: (k) => { const z = equation(land, start, how, [k])[0], p = place(k); return Math.hypot(z[0] - p[0], z[1] - p[1]); },
       views(k, whole) {
         if (!whole && !(lost && k === last && k >= of - 1)) move(k, true);

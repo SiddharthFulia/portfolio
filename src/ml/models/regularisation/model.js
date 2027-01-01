@@ -125,7 +125,7 @@ function ladder(way, { top, rows, tries }) {
   if (way === 'size') return Array.from({ length: top + 1 }, (_, q) => ({ ...base, q, at: q, name: q === 0 ? 'No column' : q === 1 ? '1 column' : `${q} columns` }));
   if (way === 'data') {
     const from = Math.log10(rows), list = [...new Set(even(from, from + 1.5, tries).map((v) => Math.round(10 ** v)))];
-    return list.map((n) => ({ ...base, n, at: Math.log10(n), name: `${n} rows` }));
+    return list.map((n) => ({ ...base, n, at: Math.log10(n), name: `${say(n)} rows` }));
   }
   return even(-4, way === 'l1' ? 0 : 0.5, tries).map((e) => {
     const lam = 10 ** e;
@@ -330,7 +330,7 @@ function* train({ params, way, rng, look, data }) {
       step++;
       ended = yield {
         phase: 'train', step, of, values, eq: law, put: way === 'size' ? { p: set.q, n: set.n } : way === 'data' ? { n: set.n } : way === 'noise' ? { s: say(set.s) } : { lambda: say(set.lam) },
-        say: `${set.name}: ${samples} samples give ${samples} curves. At the right end they swing by ±${say(one.swing[PLACES - 1])}, in the middle by ±${say(one.swing[PLACES / 2])}.${way === 'l1' ? ` On average ${say(zero / samples, 2)} of ${top} weights are 0.` : ''}`,
+        say: `${set.name}: ${samples} samples give ${samples} curves. At the right end they swing by ±${say(one.swing[PLACES - 1])}, in the middle by ±${say(one.swing[PLACES / 2])}.${way === 'l1' ? ` On average ${say(zero / samples, 2)} of ${top} ${top === 1 ? 'weight is' : 'weights are'} 0.` : ''}`,
         views: view({ plane: { ...paint.points(now.x, now.Y.subarray(0, set.n)), lines: paint.fits(one, false) }, bars: paint.bars(one.thetas), series: { at: set.at }, flow: flow(set, one, now) }),
       };
       if (ended) break;
@@ -343,10 +343,10 @@ function* train({ params, way, rng, look, data }) {
   const last = table[table.length - 1], start = table[0];
   if (!ended) {
     yield look
-      ? { phase: 'choose', step: of, of, values: { loss: last.train, held: last.total, bias: last.bias, variance: last.variance }, eq: 'split', put: { 'B^2': say(best.bias), V: say(best.variance), 'sigma^2': say(sigma * sigma) },
-        say: `Lowest error on new rows: ${say(best.total)}, at ${best.set.name.replace(/^[NL](?=o)/, (s) => s.toLowerCase())}. The first setting had ${say(start.total)}, the last ${say(last.total)}.`,
+      ? { phase: 'choose', step: of, of, values: { loss: best.train, held: best.total, bias: best.bias, variance: best.variance }, eq: 'split', put: { 'B^2': say(best.bias), V: say(best.variance), 'sigma^2': say(sigma * sigma) },
+        say: `Kept: ${best.set.name.replace(/^[NL](?=o)/, (s) => s.toLowerCase())}, with the lowest error on new rows, ${say(best.total)}. The first setting had ${say(start.total)}, the last ${say(last.total)}.`,
         views: view({ plane: { ...paint.points(places(best.set.n), best.set.n === now.x.length ? now.Y.subarray(0, best.set.n) : draw(best.set.n).Y.subarray(0, best.set.n)), lines: paint.fits(best, true) }, bars: paint.bars(best.thetas), series: { at: best.set.at } }) }
-      : { phase: 'choose', step: of, of, values: { loss: last.train, held: last.total, bias: last.bias, variance: last.variance } };
+      : { phase: 'choose', step: of, of, values: { loss: best.train, held: best.total, bias: best.bias, variance: best.variance } };
   }
   return pack();
 }

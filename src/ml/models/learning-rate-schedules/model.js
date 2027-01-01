@@ -76,19 +76,19 @@ function* train({ params, way, rng, look }) {
     const phase = rising ? 'up' : way === 'constant' || ((way === 'step' || way === 'plateau') && !jump) ? 'hold' : 'down', height = hero.loss - land.least;
     const eq = way === 'constant' ? 'update' : way;
     const frame = { phase, step, of: rounds, values, eq, put: { k, '\\eta_k': say(rate) }, views: paint.now() };
-    if (phase === 'up') frame.say = test ? `Step ${step}: the rate is ${say(rate)}, the loss is ${say(hero.loss)}. ${hero.loss > trace[0][1] + land.least ? 'It is higher than at the start.' : `That is ${say(height)} above the lowest.`}` : `Step ${step}: the rate goes up to ${say(rate)}, ${Math.round((100 * rate) / params.rate)} % of its highest. The loss is ${say(hero.loss)}.`;
-    else if (jump) frame.say = way === 'plateau' ? `Step ${step}: for more than ${params.patience} steps the loss was not better. The rate falls from ${say(past)} to ${say(rate)}.` : `Step ${step}: time for the next fall. The rate goes from ${say(past)} to ${say(rate)}.`;
-    else if (phase === 'hold') frame.say = way === 'plateau' ? `Step ${step}: the rate stays ${say(rate)}. ${hero.plan.bad ? `No better loss for ${hero.plan.bad} ${hero.plan.bad === 1 ? 'step' : 'steps'}, the limit is ${params.patience}.` : 'The loss is the best so far.'} It is ${say(hero.loss)}.` : `Step ${step}: rate ${say(rate)} times a slope of ${say(slope)}. The loss is ${say(hero.loss)}, ${say(height)} above the lowest.`;
-    else frame.say = `Step ${step}: the rate ${rate > 0.995 * params.rate ? `is still close to its highest, ${say(params.rate)}` : `has come down to ${say(rate)}`}. The loss is ${say(hero.loss)}, ${say(height)} above the lowest.`;
+    if (phase === 'up') frame.say = test ? `Step ${say(step)}: the rate is ${say(rate)}, the loss is ${say(hero.loss)}. ${hero.loss > trace[0][1] + land.least ? 'It is higher than at the start.' : `That is ${say(height)} above the lowest.`}` : `Step ${say(step)}: the rate goes up to ${say(rate)}, ${Math.round((100 * rate) / params.rate)} % of its highest. The loss is ${say(hero.loss)}.`;
+    else if (jump) frame.say = way === 'plateau' ? `Step ${say(step)}: for more than ${params.patience} steps the loss was not better. The rate falls from ${say(past)} to ${say(rate)}.` : `Step ${say(step)}: time for the next fall. The rate goes from ${say(past)} to ${say(rate)}.`;
+    else if (phase === 'hold') frame.say = way === 'plateau' ? `Step ${say(step)}: the rate stays ${say(rate)}. ${hero.plan.bad ? `No better loss for ${hero.plan.bad} ${hero.plan.bad === 1 ? 'step' : 'steps'}, the limit is ${params.patience}.` : 'The loss is the best so far.'} It is ${say(hero.loss)}.` : `Step ${say(step)}: rate ${say(rate)} times a slope of ${say(slope)}. The loss is ${say(hero.loss)}, ${say(height)} above the lowest.`;
+    else frame.say = `Step ${say(step)}: the rate ${rate > 0.995 * params.rate ? `is still close to its highest, ${say(params.rate)}` : `has come down to ${say(rate)}`}. The loss is ${say(hero.loss)}, ${say(height)} above the lowest.`;
     if (yield frame) break;
     if (!over) continue;
     if (test && found) { if (yield { phase: 'read', step, of: rounds, values, eq: 'test', put: { '\\eta_{\\text{low}}': say(found.lowest) }, say: `The loss fell fastest at a rate of ${say(found.steepest)}, was lowest at ${say(found.lowest)} and then ${hero.lost || step < rounds ? 'shot up' : 'did not get better'}.`, views: paint.read(found) }) break; }
-    const far = lowest(land, hero.theta).at, [bend] = bendsAt(land, ...hero.theta), most = safeRate(land);
+    const far = lowest(land, hero.theta).at, bend = Math.max(bendsAt(land, ...land.start)[0], bendsAt(land, ...lowest(land).at)[0]), most = safeRate(land);  // the steepest bend at the start and at the goal, not where the walk has flown to
     yield {
       phase: 'done', step, of: rounds, values, eq: test ? 'test' : 'clock', put: test ? { '\\eta_{\\text{max}}': say(found.good) } : { '\\tau': say(hero.clock) },
       say: test ? `A third of the rate with the lowest loss is ${say(found.good)}. ${found.good < most ? `That is below ${say(most)}, where steps become too long at the lowest place.` : `That is too much: this ground allows only ${say(most)}. Without noise the loss grows too late.`}`
         : hero.lost ? `The loss grows without end: the steps are too long.${bend > 0 ? ` Where the ground bends by ${say(bend)}, a rate must stay below ${say(2 / bend)}.` : ''}`
-          : `After ${step} steps the loss is ${say(height)} above the lowest, ${say(Math.hypot(hero.theta[0] - far[0], hero.theta[1] - far[1]))} away from that place. All rates add up to ${say(rates.reduce((a, b) => a + b, 0))}.`,
+          : `After ${say(step)} steps the loss is ${say(height)} above the lowest, ${say(Math.hypot(hero.theta[0] - far[0], hero.theta[1] - far[1]))} away from that place. All rates add up to ${say(rates.reduce((a, b) => a + b, 0))}.`,
     };
     break;
   }

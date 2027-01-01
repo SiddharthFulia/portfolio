@@ -1,8 +1,10 @@
 // Gradient descent on losses of two parameters: every step goes against the slope.
 // Four ways to choose how far: a fixed rate, a rate that is tried out, the best length along the direction, and steps of different length beside the flow.
 import { thin } from '../../core/fit.js';
-import { bendsAt, choices, flowAt, landscape, lowest } from '../_landscapes/landscapes.js';
+import { bendsAt, choices, flowAt, inside, landscape, lowest } from '../_landscapes/landscapes.js';
 import { STARTS, between, heights, judged, num, pair, settle, spot, startOf, walkOf } from '../_landscapes/walk.js';
+
+const times = (k) => (k === 1 ? 'one round' : `${num(k)} rounds`);
 
 const length = (g) => Math.hypot(g[0], g[1]);
 
@@ -50,7 +52,7 @@ function* train({ params, way, rng, look }) {
   const { ground, stretch, rate, rounds } = params, land = landscape(ground, { stretch }), start = startOf(land, params.start, rng);
   const big = bendsAt(land, ...lowest(land, start).at)[0], limit = 2 / big, eta = rate * limit, parts = way === 'flow' ? [1, 2, 4, 8] : [1];
   const theta = Float64Array.from(start), g = new Float64Array(2), keep = look ? thin(rounds, parts.length > 1 ? 90 : 110) : () => false;
-  let loss = land.fg(theta, g), best = loss, kept = [...theta], t = eta, done = 0;
+  let loss = land.fg(theta, g), best = loss, kept = [...theta], keptIn = 0, t = eta, done = 0;
   let time = 0;
   const first = loss, steep0 = length(g), result = () => ({ ground, stretch, theta: Float64Array.from(kept), loss: best, steps: done, rate: eta, flow: flowAt(land, start, [0, time])[1] });
   const rest = look ? settle(land, start) : null, walk = look ? walkOf(land, { curve: rest.curve }) : null;
@@ -78,12 +80,12 @@ function* train({ params, way, rng, look }) {
   if (look) walk.add(theta);
   const opening = way === 'search' || way === 'steepest' ? `The start is ${spot(theta)}, the loss ${num(loss)}. Here the ground bends by up to ${num(big)} near the lowest place.`
     : `The start is ${spot(theta)}, the loss ${num(loss)}. The limit 2/λ is ${num(limit)}, the rate is ${num(eta)}.`;
-  if (yield look ? { phase: 'start', step: 0, of: rounds, say: opening, eq: 'limit', put: { lambda: num(big), eta: num(eta) }, values: values(), views: views(true, lineFrom(land, theta, g), eta) }
+  if (yield look ? { phase: 'start', step: 0, of: rounds, say: opening, eq: 'limit', put: { '\\lambda_{\\max}': num(big), ...(way === 'search' || way === 'steepest' ? {} : { eta: num(eta) }) }, values: values(), views: views(true, lineFrom(land, theta, g), eta) }
     : { phase: 'start', step: 0, of: rounds, values: values() }) return result();
 
   for (let round = 1; round <= rounds; round++) {
-    const near = look && round <= 3, before = loss, line = lineFrom(land, theta, g), old = [...theta], steep = length(g);
-    if (near) yield { phase: 'slope', step: round - 1, of: rounds, say: `At ${spot(theta)} the loss changes by ${num(g[0])} per unit of a and by ${num(g[1])} per unit of b.`, eq: 'slope', put: { a: num(g[0]), b: num(g[1]) }, values: values(), views: along(line, way === 'search' || way === 'steepest' ? t : eta) };
+    const near = look && round <= 3, before = loss, line = lineFrom(land, theta, g), old = [...theta];
+    if (near) yield { phase: 'slope', step: round - 1, of: rounds, say: `At ${spot(theta)} the loss changes by ${num(g[0])} per unit of a and by ${num(g[1])} per unit of b.`, eq: 'slope', put: { '\\partial L/\\partial a': num(g[0]), '\\partial L/\\partial b': num(g[1]) }, values: values(), views: along(line, way === 'search' || way === 'steepest' ? t : eta) };
     let tries = 1;
     if (way === 'search') { ({ t, tries } = searched(line, loss, round === 1 ? eta : 2 * t)); } else if (way === 'steepest') ({ t, tries } = lowestAlong(line, t || eta));
     else t = eta;
@@ -97,19 +99,23 @@ function* train({ params, way, rng, look }) {
       if (look && (round <= 160 || keep(round))) c.path.push([Math.min(land.x[1], Math.max(land.x[0], c.theta[0])), Math.min(land.y[1], Math.max(land.y[0], c.theta[1]))]);
     }
     const lost = !(loss - land.least <= 1e4 * (first - land.least + 1)), slow = length(g) <= 1e-12 * (1 + steep0) || t === 0;
-    if (lost) { theta[0] = old[0]; theta[1] = old[1]; loss = land.fg(theta, g); done = round - 1; } else if (loss <= best) { best = loss; kept = [theta[0], theta[1]]; }
-    const over = lost || slow || round === rounds;
+    const gone = loss, over = lost || slow || round === rounds;
+    if (!lost && loss <= best) { best = loss; kept = [theta[0], theta[1]]; keptIn = round; }
+    const back = lost || (over && !flows && loss - best > 1e-8 * (1 + first - land.least));       // more than the last digits shake
+    if (!lost && look) walk.add(theta, near || over || keep(round));
+    if (back) { theta.set(kept); loss = land.fg(theta, g); done = round - (lost ? 1 : 0); }        // the last frame shows what comes back: the best place
     if (!look) { if (over || round % 1000 === 0) { if (yield { phase: over ? 'done' : 'step', step: round, of: rounds, values: values() }) break; } if (over) break; continue; }
-    if (!lost) walk.add(theta, near || over || keep(round));
-    if (lost) {
-      yield { phase: 'done', step: round, of: rounds, say: `The steps are too long: after ${round} rounds the loss is 10,000 times as high as at the start. The best place so far is kept.`, eq: 'limit', put: { eta: num(eta), limit: num(limit) }, values: values(), views: { bars: bars() } };
+    if (back) {
+      const at = inside(land, kept), which = keptIn ? `round ${num(keptIn)}` : 'the start';
+      yield { phase: 'done', step: round, of: rounds, say: lost ? `The steps are too long: after ${times(round)} the loss is more than 10,000 times as high as at the start. Kept: ${which}, with a loss of ${num(best)}.` : `After ${times(round)} the loss is ${num(gone)}. It was lower before. Kept: ${which}, with a loss of ${num(best)} at ${spot(kept)}.`, eq: 'limit', put: { eta: num(eta), '\\lambda_{\\max}': num(big) },
+        values: flows ? { ...values(), fromFlow: far(kept, keptIn) } : values(), views: { surface: { at }, flow: { at }, ...(flows ? {} : { bars: bars() }) } };
       break;
     }
     if (!(near || over || keep(round))) continue;
     const frame = { phase: over ? 'done' : 'step', step: round, of: rounds, values: values(), views: views(false, over ? null : line, t) };
-    if (over) Object.assign(frame, { say: ending(round, slow), eq: flows ? 'euler' : 'rate', put: flows ? { gap: num(far(theta, round)) } : { k: round, L: num(loss) } });
-    else if (flows) Object.assign(frame, { phase: round % 2 || near ? 'step' : 'compare', say: round % 2 || near ? `Time ${num(round * eta)}: the full steps stand at ${spot(theta)}, the flow at ${spot(flows[round])}.` : `Time ${num(round * eta)}: full steps are ${num(far(theta, round))} away from the flow, steps of 1/8 only ${num(far(crowd[2].theta, round))}.`, eq: round % 2 || near ? 'step' : 'euler', put: { t: num(round * eta) } });
-    else Object.assign(frame, { say: `Round ${round}: ${between(old, theta)}. The loss ${pair(before, loss)}.`, eq: 'step', put: { eta: num(t), slope: num(steep) } });
+    if (over) Object.assign(frame, { say: ending(round, slow), eq: flows ? 'euler' : 'rate', put: flows ? { k: round, eta: num(eta) } : { k: round } });
+    else if (flows) Object.assign(frame, { phase: round % 2 || near ? 'step' : 'compare', say: round % 2 || near ? `Time ${num(round * eta)}: the full steps stand at ${spot(theta)}, the flow at ${spot(flows[round])}.` : `Time ${num(round * eta)}: full steps are ${num(far(theta, round))} away from the flow, steps of 1/8 only ${num(far(crowd[2].theta, round))}.`, eq: round % 2 || near ? 'step' : 'euler', put: round % 2 || near ? { eta: num(eta) } : { k: round, eta: num(eta) } });
+    else Object.assign(frame, { say: `Round ${num(round)}: ${between(old, theta)}. The loss ${pair(before, loss)}.`, eq: 'step', put: { eta: num(t) } });
     if (yield frame) break;
     if (over) break;
   }
@@ -118,8 +124,8 @@ function* train({ params, way, rng, look }) {
   function ending(round, slow) {
     if (flows) return `At the time ${num(round * eta)}: full steps are ${num(far(theta, round))} away from the flow, steps of 1/8 are ${num(far(crowd[2].theta, round))} away.`;
     const where = land.goals.find((g) => g.kind !== 'lowest' && Math.hypot(theta[0] - g.at[0], theta[1] - g.at[1]) < 0.05);
-    if (where) return `After ${round} rounds the loss is ${num(loss)}. This is a ${where.kind === 'saddle' ? 'saddle' : 'low place'}, but not the lowest one, which has ${num(land.least)}.`;
-    return slow ? `The slope is zero after ${round} rounds, at ${spot(theta)}. The loss is ${num(loss)}, the lowest possible is ${num(land.least)}.` : `After ${round} rounds the loss is ${num(loss)} at ${spot(theta)}. The lowest possible is ${num(land.least)}.`;
+    if (where) return `After ${times(round)} the loss is ${num(loss)}. This is a ${where.kind === 'saddle' ? 'saddle' : 'low place'}, but not the lowest one, which has ${num(land.least)}.`;
+    return slow ? `The slope is zero after ${times(round)}, at ${spot(theta)}. The loss is ${num(loss)}, the lowest possible is ${num(land.least)}.` : `After ${times(round)} the loss is ${num(loss)} at ${spot(theta)}. The lowest possible is ${num(land.least)}.`;
   }
 }
 

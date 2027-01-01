@@ -180,7 +180,7 @@ function* learn(input, R) {
   });
   const curve0 = L.curve();
   if (yield look
-    ? { phase: 'start', step: 0, of: rounds, say: `${R.learn.length} rows to learn from, ${held} are held back. ${net ? `${L.w.length} weights, all small and random` : `${L.p} weights, all 0`}: the held-out error is ${say(best)}.`, eq: 'objective', put: { n: R.learn.length, p: L.w.length }, values: values(now, curve0), views: views(0, curve0, true) }
+    ? { phase: 'start', step: 0, of: rounds, say: `${R.learn.length} rows to learn from, ${held} are held back. ${net ? `${L.w.length} weights, all small and random` : L.p === 1 ? '1 weight, at 0' : `${L.p} weights, all 0`}: the held-out error is ${say(best)}.`, eq: 'objective', put: { n: R.learn.length, p: L.w.length }, values: values(now, curve0), views: views(0, curve0, true) }
     : { phase: 'start', step: 0, of: rounds, values: values(now) }) return state(null);
 
   let round = 0, ended = false, lost = false, stopped = null;
@@ -198,7 +198,7 @@ function* learn(input, R) {
       ended = yield look
         ? { phase: fresh ? 'learn' : 'wait', step: round, of: rounds, eq: fresh ? (net ? 'adam' : way === 'batch' ? 'batch' : 'step') : 'patience', values: values(now, curve), views: views(round, curve),
           put: fresh ? (net ? { eta: params.speed } : { eta: rate, k: round }) : { k: round, 'k^*': at, P: patience },
-          say: fresh ? `Round ${round}: training error ${say(now.loss)}, error on the ${held} held-out rows ${say(now.held)}. The best so far, these weights are kept.` : `Round ${round}: held-out error ${say(now.held)}, the best was ${say(best)} in round ${at}. ${waited} of ${patience} rounds waited.` }
+          say: fresh ? `Round ${say(round)}: training error ${say(now.loss)}, error on the ${held} held-out rows ${say(now.held)}. The best so far, these weights are kept.` : `Round ${say(round)}: held-out error ${say(now.held)}, the best was ${say(best)} in round ${say(at)}. ${waited} of ${patience} ${patience === 1 ? 'round' : 'rounds'} waited.` }
         : { phase: fresh ? 'learn' : 'wait', step: round, of: rounds, values: values(now) };
     }
     if (over) { stopped = round; break; }
@@ -206,17 +206,16 @@ function* learn(input, R) {
   const was = Float64Array.from(L.w), kindOfStop = lost ? 'lost' : stopped ? 'patience' : 'rounds';
   L.w.set(kept);
   const good = measure(), goodCurve = L.curve(), goodError = error(goodCurve);
-  let last = look ? L.curve(was) : null;                 // the curve of the last round, the picture of the two errors ends with it
   Object.assign(extra, { trainBest: good.loss, ...(goodError === null ? {} : { newRowsBest: goodError }) });
   if (ended) return state(stopped);
   if (look && stopped) {
-    ended = yield { phase: 'back', step: stopped, of: rounds, eq: 'patience', put: { k: stopped, 'k^*': at, P: patience }, values: values(now, L.curve(was)), say: `${patience} rounds without a new best. Training stops, and the weights of round ${at} come back: held-out error ${say(best)}.`, views: views(at, goodCurve, false, [], true) };
+    ended = yield { phase: 'back', step: stopped, of: rounds, eq: 'patience', put: { k: stopped, 'k^*': at, P: patience }, values: values(now, L.curve(was)), say: `${patience === 1 ? 'One round' : `${patience} rounds`} without a new best. Training stops, and the weights of round ${say(at)} come back: held-out error ${say(best)}.`, views: views(at, goodCurve, false, [], true) };
     if (ended) return state(stopped);
   }
   /* what would have come: the same training goes on from where it stood, only to compare */
   if (beyond && stopped && !lost) {
     L.w.set(was); waited = 0;
-    const from = { points: null, tone: 'c', label: `kept, round ${at}`, dash: true };
+    const from = { points: null, tone: 'c', label: `kept, round ${say(at)}`, dash: true };
     if (look) from.points = paint.line(goodCurve);
     const later = look ? thin(Math.max(1, rounds - stopped), 60) : null;
     while (round < rounds && !ended && !lost) {
@@ -225,21 +224,21 @@ function* learn(input, R) {
       if (look ? later(round - stopped) : heavy || round % 50 === 0 || round === rounds) {
         const curve = look ? L.curve() : null;
         ended = yield look
-          ? { phase: 'beyond', step: round, of: rounds, eq: net ? 'adam' : way === 'batch' ? 'batch' : 'step', put: net ? { eta: params.speed } : { eta: rate, k: round }, values: values(now, curve), say: `If it had gone on, round ${round}: training error ${say(now.loss)}, held-out error ${say(now.held)}. The kept weights had ${say(best)}.`, views: views(round, curve, false, [from]) }
+          ? { phase: 'beyond', step: round, of: rounds, eq: net ? 'adam' : way === 'batch' ? 'batch' : 'step', put: net ? { eta: params.speed } : { eta: rate, k: round }, values: values(now, curve), say: `If it had gone on, round ${say(round)}: training error ${say(now.loss)}, held-out error ${say(now.held)}. The kept weights had ${say(best)}.`, views: views(round, curve, false, [from]) }
           : { phase: 'beyond', step: round, of: rounds, values: values(now) };
       }
     }
-    const e = error(last = L.curve());
+    const e = error(L.curve());
     Object.assign(extra, { trainEnd: now.loss, heldEnd: now.held, ...(e === null ? {} : { newRowsEnd: e }) });
   }
-  const end = { ...extra }, text = lost && !stopped ? `The steps are too long, the error grows without end. The weights of round ${at} are kept, held-out error ${say(best)}.`
-    : end.newRowsEnd !== undefined ? `Error on new rows: ${say(end.newRowsBest)} with the weights of round ${at}, ${say(end.newRowsEnd)} after all ${round} rounds. The noise alone is ${say(R.sigma ** 2)}.`
-      : end.heldEnd !== undefined ? `Held-out error: ${say(best)} with the weights of round ${at}, ${say(end.heldEnd)} after all ${round} rounds.`
-        : `The best held-out error is ${say(best)}, in round ${at}. ${stopped ? `Training stopped in round ${stopped}.` : `The rounds ended before ${patience} had passed without a new best.`}`;
-  waited = 0; L.w.set(kept);
+  const end = { ...extra }, text = lost && !stopped ? `The steps are too long, the error grows without end. The weights of round ${say(at)} are kept, held-out error ${say(best)}.`
+    : end.newRowsEnd !== undefined ? `Error on new rows, kept weights of round ${say(at)}: ${say(end.newRowsBest)}. Last weights, round ${say(round)}: ${say(end.newRowsEnd)}. The noise alone is ${say(R.sigma ** 2)}.`
+      : end.heldEnd !== undefined ? `Held-out error, kept weights of round ${say(at)}: ${say(best)}. Last weights, round ${say(round)}: ${say(end.heldEnd)}.`
+        : `The best held-out error is ${say(best)}, in round ${say(at)}. These weights are kept. ${stopped ? `Training stopped in round ${say(stopped)}.` : `The rounds ended before ${patience} had passed without a new best.`}`;
+  waited = 0; L.w.set(kept);                             // the last frame shows what comes back: picture, sentence and numbers of the kept weights
   yield look
-    ? { phase: 'done', step: rounds, of: rounds, eq: 'patience', put: { 'k^*': at, P: patience }, values: values(now, last), say: text, views: views(at, goodCurve, false, [], true) }
-    : { phase: 'done', step: rounds, of: rounds, values: values(now) };
+    ? { phase: 'done', step: rounds, of: rounds, eq: 'patience', put: { 'k^*': at, P: patience }, values: values(good, goodCurve), say: text, views: views(at, goodCurve, false, [], true) }
+    : { phase: 'done', step: rounds, of: rounds, values: values(good) };
   return { ...state(stopped), end: kindOfStop };
 }
 
@@ -252,10 +251,10 @@ function* compare(input, R) {
   const pack = () => ({ ...L.keep(kept), stop: at, heldBest: Number.isFinite(best) ? best : L.held(kept), ...table });
   const zero = L.curve(kept);
   if (yield look
-    ? { phase: 'start', step: 0, of, say: `${R.learn.length} rows to learn from, ${R.ht.length} are held back. At time 0 all ${L.p} weights are 0 and the curve is flat at ${say(L.base)}.`, eq: 'objective', put: { n: R.learn.length, p: L.p }, values: { loss: L.train(kept), held: L.held(kept), gap: 0 }, views: clean({ plane: { ...paint.rows(), lines: paint.curves({ points: paint.line(zero), tone: 'main', label: 'the flow' }) }, series: paint.shares(0, null), flow: paint.flow(kept, true) }) }
+    ? { phase: 'start', step: 0, of, say: `${R.learn.length} rows to learn from, ${R.ht.length} are held back. At time 0 ${L.p === 1 ? 'the one weight is' : `all ${L.p} weights are`} 0 and the curve is flat at ${say(L.base)}.`, eq: 'objective', put: { n: R.learn.length, p: L.p }, values: { loss: L.train(kept), held: L.held(kept), gap: 0 }, views: clean({ plane: { ...paint.rows(), lines: paint.curves({ points: paint.line(zero), tone: 'main', label: 'the flow' }) }, series: paint.shares(0, null), flow: paint.flow(kept, true) }) }
     : { phase: 'start', step: 0, of, values: { loss: L.train(kept), held: L.held(kept), gap: 0 } }) return pack();
   let most = 0;
-  let ending = {};
+  let ending = {}, good = {};                            // the last time, and the kept one
   for (let k = 1; k <= of; k++) {
     const t = 10 ** (low + ((high - low) * (k - 1)) / (of - 1)), w = E.flow(t), r = E.ridge(1 / t), cw = L.curve(w), cr = L.curve(r), held = L.held(w), other = L.held(r), gap = Math.sqrt(meanSquare(cw, cr));
     table.time.push(t); table.flowHeld.push(held); table.ridgeHeld.push(other); table.gap.push(gap);
@@ -263,6 +262,7 @@ function* compare(input, R) {
     if (held < best) { best = held; at = t; kept = w; }
     if (other < ridgeBest) { ridgeBest = other; ridgeAt = 1 / t; }
     most = Math.max(most, gap); ending = { loss: L.train(w), held, gap };
+    if (kept === w) good = ending;
     if (yield look
       ? { phase: 'compare', step: k, of, eq: k % 2 ? 'shares' : 'both', put: k % 2 ? { t: say(t), lambda: say(1 / t) } : { t: say(t) }, values: ending,
         say: `Time ${say(t)}: held-out error ${say(held)}. Ridge with λ = 1/${say(t)} = ${say(1 / t)} has ${say(other)}. The two curves are ${say(gap)} apart.`,
@@ -270,9 +270,9 @@ function* compare(input, R) {
       : { phase: 'compare', step: k, of, values: ending }) return pack();
   }
   yield look
-    ? { phase: 'done', step: of, of, eq: 'both', put: { t: say(at) }, values: ending, say: `Lowest held-out error: ${say(best)} when the flow stops at ${say(at)}, ${say(ridgeBest)} for ridge with λ = ${say(ridgeAt)}. The curves were at most ${say(most)} apart.`,
+    ? { phase: 'done', step: of, of, eq: 'both', put: { t: say(at) }, values: good, say: `Held-out error, kept at time ${say(at)}: ${say(best)}. Last, at time ${say(T)}: ${say(ending.held)}. Best ridge: ${say(ridgeBest)}, λ = ${say(ridgeAt)}. Widest gap of the curves: ${say(most)}.`,
       views: clean({ plane: { lines: paint.curves({ points: paint.line(L.curve(kept)), tone: 'main', label: 'the flow' }, { points: paint.line(L.curve(E.ridge(ridgeAt))), tone: 'c', label: 'best ridge', dash: true }) }, series: paint.shares(at, null), flow: paint.flow(kept, false, true) }) }
-    : { phase: 'done', step: of, of, values: ending };
+    : { phase: 'done', step: of, of, values: good };
   return pack();
 }
 

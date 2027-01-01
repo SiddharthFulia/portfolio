@@ -131,7 +131,7 @@ export function* trainNet(input, mix, table = null) {
       for (let j = 0; j < d; j++) { if (w[j] !== 0 && before[j] === 0) came.push(j); if (w[j] === 0 && before[j] !== 0) went.push(j); }
       paint.add(w);
       if (!last && !came.length && !went.length && !keep(k)) continue;
-      const words = came.length ? `${came.slice(0, 2).map(name).join(' and ')} ${came.length > 1 ? 'get' : 'gets'} a first weight.` : went.length ? `The weight of ${name(went[0])} falls back to 0.` : `${cap(shareOf(now.used, d))}.`;
+      const words = came.length ? `${came.slice(0, 2).map(name).join(' and ')} ${came.length > 1 ? 'get' : 'gets'} a first weight.` : went.length ? `the weight of ${name(went[0])} falls back to 0.` : `${cap(shareOf(now.used, d))}.`;
       const end = last ? { phase: 'done', say: count === 1 && !now.used ? `${pure ? 'λ' : 'α·λ'} = ${say(l.l1)} is not less than the strongest pull of ${say(killsAll(P, 1))}, so no column gets a weight.` : `λ has arrived at ${say(lambda)}. ${cap(shareOf(now.used, d))}, and the loss is ${say(now.loss)}.`, eq: 'objective', put: { J: say(now.loss), lambda } } : { phase: 'path', say: k === 0 ? begins(list[0], now.used) : `λ = ${say(list[k])}: ${words}`, eq: 'path', put: { lambda: say(list[k]) } };
       if (yield { ...end, step, of, values: now, views: { ...paint.anew(w, list[k]), series: { ...paint.along(x, W), ...paint.at(list[k]) } } }) { full = true; break; }
     }

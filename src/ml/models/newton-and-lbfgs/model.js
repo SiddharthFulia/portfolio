@@ -34,7 +34,7 @@ function* train({ params, way, look }) {
       // what happened inside this round, one thing after the other
       const list = [{
         phase: 'measure', eq: curved ? (way === 'gauss' ? 'gauss' : 'model') : 'slope', put: { '\\nabla L': pair(slopeWas) },
-        say: bends ? `Round ${k}: the slope is (${pair(slopeWas)}). ${way === 'gauss' ? 'By JᵀJ the' : 'The'} ground bends by ${say(bends[0])} in one direction and by ${say(bends[1])} in the other.` : curved ? `Round ${k}: the greatest slope is ${say(was.slope)}. All ${n * n} second derivatives are worked out too.` : `Round ${k}: the slope is (${pair(slopeWas)}). How the ground bends is ${k === 1 ? 'not known yet' : 'guessed from the steps so far'}.`,
+        say: bends ? `Round ${k}: the slope is (${pair(slopeWas)}). ${way === 'gauss' ? 'By JᵀJ the' : 'The'} ground bends by ${say(bends[0])} in one direction and by ${say(bends[1])} in the other.` : curved ? `Round ${k}: the greatest slope is ${say(was.slope)}. All ${say(n * n)} second derivatives are worked out too.` : `Round ${k}: the slope is (${pair(slopeWas)}). How the ground bends is ${k === 1 ? 'not known yet' : 'guessed from the steps so far'}.`,
       }];
       if (done.dir) {
         list.push({
@@ -58,7 +58,7 @@ function* train({ params, way, look }) {
       paint.add();
       const goal = land.id === 'chain' ? null : lowest(land, hero.theta), frame = { phase: 'step', step: k, of: rounds, values, eq: way === 'newton' ? 'newton' : 'length', put: { '\\theta': pair(hero.theta), t: say(done.t ?? 0) }, views: paint.now(done) };
       const s = done.s ? Math.hypot(...done.s) : 0;
-      frame.say = !done.s ? `Round ${k}: no step makes the loss smaller any more. It stays at ${say(hero.value)}.` : `Round ${k}: a step of length ${say(s)}. The loss ${sayPair(old, hero.value)}, the greatest slope is ${say(values.slope)}.`;
+      frame.say = !done.s && way === 'newton' ? `Round ${k}: the ground is so flat here that there is no step any more. The loss stays at ${say(hero.value)}.` : !done.s ? `Round ${k}: no step makes the loss smaller any more. It stays at ${say(hero.value)}.` : `Round ${k}: a step of length ${say(s)}. The loss ${sayPair(old, hero.value)}, the greatest slope is ${say(values.slope)}.`;
       if (yield frame) break;
       if (detail && done.y && (way === 'bfgs' || way === 'lbfgs')) {
         if (yield {
@@ -71,6 +71,7 @@ function* train({ params, way, look }) {
         yield {
           phase: 'done', step: k, of: rounds, values, eq: 'model', put: { L: say(hero.value) },
           say: hero.over === 'flew' ? `The step went so far that the loss is no longer a number. ${times(k, 'round')}, and no line search to hold it back.`
+            : hero.over === 'stuck' && way === 'newton' ? `After ${times(k, 'round')} the ground is so flat that the equations for the step have no answer. The loss is ${say(hero.value)}, the lowest loss is ${say(loss.least)}.`
             : hero.over === 'stuck' ? `After ${times(k, 'round')} no step makes the loss smaller. It is ${say(hero.value)}, the lowest loss is ${say(loss.least)}.`
               : wrong ? `After ${times(k, 'round')} the slope is zero, but the loss is ${say(hero.value)} and not ${say(loss.least)}: this is a flat place, not the lowest one.`
                 : `${hero.over === 'flat' ? `After ${times(k, 'round')} the slope is zero` : `The ${times(k, 'round')} are used up`}. The lowest place is ${say(far)} away, and the loss was worked out ${times(hero.evals, 'time')}.`,

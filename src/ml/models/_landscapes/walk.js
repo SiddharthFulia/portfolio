@@ -61,8 +61,8 @@ export const judged = ({ ground, stretch, theta }) => {
   return { loss: land.f(theta[0], theta[1]), slope: Math.hypot(u, v), distance: Math.hypot(theta[0] - goal[0], theta[1] - goal[1]) };
 };
 
-/** Numbers for sentences. spot(θ): a place, to four places behind the point. num(v): any size, without long tails of zeros. pair(a, b): “goes from a to b”. */
-export const num = (v, digits = 3) => { const t = say(v, digits); return /\.\d{6,}/.test(t) ? v.toExponential(digits - 1).replace(/\.?0+e/, 'e').replace('e+', 'e') : t; };
-export const spot = (theta) => `(${Array.from(theta, (v) => (Math.abs(v) < 0.1 ? String(Number(v.toFixed(4)) || 0) : say(v))).join(', ')})`;
+/** Numbers for sentences. spot(θ): a place, to four places behind the point. num(v): any size, by the rule of the core. pair(a, b): “goes from a to b”. */
+export const num = (v, digits = 3) => say(v, digits);
+export const spot = (theta) => `(${Array.from(theta, (v) => (Math.abs(v) < 0.1 ? String(Number(v.toFixed(4)) || 0).replace('-', '−') : say(v))).join(', ')})`;
 export const pair = (a, b) => sayPair(a, b, { show: num });
 export const between = (p, q) => (spot(p) === spot(q) ? `at ${spot(q)}` : `from ${spot(p)} to ${spot(q)}`);

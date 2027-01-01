@@ -24,7 +24,7 @@ export default {
     { id: 'objective', title: 'Without holding back', tex: t`J(\theta) = \frac{1}{2n} \sum_{i=1}^{n} \Big( \hat f(x_i) - y_i \Big)^2, \qquad \theta \in \mathbb R^{p+1}`, say: 'Least squares on the rows of one sample. Two things decide how much chance gets in: the number of columns p and the number of rows n.', signs: [['J', 'the error that is made small'], ['p', 'number of columns'], ['n', 'rows in a sample']] },
     { id: 'split', title: 'The error on new rows', tex: t`E = B^2 + V + \sigma^2, \quad B^2 = \overline{\big( \bar f(x) - f(x) \big)^2}, \quad V = \overline{\big( \hat f(x) - \bar f(x) \big)^2}`, say: 'The long bars mean: average over all samples and over 100 places x. The noise part is the same for every model. Only the first two can be traded against each other.', signs: [['E', 'mean squared error on new rows'], ['B^2', 'bias squared: the mean curve against the truth'], ['V', 'variance: the single curves against their mean'], [t`\sigma^2`, 'the noise in the new rows'], [t`\bar f`, 'mean of the curves of all samples']] },
     { id: 'ridge', title: 'Penalty on squares, L2', tex: t`J_2(\theta) = J(\theta) + \frac{\lambda}{2} \sum_{j=1}^{p} \theta_j^2, \qquad \frac{\partial J_2}{\partial \theta_j} = \frac{\partial J}{\partial \theta_j} + \lambda \theta_j`, say: 'A weight that is twice as large pulls back twice as hard. Near 0 the pull fades, so weights become small and do not become 0. The fixed number is left free.', signs: [[t`\lambda`, 'strength of the penalty'], [t`\theta_j`, 'weight of column j']] },
-    { id: 'lasso', title: 'Penalty on sizes, L1', tex: t`J_1(\theta) = J(\theta) + \lambda \sum_{j=1}^{p} |\theta_j|, \qquad \frac{\partial J_1}{\partial \theta_j} = \frac{\partial J}{\partial \theta_j} + \lambda\, \operatorname{sign}(\theta_j)`, say: 'The pull is equally strong however small the weight is. A column whose slope at 0 is weaker than that pull never leaves 0.', signs: [[t`\lambda`, 'strength of the penalty'], [t`\operatorname{sign}`, '1 for positive, −1 for negative numbers']] },
+    { id: 'lasso', title: 'Penalty on sizes, L1', tex: t`J_1(\theta) = J(\theta) + \lambda \sum_{j=1}^{p} |\theta_j|, \qquad \frac{\partial J_1}{\partial \theta_j} = \frac{\partial J}{\partial \theta_j} + \lambda\, \operatorname{sign}(\theta_j)`, say: 'The pull is equally strong however small the weight is. As long as the rows pull a weight away from 0 less strongly than that, it stays at exactly 0.', signs: [[t`\lambda`, 'strength of the penalty'], [t`\operatorname{sign}`, '1 for positive, −1 for negative numbers']] },
     { id: 'noise', title: 'Noise on the columns', tex: t`J_s(\theta) = \frac{1}{2nK} \sum_{i=1}^{n} \sum_{k=1}^{K} \Big( \theta_0 + \sum_j \theta_j \big( \varphi_j(x_i) + s\, \delta_{ijk} \big) - y_i \Big)^2`, say: 'Every row is used K times, each time with other noise on its columns. A large weight would make that noise large as well, so large weights stop paying.', signs: [['s', 'deviation of the noise on the columns'], ['K', 'noisy copies of each row'], [t`\delta_{ijk}`, 'noise drawn from the bell curve with deviation 1']] },
   ],
   derive: [
@@ -40,7 +40,7 @@ export default {
   ],
   flow: {
     tex: t`\frac{d\theta}{dt} = -\nabla J(\theta) - \lambda D\theta \;\Longrightarrow\; \theta(t) = \theta_\lambda + e^{-(H + \lambda D)\,t}\, (\theta(0) - \theta_\lambda)`,
-    say: 'Gradient descent with tiny steps becomes a flow, and the penalty adds a steady pull to 0. That pull is where the name weight decay comes from: without rows every weight would shrink like exp(−λt). With rows the flow ends at a point between 0 and the answer without penalty, and it gets there quicker, since the penalty makes flat directions steeper. The picture shows this flow for the two weights that matter most, solved with the eigenvectors. For the penalty on sizes the pull has a fixed strength, and a weight that only follows the noise is held at exactly 0. That flow is walked in small steps.',
+    say: 'Gradient descent with tiny steps becomes a flow, and the penalty adds a steady pull to 0. That pull is where the name weight decay comes from: without rows every weight would shrink like exp(−λt). With rows the flow ends closer to 0 than the answer without penalty, and it gets there quicker, since the penalty makes flat directions steeper. The picture shows this flow for the two weights that matter most, solved with the eigenvectors. For the penalty on sizes the pull has a fixed strength, and a weight that only follows the noise is held at exactly 0. That flow is walked in small steps.',
     signs: [[t`\theta_\lambda`, 'the best weights with the penalty'], ['H', 'matrix of the second derivatives of J'], ['D', 'identity with a 0 for the fixed number'], [t`\lambda`, 'strength of the penalty'], ['t', 'time of the flow']],
     view: 'flow',
   },
@@ -53,13 +53,13 @@ export default {
   },
   cost: { train: t`O\big(m\,(p^3 + B\,n\,p)\big)`, predict: 'O(p)', memory: t`O(B\,(n + p))`, say: 'The lesson tries m settings on B samples. For squares one matrix per setting serves all samples. In real work one training is enough for each setting, and the penalty costs next to nothing extra.' },
   good: [
-    'With 12 columns and 20 rows, the penalty on squares brings the error on new rows from 0.92 down to 0.25. The noise alone is 0.16.',
-    'It makes problems solvable that have more columns than rows, where least squares has endless answers.',
+    'With 12 columns and 20 rows, the penalty on squares brings the error on new rows from about 0.9 down to 0.25. The noise alone is 0.16.',
+    'It makes problems solvable that have more columns than rows, where least squares has endlessly many answers.',
     'One number to choose, and the error near its best value changes slowly, so a rough search is enough.',
   ],
   bad: [
     'The right strength can\'t be read off the training error: that one only ever grows when the model is held back.',
-    'Too strong is as bad as too weak. With λ = 3.2 the error is back at 0.46, now because of the bias.',
+    'Too strong is bad as well. With λ = 3.2 the error is back at 0.46, now because of the bias.',
     'The weights are pulled towards 0 on purpose. They no longer are honest estimates of an effect.',
   ],
   mistakes: [

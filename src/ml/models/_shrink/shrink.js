@@ -314,6 +314,7 @@ export function painterOf({ P, X, y, n, d, columns, target, show, lambda, mix, g
     marks: (centre, w) => { const now = held(pairOf(w)); return [...(centre ? [{ x: held(centre)[0], y: held(centre)[1], label: 'without penalty', tone: 'quiet' }] : []), { x: now[0], y: now[1], label: 'now', tone: 'main' }]; },
   };
   const firstPlane = view.plane();
+  view.now = firstPlane;                                                   // now() may come before all(): a run that goes on after a pause
 
   function bars(w) { return { title: d > 16 ? `Weights, 16 of ${d}` : 'Weights', items: inBars.map((j) => ({ label: columns[j], value: w[j], tone: w[j] === 0 ? 'quiet' : w[j] < 0 ? 'b' : 'a' })) }; }
   function fitted(w, whole, Q = P) {

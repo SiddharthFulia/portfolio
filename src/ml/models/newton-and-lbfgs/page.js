@@ -15,7 +15,7 @@ export default {
   phases: [
     { id: 'start', title: 'Start', say: 'All methods stand at the same place, and the loss there is worked out.', eq: ['model'] },
     { id: 'measure', title: 'Measure slope and bend', say: 'The gradient gives the slope. Newton and Gauss-Newton also fill the table of the bend. BFGS and L-BFGS measure the slope only.', eq: ['model', 'slope', 'gauss'] },
-    { id: 'direction', title: 'Find the direction', say: 'Newton solves a system of equations. BFGS multiplies its guessed table with the slope, and L-BFGS runs twice over its remembered steps. If the ground bends downwards somewhere, a number is added to the diagonal first.', eq: ['newton', 'gauss', 'guess', 'loops'] },
+    { id: 'direction', title: 'Find the direction', say: 'Newton solves a system of equations. BFGS multiplies its guessed table with the slope, and L-BFGS runs twice over its remembered steps. Where the ground bends downwards, the way with the line search first adds a number to the diagonal.', eq: ['newton', 'gauss', 'guess', 'loops'] },
     { id: 'search', title: 'Try the length', say: 'The full step is tried first. If the loss doesn\'t fall enough, the step is made shorter.', eq: ['armijo', 'wolfe'], ways: ['damped', 'gauss', 'bfgs', 'lbfgs'] },
     { id: 'step', title: 'Step', say: 'The weights move, and the loss is compared with the one before. Near the goal the number of right digits about doubles in each round of Newton.', eq: ['newton', 'length'] },
     { id: 'learn', title: 'Learn the bend', say: 'How far did we go, and how much did the slope change on the way? This pair says how the ground bends along the step, and the guess is mended with it.', eq: ['bfgs', 'secant'], ways: ['bfgs', 'lbfgs'] },

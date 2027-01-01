@@ -111,8 +111,8 @@ function* train({ params, way, rng, look }) {
     paint.add(k, above);
     const [da, db] = [hero.theta[0] - old[0], hero.theta[1] - old[1]], own = ownRates(hero, rate), goal = lowest(land, hero.theta);
     const frame = { phase: over ? 'done' : 'step', step: k, of: rounds, values, eq: over ? 'goal' : way === 'adamw' ? 'decoupled' : way === 'adam' ? 'step' : way, views: paint.now() };
-    if (over) Object.assign(frame, { say: `After ${k} steps the loss is ${say(loss)}, and the lowest place is ${say(Math.hypot(hero.theta[0] - goal.at[0], hero.theta[1] - goal.at[1]))} away. The last step was ${say(moved)} long.`, put: { L: say(loss) } });
-    else Object.assign(frame, { say: k <= 3 || k % 2 ? `Step ${k}: ${names[0]} moves by ${say(da)}, ${names[1]} by ${say(db)}. The loss is now ${say(loss)}.` : `Step ${k}: for a slope of 1, ${names[0]} would move by ${say(own[0])} and ${names[1]} by ${say(own[1])}. The loss is ${say(loss)}.`, put: { '\\eta': rate, '\\theta': both(hero.theta) } });
+    if (over) Object.assign(frame, { say: `After ${say(k)} steps the loss is ${say(loss)}, and the lowest place is ${say(Math.hypot(hero.theta[0] - goal.at[0], hero.theta[1] - goal.at[1]))} away. The last step was ${say(moved)} long.`, put: { L: say(loss) } });
+    else Object.assign(frame, { say: k <= 3 || k % 2 ? `Step ${say(k)}: ${names[0]} moves by ${say(da)}, ${names[1]} by ${say(db)}. The loss is now ${say(loss)}.` : `Step ${say(k)}: for a slope of 1, ${names[0]} would move by ${say(own[0])} and ${names[1]} by ${say(own[1])}. The loss is ${say(loss)}.`, put: { '\\eta': rate, '\\theta': both(hero.theta) } });
     if (yield frame) break;
     if (over) break;
   }
