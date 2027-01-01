@@ -8,7 +8,8 @@
 //   away      ms: after that cut nobody answers for so long (502 of the web server in front)
 //   slow      ms: an order takes so long before it is answered
 //   pc        what the pages hear of the PC: { on, runs }. false: a server from before, which only says that it is on
-//   press     'broken' | 'gone': what the owner's next buttons meet     log   'none': there is no log
+//   press     'broken' | 'gone' | 'lost' (done, but the answer breaks off) | 'quiet' (done, but the broker said nothing): what the owner's next buttons meet     log   'none': there is no log
+//   tell      ms: so long after the press the stream speaks of an emptied line (900)     late   ms: so long the answer to it takes (0)
 //   queues    'old' no such page, 'vault' the vault is closed, 'none' the table isn't there yet, 'silent' nobody answers
 import { createServer } from 'node:http'
 
@@ -28,7 +29,7 @@ function world() {
     line('lipsync', 'Lip sync', 'lipsync_queue', 'PC'), line('audio', 'Sound', 'audio_queue', 'PC', { typicalMs: 21_000 }), line('mesh', '3D models', 'mesh_queue', 'PC'), line('deepfake', 'Faces', 'deepfake_queue', 'PC'),
     line('room', 'Furnished rooms', 'room_queue', 'PC'), line('live', 'Live and watched videos', 'live.process', 'PC'), line('keepalive', 'Checks of the queue', 'keep_alive', 'server', { places: 2 }),
     line('tool', 'Jobs of the tools', [], 'server', { own: true, places: 2 }), line('media', 'Uploads of the editor', [], 'server', { own: true, places: 1 }), line('learning', 'Trainings', [], 'PC', { own: true }),
-  ]
+  ].map((l) => ({ ...l, can: !l.own || l.queue === 'agents' ? ['empty'] : [] }))
   const WORDS = { image: ['A lighthouse in a storm, oil on canvas', 'Portrait of an old fisherman, soft window light', 'A red bicycle leaning on a yellow wall', 'Isometric tiny bakery at dusk'], video: ['A paper boat sails down a rainy street', 'Slow flight over a foggy pine forest'], agents: ['Compare three ways to cache an API', 'Write me a plan for a week in Lisbon'], download: ['Lecture 4, 1080p'], export: ['Holiday in the mountains'] }
   const MODEL = { image: 'flux-schnell', video: 'wan-2.2', agents: 'gpt-oss-120b', download: null, export: null }
   let id = 900
@@ -121,6 +122,19 @@ export function standIn(port) {
         }
         if (path.endsWith('/lines')) return send(req, res, 200, { status: true, data: { lines: s.world.lines, pc: s.world.pc, since: 0, messages: how !== 'none' } })
         if (path.endsWith('/messages')) return send(req, res, 200, { status: true, data: page(q) })
+        const whole = /lines\/(\w+)\/empty$/.exec(path)
+        if (whole) {
+          const l = s.world.lines.find((x) => x.queue === whole[1]); if (!l || s.how.press === 'gone') return send(req, res, 404, { status: false, code: 'NO_LINE', message: 'There is no such line.' })
+          if (!l.can?.includes('empty')) return send(req, res, 409, { status: false, code: 'NOT_NOW', message: 'This line can not be emptied from here.' })
+          if (s.how.press === 'broken') return send(req, res, 500, { status: false, message: 'The server could not write that down.' })
+          const over = s.world.messages.filter((m) => m.queue === l.queue && m.state === 'queued'); for (const m of over) Object.assign(m, { state: 'stopped', finishedAt: iso(0), error: 'The owner of this site took this out of the line.', can: l.own ? [] : ['again'] })
+          Object.assign(l, { waiting: 0, oldestAt: null, ...(l.broker && { broker: { ...l.broker, ready: 0, total: l.broker.unacked } }) })
+          // The stream tells it at most once a second, so the answer is there first.
+          setTimeout(() => { for (const o of streams) frame(o, { lines: [l], items: over.filter((m) => fits(m, o.q)), gone: over.filter((m) => !fits(m, o.q)).map((m) => m.id) }) }, s.how.tell ?? 900)
+          if (s.how.press === 'lost') return req.socket.destroy()
+          await new Promise((r) => setTimeout(r, s.how.late ?? 0))
+          return send(req, res, 200, { status: true, data: { out: over.length, left: 0, removed: l.own || s.how.press === 'quiet' ? null : over.length, line: l } })
+        }
         if (path.endsWith('/live')) {
           res.writeHead(200, { ...head(req), 'Content-Type': 'text/event-stream' }); const o = { res, q }; streams.add(o); res.on('close', () => streams.delete(o))
           frame(o, { whole: true, lines: s.world.lines, pc: s.world.pc, messages: how !== 'none', ...(how === 'none' ? { items: [], next: null } : page(q)) }); return undefined

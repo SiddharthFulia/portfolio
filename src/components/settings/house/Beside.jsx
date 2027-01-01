@@ -9,8 +9,8 @@ import { Modal } from 'antd'
 import { LeftOutlined } from '@ant-design/icons'
 import { Button } from '../../ui'
 
-/** Where a question belongs that is asked from in here. */
-export const overIt = () => document.querySelector('dialog.hs-over') ?? document.body
+/** Where a question belongs that is asked from in here. In a sheet that is closed nobody would see it. */
+export const overIt = () => document.querySelector('dialog.hs-over[open]') ?? document.body
 
 export default function Beside({ wide, open, onBack, back, label, sheet, children }) {
   const box = useRef(null), last = useRef(null)

@@ -1,6 +1,7 @@
 // Settings → Queues: does everything move, or is something stuck? Every line with what is ready, at work and
 // done, the messages in it, and one message with its content, its way and its log. Live, as long as somebody
-// looks (queues/store.js). What failed can be tried again, what waits or is at work can be taken out.
+// looks (queues/store.js). What failed can be tried again, what waits or is at work can be taken out,
+// and all that waits in one queue at once.
 import { useEffect, useRef, useState } from 'react'
 import { openVault } from '../../api/care'
 import useMedia from '../../hooks/useMedia'
@@ -12,8 +13,8 @@ import useChosen from './house/useChosen'
 import { NoAnswer, Nothing } from './house/States'
 import Lines from './queues/Lines'
 import Messages from './queues/Messages'
-import { outOrder, overall, pcSays, pressSays, sums } from './queues/say'
-import useQueues, { again, press, show } from './queues/store'
+import { emptyFails, emptyOrder, emptySays, outOrder, overall, pcSays, pressSays, sums } from './queues/say'
+import useQueues, { again, empty, press, show } from './queues/store'
 import useNow from './queues/useNow'
 import './house/house.css'
 import './care/care.css'
@@ -66,18 +67,24 @@ export default function QueuesTab() {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     list.current?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); list.current?.focus({ preventScroll: true })
   }
-  // What the question is about goes on while it is open: a job that waited may be at work by now.
-  const asked = ask && (items?.find((m) => m.id === ask.id && ['queued', 'processing'].includes(m.state)) ?? ask)
+  // What the question is about goes on while it is open: a job that waited may be at work by now. Once it is pressed it
+  // stands still (`pressed`): the queue is empty before the broker has answered, and "nothing waits any more" would sound like a no.
+  const whole = ask?.line && (ask.pressed ?? lines.find((l) => l.queue === ask.line) ?? null)
+  const asked = ask && !ask.line && (items?.find((m) => m.id === ask.id && ['queued', 'processing'].includes(m.state)) ?? ask)
   const carry = async (verb, m) => {
     try { await press(verb, m.id) } catch (e) { const say = pressSays(e, verb); throw say ? Object.assign(new Error(say), { code: e.code }) : e }
     setSaid(verb === 'again' ? `${m.label}, number ${m.job}: back in line.` : `${m.label}, number ${m.job}: taken out.`)
+  }
+  const clear = async (line) => {
+    setAsk({ line: line.queue, pressed: line })
+    try { setSaid(emptySays(line, await empty(line.queue))) } catch (e) { setAsk((was) => was?.pressed === line ? { line: line.queue } : was); throw ['VAULT', 'OLD'].includes(e.code) ? e : Object.assign(new Error(emptyFails(e)), { code: 'SAID' }) }
   }
   return (
     <div className="hs">
       <Lead state={state} now={now} onLine={onLine} />
       <Lines lines={lines} pc={state.pc} now={now} chosen={filter.queue} onLine={onLine} />
-      <Messages box={list} state={state} now={now} wide={wide} chosen={chosen} said={said} onChoose={choose} onBack={back} onAgain={(m) => carry('again', m)} onOut={setAsk} />
-      <Question getContainer={overIt} order={asked && outOrder(asked, now)} begin={() => carry('out', asked)} onClose={() => setAsk(null)} />
+      <Messages box={list} state={state} now={now} wide={wide} chosen={chosen} said={said} onChoose={choose} onBack={back} onAgain={(m) => carry('again', m)} onOut={setAsk} onEmpty={(line) => { setSaid(null); setAsk({ line: line.queue }) }} />
+      <Question getContainer={overIt} order={whole ? emptyOrder(whole) : asked ? outOrder(asked, now) : null} begin={() => (whole ? clear(whole) : carry('out', asked))} onClose={() => setAsk(null)} onDone={() => { if (!document.activeElement || document.activeElement === document.body) list.current?.focus({ preventScroll: true }) }} />
     </div>
   )
 }

@@ -7,7 +7,7 @@
 //            programs run (the kinds of lib/pcWork.js)
 //   Message  { id, queue, label, job, state, attempt, worker, queuedAt, startedAt, finishedAt, tookMs, error, can },
 //            with its content, when it is fetched alone: order { kind, model, size, seconds, text }, body { … }
-import { clock, count } from '../care/rules.js'
+import { clock, count, trouble } from '../care/rules.js'
 
 /* ── What the stream brings ── */
 const newest = (a, b) => Date.parse(b.queuedAt) - Date.parse(a.queuedAt) || (b.id > a.id ? 1 : b.id < a.id ? -1 : 0)
@@ -145,8 +145,28 @@ export const outOrder = (m, now = Date.now()) => ({
   list: [{ key: m.id, name: m.label, note: `Number ${m.job}`, value: timesOf(m, now).long }],
   after: m.state === 'processing' ? 'What is done of it so far is lost. Whoever ordered it reads that you stopped it. You can try it again later.' : 'It won\'t be made. Whoever ordered it reads that you took it out. You can put it back later.',
 })
+/** Can this line be emptied, and is there anything to take out? A server from before doesn't say `can`, and has no such button. */
+export const canEmpty = (line) => line.waiting > 0 && !!line.can?.includes('empty')
+/** The question before a whole line is emptied. Its number goes on while it is open. What was taken out of the lines of others (`own`) has no way back. */
+export const emptyOrder = ({ queue, label, waiting = 0, working = 0, own }) => ({
+  id: queue, free: true, look: 'danger', word: null, ok: 'Empty it', title: `Empty the queue "${label}"?`,
+  list: [{ key: queue, name: !waiting ? 'Nothing waits any more' : waiting === 1 ? '1 order waits' : `${waiting.toLocaleString('en-GB')} orders wait`, note: working ? `${working.toLocaleString('en-GB')} at work, ${working === 1 ? 'that one goes' : 'those go'} on` : 'Nothing is at work' }],
+  after: !waiting ? 'So there is nothing to take out.' : `${waiting === 1 ? 'It won\'t be made. Whoever ordered it reads that you took it out.' : 'None of them will be made. Whoever ordered them reads that you took them out.'} ${own ? `${waiting === 1 ? 'It' : 'They'} can't be brought back.` : waiting === 1 ? 'You can put it back later.' : 'You can only put them back one by one.'}`,
+})
+/** The line is empty: its numbers and the list say so at once, without waiting for the next word of the stream. */
+export function emptied(was, queue, { left = 0, line }, filter = {}, now = Date.now()) {
+  const gone = left ? [] : (was.items ?? []).filter((m) => m.queue === queue && m.state === 'queued').map((m) => ({ ...m, state: 'stopped', finishedAt: new Date(now).toISOString(), can: [] }))
+  return applyFrame(was, { lines: line ? [line] : [], items: gone }, filter)
+}
+/** And in words. `removed`: what the broker threw away, null when it didn't answer. The chat's line has nothing there. */
+export const emptySays = ({ label, own }, { out, left = 0, removed }) => `${label}: ${out ? `${count(out, 'order', 'orders')} taken out` : 'nothing was taken out'}${left ? `, ${left.toLocaleString('en-GB')} still ${left === 1 ? 'waits' : 'wait'}` : out ? '' : ', nothing waited any more'}.${out && removed === null && !own ? ` The broker didn't answer, but the ${out === 1 ? 'order is' : 'orders are'} out all the same.` : ''}`
 /** What went wrong with a press, in words. */
 export const pressSays = (e, verb) => ({
   NOT_NOW: verb === 'again' ? 'It isn\'t stopped or failed any more, so there is nothing to try again.' : 'It is over already, so there is nothing to take out.',
   NO_MESSAGE: 'This job was deleted in the meantime.',
 }[e?.code] ?? null)
+/** The same for a whole line: what stayed. When nobody answered, nobody knows. */
+export const emptyFails = (e) => ({
+  NOT_NOW: 'This queue can\'t be emptied from here. Nothing was taken out.', NO_LINE: 'This queue isn\'t there any more.',
+  AWAY: 'The server didn\'t answer, so it isn\'t clear yet if they are out. The number above shows what still waits. Pressing again does no harm.', OFFLINE: 'This device is offline. Nothing was taken out.',
+}[e?.code] ?? `${trouble(e)} The number above is what still waits.`)

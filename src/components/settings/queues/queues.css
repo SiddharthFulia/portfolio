@@ -73,6 +73,7 @@
 
 /* ── Messages ── */
 .qu-side { scroll-margin-top: 92px; outline-offset: -3px; }
+.qu-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .qu-title h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
 .qu-title p { margin-top: 2px; font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
 .qu-find { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }

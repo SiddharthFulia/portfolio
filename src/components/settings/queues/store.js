@@ -1,8 +1,8 @@
 // The queues, live. One stream for the page, open only while somebody looks at it: it ends with the view,
 // and while another tab is in front. Another filter is another stream, because the server only sends what fits.
 import { useSyncExternalStore } from 'react'
-import { getMessages, readQueues, takeOut, tryAgain } from '../../../api/queues'
-import { addOne, addPage, applyFrame, dayStart } from './say'
+import { emptyLine, getMessages, readQueues, takeOut, tryAgain } from '../../../api/queues'
+import { addOne, addPage, applyFrame, dayStart, emptied } from './say'
 
 const START = { lines: null, items: null, next: null, messages: true, pc: null }
 //   lines, items, next, messages, pc   what is known (say.js). null: not yet
@@ -72,4 +72,10 @@ export async function older() {
 export async function press(verb, id) {
   const message = await (verb === 'again' ? tryAgain : takeOut)(id)
   if (message) set(addOne(now, message, now.filter))
+}
+/** Everything that waits in one line is taken out. Throws what the server says against it. → { out, left } */
+export async function empty(queue) {
+  const answer = await emptyLine(queue, day || dayStart())
+  set(emptied(now, queue, answer, now.filter))
+  return answer
 }

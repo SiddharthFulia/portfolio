@@ -9,7 +9,7 @@ import { Bone, Button } from '../../ui'
 import { trouble } from '../care/rules'
 import Beside from '../house/Beside'
 import Message from './Message'
-import { STATES, brokerSays, isLong, numberOf, stateOf, timesOf } from './say'
+import { STATES, brokerSays, canEmpty, isLong, numberOf, stateOf, timesOf } from './say'
 import { again, older, show } from './store'
 
 const FEW = 12 // on a phone the list stands in the page, and the way down stays short
@@ -29,7 +29,7 @@ function Row({ m, line, pc, now, on, onPick }) {
   )
 }
 
-export default function Messages({ box, state, now, wide, chosen, said, onChoose, onBack, onAgain, onOut }) {
+export default function Messages({ box, state, now, wide, chosen, said, onChoose, onBack, onAgain, onOut, onEmpty }) {
   const { lines, items, next, messages, more, filter, pc, live, error } = state, line = lines.find((l) => l.queue === filter.queue)
   const [text, setText] = useState(filter.q), q = useDebouncedValue(text.trim().replace(/^#/, ''), 300)
   useEffect(() => { show({ q }) }, [q])
@@ -47,7 +47,7 @@ export default function Messages({ box, state, now, wide, chosen, said, onChoose
     <div className="hs-two">
       <section ref={box} tabIndex={-1} aria-label={line ? `Messages of ${line.label}` : 'Messages'} className="hs-panel hs-side qu-side">
         <div className="hs-tools">
-          <div className="qu-title"><h3>{line ? line.label : 'All messages'}</h3>{line?.broker && <p>{brokerSays(line.broker)}</p>}</div>
+          <div className="qu-title"><div><h3>{line ? line.label : 'All messages'}</h3>{line?.broker && <p>{brokerSays(line.broker)}</p>}</div>{line && canEmpty(line) && <Button className="!min-h-11" onClick={() => onEmpty(line)}>Empty this queue</Button>}</div>
           <div className="qu-find">
             <Select size="large" aria-label="Queue" value={filter.queue} onChange={(queue) => show({ queue })} options={[{ value: '', label: 'Every queue' }, ...lines.map((l) => ({ value: l.queue, label: l.label }))]} />
             <Input allowClear size="large" className="hs-find" prefix={<SearchOutlined aria-hidden />} placeholder="Number" aria-label="Find a message by the beginning of its number" value={text} onChange={(e) => setText(e.target.value)} />

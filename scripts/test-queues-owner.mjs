@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { addLines, followLog, nowSays } from '../src/components/order/log.js'
-import { addOne, addPage, applyFrame, brokerSays, dayStart, fits, isIdle, isLong, numberOf, outOrder, overall, pressSays, short, span, standing, timesOf, wayOf, whoSays } from '../src/components/settings/queues/say.js'
+import { addOne, addPage, applyFrame, brokerSays, canEmpty, dayStart, emptied, emptyFails, emptyOrder, emptySays, fits, isIdle, isLong, numberOf, outOrder, overall, pressSays, short, span, standing, timesOf, wayOf, whoSays } from '../src/components/settings/queues/say.js'
 
 const NOW = new Date(2027, 0, 2, 15, 0).getTime(), MIN = 60_000, ago = (ms) => new Date(NOW - ms).toISOString()
 const line = (more) => ({ queue: 'image', label: 'Pictures', where: 'PC', kind: 'picture', waiting: 0, working: 0, finishedToday: 0, failedToday: 0, typicalMs: 60_000, oldestAt: null, ...more })
@@ -89,6 +89,25 @@ test('the way of a message', () => {
 test('the question says what is lost, and a press that came too late is no fault', () => {
   assert.equal(outOrder(msg(1), NOW).title, 'Take this out of the queue?'); assert.match(outOrder(msg(1, { state: 'processing', startedAt: ago(MIN) }), NOW).after, /lost/); assert.equal(outOrder(msg(1), NOW).free, true)
   assert.match(pressSays({ code: 'NOT_NOW' }, 'again'), /nothing to try again/); assert.match(pressSays({ code: 'NOT_NOW' }, 'out'), /over already/); assert.equal(pressSays({ code: 'AWAY' }, 'out'), null)
+})
+
+test('a whole queue is emptied: only where the server can, and the question says what happens to how many', () => {
+  const can = (more) => canEmpty(line(more)); assert.equal(can({ waiting: 2, can: ['empty'] }), true); assert.equal(can({ waiting: 0, working: 3, can: ['empty'] }), false); assert.equal(can({ waiting: 2, can: [] }), false); assert.equal(can({ waiting: 2 }), false, 'a server from before')
+  const q = (more) => { const o = emptyOrder(line(more)); return [o.list[0].name, o.list[0].note, o.after] }
+  assert.deepEqual(q({ waiting: 1200, working: 2 }), ['1,200 orders wait', '2 at work, those go on', 'None of them will be made. Whoever ordered them reads that you took them out. You can only put them back one by one.'])
+  assert.deepEqual(q({ waiting: 1 }), ['1 order waits', 'Nothing is at work', 'It won\'t be made. Whoever ordered it reads that you took it out. You can put it back later.']); assert.match(q({ waiting: 2, own: true })[2], /They can't be brought back\.$/); assert.match(q({ waiting: 1, own: true })[2], /It can't be brought back\.$/); assert.deepEqual(q({ working: 1 }), ['Nothing waits any more', '1 at work, that one goes on', 'So there is nothing to take out.'])
+  const o = emptyOrder(line({ waiting: 2 })); assert.deepEqual([o.look, o.free, o.ok, o.title], ['danger', true, 'Empty it', 'Empty the queue "Pictures"?'])
+})
+test('emptied: numbers and list at once, and what is at work or in another queue stays', () => {
+  const was = { lines: [line({ waiting: 2, working: 1 }), line({ queue: 'video', waiting: 1 })], items: [msg(1), msg(2), msg(3, { state: 'processing' }), msg(4, { queue: 'video' })], messages: true, pc: { on: true } }, answer = { out: 2, left: 0, line: line({ working: 1 }) }
+  const all = emptied(was, 'image', answer, {}, NOW); assert.deepEqual(all.lines.map((l) => l.waiting), [0, 1]); assert.deepEqual(all.items.map((m) => [m.id, m.state]).sort(), [[1, 'stopped'], [2, 'stopped'], [3, 'processing'], [4, 'queued']]); assert.equal(all.pc.on, true); assert.equal(all.items.find((m) => m.id === 1).finishedAt, ago(0))
+  assert.deepEqual(ids(emptied({ ...was, items: was.items.filter((m) => m.state === 'queued') }, 'image', answer, { state: 'queued' }, NOW)), [4]); assert.deepEqual(ids(emptied(was, 'image', { out: 1, left: 1, line: line({ waiting: 1 }) }, {}, NOW)).sort(), ids(was), 'which of them stayed only the stream knows'); assert.equal(emptied(was, 'image', { out: 1, left: 1 }, {}, NOW).items.every((m) => m.state !== 'stopped'), true)
+  assert.equal(emptied(was, 'image', { out: 2 }, {}, NOW).lines[0].waiting, 2, 'an answer without the line changes no number'); assert.equal(emptied({ lines: [], items: null }, 'image', answer, {}, NOW).items.length, 0)
+})
+test('emptied: what became of it, and what stayed when it failed', () => {
+  assert.deepEqual([[12, 0], [1, 0], [0, 0], [3, 2], [3, 1], [0, 2]].map(([out, left]) => emptySays(line(), { out, left, removed: out })), ['Pictures: 12 orders taken out.', 'Pictures: 1 order taken out.', 'Pictures: nothing was taken out, nothing waited any more.', 'Pictures: 3 orders taken out, 2 still wait.', 'Pictures: 3 orders taken out, 1 still waits.', 'Pictures: nothing was taken out, 2 still wait.'])
+  const quiet = (out, more) => emptySays(line(more), { out, left: 0, removed: null }); assert.equal(quiet(2), 'Pictures: 2 orders taken out. The broker didn\'t answer, but the orders are out all the same.'); assert.doesNotMatch(quiet(0), /broker/); assert.doesNotMatch(quiet(2, { own: true }), /broker/, 'the chat has nothing at the broker'); assert.doesNotMatch(emptySays(line(), { out: 2 }), /broker/)
+  for (const code of ['AWAY', 'UNKNOWN']) assert.match(emptyFails({ code, message: 'No.' }), /number above/); assert.match(emptyFails({ code: 'AWAY' }), /isn't clear yet/); assert.match(emptyFails({ code: 'NOT_NOW' }), /Nothing was taken out/); assert.match(emptyFails({ code: 'NO_LINE' }), /isn't there/); assert.match(emptyFails({ code: 'OFFLINE' }), /offline/)
 })
 
 /* ── The log of an order ── */
