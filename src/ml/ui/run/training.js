@@ -14,7 +14,7 @@
 // remote   null for a usual run in this browser, else { id, where, status: 'reading' | 'sending' | 'queued' | 'feeding' |
 //          'running' | 'paused' | 'stopping' | 'over', link: 'open' | 'lost' | 'full', position, inLine, estimateMs, memory,
 //          temperature, ms, why, until, loads (reports come, nothing was learned yet), left (ms still to go, null while
-//          that would be a guess) }
+//          that would be a guess), slow (others learn in between, because its file is slow), waits (the model waits for the file nearly all the time) }
 // flow     null, or the newest report about the pieces of a large file (src/ml/data/pieces.js)
 // log      what has happened, one fact after the other (facts.js), for flow/Log.jsx. The same list while it grows; `logged` says how many there were
 // trouble  null, or what `error` was: { code, message, data, retryAfterMs }

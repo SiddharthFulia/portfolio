@@ -1,6 +1,7 @@
 // The live state of the places, the log of a run and the place that picks itself, without a browser and without a server of
 // ours: node scripts/ml/test-live.mjs
-//   The clock of the page runs forty times as quick in here, so a minute of listening takes a second and a half.
+//   The clock of the page runs ten times as quick in here, so a minute of listening takes six seconds. Quicker than that, a
+//   busy computer can't keep up, and the page is right to lose patience with it. ML_QUICK=40 on an idle one.
 //   ML_README=<path>   the contract of the server, for the check that no fact of its log is without words
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -8,7 +9,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
-const root = fileURLToPath(new URL('../..', import.meta.url)), src = (p) => join(root, 'src', p), QUICK = 40
+const root = fileURLToPath(new URL('../..', import.meta.url)), src = (p) => join(root, 'src', p), QUICK = Number(process.env.ML_QUICK) || 10
 let good = 0, bad = 0
 const ok = (what, yes, more = '') => { if (yes) good += 1; else { bad += 1; console.log(`RED  ${what}${more === '' ? '' : `: ${typeof more === 'string' ? more : JSON.stringify(more)}`}`) } }
 const same = (what, a, b) => ok(what, JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} instead of ${JSON.stringify(b)}`)
@@ -60,7 +61,7 @@ const bundle = async (paths, clock = '') => {
 }
 const CLOCK = `const setTimeout = (f, ms, ...a) => globalThis.setTimeout(f, ms / ${QUICK}, ...a); const Date = class extends globalThis.Date { static now() { return ${Date.now()} + (globalThis.Date.now() - ${Date.now()}) * ${QUICK} } };`
 const it = await bundle(['api/ml.js', 'lib/player/card.js', 'ml/ui/flow/status.js', 'ml/ui/run/remote.js', 'ml/ui/run/engine.js'], CLOCK)
-const plain = await bundle(['ml/ui/run/facts.js', 'ml/ui/flow/log.js', 'ml/ui/flow/words.js', 'ml/ui/flow/need.js', 'ml/ui/flow/auto.js'])
+const plain = await bundle(['ml/ui/run/facts.js', 'ml/ui/run/waits.js', 'ml/ui/flow/log.js', 'ml/ui/flow/words.js', 'ml/ui/flow/need.js', 'ml/ui/flow/auto.js'])
 
 /* ── One stream for a tab, and nothing is asked again and again ── */
 {
@@ -103,6 +104,21 @@ const look = async (kind, ms) => { reset(kind); const seen = [], stop = it.follo
   for (const s of open) s.destroy(); how = { away: true }; await pass(6000); how = {}; await comes(() => open.size === 1); await pass(1000); ok('a server that is restarted within seconds is not called away', !seen.some((s) => s.error) && open.size === 1, seen.filter((s) => s.error).length)
   how = { away: true }; for (const s of open) s.destroy(); await comes(() => it.statusNow().error, 6000); ok('one that stays away is', it.statusNow().error?.code === 'AWAY'); how = {}; await pass(60_000)
   how = { away: true }; for (const s of open) s.destroy(); line(false); await comes(() => it.statusNow().error?.code === 'OFFLINE'); ok('no connection is said at once', it.statusNow().error?.code === 'OFFLINE', it.statusNow()); how = {}; line(true); await comes(() => it.statusNow().server?.on); ok('and the state is back with it', it.statusNow().server?.on === true); stop(); await pass(2000)
+}
+
+/* ── Waiting for the file ── */
+{
+  const part = (state, bytes = 0, pass = 0) => ({ phase: 'train', pass, piece: 3, bytes, bytesAll: 1e9, piecesNow: [{ pass, number: 4, state: 'sending' }, { pass, number: 3, state }] })
+  /** `mb` of the file arrive in a second, and the next part is on its way for `away` ms of it. → the seconds at which it was said, and no more */
+  const line = (away, mb, seconds, waits = plain.makeWaits(), from = 0, before = 0) => { const turns = []; let was = before > 0; for (let s = from; s < from + seconds; s++) for (const [at, state] of [[0, 'sending'], [away, 'released']]) { const now = waits(part(state, before + (s - from) * mb * 1e6), s * 1000 + at); if (now !== was) { turns.push([now, s]); was = now } } return turns }
+  same('a quick line is not called slow, although the model always waits for it', [line(990, 14, 60), line(990, 2.5, 60), line(990, 1.5, 60)], [[], [], []]); same('a line that is no slower than the model is the reason for nothing', line(500, 0.5, 60), [])
+  same('a slow one is, after a quarter of a minute', line(980, 0.7, 60), [[true, 15]])
+  const both = plain.makeWaits(); line(980, 0.7, 30, both); same('a bit quicker is still slow', line(980, 2, 30, both, 30, 21e6), []); const then = line(980, 8, 30, both, 60, 81e6); ok('when the file is quick again it is no more said', then.length === 1 && then[0][0] === false && then[0][1] < 75, then)
+  const long = plain.makeWaits(); same('one part that takes a minute is noticed without another report', [0, 14_000, 15_000].map((at) => long(part('sending'), at)), [false, false, true])
+  const rest = plain.makeWaits(); rest(part('sending'), 0); rest(null, 20_000); same('a rest is no waiting', [21_000, 35_000, 36_000].map((at) => rest(part('sending'), at)), [false, false, true])
+  const ahead = plain.makeWaits(); same('parts that are there are not waited for', [0, 5000, 20_000, 40_000].map((at) => ahead(part('released'), at)), [false, false, false, false])
+  const turn = plain.makeWaits(); same('a new pass does not count backwards', [[0, 900e6, 0], [8000, 990e6, 0], [16_000, 80e6, 1]].map(([at, bytes, pass]) => turn(part('sending', bytes, pass), at)), [false, false, false])
+  ok('what is said blames nobody', plain.WAITS === 'Your file is going out slowly right now, so the model waits for its next parts. The training goes on by itself.')
 }
 
 /* ── The order ── */

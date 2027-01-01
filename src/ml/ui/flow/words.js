@@ -109,7 +109,7 @@ export const PHASE = { unpack: 'Unpacking the file', survey: 'Looking through th
 /* ── Why a run rests, and why it stands in the line again ── */
 export const PAUSED = {
   visitor: { title: 'The run rests', say: 'You paused it. Nothing that it learned is lost.' },
-  late: { title: 'The run rests, it got no more rows', say: 'The parts of your file came too slowly, three times in a row. Nothing that it learned is lost.' },
+  late: { title: 'The run rests, it got no more rows', say: 'The parts of your file came too slowly for it to go on. Nothing that it learned is lost.' },
   time: { title: 'The run rests, your time for today is used up', say: 'The server and the card are shared, so everybody has the same time in a day. What the run has learned is not lost. Go on with it tomorrow.' },
   card: { title: 'The run rests, the graphics card is away', say: 'Its PC was switched off or does something else. What the run has learned is not lost. Go on when the card is back.' },
   away: { title: 'Ready to go on', say: 'The run stopped when its page was closed. What it has learned is still there.' },
@@ -128,6 +128,8 @@ export const MOVED = 'Its turn comes sooner here, so your run went over by itsel
 
 /** The page could not note what it needs to go on with this run on another day (`t.remote.unkept`). */
 export const SLOW = 'Your file arrives more slowly than the model learns, so others learn in between. Your run goes on by itself whenever its next parts are here.'
+/** The model is there, and the file isn't: a slow connection, or a computer that has much else to do. */
+export const WAITS = 'Your file is going out slowly right now, so the model waits for its next parts. The training goes on by itself.'
 /** While a run can't be followed. Nothing is said of the run itself: without the stream nobody here knows. */
 export const LINK = {
   lost: 'The connection to this run is gone for the moment. This page tries again by itself.',

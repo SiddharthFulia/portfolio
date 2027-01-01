@@ -16,6 +16,7 @@ import { again, keepRun, keptRun, leaveRun } from './kept.js'
 import { pack } from './pack.js'
 import { sender as sending } from './stream.js'
 import { framesOf, framesOfCurves, onlyMeasured, revive } from './revive.js'
+import { makeWaits, SPAN } from './waits.js'
 
 const PACK = 7.5 * 1024 * 1024, SMALL = 4000 // bytes of numbers in one pack, and how many go as JSON
 
@@ -48,10 +49,12 @@ function make(slug, ears, begun = null) {
   let pace = null // where the steps began: { step, ms }, so that the time still to go can be told
   const measured = onlyMeasured()
   let ending = false // told to stop: what still comes does not make it learn again
+  let waiting = false, later = 0 // whether the model waits for the file nearly all the time, and when that is looked at again
+  const waits = makeWaits()
   let aside = false // a slow line: others learn while its next pieces come. It stands at the front and goes on by itself, so for the visitor it still runs
 
   const tell = (change) => { if (gone) return; status = change.status ?? status; ears.onRemote(change) }
-  const finish = (change = {}, all = false) => { over = true; sender?.stop(all); sender = null; if (id) leaveRun(id); tell({ status: 'over', position: null, file: null, ...change }) }
+  const finish = (change = {}, all = false) => { over = true; sender?.stop(all); sender = null; clearTimeout(later); if (id) leaveRun(id); tell({ status: 'over', position: null, file: null, ...change }) }
   const fail = (error) => { if (gone || over) return; finish(); ears.onError(error) }
   const done = (result) => ears.onDone(told ? { ...result, ...told } : result)
   const place = (e) => ({ position: e.position || null, inLine: e.inLine ?? null, estimateMs: e.estimateMs ?? null })
@@ -109,12 +112,20 @@ function make(slug, ears, begun = null) {
     return { state, predict: woken.predict, drop: woken.drop }
   }).catch((e) => { model = null; throw e }))
 
+  /** Whether the model waits for the file. Looked at with every report, and once more when none comes because a part takes so long. */
+  function look(r) {
+    clearTimeout(later)
+    const works = status === 'running' && !aside && !over && !gone, now = waits(works ? r : null, Date.now())
+    if (now !== waiting) { waiting = now; tell({ waits: now }) }
+    if (works && r.phase === 'train') later = setTimeout(look, SPAN, r)
+  }
+
   /** From now on the pieces of this file are sent when the run asks for them. */
   async function feed(from, options) {
     const { sendRun } = await sending()
     if (gone || over) return
     sender?.stop()
-    sender = sendRun({ runId: id, from, put: putPiece, options }, { onReport: (r) => { if (!gone) ears.onReport(r) }, onError: (e) => {
+    sender = sendRun({ runId: id, from, put: putPiece, options }, { onReport: (r) => { if (!gone) { ears.onReport(r); look(r) } }, onError: (e) => {
       sender = null
       if (from.file && (e.reason === 'FILE' || e.reason === 'OTHER')) { // it was moved or changed meanwhile: the run rests until it is picked again
         tell({ file: { name: from.file.name, size: from.survey?.print.size ?? from.file.size } })
@@ -157,7 +168,7 @@ function make(slug, ears, begun = null) {
         stopRun(id).catch(fail)
       },
       /** The page goes, the run stays. */
-      end() { gone = true; link?.stop(); sender?.stop(); away.abort(); model?.then((m) => m.drop(), () => {}) },
+      end() { gone = true; clearTimeout(later); link?.stop(); sender?.stop(); away.abort(); model?.then((m) => m.drop(), () => {}) },
       predict: (X, n, how) => trained().then((m) => m.predict(X, n, how)),
       save: () => trained().then((m) => m.state),
       async hold() { if (!id) return; sender?.pause(); try { await pauseRun(id) } catch (e) { sender?.resume(); throw e } },

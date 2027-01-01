@@ -10,7 +10,7 @@ import useSeen from '../../../hooks/useSeen'
 import { useRead } from '../run/training.js'
 import { leftWords, many, size } from './fmt.js'
 import Rest, { resting } from './Rest.jsx'
-import { PHASE, SLOW, UNKEPT } from './words.js'
+import { PHASE, SLOW, UNKEPT, WAITS } from './words.js'
 import { makeRiver } from './river.js'
 import './flow.css'
 
@@ -31,10 +31,11 @@ export default function Flow({ run: t }) {
   }, [rests, learns])
   if (!flow && !rests) return null
   const turn = () => { turned.current = true }
+  const why = remote?.slow ? SLOW : remote?.waits ? WAITS : null, place = state === 'running' && !quiet && (why ?? remote?.waits) !== undefined // once it was there its place stays, so that nothing moves
   return (
     <section ref={box} className="ml-panel mlf-flow" aria-label="The file on its way through the model">
       {rests ? <Rest run={t} onTurn={turn} /> : <Head t={t} flow={flow} state={state} ends={remote?.status === 'stopping'} quiet={quiet} learns={learns} onTurn={turn} />}
-      {remote?.slow && state === 'running' && !quiet && <p className="mlf-unkept" role="status">{SLOW}</p>}
+      {place && <p className="mlf-unkept" role="status" style={why ? undefined : { visibility: 'hidden' }}>{why ?? WAITS}</p>}
       {remote?.unkept && state === 'running' && <p className="mlf-unkept" role="status">{UNKEPT}</p>}
       {flow && <Picture t={t} flow={flow} remote={remote} state={state} count={count} quiet={quiet} />}
     </section>
@@ -57,7 +58,7 @@ function Head({ t, flow, state, ends, quiet, learns, onTurn }) {
 }
 
 function Picture({ t, flow, remote, state, count, quiet }) {
-  const box = useRef(null), river = useRef(null), seen = useSeen(box), calm = useMedia('(prefers-reduced-motion: reduce)') || still()
+  const box = useRef(null), river = useRef(null), had = useRef(false), seen = useSeen(box), calm = useMedia('(prefers-reduced-motion: reduce)') || still()
   useEffect(() => {
     const r = river.current = makeRiver(box.current), ro = new ResizeObserver(r.size), look = new MutationObserver(r.paint)
     ro.observe(box.current); look.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
@@ -72,6 +73,7 @@ function Picture({ t, flow, remote, state, count, quiet }) {
 
   const { pass, passes, rows, rowsAll, rowsPerSecond, bytes, bytesAll, memory, pieces, piece } = flow
   const hand = (flow.piecesNow ?? []).filter((p) => p.state !== 'released').reduce((n, p) => n + p.bytes, 0), held = gone ? 0 : memory ?? hand
+  if (held > 0) had.current = true // between two parts there is nothing for a moment: the line below stays
   return (
     <>
       <canvas ref={box} className="mlf-river" role="img" aria-label={`Piece ${piece} of ${pieces ?? 'the file'}, pass ${pass + 1} of ${passes ?? 1}. ${size(held)} of ${size(bytesAll)} are in memory.`} />
@@ -81,8 +83,8 @@ function Picture({ t, flow, remote, state, count, quiet }) {
         <Number name="Read this pass" value={size(bytes)} more={`of ${size(bytesAll)}`} />
         <Number name="In memory now" value={held ? size(held) : 'nothing'} />
       </dl>
-      {held > 0 && <div className="mlf-same">
-        <span className="mlf-same-bar" aria-hidden="true"><b style={{ transform: `scaleX(${Math.max(0.004, Math.min(1, held / Math.max(1, bytesAll)))})` }} /></span>
+      {had.current && <div className="mlf-same">
+        <span className="mlf-same-bar" aria-hidden="true"><b style={{ transform: `scaleX(${held > 0 ? Math.max(0.004, Math.min(1, held / Math.max(1, bytesAll))) : 0})` }} /></span>
         <p className="ml-small">The whole line is the file, {size(bytesAll)}. The bright part is what is in memory now. It does not grow, however large the file is.</p>
       </div>}
     </>
