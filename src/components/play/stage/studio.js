@@ -14,6 +14,7 @@
 // lies in the page's own memory. A WebGL picture drawn there would take it away again, so
 // pictures are put in as bytes.
 import { ACESFilmicToneMapping, CanvasTexture, EquirectangularReflectionMapping, PCFSoftShadowMap, SRGBColorSpace, WebGLRenderer } from 'three'
+import { whenSmooth } from '../../effects/afterPaint.js'
 
 const KEPT = 90          // finished pictures
 const IDLE = 20_000      // ms after which the context is given back
@@ -96,7 +97,13 @@ function paint(set, w, h, to) {
 
 // ── the loop ────────────────────────────────────────────────────────
 let frame = 0, last = 0, count = 0, late = 0, seen = 0, every = 1
-const wake = () => { if (!frame && !document.hidden) { last = 0; frame = requestAnimationFrame(tick) } }
+// While the page opens, the graphics card is busy with it, and the first scene would wait for that.
+let free = false, asked = false
+const wake = () => {
+  if (!asked) { asked = true; whenSmooth(() => { free = true; wake() }) }
+  if (!free) return
+  if (!frame && !document.hidden) { last = 0; frame = requestAnimationFrame(tick) }
+}
 function tick(t) {
   frame = 0
   const dt = last ? Math.min(0.1, (t - last) / 1000) : 0
