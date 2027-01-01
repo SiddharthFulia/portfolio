@@ -57,7 +57,7 @@ const bundle = async (paths, clock = '') => {
   return import(`data:text/javascript;base64,${Buffer.from(made.outputFiles[0].text.replaceAll(/from "(react[\w/-]*)"/g, (_, name) => `from ${JSON.stringify(import.meta.resolve(name))}`)).toString('base64')}`)
 }
 const CLOCK = `const setTimeout = (f, ms, ...a) => globalThis.setTimeout(f, ms / ${QUICK}, ...a); const Date = class extends globalThis.Date { static now() { return ${Date.now()} + (globalThis.Date.now() - ${Date.now()}) * ${QUICK} } };`
-const it = await bundle(['api/ml.js', 'lib/player/card.js', 'ml/ui/flow/status.js', 'ml/ui/run/remote.js'], CLOCK)
+const it = await bundle(['api/ml.js', 'lib/player/card.js', 'ml/ui/flow/status.js', 'ml/ui/run/remote.js', 'ml/ui/run/engine.js'], CLOCK)
 const plain = await bundle(['ml/ui/run/facts.js', 'ml/ui/flow/log.js', 'ml/ui/flow/words.js', 'ml/ui/flow/need.js', 'ml/ui/flow/auto.js'])
 
 /* ── One stream for a tab, and nothing is asked again and again ── */
@@ -113,6 +113,11 @@ const made = (where, more) => ({ json: { run: { id: 'r', where, status: 'queued'
   const busy = await order({}, (one, body, n) => { if (one === 'POST /runs') return n < 4 ? { status: 503, json: { code: 'BUSY', message: 'm', retryAfterMs: 3000 } } : made('server'); return /events/.test(one) ? { status: 404, json: { code: 'NOT_FOUND', message: 'm' } } : null }, 30_000); same('a server that is busy for a moment is asked again in silence', [calls['POST /runs'], busy.errors[0] ?? null, busy.remote.id], [4, 'NOT_FOUND', 'r'])
   const long = await order({}, (one) => (one === 'POST /runs' ? { status: 503, json: { code: 'BUSY', message: 'm', retryAfterMs: 9000 } } : null), 100_000); same('for up to two minutes', long.errors, []); await pass(60_000); same('then it is said', long.errors, ['BUSY'])
   const left = await order({}, (one) => (one === 'POST /runs' ? { status: 503, json: { code: 'BUSY', message: 'm', retryAfterMs: 5000 } } : null), 2000), n = calls['POST /runs']; left.run.stop(); await pass(40_000); same('whoever stops meanwhile is not ordered for any more', [calls['POST /runs'], left.errors], [n, []])
+}
+
+{
+  const opened = async (run) => { reset({ answer: (one) => (one === 'GET /runs/r' ? { json: { run: { id: 'r', model: 'k-means', where: 'gpu', status: 'running', ...run } } } : null) }); const at = it.findRun('r'); await pass(500); return (await at).job }
+  same('a run that is opened again knows whether its place was left to us', [(await opened({ auto: true })).auto, (await opened({ auto: false })).auto, (await opened({})).auto], [true, false, false])
 }
 
 /* ── The facts of a run in this browser ── */

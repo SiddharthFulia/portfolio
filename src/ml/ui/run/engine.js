@@ -56,7 +56,7 @@ export async function findRun(id) {
     return { job, live: true, open: (ears) => later(() => here().then((m) => m.startHere(job, ears, kept)), ears) }
   }
   const run = await getRun(id), { model: slug, params, way, seed, where, name, data } = run
-  return { job: { slug, params, way, seed, where, name, of: data }, live: !run.finishedAt, run, open: (ears) => later(() => remote().then((m) => m.openRemote(run, ears)), ears) }
+  return { job: { slug, params, way, seed, where, auto: Boolean(run.auto), name, of: data }, live: !run.finishedAt, run, open: (ears) => later(() => remote().then((m) => m.openRemote(run, ears)), ears) }
 }
 
 export async function goingOn() {

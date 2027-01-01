@@ -10,7 +10,7 @@ const CURVE = 1500 // points of the curves that are kept for later
 
 export async function startHere(job, ears, kept = null) {
   const { startStream, surveyFile } = await reader()
-  const id = kept?.id ?? `here-${orderId()}`, options = kept?.options ?? { params: job.params, way: job.way, seed: job.seed, share: job.share, show: job.show }
+  const id = kept?.id ?? `here-${orderId()}`, options = kept?.options ?? { params: job.params, way: job.way, seed: job.seed, share: job.share, show: job.show, auto: Boolean(job.auto) }
   const curve = kept?.curve ?? []
   let rests = false // frames of the piece that was being learned still come after a pause
   let run = null, gone = false, over = false, keep = kept?.keep ?? null

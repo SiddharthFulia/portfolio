@@ -101,7 +101,7 @@ server.closeAllConnections(); server.close()
   ok('a run that only looks through its file does not say that it rests', !held.length && !states.includes('paused'), states); played.surveyFile = look }
 const sample = new Float64Array(3 * MB); sample[7] = 42; played.survey = { print: { size: 9, modified: 9, sum: 'f' }, n: 5, sample: { X: sample } }
 disk.bytes = 0
-let id = null; const here = await it.startHere({ slug: 'x', file: { name: 'f.csv', print: played.survey.print }, params: {}, seed: 1, name: 'n' }, { ...ears, onRemote: (c) => { id ??= c.id } })
+let id = null; const here = await it.startHere({ slug: 'x', file: { name: 'f.csv', print: played.survey.print }, params: {}, seed: 1, auto: true, name: 'n' }, { ...ears, onRemote: (c) => { id ??= c.id } })
 await until(() => played.run && disk.bytes > 20 * MB, 3000); const first = disk.bytes; ok('the look at the file is kept as soon as it is made', first >= 24 * MB && first < 25 * MB, first)
 played.run.ears.onSettled({ marks: new Float64Array(5000) }); await rest(20); const marks = disk.bytes - first; ok('what it settled is kept without the rows', marks < 0.2 * MB, marks)
 let step = 0; const start = disk.bytes, KEEP = 200_000, aside = (i) => ({ held: { X: { $a: 'f32', b: 'r'.repeat(Math.min(i, 4) * 0.75 * MB) } } }) // rows for the scores: they grow in the first pass, here until the fourth time
@@ -110,6 +110,7 @@ const rows = 0.75 * MB * (1 + 2 + 3 + 4), minute = (disk.bytes - start - rows) /
  ok('every 20 seconds only what changed', minute <= 3 * (KEEP + 200_000), minute)
 console.log(`     disk: ${(first / MB).toFixed(1)} MB once, then ${(minute / MB).toFixed(2)} MB a minute, ${((3 * KEEP) / MB).toFixed(2)} of it the model`)
 const back = await it.keptRun(id); ok('all of it is found again', back.from.survey.sample.X[7] === 42 && back.from.settled.marks.length === 5000 && back.keep.at[1] === 30 && back.keep.kept.held.X.b.length === 3 * MB && back.curve.length > 100, Object.keys(back.from))
+ok('and that its place was left to us', back.options.auto === true, back.options)
 const list = await it.keptRuns(); ok('the list does without the rows', list.length === 1 || list.every((e) => !e.from?.survey), list.length)
 const was = disk.bytes, again = await it.startHere({ slug: 'x', where: 'browser', name: 'n' }, { ...ears, onRemote() {} }, back); await again.goOn({ name: 'f.csv', print: back.print }); played.run.ears.onKeep({ at: [1, 0], model: 'm' }); await rest(20)
 ok('going on another day does not write it again', disk.bytes - was < 0.5 * MB, disk.bytes - was); ok('and begins where it was', played.run.options.resume.at[1] === 30 && played.run.options.resume.kept.held.X.b.length === 3 * MB && played.run.from.survey.sample.X[7] === 42)
