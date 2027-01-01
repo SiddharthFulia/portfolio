@@ -28,7 +28,7 @@ export function* trainNet(input, mix, table = null) {
 
   const { P, step: read, over: left } = table ? { P: table, step: 0 } : yield* gatherRows(input, { of, parts, loss: { loss: 0.5, penalty: 0, used: 0 } }, (rows, sums) => {
     const Q = sums.table(params.scale), [a, b, r] = closest(Q);
-    return { say: rows < 2 || d < 2 ? `${rows} of ${n} rows are in the table of products.` : `${rows} of ${n} rows are in the table. ${name(a)} and ${name(b)} are the closest pair, correlation ${say(r)}.`, eq: 'table', put: { n: rows }, views: { matrix: paint.alike(Q) } };
+    return { say: rows < 2 || d < 2 ? `${rows} of ${n} rows are in the table of products.` : `${rows} of ${n} rows are in the table. The closest pair is ${name(a)} and ${name(b)}, correlation ${say(r)}.`, eq: 'table', put: { n: rows }, views: { matrix: paint.alike(Q) } };
   });
   if (left) return plain(P, solveNet(P, l, { rounds: 50 }).w);
   if (way === 'ista' || way === 'fista') bend = bendOf(P);

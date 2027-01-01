@@ -270,7 +270,7 @@ export function painterOf({ P, X, y, n, d, columns, target, show, lambda, mix, g
   function shapeOf(u, v, m, box) {
     const size = m * (Math.abs(u) + (alone ? 0 : Math.abs(v))) + ((1 - m) / 2) * (u * u + (alone ? 0 : v * v));
     if (!(size > 1e-12)) return [[0, 0]];
-    if (alone) { const t = Math.abs(u); return [[t, box.y0], [t, box.y1], [-t, box.y1], [-t, box.y0], [t, box.y0]]; }
+    if (alone) { const t = u > 0 ? -u : Math.abs(u), h = 9 * (box.y1 - box.y0), at = 0.6 * box.y1; return [[t, at], [t, h], [-t, h], [-t, at], [-t, -h], [t, -h], [t, at]]; }   // two lines that go on far beyond the picture
     const from = (Math.round(Math.atan2(-v, -u) / (Math.PI / 48)) + 96) % 96;   // it begins and ends across from the answer, where its name has room
     return Array.from({ length: 97 }, (_, i) => {
       const k = (from + i) % 96, t = (k / 96) * 2 * Math.PI, cos = k % 48 === 24 ? 0 : Math.cos(t), sin = k % 48 === 0 ? 0 : Math.sin(t), p = m * (Math.abs(cos) + Math.abs(sin)), s = (1 - m) / 2;
@@ -286,7 +286,7 @@ export function painterOf({ P, X, y, n, d, columns, target, show, lambda, mix, g
     if (!(over > 1e-10) || !(rx < 20 * (box.x1 - box.x0))) return [];
     return [{ x: S.centre[0], y: S.centre[1], rx, ry, angle: 0.5 * Math.atan2(2 * S.gab, S.gaa - S.gbb) + Math.PI / 2, tone: 'quiet' }];
   }
-  const shapeName = mix >= 1 ? 'the diamond' : mix <= 0 ? 'the circle' : 'the rounded diamond';
+  const shapeName = alone ? 'the same penalty' : mix >= 1 ? 'the diamond' : mix <= 0 ? 'the circle' : 'the rounded diamond';
   const first = slice(goal), spots = [[0, 0], pairOf(goal)];
   if (first.centre && Math.hypot(...first.centre) < 4) spots.push(first.centre);
   if (flow) for (const w of flow) spots.push(pairOf(w));
@@ -296,22 +296,22 @@ export function painterOf({ P, X, y, n, d, columns, target, show, lambda, mix, g
   if (!alone) { const s = shapeOf(...pairOf(goal), mix, null); if (Math.max(...s.map(([u, v]) => Math.hypot(u, v))) < 2 * most) spots.push(...s); }
   const box = fitTo([...spots, [-0.35 * most, -0.35 * most], [0.35 * most, 0.35 * most]], { air: 0.1, square: true }), more = 0.25 * (box.x1 - box.x0);
   box.x0 -= more; box.x1 += more;                                          // the picture is wider than high
-  const held = ([u, v]) => [inside(u, box.x0, box.x1), inside(v, box.y0, box.y1)];
-  const xs = [box.x0, box.x1], ys = [box.y0, box.y1], stream = flow ? flow.map((w) => held(pairOf(w))) : [], back = stream.slice().reverse();      // back: a name stands at the end of its line, and the other end is free
+  const held = ([u, v]) => [inside(u, box.x0, box.x1), inside(v, box.y0, box.y1)];   // only for the surface, which ends there. The flat pictures keep the true places, and the stage cuts them at the edge
+  const xs = [box.x0, box.x1], ys = [box.y0, box.y1], stream = flow ? flow.map(pairOf) : [], back = stream.slice().reverse();      // back: a name stands at the end of its line, and the other end is free
 
   const view = {
     /** The plane of two weights for an answer: loss as heights, the shape of the penalty, the line of equal loss that touches it. */
     plane(answer = goal, S = first, m = mix) {
       const [u, v] = pairOf(answer), W = 72, H = 48, field = { w: W, h: H, x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1, v: new Float32Array(W * H) };
       for (let r = 0, i = 0; r < H; r++) for (let q = 0; q < W; q++, i++) field.v[i] = S.fit(box.x0 + ((q + 0.5) / W) * (box.x1 - box.x0), box.y0 + ((r + 0.5) / H) * (box.y1 - box.y0));
-      return { title: 'Loss and penalty', equal: true, points: { x: [], y: [] }, axes, field, rings: ringOf(S, u, v, box), shape: shapeOf(u, v, m, box).map(held), centre: S.centre };
+      return { title: 'Loss and penalty', equal: true, points: { x: [], y: [] }, axes, field, rings: ringOf(S, u, v, box), shape: shapeOf(u, v, m, box), centre: S.centre };
     },
     lines: (shape, steps) => [
       { points: shape.length > 1 ? shape : [[0, 0], [0, 0]], tone: 'a', label: shapeName },
       ...(stream.length ? [{ points: back, tone: 'quiet', dash: true, label: flowName }] : []),
       { points: steps.length > 1 ? steps : [[0, 0], [0, 0]], tone: 'main' },
     ],
-    marks: (centre, w) => { const now = held(pairOf(w)); return [...(centre ? [{ x: held(centre)[0], y: held(centre)[1], label: 'without penalty', tone: 'quiet' }] : []), { x: now[0], y: now[1], label: 'now', tone: 'main' }]; },
+    marks: (centre, w) => { const now = pairOf(w); return [...(centre ? [{ x: centre[0], y: centre[1], label: 'without penalty', tone: 'quiet' }] : []), { x: now[0], y: now[1], label: 'now', tone: 'main' }]; },
   };
   const firstPlane = view.plane();
   view.now = firstPlane;                                                   // now() may come before all(): a run that goes on after a pause
@@ -345,15 +345,15 @@ export function painterOf({ P, X, y, n, d, columns, target, show, lambda, mix, g
   return {
     table, alike, weights, along,
     at: (l) => ({ at: -Math.log10(l) }),
-    add(w) { const p = held(pairOf(w)), last = walk[walk.length - 1]; if (!last || Math.max(Math.abs(p[0] - last[0]), Math.abs(p[1] - last[1])) > 0.006 * (xs[1] - xs[0])) walk.push(p); },
+    add(w) { const p = pairOf(w), last = walk[walk.length - 1]; if (!last || Math.max(Math.abs(p[0] - last[0]), Math.abs(p[1] - last[1])) > 0.006 * (xs[1] - xs[0])) walk.push(p); },
     /** Every picture, complete. */
     all(w, { series = weights(), strength = lambda, matrix = alike() } = {}) {
       view.now = firstPlane;
       this.add(w);
-      const { shape, centre, ...plane } = firstPlane, here = held(pairOf(w)), steps = [...walk, here];
+      const { shape, centre, ...plane } = firstPlane, here = pairOf(w), steps = [...walk, here];
       return {
         plane: { ...plane, lines: view.lines(shape, steps), marks: view.marks(centre, w) }, bars: bars(w), series: { ...series, ...this.at(strength) }, 'plane:fit': fitted(w, true), matrix,
-        surface: { title: 'The whole loss', ...surfaceOf((u, v) => first.fit(u, v) + toll(u, v, lambda, mix), { x: xs, y: ys }), at: here, path: steps, axes, ...(stream.length ? { others: [{ label: flowName, path: stream }] } : {}) },
+        surface: { title: 'The whole loss', ...surfaceOf((u, v) => first.fit(u, v) + toll(u, v, lambda, mix), { x: xs, y: ys }), at: held(here), path: steps.map(held), axes, ...(stream.length ? { others: [{ label: flowName, path: stream.map(held) }] } : {}) },
         flow: { title: 'The pull', x: xs, y: ys, axes, arrows: arrows(first, lambda, mix), at: here, paths: this.paths(steps) },
       };
     },
@@ -361,8 +361,8 @@ export function painterOf({ P, X, y, n, d, columns, target, show, lambda, mix, g
     /** What changes from one state to the next. Q: the table w was worked out with, when it is another one. */
     now(w, Q = P) {
       this.add(w);
-      const { shape, centre } = view.now, here = held(pairOf(w)), steps = [...walk, here];
-      return { plane: { lines: view.lines(shape, steps), marks: view.marks(centre, w) }, bars: bars(w), 'plane:fit': fitted(w, false, Q), surface: { at: here, path: steps }, flow: { at: here, paths: this.paths(steps) } };
+      const { shape, centre } = view.now, here = pairOf(w), steps = [...walk, here];
+      return { plane: { lines: view.lines(shape, steps), marks: view.marks(centre, w) }, bars: bars(w), 'plane:fit': fitted(w, false, Q), surface: { at: held(here), path: steps.map(held) }, flow: { at: here, paths: this.paths(steps) } };
     },
     /** For another λ everything over the two weights is drawn anew: the other weights stand elsewhere now. */
     anew(w, l) {

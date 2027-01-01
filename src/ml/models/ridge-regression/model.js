@@ -35,14 +35,14 @@ function* train(input, table = null) {
     const flow = Array.from({ length: 81 }, (_, k) => along(E, P.c, (s) => { const a = s + plus, t = end * (k / 80) ** 3; return a * t < 1e-8 ? t : -Math.expm1(-a * t) / a; }));
     paint = painterOf({ P, X, y, n, d, columns, target, show, lambda, mix: 0, goal, path: { x: lambdas.map((l) => -Math.log10(l)), W, lambdas }, flow, flowName: way === 'stopped' ? 'the flow without penalty' : 'the gradient flow' });
     const inPlay = Math.min(d, 16), D = E, full = Array.from({ length: inPlay }, (_, k) => dot(E.vectors.subarray(k * d, k * d + d), P.c));
-    kept = (w) => ({ title: d > 16 ? `Shares kept, 16 of ${d}` : 'Shares kept', limit: 1, items: full.map((c, k) => { const s = D.values[k], own = dot(D.vectors.subarray(k * d, k * d + d), w); return { label: `direction ${k + 1}, spread ${say(Math.max(0, s), 2)}`, value: none(s) || Math.abs(c) < 1e-12 ? 0 : Math.max(0, Math.min(1, (own * s) / c)), tone: 'c' }; }) });
+    kept = (w) => ({ title: d > 16 ? `Share kept, 16 of ${d} directions` : 'Share kept of each direction', limit: 1, items: full.map((c, k) => { const s = D.values[k], own = dot(D.vectors.subarray(k * d, k * d + d), w); return { label: `${k + 1}, spread ${none(s) ? 0 : say(s, 2)}`, value: none(s) || Math.abs(c) < 1e-12 ? 0 : Math.max(0, Math.min(1, (own * s) / c)), tone: 'c' }; }) });
     const views = { ...paint.all(zero), 'bars:kept': kept(zero) };
     if (yield { phase: 'start', step: 0, of, say: `${target} and its ${d === 1 ? 'column' : `${d} columns`} get mean 0 and deviation 1. Without weights the loss is ${say(0.5 * P.yy)}.`, eq: 'objective', put: { J: say(0.5 * P.yy), lambda }, values: numbers(P, zero), views }) return plain(P, zero);
   } else if (!table && (yield { phase: 'start', step: 0, of, values: { loss: 0.5, penalty: 0 } })) { const s = sumsOf(d, { mean: zero, scale: zero.map(() => 1) }); s.add(X, y, Math.min(n, 1000)); return plain(s.table(true), zero); }
 
   const { P, step: read, over } = table ? { P: table, step: 0 } : yield* gatherRows(input, { of, parts, loss: { loss: 0.5, penalty: 0 } }, (rows, sums) => {
     const Q = sums.table(params.scale), [a, b, r] = closest(Q);
-    return { say: rows < 2 || d < 2 ? `${rows} of ${n} rows are in the table of products.` : `${rows} of ${n} rows are in the table. ${name(a)} and ${name(b)} are the closest pair, correlation ${say(r)}.`, eq: 'table', put: { n: rows }, views: { matrix: paint.alike(Q) } };
+    return { say: rows < 2 || d < 2 ? `${rows} of ${n} rows are in the table of products.` : `${rows} of ${n} rows are in the table. The closest pair is ${name(a)} and ${name(b)}, correlation ${say(r)}.`, eq: 'table', put: { n: rows }, views: { matrix: paint.alike(Q) } };
   });
   const { c } = P, exact = () => { const L = cholesky(lifted(P, lambda), d); return L ? backward(L, forward(L, c, d), d) : along(E ?? eigSym(P.G, d), c, (s) => 1 / (s + lambda)); };
   if (over) return plain(P, exact());

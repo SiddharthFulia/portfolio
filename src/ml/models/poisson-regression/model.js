@@ -256,7 +256,7 @@ const stream = {
     const c = d + 1, on = params.scale, S = { mean: on ? Float64Array.from(stats.mean) : new Float64Array(d), scale: on ? Float64Array.from(stats.scale) : new Float64Array(d).fill(1) };
     const s = { d, way, params, S, level: Math.max(stats.target.mean, 1e-12), theta: new Float64Array(c), n: 0, t: 0 };
     s.theta[d] = Math.log(s.level);
-    if (way === 'newton') Object.assign(s, { grad: new Float64Array(c), H: new Float64Array(c * c), old: s.theta.slice(), sum: 0, seen: 0, low: 1e300 });
+    if (way === 'newton') Object.assign(s, { grad: new Float64Array(c), H: new Float64Array(c * c), old: s.theta.slice(), sum: 0, seen: 0, low: 1e300, begun: false, sure: true });
     if (look && sample?.n) {
       let level = 0;
       for (let i = 0; i < sample.n; i++) level += sample.y[i] / sample.n;
@@ -271,9 +271,10 @@ const stream = {
     for (let i = 0; i < n; i++) if (y[i] < 0) throw Object.assign(new Error('A row has an answer below 0. This model counts, it takes only numbers from 0 upwards.'), { code: 'input' });
     const loss = n ? lossAt(Z, y, n, d, alpha, s.theta, grad) : null;                  // before anything is learned from these rows
     const out = { phase: 'step', ...(n ? { values: { loss } } : {}) };
+    let did = '';
     s.n += n;
     if (way === 'newton') {
-      if (pass === 0) {
+      if (!s.begun) {
         for (let i = 0; i < n; i++) {
           const mu = (y[i] + level) / 2, z = Math.log(mu) + (y[i] - mu) / mu, p = i * d;
           for (let j = 0; j < c; j++) { const v = mu * (j < d ? Z[p + j] : 1); s.grad[j] += v * z; for (let k = j; k < c; k++) s.H[j * c + k] += v * (k < d ? Z[p + k] : 1); }
@@ -281,30 +282,54 @@ const stream = {
       } else s.sum += n ? bendAt(Z, y, d, s.theta, s.grad, s.H, 0, n) : 0;
       s.seen += n;
       if (last) {
-        let size = 0;
-        for (let j = 0; j < d; j++) size += s.theta[j] * s.theta[j];
-        const now = s.sum / s.seen + (alpha / 2) * size;
-        if (pass === 0) s.theta = stepOf(s.H, s.grad, new Float64Array(c), s.seen, d, alpha);
-        else if (!(now <= s.low * (1 + 1e-9) + 1e-12)) for (let j = 0; j < c; j++) s.theta[j] = (s.theta[j] + s.old[j]) / 2;
-        else { s.low = now; s.old = s.theta.slice(); axpy(-1, stepOf(s.H, s.grad, s.theta, s.seen, d, alpha), s.theta); }
-        s.H.fill(0); s.grad.fill(0); s.sum = 0; s.seen = 0;
+        did = jump(s);
+        if (step === steps - 1 && settle(s)) did = 'best';
       }
     } else if (n) {
       const order = rng.order(n), size = Math.min(n, way === 'batch' ? params.size : 1024), all = Math.ceil(n / size), pace = params.rate / level / short(d, size);
       for (let k = 0; k < all; k++) { lossAt(Z, y, n, d, alpha, s.theta, grad, order.subarray(k * size, Math.min(n, (k + 1) * size))); axpy(-(way === 'batch' && params.fall ? schedules.cosine(step + k / all, steps, pace) : pace), grad, s.theta); }
       s.t += all;
     }
-    if (!n && look) out.say = way === 'newton' && last ? `Pass ${pass + 1}: all rows are in, and the weights take one Newton step.` : 'All rows of this part are held back for the test, so there is nothing new to learn from.';
+    if (!n && look) out.say = did ? `Pass ${pass + 1}: ${DID[did]}` : 'All rows of this part are held back for the test, so there is nothing new to learn from.';
     if (!look || !n) return out;
-    Object.assign(out, way === 'newton' ? { say: `Pass ${pass + 1}: ${last ? 'all rows are in, and the weights take one Newton step.' : 'slope and bend of these rows are added up.'} Half the mean deviance is ${say(loss)} here.`, eq: 'newton', put: { J: say(loss) } }
+    Object.assign(out, way === 'newton' ? { say: `Pass ${pass + 1}: ${DID[did] ?? 'slope and bend of these rows are added up.'} Half the mean deviance is ${say(loss)} here.`, eq: 'newton', put: { J: say(loss) } }
       : { say: `Pass ${pass + 1}: ${many(s.t)} steps so far. Half the mean deviance of the newest rows was ${say(loss)}.`, eq: way === 'batch' ? 'batch' : 'step', put: { eta: params.rate } });
     if (s.paint) out.views = pictures(s);
     return out;
   },
-  end: (s) => plain(s.theta, s.S, s.d),
+  end(s) {
+    if (s.way === 'newton') { if (!s.begun && s.seen) jump(s); settle(s); }                            // stopped in the first pass: the step that the rows so far ask for
+    return plain(s.theta, s.S, s.d);
+  },
   keep: ({ paint, world, S, params, ...s }) => s,
-  back: (kept, context) => ({ ...stream.begin(context), ...kept }),
+  back: (kept, context) => ({ ...stream.begin(context), begun: kept.n > kept.seen, ...kept }),        // begun: a pause from before this field existed
 };
+const DID = {
+  first: 'all rows are in, and the weights take their first step.', step: 'all rows are in, and the weights take one Newton step.', back: 'the loss grew, so half of the last step is taken back.',
+  best: 'the loss grew, so the best weights so far are back.',
+};
+const lossSoFar = (s) => { let size = 0; for (let j = 0; j < s.d; j++) size += s.theta[j] * s.theta[j]; return s.sum / s.seen + (s.params.alpha / 2) * size; };
+/** All rows of a pass are added up. → what the weights do: 'first', 'step', or 'back'. */
+function jump(s) {
+  const { d, params: { alpha } } = s, c = d + 1;
+  let did = 'first';
+  if (!s.begun) { s.theta = stepOf(s.H, s.grad, new Float64Array(c), s.seen, d, alpha); s.begun = true; } else {
+    const now = lossSoFar(s);
+    if (!(now <= s.low * (1 + 1e-9) + 1e-12)) { did = 'back'; s.sure = false; for (let j = 0; j < c; j++) s.theta[j] = (s.theta[j] + s.old[j]) / 2; } else {
+      did = 'step'; s.low = now; s.old = s.theta.slice();
+      s.sure = true;                                                       // a whole step makes the loss grow once in 18,000 times on random tables, so the last one is kept without a pass that checks it
+      axpy(-1, stepOf(s.H, s.grad, s.theta, s.seen, d, alpha), s.theta);
+    }
+  }
+  s.H.fill(0); s.grad.fill(0); s.sum = 0; s.seen = 0;
+  return did;
+}
+/** No more passes come: half a step that no pass has checked is kept only if the rows seen since then say that the loss fell. → true when the best weights are back. */
+function settle(s) {
+  if (s.sure || (s.seen && lossSoFar(s) <= s.low)) return false;
+  s.theta = s.old.slice(); s.sure = true;
+  return true;
+}
 const shrink = (X, n, { d, S: { mean, scale } }) => { const Z = new Float64Array(n * d); for (let i = 0, p = 0; i < n; i++) for (let j = 0; j < d; j++, p++) Z[p] = (X[p] - mean[j]) / scale[j]; return Z; };
 function pictures(s, whole = false) {
   s.world?.add(s.theta);

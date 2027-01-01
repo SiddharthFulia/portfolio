@@ -429,18 +429,8 @@ const stream = {
     }
     if (way === 'smooth') {
       h = Math.max(s.width, s.width ** Math.min(1, pass / Math.max(1, passes - 3)));
-      for (let l = 0; l < 3; l++) {
-        if (n) roundedAt(Z, t, n, d, levels[l], h, s.lines[l], s.grads[l], s.H[l]);
-        if (!last) continue;
-        const g = s.grads[l], H = s.H[l], rows = s.n - s.t;
-        let trace = 0;
-        for (let j = 0; j < c; j++) { g[j] /= rows; trace += H[j * c + j] / (rows * c); for (let k = j; k < c; k++) H[k * c + j] = H[j * c + k] /= rows; }
-        for (let j = 0; j < c; j++) H[j * c + j] += 1e-9 * trace + 1e-9;
-        const step = solveSpd(H, g, c) ?? g, size = Math.sqrt(dot(step, step));
-        axpy(-Math.min(1, 3 / (size || 1)), step, s.lines[l]);
-        g.fill(0); H.fill(0);
-      }
-      if (last) s.t = s.n;
+      if (n) for (let l = 0; l < 3; l++) roundedAt(Z, t, n, d, levels[l], h, s.lines[l], s.grads[l], s.H[l]);
+      if (last) jump(s);
     }
     if (way === 'subgradient' && n) {
       const order = rng.order(n), size = Math.min(n, 64), A = new Float64Array(size * d), a = new Float64Array(size);
@@ -462,10 +452,27 @@ const stream = {
     if (s.paint) out.views = { ...s.paint.all(way === 'subgradient' ? s.mean : s.lines, fits), ...(way === 'smooth' ? { series: s.paint.cost(h) } : {}) };
     return out;
   },
-  end: (s) => plain(s.way === 'subgradient' ? s.mean : s.lines, s),
+  end(s) {
+    if (s.way === 'smooth' && !s.t && s.n) jump(s);                        // stopped in the first pass: the step that the rows so far ask for
+    return plain(s.way === 'subgradient' ? s.mean : s.lines, s);
+  },
   keep: ({ paint, S, levels, ...s }) => s,
   back: (kept, context) => ({ ...stream.begin(context), ...kept }),
 };
+/** All rows of a pass are added up, and each line takes its Newton step. */
+function jump(s) {
+  const c = s.d + 1, rows = s.n - s.t;
+  for (let l = 0; l < 3; l++) {
+    const g = s.grads[l], H = s.H[l];
+    let trace = 0;
+    for (let j = 0; j < c; j++) { g[j] /= rows; trace += H[j * c + j] / (rows * c); for (let k = j; k < c; k++) H[k * c + j] = H[j * c + k] /= rows; }
+    for (let j = 0; j < c; j++) H[j * c + j] += 1e-9 * trace + 1e-9;
+    const step = solveSpd(H, g, c) ?? g, size = Math.sqrt(dot(step, step));
+    axpy(-Math.min(1, 3 / (size || 1)), step, s.lines[l]);
+    g.fill(0); H.fill(0);
+  }
+  s.t = s.n;
+}
 // columns and answers on the scales of the whole file
 function shrink({ X, y, n }, { S: { mean, scale }, middle, unit, d }) {
   const Z = new Float64Array(n * d), t = new Float64Array(n);
