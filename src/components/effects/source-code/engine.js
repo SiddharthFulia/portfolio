@@ -9,6 +9,7 @@
 // Nothing runs while nothing moves: no frames, no textures, no canvases.
 import { getTier } from "../../../lib/perfTier";
 import { onFlight, inFlight } from "../flythrough/inFlight";
+import { quiet } from "../quiet";
 import { COLS, LETTER, ROWS, drawLetters } from "./letters";
 import { FRAG, VERT } from "./shader";
 
@@ -38,20 +39,21 @@ function shaderPart(type, text) {
 
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-// Built once, without making the page wait for the graphics driver, and never
-// while the first cards are still flying in.
+// Built once, in a quiet moment: without making the page wait for the graphics
+// driver, and never while the first cards are still flying in.
 async function build() {
   while (document.querySelector(".fly-land")) await pause(120);
+  await quiet(() => dead);
   glass = document.createElement("canvas");
   gl = glass.getContext("webgl2", { antialias: false, depth: false, powerPreference: "low-power" });
   if (!gl) throw new Error("no WebGL2");
   glass.addEventListener("webglcontextlost", (e) => { e.preventDefault(); quit(); });
+  const ext = gl.getExtension("KHR_parallel_shader_compile"); // before the link, or asking how far it is would wait for it
   const program = gl.createProgram();
   gl.attachShader(program, shaderPart(gl.VERTEX_SHADER, VERT));
   gl.attachShader(program, shaderPart(gl.FRAGMENT_SHADER, FRAG));
   gl.bindAttribLocation(program, 0, "at");
   gl.linkProgram(program);
-  const ext = gl.getExtension("KHR_parallel_shader_compile");
   for (let i = 0; ext && i < 200 && !gl.getProgramParameter(program, ext.COMPLETION_STATUS_KHR); i++) await pause(16);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "shader");
   gl.useProgram(program);
