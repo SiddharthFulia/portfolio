@@ -29,7 +29,7 @@ export default {
   examples: [
     { in: { stretches: [4, 2, 6, 1, 4, 1, 8] }, out: 4, why: 'Walk 4 + 2, then 6, then 1 + 4 + 1, then 8. Whoever stops after the first 4 has to walk 2 + 6 next, and then only three days are possible.' },
     { in: { stretches: [5, 5, 5] }, out: 3, why: 'Three days of the same length. None is shorter than the one before.' },
-    { in: { stretches: [9, 1, 1] }, out: 1, why: 'After a day of 9 only 2 would be left, and that is too short. So everything is walked in one day.' },
+    { in: { stretches: [9, 1, 2, 1] }, out: 1, why: 'After a day of 9 only 4 would be left, and that is too short. So everything is walked in one day.' },
   ],
   limits: [
     { is: '1 to 100,000 stretches', so: 'Comparing every hut with every earlier one takes 5 billion steps. Each hut may cause only a few.' },
