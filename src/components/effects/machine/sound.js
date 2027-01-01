@@ -25,7 +25,8 @@ export function createSound(on) {
     charging = gain(out); chargePitch = voice('triangle', charging);
   }
 
-  const wake = () => { heard = performance.now(); if (ctx?.state === 'suspended') ctx.resume(); };
+  // Whoever leaves the page while it wakes up closes it, and then that fails.
+  const wake = () => { heard = performance.now(); if (ctx?.state === 'suspended') ctx.resume().catch(() => {}); };
 
   function burst(pitch, length, loud, q = 1.2) {
     if (!ctx || !on) return;
