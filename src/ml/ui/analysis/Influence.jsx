@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import * as A from '../../core/analysis.js'
 import { takeRows } from '../../core/data.js'
+import { someRows } from '../../core/fit.js'
 import { Button } from '../../../components/ui'
 import { num } from '../../stage/fmt.js'
 import View from '../../stage/View.jsx'
@@ -14,7 +15,7 @@ const pearsonAbs = (x, p) => { const { r } = A.pearson(x, p); return Number.isFi
 
 /** The rows the questions are asked about, and the columns that are shuffled. */
 export function ground(f) {
-  const { data, at } = f, step = Math.max(1, at.n / ROWS), on = Array.from({ length: Math.min(at.n, ROWS) }, (_, i) => Math.floor(i * step)), rows = Int32Array.from(on, (i) => at.rows[i]), X = Float64Array.from(takeRows(data.X, data.d, rows)), n = rows.length, d = data.d
+  const { data, at } = f, on = Array.from(someRows(at.n, ROWS)), rows = Int32Array.from(on, (i) => at.rows[i]), X = Float64Array.from(takeRows(data.X, data.d, rows)), n = rows.length, d = data.d
   const columns = d <= (data.picture ? 100 : COLUMNS) ? null : Array.from({ length: d }, (_, j) => [j, pearsonAbs(Float64Array.from({ length: n }, (__, i) => X[i * d + j]), on.map((i) => at.p[i]))]).sort((a, b) => b[1] - a[1]).slice(0, COLUMNS).map((e) => e[0])
   return { X, n, d, y: Float64Array.from(on, (i) => at.y[i]), columns }
 }

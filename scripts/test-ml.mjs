@@ -524,6 +524,16 @@ async function core() {
     ok(rows.length === k && new Set(rows).size === k && rows[0] === 0 && rows.every((v, i) => v < n && (!i || v > rows[i - 1]) && (n > most || v === i)), `someRows ${most} of ${n}: a row twice, outside or out of order`);
     for (const c of [2, 3, 4, 5, 10]) { const share = Array(c).fill(0); rows.forEach((v) => share[v % c]++); ok(share.every((s) => Math.abs(s / k - 1 / c) < 0.2 && s > 0), `someRows ${most} of ${n}, ${c} classes in turns: ${share}`); }
   }
+  {   // who looks at only some rows of a table whose two classes take turns has to see both
+    const [S, A, T] = await Promise.all(['ui/studio/facts', 'core/analysis', 'models/_trees/grow'].map((f) => load(`src/ml/${f}.js`))), n = 10000, v = Float64Array.from({ length: 3 * n }, (_, i) => (i % 3 === 1 ? Math.floor(i / 3) % 2 : r.normal()));
+    const col = S.valuesOf({ n, values: v, columns: [{ slot: 0 }, { slot: 1 }, { slot: 2 }] }, { slot: 1 }), ones = col.reduce((a, b) => a + b, 0) / col.length;
+    ok(Math.abs(ones - 0.5) < 0.05, `the studio sees ${ones} of one class in a column, not one half`);
+    ok(S.tellingPair({ X: v, y: Float64Array.from({ length: n }, (_, i) => i % 2), n, d: 3, classes: ['a', 'b'] }).includes(1), 'the studio does not find the column that says everything');
+    const walk = A.dependenceOf({ X: v.slice(0, 3 * 240), n: 240, d: 3, column: 0, steps: 3, few: 24, ask: async (X, m) => Float64Array.from({ length: m }, (_, i) => X[3 * i + 1]) }); let e; while (!(e = await walk.next()).done);
+    const both = e.value.singles.reduce((a, s) => a + s[0], 0); ok(both > 6 && both < 18, `the curves of single rows show ${both} of one class and ${24 - both} of the other`);
+    const N = 400000, { code } = T.tableOf(Float64Array.from({ length: N }, (_, i) => (i % 2 ? 5 + (i % 1000) / 1000 : (i % 1000) / 1000)), N, 1, { bins: 16 }), halves = [0, 1].map((half) => new Set(code.filter((_, i) => i % 2 === half)).size);
+    ok(halves.every((s) => s >= 7), `the trees cut the rows of two classes in a large table into ${halves} parts, 8 and 8 would be fair`);
+  }
   for (const [m, n] of [[8, 5], [5, 8], [60, 40], [1, 1], [3, 1], [1, 4], [40, 40]]) {
     const A = rnd(m * n), { U, s, Vt, k } = L.svd(A, m, n), q = L.qr(A, m, n);
     ok(far(L.matMul(U, Float64Array.from(Vt, (v, i) => v * s[Math.floor(i / n)]), m, k, n), A) < 1e-12 && far(L.gram(U, m, k), L.eye(k)) < 1e-12, `svd ${m} × ${n}`);

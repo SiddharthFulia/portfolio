@@ -1,5 +1,6 @@
 // Small facts about the columns of a table, for the heads of the table, the form and the first drawing. Samples of at most
 // 5,000 rows: nobody sees the difference in a picture of 40 pixels, and a million rows would hold up the page.
+import { someRows } from '../../core/fit.js'
 import { dateText } from '../../data/cells.js'
 import { num } from '../../stage/fmt.js'
 
@@ -16,9 +17,9 @@ const SEEN = 5000
 export function valuesOf(table, column) {
   const at = column.slot ?? table.columns.indexOf(column), width = slots(table)
   if (at < 0 || !table.values) return new Float64Array(0)
-  const rows = Math.min(table.n, Math.floor(table.values.length / width)), step = Math.max(1, rows / SEEN), out = new Float64Array(Math.min(rows, SEEN))
+  const rows = Math.min(table.n, Math.floor(table.values.length / width)), seen = someRows(rows, SEEN), out = new Float64Array(seen.length)
   let k = 0
-  for (let i = 0; i < out.length; i++) { const v = table.values[Math.floor(i * step) * width + at]; if (Number.isFinite(v)) out[k++] = v }
+  for (let i = 0; i < out.length; i++) { const v = table.values[seen[i] * width + at]; if (Number.isFinite(v)) out[k++] = v }
   return out.subarray(0, k)
 }
 
@@ -53,8 +54,8 @@ export const widthOf = (columns, encode) => columns.reduce((s, c) => s + (c.kind
 /** The two columns of a data set that say most about y: the best places to look from. */
 export function tellingPair({ X, y, n, d, classes }) {
   if (d < 3 || !y) return [0, Math.min(1, d - 1)]
-  const rows = Math.min(n, 2000), step = n / rows, k = classes?.length ?? 0, wide = Math.min(d, 400)
-  const at = (i, j) => X[Math.floor(i * step) * d + j], of = (i) => y[Math.floor(i * step)]
+  const seen = someRows(n, 2000), rows = seen.length, k = classes?.length ?? 0, wide = Math.min(d, 400)
+  const at = (i, j) => X[seen[i] * d + j], of = (i) => y[seen[i]]
   const mean = new Float64Array(wide), dev = new Float64Array(wide)
   for (let j = 0; j < wide; j++) { for (let i = 0; i < rows; i++) mean[j] += at(i, j) / rows; for (let i = 0; i < rows; i++) dev[j] += (at(i, j) - mean[j]) ** 2 / rows; dev[j] = Math.sqrt(dev[j]) }
   let my = 0, sy = 0

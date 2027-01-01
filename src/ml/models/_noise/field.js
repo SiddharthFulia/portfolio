@@ -1,6 +1,7 @@
 // What diffusion and flow matching share. Clean rows z and noise ε are mixed to x = a·z + s·ε. All there is to learn is one
 // thing: the mean of the clean rows that could have led to x. For known data this mean has a formula, for a net it is a guess.
 import { apply, spread, takeRows } from '../../core/data.js';
+import { someRows } from '../../core/fit.js';
 import { eigSym } from '../../core/linalg.js';
 import { makeNet } from '../../core/nn/index.js';
 import { makeOptimiser, schedules } from '../../core/optim.js';
@@ -146,7 +147,7 @@ export function makeLearner(guess, { d, size, rate, rounds, average }) {
 }
 
 /* ── How far two clouds of rows are apart ── */
-const few = (X, n, d, most) => (n <= most ? [X, n] : [takeRows(X, d, Int32Array.from({ length: most }, (_, i) => Math.floor((i * n) / most))), most]);
+const few = (X, n, d, most) => (n <= most ? [X, n] : [takeRows(X, d, someRows(n, most)), most]);
 function between(U, u, V, v, d, same) {                  // mean distance of a row of U to a row of V, or of two different rows of U
   const pairs = same ? (u * (u - 1)) / 2 : u * v, quick = d >= 16 ? products(U, u, V, v, d, same) : NaN;
   if (Number.isFinite(quick)) return pairs ? quick / pairs : 0;

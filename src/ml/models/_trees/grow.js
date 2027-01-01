@@ -26,9 +26,12 @@
 //   importanceOf(tree) → Float64Array(d) shares of the gain that came from each column
 //   pruningPath(tree) → steps of cost-complexity pruning · prune(tree, alpha) → a smaller tree · packTree(tree, { full, short }), openTree(json)
 
+import { someRows } from '../../core/fit.js';
+
 /* ── the table: sorted order or bins ── */
 
 /** What all trees over the same rows share. X is never changed. */
+
 export function tableOf(X, n, d, options) { const work = tableSteps(X, n, d, options); for (;;) { const { done, value } = work.next(); if (done) return value; } }
 /** The same as a generator that stops after every column, for large data: const table = yield* …, or next() until done. */
 export function* tableSteps(X, n, d, { bins = 0 } = {}) {
@@ -47,10 +50,10 @@ export function* tableSteps(X, n, d, { bins = 0 } = {}) {
     return { n, d, bins: 0, rank, order, values };
   }
   const most = Math.max(2, Math.min(256, bins)), code = new Uint8Array(n * d), count = new Int32Array(d), low = new Float64Array(d * most).fill(Infinity), high = new Float64Array(d * most).fill(-Infinity);
-  const step = Math.max(1, Math.floor(n / 200000));                    // the edges come from at most 400,000 rows
+  const step = Math.max(1, Math.floor(n / 200000)), seen = step > 1 ? someRows(n, Math.floor(n / step)) : null;                    // the edges come from at most 400,000 rows
   for (let j = 0; j < d; j++) {
     for (let i = 0, p = j; i < n; i++, p += d) col[i] = X[p];
-    const some = step > 1 ? Float64Array.from({ length: Math.floor(n / step) }, (_, i) => col[i * step]) : Float64Array.from(col), m = some.length;
+    const some = seen ? Float64Array.from(seen, (i) => col[i]) : Float64Array.from(col), m = some.length;
     some.sort();
     let edges = distinct(some);                                        // the greatest value of each bin but the last
     if (edges.length > most) { const list = []; for (let b = 1; b < most; b++) { const v = some[Math.ceil((b * m) / most) - 1]; if (v !== list[list.length - 1] && v < some[m - 1]) list.push(v); } edges = Float64Array.from(list); } else edges = edges.subarray(0, edges.length - 1);

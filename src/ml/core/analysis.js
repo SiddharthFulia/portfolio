@@ -3,6 +3,7 @@
 // Names everywhere: y the truth, p the answer, P probabilities n × k (row after row), X n × d, k the number of classes.
 // Whatever takes long is a generator that says how far it is ({ done, of, … }) and returns its result. Those that ask a model are async
 // generators, and the model is a function: ask(X, n) → Float64Array or a promise of one. drive() runs all of them without blocking the page.
+import { someRows } from './fit.js';
 import { makeRng } from './rng.js';
 
 const clock = () => globalThis.performance.now();
@@ -491,12 +492,12 @@ export function stepsOf(values, steps = 24) {
  */
 export async function* dependenceOf({ X, n, d, column, ask, steps = 24, values = null, outs = 1, single = 0, few = 24 }) {
   const at = values ?? stepsOf({ *[Symbol.iterator]() { for (let i = 0; i < n; i++) yield X[i * d + column]; } }, steps), Z = Float64Array.from(X);
-  const means = Array.from({ length: outs }, () => new Float64Array(at.length)), shown = Math.min(few, n), singles = Array.from({ length: shown }, () => new Float64Array(at.length));
+  const means = Array.from({ length: outs }, () => new Float64Array(at.length)), one = someRows(n, few), shown = one.length, singles = Array.from({ length: shown }, () => new Float64Array(at.length));
   for (let s = 0; s < at.length; s++) {
     for (let i = 0; i < n; i++) Z[i * d + column] = at[s];
     const a = await ask(Z, n);
     for (let i = 0; i < n; i++) for (let o = 0; o < outs; o++) means[o][s] += a[i * outs + o] / n;
-    for (let q = 0; q < shown; q++) singles[q][s] = a[Math.floor((q * n) / shown) * outs + single];
+    for (let q = 0; q < shown; q++) singles[q][s] = a[one[q] * outs + single];
     yield { done: s + 1, of: at.length };
   }
   return { at, means, singles, rows: n };
@@ -672,8 +673,8 @@ export function* lookAt({ X, y = null, n, d, columns = [], target = null, classe
   }
 
   // how everything goes together
-  const shown = d <= wide ? out.columns.map((c) => c.j) : out.columns.filter((c) => !c.constant).slice(0, wide).map((c) => c.j), s = shown.length, take = Math.min(m, Math.max(400, Math.floor(1.2e8 / Math.max(1, s * s)))), step = m / take;
-  const cut = take < m ? (v) => Float64Array.from({ length: take }, (_, i) => v[Math.floor(i * step)]) : (v) => v, part = shown.map((j) => ({ ...cols[j], values: cut(cols[j].values) }));
+  const shown = d <= wide ? out.columns.map((c) => c.j) : out.columns.filter((c) => !c.constant).slice(0, wide).map((c) => c.j), s = shown.length, take = Math.min(m, Math.max(400, Math.floor(1.2e8 / Math.max(1, s * s)))), picked = someRows(m, take);
+  const cut = take < m ? (v) => Float64Array.from(picked, (i) => v[i]) : (v) => v, part = shown.map((j) => ({ ...cols[j], values: cut(cols[j].values) }));
   const values = new Float64Array(s * s), signed = new Uint8Array(s * s), strong = [], same = [];
   for (let a = 0; a < s; a++) {
     values[a * s + a] = out.columns[shown[a]].constant ? NaN : 1; signed[a * s + a] = part[a].kind === 'class' ? 0 : 1;
