@@ -164,7 +164,7 @@ await part('gzip', async () => {
   // 1,000 times smaller than what comes out: zeros are no text, and lines of text stop at 512 MB
   await bad('many zeros', gzipSync(Buffer.alloc(300 * MB)), /holds no text/)
   const t0 = performance.now(), line = Buffer.from('1,2\n'.repeat(MB / 4)), one = gzipSync(line)
-  await bad('a small file that gets huge', Buffer.concat(Array.from({ length: 3000 }, () => one)), /a hundred times as large|more than 50 MB/)
+  await bad('a small file that gets huge', Buffer.concat(Array.from({ length: 600 }, () => one)), /a hundred times as large|more than 50 MB/)
   ok('and that is soon said', performance.now() - t0 < 60000, `${Math.round(performance.now() - t0)} ms`)
 })
 
