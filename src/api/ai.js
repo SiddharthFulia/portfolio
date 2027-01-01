@@ -952,6 +952,11 @@ export const adminPlayer = (no) => settled(get(`${ENDPOINTS.ADMIN_PLAYERS}/${no}
 export const adminPlayerRemove = (no) => settled(del(`${ENDPOINTS.ADMIN_PLAYERS}/${no}`, { timeout: 15000 }));
 export const adminPlayCounts = (days) => settled(get(ENDPOINTS.ADMIN_PLAY_COUNTS, { days }, { timeout: 10000 }));
 export const adminPlayCount = (game, days) => settled(get(`${ENDPOINTS.ADMIN_PLAY_COUNTS}/${encodeURIComponent(game)}`, { days }, { timeout: 10000 }));
+// The algorithms section: numbers, runs without who and without what was written, and the tables. `sizes`: the whole file is read.
+export const adminAlgo = (days) => settled(get(ENDPOINTS.ADMIN_ALGO, { days }, { timeout: 15000 }));
+export const adminAlgoQuestions = (days) => settled(get(`${ENDPOINTS.ADMIN_ALGO}/questions`, { days }, { timeout: 15000 }));
+export const adminAlgoRuns = (list) => settled(get(`${ENDPOINTS.ADMIN_ALGO}/runs`, list, { timeout: 15000 }));
+export const adminAlgoTables = (sizes) => settled(get(`${ENDPOINTS.ADMIN_ALGO}/tables`, sizes ? { sizes: 'yes' } : {}, { timeout: sizes ? 90000 : 15000 }));
 // The guide of all endpoints: Settings → APIs. `status` tells an older server (404) from one that is away (0).
 const answered = async (asked) => { try { const data = await asked; return { data: data?.data || data, error: null, status: 200 } } catch (err) { return { data: null, error: err.message, status: err.status || 0 } } };
 //   apiGuide    everything, by section, with who may call what: only behind the vault

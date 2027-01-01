@@ -109,6 +109,7 @@ export const ENDPOINTS = {
   API_CATALOG:          '/api/api-catalog',        // public, unauthenticated
   ADMIN_PLAYERS:        '/api/admin/players',      // accounts; /summary and /:no below it
   ADMIN_PLAY_COUNTS:    '/api/admin/play-counts',  // likes, plays and time of the games; /:game below it
+  ADMIN_ALGO:           '/api/admin/algo',         // use of the algorithms section; /questions, /runs and /tables below it
   ADMIN_ROOMS:          '/api/admin/rooms',        // games with other people: rooms, /matches, /days, /names
   ADMIN_ML:             '/api/admin/ml',           // machine learning: /live, the lists, /delete, /places/:where (mlOwner.js)
   ADMIN_API_GUIDE:      '/api/admin/api-guide',    // every endpoint, by section, and who may call it
