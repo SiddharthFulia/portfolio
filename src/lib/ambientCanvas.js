@@ -80,14 +80,22 @@ let slowMs = 0; // accumulated time spent in >22ms frames
 let ro = null;
 let sizedFor = '';
 
+// Red, green and blue from 0 to 1. The accent is written as oklch(), and read as
+// it stands its three numbers are lightness, chroma and hue: that made the amber
+// blob a dark blue one. Mixed in sRGB it comes back as color(srgb r g b).
+function channels(color) {
+  const [r, g, b] = (color.match(/-?[\d.]+(?:e-?\d+)?/g) || [128, 128, 128]).map(Number);
+  const top = color.startsWith('color(') ? 1 : 255;
+  return [r, g, b].map((v) => Math.min(1, Math.max(0, v / top)));
+}
+
 function resolveColors(field) {
   const el = field.el;
   const prev = el.style.color;
   const colors = field.hues.map((hue) => {
     el.style.color = hue;
-    const c = getComputedStyle(el).color;
-    const m = c.match(/[\d.]+/g) || [128, 128, 128];
-    return [m[0] / 255, m[1] / 255, m[2] / 255];
+    el.style.color = `color-mix(in srgb, ${hue}, ${hue})`; // an older browser leaves the line above
+    return channels(getComputedStyle(el).color);
   });
   el.style.color = prev;
   const s = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ambient-strength')) || 10;
