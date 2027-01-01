@@ -5,6 +5,7 @@
 // React writes the elements. Their places are written by one animation frame loop
 // straight into the DOM, so a step does not render sixty times.
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { aim } from './aim.js'
 import { LAYOUTS } from './layouts/index.js'
 import { BAND_SIZE, TAG_SIZE } from './layouts/names.js'
 import { wide } from './layouts/parts.js'
@@ -116,7 +117,7 @@ export function useWidth() {
 }
 
 /** `scale` below 1 draws it smaller, with more in a row. `rows` are the states of all rows in
-    the picture, `mates` a Set they share when there are several: they are pushed sideways as one. */
+    the picture, `mates` a Set they share when there are several: those that are too wide are pushed sideways as one. */
 export default function Canvas({ view, states, rows, mates, state, width, scale = 1, ms = 380 }) {
   const layout = LAYOUTS[view.type]
   const plan = useMemo(() => (width ? layout.plan(states, width / scale, view, rows) : null), [layout, states, rows, width, scale, view])
@@ -167,40 +168,40 @@ export default function Canvas({ view, states, rows, mates, state, width, scale 
 
   // A drawing that is wider than the page follows what the step is about.
   const over = plan && plan.w * scale > width + 1.5 // fit.js allows 1, and the width here is rounded
-  const me = useRef({ box: null, at: [], marked: [], fresh: [] }).current
+  const me = useRef({ box: null, at: [], marked: [], fresh: [], moved: [] }).current, alone = useRef(new Set()).current, team = mates ?? alone
   useEffect(() => {
-    if (!over || !mates) return undefined
+    if (!over) return undefined
     const box = scroller.current
     const along = () => {
       if (Math.abs(box.scrollLeft - me.put) < 1.5) return // only the echo of a mate
       me.put = undefined
-      for (const m of mates) if (m !== me) { m.box.scrollLeft = box.scrollLeft; m.put = m.box.scrollLeft }
+      for (const m of team) if (m !== me) { m.box.scrollLeft = box.scrollLeft; m.put = m.box.scrollLeft }
     }
     me.box = box
-    mates.add(me); box.addEventListener('scroll', along, { passive: true })
-    return () => { mates.delete(me); box.removeEventListener('scroll', along) }
-  }, [mates, over, me])
+    team.add(me); box.addEventListener('scroll', along, { passive: true })
+    return () => { team.delete(me); box.removeEventListener('scroll', along) }
+  }, [team, over, me])
   useEffect(() => {
     if (!over) return
-    const about = (is) => shapes.filter((s) => is(s) && s.t !== 'edge' && s.t !== 'band').map((s) => s.v[0])
-    me.at = about((s) => s.tone === 'now' || s.t === 'tag')
+    const { was } = me, about = (is) => shapes.filter((s) => is(s) && s.t !== 'edge' && s.t !== 'band').map((s) => [s.v[0], s.v[0] + Math.max(50, s.t === 'cell' || s.t === 'pair' ? s.v[2] : 0)]) // a place and what hangs on it
+    const inFocus = (s) => s.tone === 'now' || s.t === 'tag', old = (s) => was?.get(s.k)
+    me.at = about(inFocus)
+    me.moved = about((s) => inFocus(s) && (old(s)?.x !== s.v[0] || old(s).tone !== s.tone))
     me.marked = ['bad', 'pair', 'good'].map((tone) => about((s) => s.tone === tone)).find((x) => x.length) ?? []
-    const { was } = me
-    me.was = new Map(shapes.map((s) => [s.k, s.text]))
-    me.fresh = was ? about((s) => s.tone && s.tone !== 'gone' && s.text !== undefined && was.get(s.k) !== s.text) : []
-    // Without a place in focus it is about what is marked: all of it, or its beginning if that is too wide.
-    const all = mates ? [...mates] : [me]
-    let focus = all.flatMap((m) => m.at)
-    // Rows that move together: a value that one of them has just got is shown, with the place in focus if both fit.
-    const fresh = all.length > 1 ? all.flatMap((m) => m.fresh) : [], both = [...focus, ...fresh]
-    if (fresh.length && focus.length) focus = (Math.max(...both) - Math.min(...both) + 50) * scale <= width ? both : fresh
-    const at = focus.length ? focus : all.flatMap((m) => m.marked)
-    if (!at.length) return
-    const box = mates ? all[0].box : scroller.current, left = Math.min(...at) * scale, end = (Math.max(...at) + 50) * scale
-    const long = !focus.length && end - left > box.clientWidth, right = long ? left + 50 * scale : end
-    if (long && at.some((x) => x * scale >= box.scrollLeft && (x + 50) * scale <= box.scrollLeft + box.clientWidth)) return
-    if (left < box.scrollLeft + 16 || right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, (left + right) / 2 - box.clientWidth / 2), behavior: ms < 60 ? 'auto' : 'smooth' })
-  }, [shapes, over, scale, width, ms, mates, me])
+    me.fresh = was ? about((s) => s.tone && s.tone !== 'gone' && s.text !== undefined && old(s)?.text !== s.text) : []
+    me.was = new Map(shapes.map((s) => [s.k, { text: s.text, tone: s.tone, x: s.v[0] }]))
+    // Rows that move together decide together, when each of them has said what this step is about.
+    if (team.asked) return
+    team.asked = true
+    queueMicrotask(() => {
+      team.asked = false
+      const all = [...team], box = all[0]?.box, of = (what) => all.flatMap((m) => m[what])
+      if (!box) return
+      const left = aim({ at: of('at'), moved: of('moved'), fresh: all.length > 1 ? of('fresh') : [], marked: of('marked'), left: box.scrollLeft, width: box.clientWidth, scale })
+      for (const m of all) { m.fresh = []; m.moved = [] } // a row that the next step leaves alone has nothing new to say
+      if (left !== null) box.scrollTo({ left, behavior: ms < 60 ? 'auto' : 'smooth' })
+    })
+  }, [shapes, over, scale, width, ms, team, me])
 
   if (!plan) return null
   return (
