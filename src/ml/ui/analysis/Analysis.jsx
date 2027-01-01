@@ -12,7 +12,7 @@ import { useMemo, useRef, useState } from 'react'
 import CategoryRail from '../../../components/redesign/ui/CategoryRail'
 import { factsOf } from './facts.js'
 import * as S from './say.js'
-import { Chapter, Later } from './parts.jsx'
+import { Alone, Chapter, Later } from './parts.jsx'
 import { Calibration, Mixups, Threshold } from './Classes.jsx'
 import { Against, AlongColumns, LeftOver } from './Amounts.jsx'
 import Influence from './Influence.jsx'
@@ -63,9 +63,9 @@ export default function Analysis({ model, data: table, run, result, names = null
   const parts = partsOf({ f, run, data: f.data, curve }) // for a large file the rows that were kept, not the table
   return (
     <div className="mla" data-part="analysis" ref={box} key={result.ms}>
-      {opening && <Opening f={f} />}
+      {opening && <Alone name="opening"><Opening f={f} /></Alone>}
       {parts.length > 2 && <div className="mla-rail"><CategoryRail kind="links" label="Parts of the analysis" options={parts.map(({ key, label }) => ({ key, label }))} onChange={(key) => goTo(box.current.querySelector(`[data-go="${key}"]`))} marks={false} /></div>}
-      {parts.map(({ key, part }) => <div key={key} className="mla-go" data-go={key} tabIndex={-1}>{part}</div>)}
+      {parts.map(({ key, part }) => <div key={key} className="mla-go" data-go={key} tabIndex={-1}><Alone name={key}>{part}</Alone></div>)}
     </div>
   )
 }

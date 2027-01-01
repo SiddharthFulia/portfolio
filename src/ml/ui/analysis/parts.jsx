@@ -1,5 +1,5 @@
 // The pieces all parts of the analysis are made of.
-import { useId, useRef, useState } from 'react'
+import { Component, useId, useRef, useState } from 'react'
 import { Button } from '../../../components/ui'
 import { ticksOf } from '../../stage/fmt.js'
 import { useNear, useWidth } from './use.js'
@@ -27,6 +27,13 @@ export function Chapter({ title, say, note, aside, wide = false, children }) {
       {children && <div className="mla-pic">{children}</div>}
     </section>
   )
+}
+/** Around each chapter: when one breaks, only that one is missing. data-lost and the console say so, for the tests: a fault must not go unseen because the page lives on. */
+export class Alone extends Component {
+  state = { lost: false }
+  static getDerivedStateFromError() { return { lost: true } }
+  componentDidCatch(e) { console.error(`ml/analysis, ${this.props.name}:`, e) }
+  render() { return this.state.lost ? <p className="ml-small mla-lost" role="status" data-lost={this.props.name}>This part could not be shown. The others still work.</p> : this.props.children }
 }
 /** A chapter that is worked out when it comes near the screen. Until then its heading keeps the place. */
 export function Later({ title, high = 420, children }) {
