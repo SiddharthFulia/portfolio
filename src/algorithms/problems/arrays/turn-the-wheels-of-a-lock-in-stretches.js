@@ -338,7 +338,7 @@ int fewestMoves(const string& now, const string& goal) {
           const gone = Math.min(back, count[s]), stay = count[s] - gone
           if (!count[s]) continue
           back -= gone; total += s * stay
-          yield { at: ['take', ...(stay ? ['add'] : [])], say: `${gone ? `${gone === 1 ? 'One step' : `${gone} steps`} of ${s} ${gone === 1 ? 'goes' : 'go'} back` : `No step has to go back any more`}${stay ? `, ${stay} of size ${s} ${stay === 1 ? 'stays' : 'stay'} up and ${stay === 1 ? 'costs' : 'cost'} ${s * stay}.` : '.'}`, vars: { back, moves: total }, counts: { cells: count, tone: { [stay ? 'good' : 'bad']: [s] } } }
+          yield { at: ['take', ...(stay ? ['add'] : [])], say: `${gone ? `${gone === 1 ? 'One step' : `${gone} steps`} of ${s} ${gone === 1 ? 'goes' : 'go'} back` : `No step has to go back any more`}${stay ? `, ${stay} of size ${s} ${stay === 1 ? 'stays' : 'stay'} up and ${stay === 1 ? 'costs' : 'cost'} ${s * stay}.` : `, to ${text(s - 10)}. That costs nothing, because only steps up are paid.${back ? ` ${back} more ${back === 1 ? 'has' : 'have'} to go back.` : ''}`}`, vars: { back, moves: total }, counts: { cells: count, tone: { [stay ? 'good' : 'bad']: [s] } } }
         }
         yield { at: 'end', say: `All counters are done. The lock needs ${moves(total)}.`, vars: { back, moves: total } }
         return total
