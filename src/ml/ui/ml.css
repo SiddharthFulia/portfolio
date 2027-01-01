@@ -25,6 +25,7 @@
 /* ── The width ── one for the hub, one for the pages to work on. Every row keeps it. */
 .ml-wrap { --pad: 16px; width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: var(--pad); } /* the same edges as the header and the footer */
 .ml-wrap[data-wide] { max-width: 88rem; }
+.mlm .ml-wrap[data-wide] { max-width: clamp(88rem, 88vw, 104rem); } /* a model on a large screen: its picture almost square, the formula beside it */
 @media (min-width: 640px) { .ml-wrap { --pad: 24px; } }
 @media (min-width: 1024px) { .ml-wrap { --pad: 32px; } }
 @media (orientation: landscape) and (max-height: 500px) { .ml-wrap { padding-inline: max(var(--pad), env(safe-area-inset-left, 0px)) max(var(--pad), env(safe-area-inset-right, 0px)); } }
