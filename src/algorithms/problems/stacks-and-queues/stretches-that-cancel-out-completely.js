@@ -43,7 +43,7 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { beads: 'abbacca' }, out: 6, why: 'bb, cc, abba and acca vanish, and so do abbacc and bbacca. From the whole wire one a is left.' },
+    { in: { beads: 'rggrbbr' }, out: 6, why: 'gg, bb, rggr and rbbr vanish, and so do rggrbb and ggrbbr. From the whole wire one r is left.' },
     { in: { beads: 'aaaa' }, out: 4, why: 'aa is there three times, at three places. The whole wire vanishes too. From aaa one bead is left.' },
     { in: { beads: 'abab' }, out: 0, why: 'Each colour is there twice, but equal beads never touch. So nothing falls off in any piece.' },
   ],
@@ -61,12 +61,12 @@ export default {
     *steps({ beads }) {
       const draw = (say, tone = {}, span = {}) => ({ say, beads: { cells: beads, tone, span } })
       yield draw('Seven beads. Which pieces of the wire vanish completely?')
-      yield draw('The two b touch and fall off. So the piece bb vanishes.', { good: [1, 2] }, { piece: [1, 2] })
-      yield draw('In abba the two a touch after that, and they fall off too.', { gone: [1, 2], good: [0, 3] }, { piece: [0, 3] })
-      yield draw('Behind it cc vanishes as well, so abbacc is one more piece.', { gone: range(0, 4), good: [4, 5] }, { piece: [0, 5] })
-      yield draw('bbacca begins one bead later and vanishes too: bb goes, then cc, then the two a.', { gone: [1, 2, 4, 5], good: [3, 6] }, { piece: [1, 6] })
-      yield draw('From bbac two beads are left, a and c. This piece does not count.', { gone: [1, 2], bad: [3, 4] }, { piece: [1, 4] })
-      yield draw('With cc and acca there are 6 pieces from which nothing is left.')
+      yield draw('The two g touch and fall off. So the piece gg vanishes.', { good: [1, 2] }, { piece: [1, 2] })
+      yield draw('In rggr the two r touch after that, and they fall off too.', { gone: [1, 2], good: [0, 3] }, { piece: [0, 3] })
+      yield draw('Behind it bb vanishes as well, so rggrbb is one more piece.', { gone: range(0, 4), good: [4, 5] }, { piece: [0, 5] })
+      yield draw('ggrbbr begins one bead later and vanishes too: gg goes, then bb, then the two r.', { gone: [1, 2, 4, 5], good: [3, 6] }, { piece: [1, 6] })
+      yield draw('From ggrb two beads are left, r and b. This piece does not count.', { gone: [1, 2], bad: [3, 4] }, { piece: [1, 4] })
+      yield draw('With bb and rbbr there are 6 pieces from which nothing is left.')
     },
   },
   hidden: [
@@ -74,13 +74,15 @@ export default {
     { name: 'Five of the same colour', in: { beads: 'aaaaa' }, breaks: 'Counting one piece for each beginning. From the first two beads on there is a piece with two beads and one with four.', catches: ['Counts only the shortest piece from each beginning'] },
     { name: 'Two pairs side by side', in: { beads: 'aabb' }, breaks: 'Comparing only how many beads are left. One bead is left behind the first a and behind the first b, but not the same one.', catches: ['Compares only the height of the stacks'] },
     { name: 'Twice the same three', in: { beads: 'abcabc' }, breaks: 'Checking only that each colour comes an even number of times. Here that is true, and still no two equal beads touch.', catches: ['Only checks for an even number of each colour'] },
-    { name: 'The first bead stays', in: { beads: 'cabba' }, breaks: 'Looking only for moments when nothing is left. The c stays to the end, but abba and bb behind it vanish.', catches: ['Counts only when the whole stack is empty'] },
+    { name: 'The first bead stays', in: { beads: 'cabbaba' }, breaks: 'Looking only for moments when nothing is left. The c stays to the end, but abba and bb behind it vanish.', catches: ['Counts only when the whole stack is empty', 'Compares the beads that are left, not their order'] },
     { name: 'Three equal ones between two', in: { beads: 'abbba' }, breaks: 'Pairing beads for good. The middle b can go with the left one or with the right one, and both pieces count.', catches: ['Counts only when the whole stack is empty'] },
+    { name: 'The same height and the same top', in: { beads: 'abbacb' }, breaks: 'Comparing only the height and the bead on top. Behind the first b and behind the last one two beads are left, ab and cb.', catches: ['Compares only the height and the top bead'] },
+    { name: 'The same beads in another order', in: { beads: 'abbaba' }, breaks: 'Comparing which beads are left and not their order. Behind the first b that is ab, and at the end it is ba.', catches: ['Compares the beads that are left, not their order'] },
     { name: 'Everything vanishes, from inside out', in: { beads: 'abcddcba' }, breaks: 'Forgetting the moment before the first bead. Nothing is left there either, and the whole wire is a piece as well.', catches: ['Forgets the moment before the first bead'] },
     { name: 'Largest size, one colour', size: 300000, make: (r, n) => ({ beads: 'z'.repeat(n) }), want: ({ beads }) => pairsOf(Math.floor(beads.length / 2) + 1) + pairsOf(Math.ceil(beads.length / 2)), breaks: 'Counting the pieces one by one, or in 32 bits. There are 22,500,000,000 of them.', catches: ['a-stack-for-each-beginning', 'Counts only the shortest piece from each beginning', 'Counts in 32 bits'] },
     { name: 'Largest size, up and down once', size: 300000, make: 'worst', want: ({ beads }) => beads.length / 2, breaks: 'Keeping a copy of each stack, or comparing them letter by letter. They are up to 150,000 beads high.', catches: ['a-stack-for-each-beginning', 'Forgets the moment before the first bead'] },
     { name: 'Largest size, nothing falls off', size: 300000, make: (r, n) => ({ beads: 'abc'.repeat(Math.ceil(n / 3)).slice(0, n) }), want: () => 0, breaks: 'A walk by recursion. All 300,000 beads stay, and each one lies one step deeper than the one before.', catches: ['a-stack-for-each-beginning', 'Only checks for an even number of each colour'] },
-    { name: 'Largest size, the same four again', size: 300000, make: (r, n) => ({ beads: 'abba'.repeat(n >> 2) }), breaks: 'Comparing each moment with all earlier ones that have the same stack. Half of them look the same.', catches: ['a-stack-for-each-beginning', 'Counts in 32 bits', 'Counts only when the whole stack is empty'] },
+    { name: 'Largest size, the same eight again', size: 300000, make: (r, n) => ({ beads: 'abbacbbc'.repeat(Math.ceil(n / 8)).slice(0, n) }), breaks: 'Comparing each moment with all earlier ones that have the same stack. There are only five different stacks here.', catches: ['a-stack-for-each-beginning', 'Counts in 32 bits', 'Compares only the height and the top bead'] },
     { name: 'Largest size, pairs of all colours', size: 300000, make: (r, n) => ({ beads: range(0, n >> 1).map(() => ABC[r.int(0, 25)].repeat(2)).join('') }), breaks: 'Going by the height again. At every second moment one bead is left, but in 26 different colours.', catches: ['a-stack-for-each-beginning', 'Compares only the height of the stacks', 'Counts in 32 bits'] },
     { name: 'Largest size, by chance', size: 300000, make: 'random', breaks: 'Anything that works only for short or tidy wires. The stack grows and shrinks, and comes back to old shapes on other ways.', catches: ['a-stack-for-each-beginning', 'Compares only the height of the stacks', 'Only checks for an even number of each colour'] },
   ],
@@ -109,7 +111,7 @@ export default {
           for (let i = start; i < n; i++) { if (stack.at(-1) === beads[i]) stack.pop(); else stack.push(beads[i]); height[i] = stack.length }
           const ends = range(start, n).filter((i) => !height[i])
           total += ends.length
-          yield { at: ['start', 'run', ...(ends.length ? ['found'] : [])], say: ends.length ? `From place ${start} on nothing is left at ${ends.length === 1 ? `place ${ends[0]}` : `the places ${ends.slice(0, -1).join(', ')} and ${ends.at(-1)}`}. That makes ${pieces(ends.length)}.` : `From place ${start} on something is always left, so no piece that begins here vanishes.`, vars: { start, pieces: total }, beads: { cells: beads, at: { start }, tone: { now: [start], gone: range(0, start) } }, height: { cells: height, tone: { good: ends } } }
+          yield { at: ['start', 'run', ...(ends.length ? ['found'] : [])], say: ends.length ? `From index ${start} on nothing is left at ${ends.length === 1 ? `index ${ends[0]}` : `the indexes ${ends.slice(0, -1).join(', ')} and ${ends.at(-1)}`}. That makes ${pieces(ends.length)}.` : `From index ${start} on something is always left, so no piece that begins here vanishes.`, vars: { start, pieces: total }, beads: { cells: beads, at: { start }, tone: { now: [start], gone: range(0, start) } }, height: { cells: height, tone: { good: ends } } }
         }
         yield { at: 'end', say: `All beginnings together have ${pieces(total)}. Most beads were looked at again and again.`, vars: { pieces: total }, beads: { cells: beads }, height: { cells: Array(n).fill(null) } }
         return total
@@ -208,7 +210,7 @@ long long vanishingPieces(const string& beads) {
       ],
       right: 'Seen from a bead, the next beads come on top of it and leave again. The first one of its colour that reaches it takes it away, and what came between has vanished by then. So the partner is the first such place and no other. Behind the partner everything begins anew with an empty stack, and that is why list and number can be taken over from there.',
       use: 'When you need the partners themselves, or the longest piece from each beginning. With very many colours the lists get too large.',
-      views: { after: { type: 'grid', look: 'table', label: 'first place where this colour would touch' }, count: { type: 'row', label: 'pieces that begin here', index: false } },
+      views: { after: { type: 'grid', look: 'table', label: 'first index where this colour would touch' }, count: { type: 'row', label: 'pieces that begin here', index: false } },
       *steps({ beads }) {
         const n = beads.length, colours = [...new Set(beads)].sort(), after = Array(n + 1).fill(null), count = Array(n + 1).fill(null)
         after[n] = {}
@@ -220,8 +222,8 @@ long long vanishingPieces(const string& beads) {
           after[i] = { ...(partner === undefined ? {} : after[partner + 1]), [c]: i }
           count[i] = partner === undefined ? 0 : 1 + count[partner + 1]
           yield partner === undefined
-            ? { at: ['look', 'alone', 'own'], say: `The ${c} at ${i} looks into the next list, and its colour is not there. No partner, so no piece begins here.`, vars: { i }, ...draw({ now: [[row, i]], bad: [[row, i + 1]] }, { now: [i] }) }
-            : { at: ['look', 'jump', 'own'], say: `The ${c} at ${i} has its partner at ${partner}. Behind that ${count[partner + 1] ? `${count[partner + 1] === 1 ? 'begins one more piece' : `begin ${count[partner + 1]} more`}, so 1 + ${count[partner + 1]} = ${count[i]}` : 'no piece begins, so it is one'}.`, vars: { i, partner }, ...draw({ now: [[row, i]], good: [[row, i + 1]], pair: colours.flatMap((x, k) => (after[partner + 1][x] === undefined ? [] : [[k, partner + 1]])) }, { now: [i], pair: [partner + 1] }) }
+            ? { at: ['look', 'alone', 'own'], say: `The ${c} at index ${i} looks into the next list, and its colour is not there. No partner, so no piece begins here.`, vars: { i }, ...draw({ now: [[row, i]], bad: [[row, i + 1]] }, { now: [i] }) }
+            : { at: ['look', 'jump', 'own'], say: `The ${c} at index ${i} has its partner at index ${partner}. Behind that ${count[partner + 1] ? `${count[partner + 1] === 1 ? 'begins one more piece' : `begin ${count[partner + 1]} more`}, so 1 + ${count[partner + 1]} = ${count[i]}` : 'no piece begins, so it is one'}.`, vars: { i, partner }, ...draw({ now: [[row, i]], good: [[row, i + 1]], pair: colours.flatMap((x, k) => (after[partner + 1][x] === undefined ? [] : [[k, partner + 1]])) }, { now: [i], pair: [partner + 1] }) }
         }
         const total = count.reduce((a, b) => a + b, 0)
         yield { at: 'end', say: `Add up the numbers of all beginnings: ${total}.`, vars: {}, ...draw({}, { good: range(0, n).filter((i) => count[i]) }) }
@@ -493,6 +495,46 @@ function vanishingPieces(beads) {
 `,
     },
     {
+      name: 'Compares only the height and the top bead',
+      js: `
+function vanishingPieces(beads) {
+  const stack = [], seen = new Map([["0", 1]]);
+  let pieces = 0;
+  for (const bead of beads) {
+    if (stack.at(-1) === bead) stack.pop(); else stack.push(bead);
+    const key = stack.length + (stack.at(-1) ?? "");
+    const before = seen.get(key) || 0;
+    pieces += before;
+    seen.set(key, before + 1);
+  }
+  return pieces;
+}
+`,
+    },
+    {
+      name: 'Compares the beads that are left, not their order',
+      js: `
+function vanishingPieces(beads) {
+  const stack = [], left = new Array(26).fill(0), seen = new Map([[left.join(), 1]]);
+  let pieces = 0;
+  for (const bead of beads) {
+    const colour = bead.charCodeAt(0) - 97;
+    if (stack.at(-1) === colour) {
+      stack.pop();
+      left[colour]--;
+    } else {
+      stack.push(colour);
+      left[colour]++;
+    }
+    const key = left.join(), before = seen.get(key) || 0;
+    pieces += before;
+    seen.set(key, before + 1);
+  }
+  return pieces;
+}
+`,
+    },
+    {
       name: 'Forgets the moment before the first bead',
       js: `
 function vanishingPieces(beads) {
@@ -597,7 +639,7 @@ function vanishingPieces(beads) {
     },
   ],
   mistakes: [
-    { title: 'Comparing heights instead of stacks', text: 'With one kind of bracket the height says everything. Here the beads on the stack have colours, and two stacks of the same height can be quite different. Only the same beads in the same order count.', wrong: 'Compares only the height of the stacks', shows: { beads: 'aab' } },
+    { title: 'Comparing heights instead of stacks', text: 'With one kind of bracket the height says everything. Here the beads on the stack have colours, and two stacks of the same height can be quite different. A look at the top bead is not enough either. Only the same beads in the same order count.', wrong: 'Compares only the height of the stacks', shows: { beads: 'aab' } },
     { title: 'Counting colours', text: 'An even number of each colour is needed, but it is not enough. In abab equal beads are always kept apart by another one. The order matters, and a count forgets it.', wrong: 'Only checks for an even number of each colour', shows: { beads: 'abab' } },
     { title: 'Leaving out the empty stack', text: 'Before the first bead the stack is empty, and that is a visit to the root. Without it all pieces are missing that begin with the first bead.', wrong: 'Forgets the moment before the first bead', shows: { beads: 'aa' } },
     { title: 'Waiting for an empty stack', text: 'In the walk over the whole wire the stack need not be empty for a piece to vanish. It only has to look as it did before the piece began, whatever lies there.', wrong: 'Counts only when the whole stack is empty', shows: { beads: 'abb' } },
