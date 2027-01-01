@@ -97,13 +97,13 @@ export default {
             continue
           }
           const [from, to] = verb === 'back' ? [behind, ahead] : [ahead, behind]
-          if (!from.length) yield draw([verb, 'answer'], `${verb} ${x}: the stack ${verb === 'back' ? 'behind' : 'ahead of'} you is empty. You stay at ${now}.`, '', { left: x, answer: now })
+          if (!from.length) yield draw([verb, `answer-${verb}`], `${verb} ${x}: the stack ${verb === 'back' ? 'behind' : 'ahead of'} you is empty. You stay at ${now}.`, '', { left: x, answer: now })
           let left = x
           for (; left && from.length; left--) {
             to.push(now)
             now = from.pop()
             const done = left === 1 || !from.length
-            yield draw([verb, `step-${verb}`, ...(done ? ['answer'] : [])], `${left === x ? `${verb} ${x}: lay` : 'Next step: lay'} ${to.at(-1)} on the other stack and take ${now}.${done ? left > 1 ? ` The stack is empty, so stop. The answer is ${now}.` : ` The answer is ${now}.` : ''}`, verb, { left: left - 1, ...(done ? { answer: now } : {}) })
+            yield draw([verb, `step-${verb}`, ...(done ? [`answer-${verb}`] : [])], `${left === x ? `${verb} ${x}: lay` : 'Next step: lay'} ${to.at(-1)} on the other stack and take ${now}.${done ? left > 1 ? ` The stack is empty, so stop. The answer is ${now}.` : ` The answer is ${now}.` : ''}`, verb, { left: left - 1, ...(done ? { answer: now } : {}) })
           }
           out.push(now)
         }
@@ -127,15 +127,15 @@ class Reader:
         while steps > 0 and self.behind:         #@ back
             self.ahead.append(self.now)          #@ step-back
             self.now = self.behind.pop()         #@ step-back
-            steps -= 1
-        return self.now                          #@ answer
+            steps -= 1                           #@ step-back
+        return self.now                          #@ answer-back
 
     def forward(self, steps):
         while steps > 0 and self.ahead:          #@ forward
             self.behind.append(self.now)         #@ step-forward
             self.now = self.ahead.pop()          #@ step-forward
-            steps -= 1
-        return self.now                          #@ answer
+            steps -= 1                           #@ step-forward
+        return self.now                          #@ answer-forward
 `,
         js: `
 class Reader {
@@ -154,14 +154,14 @@ class Reader {
       this.ahead.push(this.now);                 //@ step-back
       this.now = this.behind.pop();              //@ step-back
     }
-    return this.now;                             //@ answer
+    return this.now;                             //@ answer-back
   }
   forward(steps) {
     for (; steps > 0 && this.ahead.length; steps--) {   //@ forward
       this.behind.push(this.now);                //@ step-forward
       this.now = this.ahead.pop();               //@ step-forward
     }
-    return this.now;                             //@ answer
+    return this.now;                             //@ answer-forward
   }
 }
 `,
@@ -188,7 +188,7 @@ class Reader {
       ahead.push(now);                           //@ step-back
       now = behind.pop();                        //@ step-back
     }
-    return now;                                  //@ answer
+    return now;                                  //@ answer-back
   }
 
   int forward(int steps) {
@@ -196,7 +196,7 @@ class Reader {
       behind.push(now);                          //@ step-forward
       now = ahead.pop();                         //@ step-forward
     }
-    return now;                                  //@ answer
+    return now;                                  //@ answer-forward
   }
 }
 `,
@@ -223,7 +223,7 @@ class Reader {
       now = behind.back();                       //@ step-back
       behind.pop_back();                         //@ step-back
     }
-    return now;                                  //@ answer
+    return now;                                  //@ answer-back
   }
 
   int forward(int steps) {
@@ -232,7 +232,7 @@ class Reader {
       now = ahead.back();                        //@ step-forward
       ahead.pop_back();                          //@ step-forward
     }
-    return now;                                  //@ answer
+    return now;                                  //@ answer-forward
   }
 };
 `,
@@ -449,6 +449,6 @@ class Reader {
     { q: 'Which way do browsers use?', a: 'A list with a place in it, much like the second way. The long press on the back button that shows the last pages is a look at this list, and choosing one of them is a jump over several steps.' },
     { q: 'Is it a problem that old entries stay in the list?', a: 'Not for the answers. They take up space until they are written over. If pages are large, delete them at the visit. Each entry is written once and deleted once, so this does not make the whole slower.' },
     { q: 'What is the same in undo and redo?', a: 'The rule about new things: after you have taken something back, a new change makes the old way forward invalid. In both cases two stacks or a list with a place do the job.' },
-    { q: 'How can the trail be limited to the last 50 pages?', a: 'Use a list of 50 places as a ring. When it is full, a visit writes over the oldest page, and the place of the first valid page moves on by one. Going back then stops there and not at place 0.' },
+    { q: 'How can the trail be limited to the last 50 pages?', a: 'Use a list of 50 places as a ring: `place` counts on, and the page is stored at `place % 50`. If the trail has more than 50 pages after a visit, the oldest one was written over, and the place of the first valid page moves on by one. Going back then stops there and not at place 0.' },
   ],
 }

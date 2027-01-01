@@ -241,7 +241,7 @@ int largestIsland(const vector<string>& bay) {
         'Whenever a size grows, compare it with the largest one so far.',
       ],
       right: 'Every shared side between two land cells is seen once: from the cell below or from the one on the right. So in the end exactly the cells of an island are in one group. Before a join the leaders are compared, so no group is added to itself and no cell is counted twice.',
-      use: 'When the map comes row by row or grows with time, because the largest size is known after each cell.',
+      use: 'When the map comes row by row, because the largest size is known after each cell. If new land can appear anywhere, join each new cell with the land on all four sides.',
       views: { bay: { type: 'grid', label: 'number = size of the group of this cell', look: 'map' } },
       *steps({ bay }) {
         const cols = bay[0].length, leader = range(0, bay.length * cols), size = leader.map(() => 1), id = ([r, c]) => r * cols + c, read = []

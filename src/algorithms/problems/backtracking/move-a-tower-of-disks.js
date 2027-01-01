@@ -517,7 +517,7 @@ function moveTower(n) {
   questions: [
     { q: 'Why are 2ⁿ − 1 moves the fewest?', a: 'Before the largest disk can move, all others must be on one peg, and afterwards they have to be moved once more. So n disks need at least twice the moves for n − 1 disks, and one more. The plan needs exactly that.' },
     { q: 'How long would 64 disks take?', a: 'About 18 trillion times a million moves. With one move each second that is more than 580 billion years. That is why this puzzle is often used to show how fast doubling grows.' },
-    { q: 'Can I compute one single move without the ones before it?', a: 'Yes. In move number m, the disk is given by the lowest one in the binary form of m: disk 1 for odd numbers, disk 2 for 2, 6, 10 and so on, disk 3 for 4, 12, 20. Each disk goes round in one direction, so its peg follows from how often it has moved already.' },
+    { q: 'Can I compute one single move without the ones before it?', a: 'Yes. In move number m, the disk is given by the lowest one in the binary form of m: disk 1 for odd numbers, disk 2 for 2, 6, 10 and so on, disk 3 for 4, 12, 20. Each disk goes round in one direction: the largest one 0, 2, 1, the next smaller one 0, 1, 2, then 0, 2, 1 again and so on. So its peg follows from how often it has moved already.' },
     { q: 'What changes with a fourth peg?', a: 'It takes far fewer moves, because part of the tower can wait on the additional peg. How to share the disks best is a much harder question than with three pegs.' },
   ],
   related: ['all-selections-of-a-list', 'all-valid-rows-of-brackets'],

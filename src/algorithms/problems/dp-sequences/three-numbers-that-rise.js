@@ -84,7 +84,7 @@ export default {
               yield draw('third', `First ${trees[i]}, second ${trees[j]}, and behind it stands the ${trees[k]}. Three that rise, so the answer is true.`, { i, j, k }, { good: [i, j, k] })
               return true
             }
-            yield draw('second', `First ${trees[i]}, second ${trees[j]}: ${j === n - 1 ? 'the path ends here' : `none of ${range(j + 1, n).map((x) => trees[x]).join(', ')} is taller than ${trees[j]}`}.`, { i, j }, { now: [i], pair: [j], bad: range(j + 1, n) })
+            yield draw(j === n - 1 ? 'second' : ['second', 'search'], `First ${trees[i]}, second ${trees[j]}: ${j === n - 1 ? 'the path ends here' : `none of ${range(j + 1, n).map((x) => trees[x]).join(', ')} is taller than ${trees[j]}`}.`, { i, j }, { now: [i], pair: [j], bad: range(j + 1, n) })
           }
         }
         yield draw('none', 'Every rising pair has been tried, and none has a third tree. The answer is false.', {})
@@ -98,8 +98,8 @@ def can_hang(trees):
         for j in range(i + 1, n):
             if trees[j] <= trees[i]:             #@ second
                 continue
-            for k in range(j + 1, n):
-                if trees[k] > trees[j]:
+            for k in range(j + 1, n): #@ search
+                if trees[k] > trees[j]: #@ search
                     return True                  #@ third
     return False                                 #@ none
 `,
@@ -109,8 +109,8 @@ function canHang(trees) {
   for (let i = 0; i < n; i++) {                  //@ first
     for (let j = i + 1; j < n; j++) {
       if (trees[j] <= trees[i]) continue;        //@ second
-      for (let k = j + 1; k < n; k++) {
-        if (trees[k] > trees[j]) return true;    //@ third
+      for (let k = j + 1; k < n; k++) { //@ search
+        if (trees[k] > trees[j]) return true; //@ third search
       }
     }
   }
@@ -124,8 +124,8 @@ class Solution {
     for (int i = 0; i < n; i++) {                //@ first
       for (int j = i + 1; j < n; j++) {
         if (trees[j] <= trees[i]) continue;      //@ second
-        for (int k = j + 1; k < n; k++) {
-          if (trees[k] > trees[j]) return true;  //@ third
+        for (int k = j + 1; k < n; k++) { //@ search
+          if (trees[k] > trees[j]) return true; //@ third search
         }
       }
     }
@@ -142,8 +142,8 @@ bool canHang(const vector<int>& trees) {
   for (int i = 0; i < n; i++) {                  //@ first
     for (int j = i + 1; j < n; j++) {
       if (trees[j] <= trees[i]) continue;        //@ second
-      for (int k = j + 1; k < n; k++) {
-        if (trees[k] > trees[j]) return true;    //@ third
+      for (int k = j + 1; k < n; k++) { //@ search
+        if (trees[k] > trees[j]) return true; //@ third search
       }
     }
   }

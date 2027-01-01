@@ -230,7 +230,7 @@ int silverScore(const vector<int>& scores) {
       id: 'keep-the-best-two',
       name: 'Keep the two best in one walk',
       time: 'O(n)', space: 'O(1)',
-      cost: 'One walk with at most two comparisons per score. Nothing is stored but the two best scores.',
+      cost: 'One walk with at most three comparisons per score. Nothing is stored but the two best scores.',
       idea: [
         'Carry two numbers along: `gold`, the highest score so far, and `silver`, the highest below it. Every new score meets one of three cases.',
         'It beats gold: then it takes the gold, and the old gold becomes silver. It lies between the two: then it takes the silver. In all other cases, also when it equals gold, nothing changes.',
@@ -380,6 +380,6 @@ function silverScore(scores) {
     { q: 'What if equal scores should each count as one place?', a: 'Then the second of two equal best scores is the answer. In the walk, `x < gold` falls away, and a score that equals the gold takes the silver.' },
     { q: 'How do I start when negative numbers are allowed?', a: 'Below everything that can come, with minus infinity or the smallest whole number of the language. Then -1 can no longer mean “none”, so say that in another way, for example with a flag or `null`.' },
     { q: 'How many comparisons are needed at least?', a: 'With n different numbers, n − 1 to find the largest and about log₂ n more for the second: play it as a knockout tournament, then compare only those who lost directly against the winner. In practice the simple walk is quicker.' },
-    { q: 'Does this work for the third or the tenth largest?', a: 'For the third with three numbers and one more case. Beyond that keep the k best in a small heap, or choose a method that splits the list around a middle value.' },
+    { q: 'Does this work for the third or the tenth largest?', a: 'For the third with three numbers and one more case. Beyond that keep the k best different scores in a small heap, or remove the repeats and choose a method that splits the list around a middle value.' },
   ],
 }

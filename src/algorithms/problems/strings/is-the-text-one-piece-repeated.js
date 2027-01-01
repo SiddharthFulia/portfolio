@@ -318,7 +318,7 @@ function isRepeated(text) {
     { title: 'Forgetting the rest', text: 'That a text goes on in the same way does not mean that it comes out even. Test whether the length of the piece divides the length of the text.', wrong: 'Accepts a last copy that is cut off', shows: { text: 'ababa' } },
     { title: 'Seeing a border and saying yes', text: 'A border says only that start and end are equal. Whether the part between them fits as well shows in the step `n - border`, and that has to divide n.', wrong: 'Takes any border for a repeat', shows: { text: 'aba' } },
     { title: 'Thinking of two copies only', text: 'The text may consist of three, five or a hundred copies. Comparing the two halves misses all odd numbers.', wrong: 'Tries two halves only', shows: { text: 'ddd' } },
-    { title: 'Counting the whole text as a piece', text: 'Every text is one copy of itself. In the second way this is the border 0: the step is then n, it divides n, and without the test `k > 0` everything would be true.' },
+    { title: 'Counting the whole text as a piece', text: 'Every text is one copy of itself. In the second way this is the border 0: the step is then n, it divides n, and without the test `k > 0` every text without a border would count as repeated.' },
   ],
   questions: [
     { q: 'Is there a one-line solution?', a: 'Yes: write the text twice, take off the first and the last letter, and ask whether the text is still in it. If it is, some turn of the text is equal to the text itself, and that happens only when it is made of copies.' },

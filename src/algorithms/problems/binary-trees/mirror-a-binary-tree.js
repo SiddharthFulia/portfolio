@@ -299,7 +299,7 @@ function mirrorTree(root) {
   mistakes: [
     { title: 'Losing a side while swapping', text: 'After `root.left = …` the old left branch has no name any more. Keep it in a variable, or swap both in one statement. Otherwise the right branch hangs on both sides.', wrong: 'Overwrites the left side before it is used', shows: { root: [1, 2, 3] } },
     { title: 'Swapping at the root only', text: 'The branches change sides, but inside they look as before. A mirror turns every fork, not only the first.', wrong: 'Swaps only the two children of the root', shows: { root: [1, 2, null, 3] } },
-    { title: 'Swapping values', text: 'This looks right while both sides have the same shape. As soon as something hangs below only one of the children, it stays on the wrong side.', wrong: 'Swaps the values of the children and not the branches', shows: { root: [1, 2, 3, 4] } },
+    { title: 'Swapping values', text: 'This looks right for a root with two children and nothing below them. Whatever hangs below a child does not come along and stays on its old side.', wrong: 'Swaps the values of the children and not the branches', shows: { root: [1, 2, 3, 4] } },
     { title: 'Leaving out nodes with one child', text: 'An only child has to change sides as well. The empty side is swapped like any other.', wrong: 'Swaps only where both children exist', shows: { root: [1, 2] } },
   ],
   questions: [

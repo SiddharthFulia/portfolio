@@ -256,7 +256,7 @@ vector<int>& mergeInto(vector<int>& shelf, const vector<int>& extra) {
       time: 'O(n)', space: 'O(1)',
       cost: 'Each step writes one place, at most n of them. Apart from three places to remember, nothing is stored.',
       idea: ['The free room is at the end, and there the largest files belong. So go from the back to the front.', 'Compare the last old file with the last extra one. The larger one goes to the last place that is not finished, and its finger moves one step to the left.', 'As soon as the box is empty you may stop. What is left of the old files stands in order at the front already.'],
-      right: 'The largest file that is left is always the last one of `shelf` or of `extra`, because both rise. And nothing that is still needed gets written over: between the last unread old file and the place that is written there is exactly one place for each extra file that is left. While one of them waits, the place is free or its file has been moved.',
+      right: 'The largest file that is left is always the last one of `shelf` or of `extra`, because both rise. And nothing that is still needed gets written over: behind the last unread old file, up to and including the place that is written next, there is exactly one place for each extra file that is left. While one of them waits, the place is free or its file has been moved.',
       use: 'Whenever the room at the end is there. The same view from the back helps when a list grows in place, for example when each space of a text becomes several letters.',
       views: { shelf: { type: 'row', label: 'shelf' }, extra: { type: 'row', label: 'extra' } },
       *steps({ shelf, extra }) {
@@ -419,7 +419,7 @@ function mergeInto(shelf, extra) {
     { title: 'Forgetting to put them in order', text: 'Two sorted lists one behind the other are not one sorted list, unless the second begins where the first ends.', wrong: 'Lays the extra files behind and leaves them there', shows: { shelf: [6, 0], extra: [4] } },
   ],
   questions: [
-    { q: 'Why does nothing get lost when writing from the back?', a: 'Count the places between the last unread old file and the place that is written next. There is one for each extra file that still waits. As long as one waits, there is room, and when none waits, the loop ends.' },
+    { q: 'Why does nothing get lost when writing from the back?', a: 'Count the places behind the last unread old file, up to and including the one that is written next. There is one for each extra file that still waits. As long as one waits, there is room, and when none waits, the loop ends.' },
     { q: 'What happens to old files that are smaller than all extra ones?', a: 'They are never touched. When the box is empty they stand at the front, in order, just where they belong. So no loop is needed for them.' },
     { q: 'What if there is no free room at the end?', a: 'Then the result needs a new list, or the shelf has to be made longer first. There are ways to merge two neighbouring parts in place, but they are slow or very long to write.' },
     { q: 'Which file comes first when two numbers are equal?', a: 'For plain numbers it makes no difference. If the files carry more than a number, taking the extra one first from the back keeps the old one in front of it.' },

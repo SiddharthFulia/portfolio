@@ -195,7 +195,7 @@ int coastLength(const vector<string>& map) {
         'Push them together again. Wherever two cells meet, two sides vanish, one of each cell. So the coast is 4 times the number of land cells, minus 2 times the number of touching pairs.',
         'To meet each pair only once, let every cell ask just upwards and to the left.',
       ],
-      right: 'Each of the 4 sides of a land cell touches either water or another land cell. The second kind always comes in twos, since the neighbour has the same side from the other direction. Taking away 2 per pair leaves exactly the sides at the water. No question about the edge of the map is needed, because nobody can touch land beyond it.',
+      right: 'Each of the 4 sides of a land cell touches either water or another land cell. The second kind always comes in twos, since the neighbour has the same side from the other direction. Taking away 2 per pair leaves exactly the sides at the water. No pair reaches over the edge of the map, because no land lies beyond it. The code only has to take care not to look outside the map.',
       use: 'When you want to know how the coast changes: a new land cell adds 4 and takes away 2 for each neighbour that is land already.',
       views: { map: { type: 'grid', label: 'solid = land that is still to come', look: 'map' } },
       *steps({ map }) {
@@ -291,7 +291,7 @@ int coastLength(const vector<string>& map) {
         'The sides that lie flat are found in the same way: walk down every column from the top.',
       ],
       right: 'An upright side of the coast is crossed by exactly one row, a flat one by exactly one column. Between two landings there has to be a step back into the water, and at the end you are in the water again. So landings and departures are equally many, and twice the landings is the whole coast.',
-      use: 'When the map arrives row by row or is stored as stretches of land, because then every stretch is one landing. The same thought measures the outline of any figure made of straight lines.',
+      use: 'When the map arrives row by row or is stored as stretches of land: every stretch is one landing along its row. For the columns keep the row above: land below water is a landing too. The same thought measures any outline whose sides are all upright or flat.',
       views: { map: { type: 'grid', label: 'an arrow = a step onto land', look: 'map' } },
       *steps({ map }) {
         const rows = map.length, cols = map[0].length

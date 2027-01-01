@@ -13,7 +13,7 @@ export default {
 
   task: [
     'At a flea market every thing is there once. `prices` names what each of them costs, and `money` is all you have with you.',
-    'Return the largest number of things you can buy together. It does not matter which ones they are or whether money is left over. If even the first one is too much for you, the answer is 0.',
+    'Return the largest number of things you can buy together. It does not matter which ones they are or whether money is left over. If you cannot pay for any of them, the answer is 0.',
   ],
   call: {
     name: 'mostThings',
@@ -415,6 +415,6 @@ function mostThings(prices, money) {
     { q: 'When does this simple rule stop working?', a: 'As soon as the things are not all worth the same to you. With money 10, one thing for 6 with a joy of 9 and two for 5 with a joy of 4 each, the cheap ones bring 8 and the dear one 9. That is the knapsack problem.' },
     { q: 'And if each thing may be bought any number of times?', a: 'Then buy only the cheapest one, again and again. The answer is the money divided by the lowest price, rounded down.' },
     { q: 'Can I avoid sorting everything?', a: 'Yes. Put the prices into a heap, which takes n steps, and take out the cheapest as long as you can pay. For k things bought that is n + k log n, which is less if you can afford only a few.' },
-    { q: 'What if many people with different amounts ask?', a: 'Sort once and add up from the front: after one thing, after two and so on. Then a binary search in these sums gives the answer for every amount.' },
+    { q: 'What if many people with different amounts ask?', a: 'Sort once and add up from the front: after one thing, after two and so on. Then a binary search in these sums gives the answer for every amount. In Java and C++ the sums need 64 bits.' },
   ],
 }

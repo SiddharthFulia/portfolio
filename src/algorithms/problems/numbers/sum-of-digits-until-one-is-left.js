@@ -36,7 +36,7 @@ export default {
     { in: { digits: '0' }, out: 0, why: 'There is only one digit from the start, so nothing has to be added.' },
   ],
   limits: [
-    { is: '1 to 100,000 digits', so: 'Such a number fits into no number type. But its digit sum is at most 900,000, and the next one is below 54.' },
+    { is: '1 to 100,000 digits', so: 'Such a number fits into no number type of a fixed size. But its digit sum is at most 900,000, and the next one is below 54.' },
   ],
   hints: [
     'The task tells you what to do, round by round. When exactly do you stop?',
@@ -71,7 +71,7 @@ export default {
       id: 'add-round-after-round',
       name: 'Add up round after round',
       time: 'O(d)', space: 'O(1)',
-      cost: 'd is the number of digits. The first round adds them all. After that at most three more rounds follow, with six digits or fewer.',
+      cost: 'd is the number of digits. The first round adds them all. After that at most three more rounds follow, with six digits or fewer. The C++ version also copies the text once.',
       idea: ['Do what the task says. Add up the digits. As long as the sum has more than one digit, take it as the new number and begin again.'],
       right: 'Each round is the rule of the task, and the loop ends exactly when a single digit is left. It does end: a number with two or more digits is always larger than the sum of its digits, so the numbers keep getting smaller.',
       use: 'When you want the sums on the way as well, or when nobody is going to ask for the reason behind a shorter way.',
@@ -157,7 +157,7 @@ int luckyDigit(string digits) {
         'A digit such as the 5 in 5,000 stands for 5 · 999 and 5 more. So a number and its digit sum differ only by full nines. The same goes for the next sum, and for what lies on the tray.',
         'So the lucky digit and the tray differ only by full nines too. Both are at most 9, so they can only differ if one is 0 and the other 9. That cannot be: as soon as there is a digit above 0, neither a sum nor the tray gets back to 0, because a row is taken away only when something lies behind it.',
       ],
-      use: 'When the digits come in one by one, or when you do it in your head: cross out each 9, and each pair that makes 9, before you add anything.',
+      use: 'When the digits come in one by one, or when you do it in your head: cross out each 9, and each pair that makes 9, before you add anything. If you crossed something out and nothing or only zeros are left, the answer is 9.',
       views: { places: { type: 'grid', label: 'what 10, 100 and 1000 leave over' }, digits: { type: 'row', label: 'number', index: false }, tray: { type: 'grid', label: 'the tray, nine squares to a row' } },
       *steps({ digits }) {
         const row = (i) => ({ cells: digits, tone: i === undefined ? {} : { gone: range(0, i), now: [i] } })
@@ -276,8 +276,8 @@ function luckyDigit(digits) {
   questions: [
     { q: 'Is there a formula for a normal number n?', a: 'Yes: 0 for `n` = 0, else `1 + (n - 1) % 9`. Going one down before the remainder and one up after it turns the results 0 to 8 into 1 to 9, and that is just what is needed.' },
     { q: 'Why nine and not some other number?', a: 'Because we write numbers with ten digits, and nine is one less than ten. If you count in groups of 8, the same trick works with seven: there 10 stands for eight things, a seven and 1 more.' },
-    { q: 'What is this good for?', a: 'For checking a sum or a product by hand. Take the lucky digits of both numbers, add or multiply them, and compare with the lucky digit of your result. If they differ, there is a mistake. Two digits that were swapped are not noticed, though.' },
-    { q: 'How many rounds can it take?', a: 'Hardly ever more than three. The smallest number that needs four rounds is a 1 with 22 nines behind it: it becomes 199, 19, 10 and 1.' },
+    { q: 'What is this good for?', a: 'For checking a sum or a product by hand. Take the lucky digits of both numbers, add or multiply them, and take the lucky digit of that. If it differs from the lucky digit of your result, there is a mistake. Two digits that were swapped are not noticed, though.' },
+    { q: 'How many rounds can it take?', a: 'Up to 22 digits never more than three, up to 100,000 digits never more than four. The smallest number that needs four rounds is a 1 with 22 nines behind it: it becomes 199, 19, 10 and 1.' },
   ],
   related: ['does-the-digit-square-sum-reach-one', 'numbers-with-a-given-digit-sum', 'last-digit-of-a-power'],
 }
