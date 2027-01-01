@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '../../../components/ui'
 import CategoryRail from '../../../components/redesign/ui/CategoryRail'
 import { saveBlob } from '../../../lib/saveFile'
+import { setOf } from '../../data/index.js'
 import { MODELS } from '../../list.js'
 import { familyOf } from '../../families.js'
 import Code, { CopyCode } from '../parts/Code'
@@ -90,12 +91,13 @@ export function Derive({ page }) {
 }
 
 export function Cost({ page, t }) {
-  const result = useRead(t, (r) => r.result), { train, predict, memory, say } = page.cost
+  const result = useRead(t, (r) => r.result), { train, predict, memory, say } = page.cost, more = page.large?.gpu ? setOf(page.large.gpu) : null
   return (
     <>
       <dl className="mlm-cost">{[['Training', train], ['One new row', predict], ['Memory', memory]].map(([name, o]) => <div key={name}><dt>{name}</dt><dd><Tex>{o}</Tex></dd></div>)}</dl>
       <p className="ml-lead"><Said>{say}</Said></p>
       {result && result.n.train > 0 && <p className="ml-small mlm-measured">Measured in the run above: {readable(result.n.train)} rows, {readable(result.steps)} {result.steps === 1 ? 'round' : 'rounds'}, <span className="ml-num">{result.ms < 10 ? result.ms.toFixed(1) : readable(Math.round(result.ms))} ms</span> with all its pictures.</p>}
+      {more && <p className="ml-small mlm-measured">On the graphics card it can learn from {readable(more.rows)} {more.task === 'pictures' ? 'pictures' : 'rows'}: <Link className="ml-link" to={`/ml/studio?set=${more.id}&model=${page.slug}`}>Train it on {more.title}</Link></p>}
     </>
   )
 }
