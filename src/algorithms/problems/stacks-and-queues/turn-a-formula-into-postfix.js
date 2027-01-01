@@ -11,6 +11,7 @@ function trouble(formula) {
     if (isNumber(p)) {
       if (!wants) return `Between the bracket and the ${p.slice(0, 9)} there has to be a sign.`
       if (p.length > 9) return 'A number has nine digits at most.'
+      if (p.length > 1 && p[0] === '0') return 'A number with more than one digit does not begin with 0.'
       wants = false
     } else if (p === '(') {
       if (!wants) return 'Only a sign or another bracket can stand before an opening bracket.'
@@ -62,7 +63,7 @@ export default {
   ],
   limits: [
     { is: 'A formula of 1 to 200,000 letters', so: 'Up to 99,999 signs. Searching all of them for the next one to join takes billions of steps.', met: ({ formula }) => formula.length === 200000 },
-    { is: 'Each number has 1 to 9 digits', so: 'A number is one entry of the answer, however many digits it has.', met: ({ formula }) => /(^|\D)\d{9}(\D|$)/.test(formula) },
+    { is: 'Each number has 1 to 9 digits, and only the 0 itself begins with 0', so: 'A number is one entry of the answer, however many digits it has.', met: ({ formula }) => /(^|\D)\d{9}(\D|$)/.test(formula) },
   ],
   hints: [
     'The numbers stay in order, so only the signs are in question. Behind which number may a sign be written at the earliest?',
