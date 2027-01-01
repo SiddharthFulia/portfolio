@@ -35,7 +35,7 @@ function Small() {
 // For scripts/ml/test-stage.mjs: draws whatever it is told to.
 function Told() {
   const [what, set] = useState(null)
-  window.tell = set
+  window.tell = set; window.Player = Player
   if (!what) return null
   return what.frames !== undefined && !what.id
     ? <Stage key={what.key} run={what.frames} views={what.views} phases={what.phases} math={what.math} names={what.names} auto={false} />

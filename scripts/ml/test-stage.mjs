@@ -212,6 +212,13 @@ try {
       const box = document.querySelector('.mls-box'), at = `${wide}${line ? ' with a limit' : ''}`; for (const e of box.querySelectorAll('.mls-bar-name')) if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) out.push(`${at}: "${e.textContent}" is cut`)
       if (box.scrollHeight > box.clientHeight + 1) out.push(`${at}: ${names[0]}… needs ${box.scrollHeight} of ${box.clientHeight} px`); const bar = Math.min(...[...box.querySelectorAll('.mls-bar-track')].map((e) => e.clientWidth)); if (bar < box.clientWidth * 0.22) out.push(`${at}: the bars are only ${bar} of ${box.clientWidth} px`) } document.querySelector('#root').style.width = ''; return out })
     if (named.length) fail('bars, names', named.slice(0, 8).join(', ')); else good++
+    // A run that is empty at first: its first phase is lit and named as soon as the first frame is there, also when nothing plays
+    const first = await page.evaluate(async () => {
+      const run = new window.Player(), look = () => [[...document.querySelectorAll('.mls-rail [data-on]')].map((e) => (e.ariaLabel || e.textContent).trim()).join(), document.querySelectorAll('.mls-rail button').length]
+      window.tell({ key: 'empty at first', frames: run, views: ['bars:x'], phases: [{ id: 'a', title: 'First' }, { id: 'b', title: 'Second' }] }); await new Promise((f) => setTimeout(f, 500)); const before = look()
+      for (let i = 0; i < 6; i++) run.push({ step: i, phase: i < 3 ? 'a' : 'b', say: `Step ${i}.`, views: { 'bars:x': { items: [{ label: 'a', value: i }] } } }); await new Promise((f) => setTimeout(f, 500)); run.pause(); run.seek(0); await new Promise((f) => setTimeout(f, 300)); const start = look()
+      run.seek(4); await new Promise((f) => setTimeout(f, 300)); return [before, start, look()] })
+    same('the phase at step 0 of a run that was empty', first.map((e) => e[0]), ['', 'First', 'Second'])
     // A picture that never rests is described all the same, and its description keeps up with it
     const heard = await page.evaluate(async () => {
       window.tell({ key: 'never at rest', id: 'bars', high: 260, view: { items: [{ label: 'a', value: 0 }] } }); await new Promise((f) => setTimeout(f, 60))

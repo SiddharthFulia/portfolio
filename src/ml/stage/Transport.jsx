@@ -68,7 +68,7 @@ export function Phases({ run, phases }) {
     for (let j = from; j <= at; j++) { const p = run.frames[j]?.phase; if (p && !on.includes(p)) on.push(p) }
     last.current = at
     return on
-  }, [run, at, run.frames]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [run, at, run.frames, run.frames[at]]) // eslint-disable-line react-hooks/exhaustive-deps -- the frame itself too: the first one comes into the same list while `at` stays 0
   const over = useRead(run, (r) => r.count > 0 && r.state !== 'running' && r.state !== 'idle')
   const list = phases?.length ? phases.filter((p) => !over || seen.includes(p.id)) : seen.map((id) => ({ id, title: words(id) })) // after the run only those that came
   const go = useCallback((id) => { // the next one of its kind, and after the last the first again
