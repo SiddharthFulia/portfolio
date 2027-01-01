@@ -168,7 +168,7 @@ tests.look = async () => {
     try { const r = A.finish(A.lookAt(data)); yes(`${what}: no leak is claimed`, r.leaks.length === 0) } catch (e) { bad.push(`look: ${what}: ${e.stack}`) }
 }
 
-for (const file of ['say', 'facts', 'open', 'large', 'runs', 'report']) if (existsSync(new URL(`./analysis-${file}.mjs`, import.meta.url))) Object.assign(tests, (await import(`./analysis-${file}.mjs`)).default({ A, is, yes, same, ref, loadSet, makeRng }))
+for (const file of ['say', 'facts', 'open', 'cases', 'large', 'runs', 'report']) if (existsSync(new URL(`./analysis-${file}.mjs`, import.meta.url))) Object.assign(tests, (await import(`./analysis-${file}.mjs`)).default({ A, is, yes, same, ref, loadSet, makeRng }))
 
 for (const key of Object.keys(tests)) {
   if (!key.includes(only)) continue
