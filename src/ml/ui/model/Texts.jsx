@@ -13,6 +13,7 @@ import { shown } from '../parts/Param'
 import Tex from '../parts/Tex'
 import { readable } from '../../core/fit.js'
 import { useRead } from '../run/training'
+import { cell } from './rows'
 import Said, { Paragraphs, plain } from './Said'
 
 const ToRun = ({ onClick, children }) => <Button variant="bare" className="mlm-show" onClick={onClick}>{children}<ArrowUpRight size={16} aria-hidden /></Button>
@@ -139,7 +140,7 @@ export function CodeOf({ page, model }) {
 
 export function Related({ page }) {
   const all = page.related.map((s) => MODELS.find((m) => m.slug === s)).filter(Boolean)
-  return <ul className="mlm-related">{all.map((m) => <li key={m.slug}><Link to={`/ml/${m.slug}`} className="ml-card" style={{ '--hue': `var(--ml-${familyOf(m.slug, m.family).tone})` }}><b className="text-h3">{m.title}</b><span>{plain(m.about)}</span><Level level={m.level} /></Link></li>)}</ul>
+  return <ul className="mlm-rows mlm-related">{all.map((m, i) => <li key={m.slug} style={cell(all.length, i)}><Link to={`/ml/${m.slug}`} className="ml-card" style={{ '--hue': `var(--ml-${familyOf(m.slug, m.family).tone})` }}><b className="text-h3">{m.title}</b><span>{plain(m.about)}</span><Level level={m.level} /></Link></li>)}</ul>
 }
 
 export const Sources = ({ page }) => <ul className="mlm-sources">{page.sources.map((s) => <li key={s.url}><a className="ml-link" href={s.url} target="_blank" rel="noopener noreferrer">{s.title}<span className="sr-only"> (opens in a new tab)</span></a> <span className="ml-small">{new URL(s.url).hostname.replace(/^www\./, '')}</span></li>)}</ul>

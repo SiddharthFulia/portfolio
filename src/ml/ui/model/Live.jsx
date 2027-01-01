@@ -12,6 +12,7 @@ import Tex from '../parts/Tex'
 import { useRead } from '../run/training'
 import { Curves } from './Compare'
 import { valueOf } from './curves'
+import { cell } from './rows'
 import { Signs } from './Texts'
 import { useNear, usePlaysIn } from './useWayRuns'
 
@@ -49,10 +50,10 @@ export function Flow({ page, model, t, ways, names }) {
   )
 }
 
-function Way({ way, text, run, all, i, now, view, names, loss, onTake }) {
+function Way({ way, text, run, all, i, now, view, names, loss, of, onTake }) {
   const at = useRead(all ?? nothing, (x) => x.places[i] ?? 0), [count, result] = useRead(run, (r) => [r.count, r.result])
   return (
-    <article className="mlm-way" aria-label={way.label}>
+    <article className="mlm-way" aria-label={way.label} style={cell(of, i)}>
       <h3 className="text-h3"><Mark i={i} /> {way.label}</h3>
       <div className="mlm-way-view">{count > 0 && <View id={view.id ?? view} small frames={run.frames} at={Math.min(at, count - 1)} names={names} />}</div>
       <p>{plain(text?.say ?? way.say)}</p>
@@ -77,8 +78,8 @@ export function WaysOf({ page, model, ways, names, setup, onTake }) {
           ? <Button className="!min-h-[44px]" icon={<Pause size={16} aria-hidden />} onClick={() => all.pause()}>Pause</Button>
           : <Button className="!min-h-[44px]" icon={over ? <RotateCcw size={16} aria-hidden /> : <Play size={16} aria-hidden />} disabled={!all} onClick={() => all.play()}>{over ? 'Play again' : 'Play'}</Button>}
       </div>
-      <div className="mlm-way-row" data-many={model.ways.length > 4 || undefined} style={{ '--n': model.ways.length }}>
-        {model.ways.map((w, i) => <Way key={w.id} i={i} way={w} text={page.ways?.[w.id]} run={runs[i]} all={all} now={setup.way === w.id} view={page.stage.views[0]} names={names} loss={loss} onTake={() => onTake(w.id)} />)}
+      <div className="mlm-rows mlm-way-row">
+        {model.ways.map((w, i) => <Way key={w.id} i={i} way={w} text={page.ways?.[w.id]} run={runs[i]} all={all} now={setup.way === w.id} view={page.stage.views[0]} names={names} loss={loss} of={model.ways.length} onTake={() => onTake(w.id)} />)}
       </div>
     </div>
   )

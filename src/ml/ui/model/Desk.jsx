@@ -53,10 +53,10 @@ export function Problem({ text, onBack }) {
   )
 }
 
-export const SMALL = '(max-width: 699px), (max-height: 499px)' // the settings are a sheet
+export const PHONE = '(max-width: 699px), (max-height: 499px)'
 export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) {
   const { page, model } = loaded, { slug } = page
-  const side = useMedia('(min-width: 1000px) and (min-height: 500px)'), sheet = useMedia(SMALL), tall = useMedia('(min-width: 1000px) and (min-height: 940px)')
+  const side = useMedia('(min-width: 1000px) and (min-height: 500px)'), sheet = !side, phone = useMedia(PHONE), tall = useMedia('(min-width: 1000px) and (min-height: 940px)')
   const { data, error: lost, ready } = useData(loaded, setup), [drawing, setDrawing] = useState(false), sketch = useRef(null)
   const [state, error, result, trainedOn] = useRead(t, (r) => [r.state, r.error, r.result, r.job?.data])
   const [asked, setAsked] = useState(null), [open, setOpen] = useState(false) // asked: the setup of the run on show
@@ -99,7 +99,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
   const openSheet = () => { setOpen(true); box.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }) }
   return (
     <>
-      <div className="mlm-desk" data-mode={side ? 'side' : sheet ? 'sheet' : 'under'}>
+      <div className="mlm-desk" data-mode={side ? 'side' : 'sheet'}>
         {side && controls}
         {sheet && (
           <div className="mlm-short">
@@ -115,11 +115,10 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
           {drawing ? <Suspense fallback={null}><Draw world={data.world} first={worldOf(model, setup.set)} now={sketch} onDone={drawn} /></Suspense> : lost || state === 'failed' ? <Problem text={lost ?? error} onBack={back} /> : <Stage fill run={t} views={page.stage.views} phases={page.phases.filter((p) => !p.ways || p.ways.includes(asked?.way ?? setup.way))} math={page.math} names={names} />}
           <p className="mlm-stale" role="status">{stale && !quick && !drawing && state !== 'running' ? <span>This is the run before your change</span> : null}</p>
         </div>
-        {!side && !sheet && controls}
       </div>
       {sheet && open && <Sheet title="Settings" onClose={() => setOpen(false)}>{controls}</Sheet>}
       {!(side && tall) && scores}
-      {sheet && <div className="mlm-acts">{acts}</div>}
+      {phone && <div className="mlm-acts">{acts}</div>}
     </>
   )
 }

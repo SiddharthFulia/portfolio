@@ -119,9 +119,11 @@ export default function Sets({ loaded, setup, onChange, onDraw }) {
           <Button key={id} variant="bare" role="radio" aria-checked={id === value} tabIndex={id === value ? 0 : -1} aria-label={`${s.title}, ${model.worlds ? s.about : sizeOf(s)}`} title={s.title} className="mlm-tile" onClick={() => onChange(id)}><Picture id={id} world={model.worlds ? s : undefined} show={page.stage.show} /></Button>
         ) })}
       </div>
-      {chosen && <div className="mlm-set"><b>{chosen.title}</b>{world ? <p>{readable(world.about)}</p> : <span>{sizeOf(chosen)}</span>}</div>}
-      {!world && <Credit of={chosen} />}
-      {world?.draw && onDraw && <Button className="mlm-drawn" icon={<PencilLine size={17} aria-hidden />} onClick={onDraw}>Draw your own</Button>}
+      <div className="mlm-told">
+        {chosen && <div className="mlm-set"><b>{chosen.title}</b>{world ? <p>{readable(world.about)}</p> : <span>{sizeOf(chosen)}</span>}</div>}
+        {!world && <Credit of={chosen} />}
+        {world?.draw && onDraw && <Button className="mlm-drawn" icon={<PencilLine size={17} aria-hidden />} onClick={onDraw}>Draw your own</Button>}
+      </div>
     </div>
   )
 }

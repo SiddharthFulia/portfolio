@@ -39,9 +39,6 @@
   .mlm-short .mlm-tiles { grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); max-width: none; }
   .mlm-short .mlm-tile { aspect-ratio: auto; height: 48px; }
 }
-@media (max-width: 999px) and (min-width: 700px) {
-  .mlm-controls { grid-template-columns: 1fr 1fr; align-items: start; }
-}
 
 .mlm-controls { display: grid; align-content: start; gap: 16px 28px; }
 .mlm-controls > section { min-width: 0; }
@@ -88,11 +85,22 @@
 .mlm-short { display: grid; gap: 12px; }
 .mlm-short-go > .ant-btn { flex: 1 1 auto; }
 .mlm-sheet-room { position: fixed; inset: auto 0 0; z-index: 60; min-height: 0; background: none; overflow: visible; }
-.mlm-sheet { display: grid; align-content: start; gap: 4px; max-height: min(56svh, 480px); padding: 6px 16px calc(4px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; background: rgb(var(--surface-1-c)); box-shadow: 0 -1px 0 var(--line-strong), 0 -24px 60px -20px rgb(0 0 0 / 0.55); outline: none; animation: mlm-up 280ms var(--ease-out); }
-.mlm-sheet .mlm-foot { bottom: 0; padding-bottom: 12px; background: linear-gradient(transparent, rgb(var(--surface-1-c)) 18px); box-shadow: none; }
+.mlm-sheet { --side: 16px; display: grid; align-content: start; gap: 4px; max-height: min(56svh, 480px); padding: 6px var(--side) 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; background: rgb(var(--surface-1-c)); box-shadow: 0 -1px 0 var(--line-strong), 0 -24px 60px -20px rgb(0 0 0 / 0.55); outline: none; animation: mlm-up 280ms var(--ease-out); }
+.mlm-sheet .mlm-foot { bottom: 0; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgb(var(--surface-1-c)) 18px); box-shadow: none; }
 .mlm-sheet-top { position: sticky; top: -6px; z-index: 3; display: flex; align-items: center; justify-content: space-between; min-height: 48px; background: rgb(var(--surface-1-c)); }
 .mlm-x { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 50%; color: rgb(var(--ink-2-c)); }
 @keyframes mlm-up { from { opacity: 0; transform: translateY(28px); } }
+/* A tablet upright: all sets in one row, below it what is chosen and the buttons; the settings are a panel over the lower edge. */
+@media (min-width: 700px) and (max-width: 999px) and (min-height: 500px) {
+  :is(.mlm-short, .mlm-shared):has(.mlm-sets) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 28px; align-items: start; }
+  :is(.mlm-short, .mlm-shared) .mlm-sets { display: contents; }
+  :is(.mlm-short, .mlm-shared) .mlm-tiles { grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); max-width: none; }
+  :is(.mlm-short, .mlm-shared) .mlm-tile { aspect-ratio: auto; height: 52px; }
+  :is(.mlm-short, .mlm-shared) .mlm-set { justify-content: flex-start; margin-top: 0; }
+  .mlm-short-go > .ant-btn { flex: 0 0 auto; }
+  .mlm-sheet-room { inset: auto 0 16px; width: min(560px, calc(100% - 32px)); margin-inline: auto; }
+  .mlm-sheet { --side: 24px; max-height: min(50svh, 560px); border-radius: 24px; box-shadow: inset 0 0 0 1px var(--line-strong), 0 24px 70px -12px rgb(0 0 0 / 0.6); }
+}
 @media (orientation: landscape) and (max-height: 499px) {
   .mlm-sheet-room { inset: 0 0 0 auto; width: min(360px, 48vw); }
   .mlm-sheet { height: 100%; max-height: none; border-radius: 24px 0 0 24px; }
@@ -198,9 +206,10 @@ details.mlm-part summary h2 { font-size: 1.375rem; line-height: 1.25; }
 .mlm-math article { min-width: 0; scroll-margin-top: calc(var(--nav-bottom) + 20px); outline: none; }
 .mlm-math-top { display: flex; flex-wrap: wrap; align-items: center; min-height: 44px; gap: 0 20px; }
 .mlm-math article > p { max-width: 68ch; margin-top: 2px; line-height: 1.65; color: rgb(var(--ink-2-c)); }
-.mlm-math-body { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 14px; }
-.mlm-math-body > .mlm-formula { flex: 1 1 auto; min-width: min(100%, 420px); }
-.mlm-math-body > .mlm-signs { flex: 1 1 300px; align-self: center; }
+/* One split for all of them. A formula that needs more has the row to itself, and its signs stand below. */
+.mlm-math-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; margin-top: 14px; }
+.mlm-math-body > .mlm-formula { flex: 1 1 auto; min-width: 62%; max-width: 100%; }
+.mlm-math-body > .mlm-signs { flex: 1 1 max(38% - 33px, 264px); margin-block: auto; }
 .mlm-formula.ml-tex[data-block] { display: grid; align-items: center; padding: 22px 24px; border-radius: 18px; background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line); }
 .mlm-formula.ml-tex .katex { font-size: clamp(1.1em, 1em + 0.35vw, 1.35em); }
 .mlm-signs { display: grid; align-content: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 7px 32px; }
@@ -227,12 +236,24 @@ details.mlm-part summary h2 { font-size: 1.375rem; line-height: 1.25; }
 
 /* the differential equation beside its field */
 .mlm-flow { display: grid; gap: 28px 40px; align-items: start; }
-@media (min-width: 1200px) { .mlm-flow[data-field] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mlm-flow > .mlm-formula { grid-column: 1 / -1; } }
+@media (min-width: 1200px) {
+  .mlm-flow[data-field] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .mlm-flow > .mlm-formula { grid-column: 1 / -1; }
+  .mlm-flow:not([data-field]) > div:has(> .mlm-signs) { display: grid; grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); gap: 32px; align-items: start; }
+}
 .mlm-flow > * { min-width: 0; }
 .mlm-flow-say { max-width: 64ch; margin-bottom: 18px; line-height: 1.7; color: rgb(var(--ink-2-c)); }
 .mlm-field { min-width: 0; }
 .mlm-field > div { height: clamp(280px, 32vw, 400px); padding: 12px; border-radius: 18px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); }
 .mlm-field figcaption { margin-top: 10px; }
+
+/* cards in rows that are filled to both edges, see rows.js */
+.mlm-rows { container-type: inline-size; display: grid; gap: 16px clamp(12px, 1.8vw, 28px); grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.mlm-rows > * { --of: 12; grid-column: span var(--of); min-width: 0; }
+@container (min-width: 480px) { .mlm-rows > * { --of: var(--of2); } }
+@container (min-width: 640px) { .mlm-rows > * { --of: var(--of3); } }
+@container (min-width: 1080px) { .mlm-rows > * { --of: var(--of4); } }
+@container (min-width: 640px) and (max-width: 819px) { .mlm-related > * { --of: var(--of2); } }
 
 /* the ways to train: their curves, then each of them */
 .mlm-curves { display: flex; flex-direction: column; height: 100%; min-height: 0; }
@@ -241,8 +262,18 @@ details.mlm-part summary h2 { font-size: 1.375rem; line-height: 1.25; }
 .mlm-way-curves { display: grid; gap: 8px; margin-top: 24px; padding: 16px 20px; }
 .mlm-way-plot { height: clamp(300px, 28vw, 380px); min-width: 0; }
 .mlm-way-curves > .ant-btn { justify-self: start; }
-.mlm-way-row { display: grid; gap: 40px 28px; margin-top: 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
-.mlm-way { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mlm-way-row { row-gap: 10px; margin-top: 32px; }
+.mlm-way { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-bottom: 30px; }
+/* Title, picture, texts and button of one row stand on the same lines. */
+@supports (grid-template-rows: subgrid) {
+  .mlm-way { display: grid; grid-row: span 7; grid-template-rows: subgrid; }
+  .mlm-way > h3 { grid-row: 1; align-self: end; }
+  .mlm-way > .mlm-way-view { grid-row: 2; }
+  .mlm-way > p { grid-row: 3; }
+  .mlm-way > dl { grid-row: 4 / span 2; grid-template-rows: subgrid; }
+  .mlm-way > .mlm-way-here { grid-row: 6; }
+  .mlm-way > .ant-btn { grid-row: 7; justify-self: start; }
+}
 .mlm-way h3 { display: flex; align-items: center; gap: 9px; }
 .mlm-way-view { height: 168px; border-radius: 16px; overflow: hidden; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); }
 .mlm-way p, .mlm-way dd { font-size: 0.9375rem; line-height: 1.55; color: rgb(var(--ink-2-c)); }
@@ -275,7 +306,7 @@ details.mlm-part summary h2 { font-size: 1.375rem; line-height: 1.25; }
 .mlm-code .ml-code { max-height: 560px; }
 
 /* where to go on */
-.mlm-related { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.mlm-related { column-gap: 16px; }
 .mlm-related .ml-card { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 20px 22px; }
 .mlm-related span:not(.ml-level, .ml-level *) { font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 .mlm-related .ml-level { margin-top: auto; padding-top: 6px; }
@@ -285,7 +316,7 @@ details.mlm-part summary h2 { font-size: 1.375rem; line-height: 1.25; }
 .mlm-next a { display: flex; align-items: center; gap: 16px; padding: 22px 24px; font-size: 1.125rem; font-weight: 600; }
 .mlm-next [data-after] { justify-content: flex-end; text-align: right; }
 .mlm-next small { display: block; font-size: 0.875rem; font-weight: 400; color: rgb(var(--ink-2-c)); }
-@media (min-width: 640px) { .mlm-next { grid-template-columns: 1fr 1fr; } .mlm-next [data-after] { grid-column: 2; } }
+@media (min-width: 640px) { .mlm-next { grid-template-columns: 1fr 1fr; } .mlm-next [data-after] { grid-column: 2; } .mlm-next > :only-child { grid-column: 1 / -1; } }
 
 /* ── No such model ── */
 .mlm-missing { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 24px; padding-block: 6vh; }

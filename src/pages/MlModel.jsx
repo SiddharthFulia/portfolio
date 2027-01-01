@@ -12,7 +12,7 @@ import { MODELS } from '../ml/list.js'
 import { hasModel, loadModel } from '../ml/ui/load.js'
 import Level from '../ml/ui/parts/Level'
 import { useTraining } from '../ml/ui/run/training'
-import Desk, { secondRun, SMALL, useSetup } from '../ml/ui/model/Desk'
+import Desk, { PHONE, secondRun, useSetup } from '../ml/ui/model/Desk'
 import Missing from '../ml/ui/model/Missing'
 import { Heading } from '../ml/ui/model/Part'
 import { plain } from '../ml/ui/model/Said'
@@ -58,7 +58,7 @@ function Page({ loaded, item }) {
   const { page, model } = loaded, box = useRef(null), top = useRef(null), t = useTraining(top)
   const [setup, setSetup] = useSetup(loaded), [data, setData] = useState(null)
   const toStage = useCallback(() => top.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }), [])
-  const small = useMedia(SMALL), two = model.ways.length > 1 ? 'Compare two ways' : 'Compare two settings'
+  const phone = useMedia(PHONE), two = model.ways.length > 1 ? 'Compare two ways' : 'Compare two settings'
   const acts = (
     <>
       {!setup.other && (model.ways.length > 1 || model.params.length > 0) && <Button size="large" icon={<Columns2 size={17} />} onClick={() => { setSetup((s) => ({ ...s, other: secondRun(s, model) })); window.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }) }}>{two}</Button>}
@@ -67,7 +67,7 @@ function Page({ loaded, item }) {
   )
   return (
       <div className="ml-wrap" data-wide>
-        <Head of={item ?? page}>{!small && acts}</Head>
+        <Head of={item ?? page}>{!phone && acts}</Head>
         <div ref={top} className="mlm-top"><Desk loaded={loaded} t={t} box={box} setup={setup} setSetup={setSetup} onData={setData} acts={acts} /></div>
         <Suspense fallback={<div className="mlm-lower" data-wait />}><Lower loaded={loaded} t={t} data={data} setup={setup} setSetup={setSetup} toStage={toStage} /></Suspense>
         <Near slug={page.slug} family={familyOf(page.slug, page.family)} />
