@@ -159,7 +159,7 @@ vector<int> firstDescents(const vector<int>& climbs, int k) {
       id: 'queue-of-descents',
       name: 'Let the descents queue up',
       time: 'O(n)', space: 'O(k)',
-      cost: 'Each descent joins the queue once and leaves it once. For every other kilometre there is only the look at the front. At most k places wait at a time.',
+      cost: 'Each descent joins the queue once and leaves it once. For every other kilometre there is only the look at the front. At most k places wait at a time. The JavaScript version only moves a mark past the front, so its list can grow to n places.',
       idea: [
         'Only descents can be shown, so forget the rest. When the window moves on and a descent comes in on the right, put its place at the back of a queue. The descents then stand in the queue in the order of the route.',
         'The front of the queue is the first descent, as long as it is still in the window. When the window has moved past it, take it off the front, and the next one is already waiting there. An empty queue means 0.',

@@ -78,7 +78,7 @@ export default {
       ],
       right: 'Every way down from a node goes on through its left or its right child. The longest one through the left child has as many nodes as the left side is deep, and one more for the node, and likewise on the right. The larger of the two is the longest of all. The empty side with 0 makes a leaf come out as 1.',
       use: 'The first thing to try on almost any question about a tree: what do both sides answer, and how do I join it? Very deep trees need the other way.',
-      views: { tree: { type: 'tree', label: 'tree, below each node its depth' } },
+      views: { tree: { type: 'tree', label: 'tree, below each node the depth from there down' } },
       *steps({ root: cells }) {
         const kids = kidsOf(cells), depth = {}, open = []
         const draw = (at, say, now) => ({ at, say, tree: { cells, notes: depth, tone: { good: Object.keys(depth).map(Number), kept: open.filter((i) => i !== now), now: now === undefined ? [] : [now] } } })
@@ -88,7 +88,7 @@ export default {
           open.push(i)
           if (l === null && r === null) {
             depth[i] = 1
-            yield draw(['empty', 'up'], `${cells[i]} is a leaf. Both of its sides are empty and answer 0, so its depth is 1.`, i)
+            yield draw(['empty', 'up'], `${cells[i]} is a leaf. Both of its sides are empty and answer 0, so the depth from here down is 1.`, i)
           } else {
             yield draw('down', `${cells[i]} asks ${[l, r].filter((k) => k !== null).map((k) => cells[k]).join(' and then ')} for ${l !== null && r !== null ? 'their depths' : 'its depth'}.`, i)
             for (const k of [l, r]) if (k !== null) yield* walk(k)
@@ -298,10 +298,10 @@ function depthOf(root) {
     { title: 'Being content with the first leaf', text: 'Level by level the first leaf you meet ends the shortest way, not the longest. Go on until a level is empty.', wrong: 'Stops at the first leaf', shows: { root: [1, 2, 3, 4] } },
   ],
   questions: [
-    { q: 'What is the difference between depth and height?', a: 'The depth of a node is its distance from the root, seen from above. The height of a node is the distance to the deepest leaf below it. For the whole tree both give the same number.' },
+    { q: 'What is the difference between depth and height?', a: 'The depth of a node is its distance from the root, seen from above. The height of a node is the distance to the deepest leaf below it. The numbers in the drawing of the first solution are heights, counted in nodes: each is the depth of the part that begins there. For the whole tree both give the same number.' },
     { q: 'How deep can a tree with n nodes be?', a: 'At most n levels, when every node has a single child. At least about log₂ n: 20 levels are enough for a million nodes if all levels are full.' },
     { q: 'What if the tree is too deep for recursion?', a: 'Count the levels, or keep a stack of your own with pairs of a node and its depth. Both store the open work in ordinary memory, which has room for millions of nodes.' },
-    { q: 'Can I read the depth from the list of the tree?', a: 'Only if all levels are full. With gaps the length of the list says little: a single branch of four nodes takes up to seven places.' },
+    { q: 'Can I read the depth from the list of the tree?', a: 'The length tells the depth only if there are no gaps: a single branch of four nodes takes up to seven places, as many as three full levels. But you can go through the list level by level. The root is the first level, and each further one has two places for every node of the level before it, where `null` is no node. Count the levels until the list is over.' },
   ],
   related: ['level-order-of-a-tree'],
 }

@@ -311,7 +311,7 @@ function canLay(box, sign) {
     { title: 'Testing after taking away', text: 'If you first take one off and then ask whether the list says 0, the last piece already counts as missing. Ask first, or test for less than 0 afterwards.' },
   ],
   questions: [
-    { q: 'How do I find out which letters have to be ordered?', a: 'Do not stop at the first missing piece. Let the numbers go below 0. At the end every letter with a negative number has to be bought, as many times as the number says.' },
+    { q: 'How do I find out which letters have to be ordered?', a: 'Do not stop at the first missing piece. Let the numbers go below 0, and let a letter that is not on the list start at 0. At the end every letter with a negative number has to be bought, as many times as the number says.' },
     { q: 'Why does the space not grow with the box?', a: 'The list has one line per kind of letter, and there are only 26 kinds. With letters from all scripts of the world it would grow with the number of different letters.' },
     { q: 'Should I count the box or the sign?', a: 'Both work. If the box is huge and the sign short, count the sign and cross off while reading the box. Then you can stop as soon as nothing is missing any more.' },
     { q: 'How often could the sign be laid from one box?', a: 'Count both. For each letter of the sign divide the stock by the need and round down. The smallest of these results is the answer.' },

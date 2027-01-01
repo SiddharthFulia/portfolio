@@ -148,7 +148,7 @@ int fewestToAdd(string log) {
         'When the row is over, everybody who is still inside must have left as well. For each of them a `)` is missing.',
       ],
       right: 'Up to a\u00a0) with nobody inside, more go out than came in. No bracket that stands further right can change that, so one\u00a0( has to be added before it, and one is enough. In the same way each visitor who is left at the end needs one\u00a0). The two counts never share a bracket, because one is made of ( and the other of ).',
-      use: 'Always, as long as there is only one kind of bracket. With several kinds the order inside matters, and then you need a real stack.',
+      use: 'Always, as long as there is only one kind of bracket. With several kinds the order inside matters: a stack tells whether a row is right, but the fewest to add need a table.',
       views: { log: { type: 'row', label: 'what the porter wrote' }, inside: { type: 'row', label: 'inside after each bracket', index: false }, missing: { type: 'row', label: 'missing so far', index: false } },
       *steps({ log }) {
         let inside = 0, missing = 0
@@ -304,7 +304,7 @@ function fewestToAdd(log) {
   ],
   questions: [
     { q: 'What if I may only take brackets out, not write them in?', a: 'The number is the same. A bracket without a partner either gets one or has to go, and both cost one step. So the fewest you must add are also the fewest you must remove. Only the rows that come out are different.' },
-    { q: 'Where do the missing brackets have to go?', a: 'A missing ( may stand anywhere before the\u00a0) that needs it, for example right before it or at the very front. A missing ) may stand at the very end. So )( can become ()() or (()), and both cost two brackets.' },
+    { q: 'Where do the missing brackets have to go?', a: 'A missing ( may stand anywhere before the\u00a0) that needs it, for example right before it or at the very front. A missing ) may stand at the very end. So ()) can become (()) or ()(), and both cost one bracket.' },
     { q: 'Why is no stack needed here?', a: 'A stack would hold only opening brackets, and all of them look the same. The one thing you ever ask it is whether something is on it. A number that says how many there are answers that as well.' },
     { q: 'What changes with square and curly brackets?', a: 'Then it matters which bracket is closed, and pairs may cross, as in ([)]. Counting each kind alone says 0 there, but the row is not in order. The fewest brackets to add are then found with a table over all stretches, not with counters.' },
   ],

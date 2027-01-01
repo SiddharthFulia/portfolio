@@ -376,7 +376,7 @@ vector<bool> mustBeOpened(const vector<int>& outer, const vector<vector<int>>& q
         for (const [i, [a, b]] of questions.entries()) {
           const yes = opened[a] <= opened[b] && closed[b] <= closed[a], turned = opened[b] < opened[a] && closed[a] < closed[b]
           answers.push(yes)
-          yield draw('ask', a === b ? `Must ${a} be opened for ${b}? The same box and the same time. Yes.` : `Must ${a} be opened for ${b}? ${a} was open from ${opened[a]} to ${closed[a]}, ${b} from ${opened[b]} to ${closed[b]}. ${yes ? `So ${b} came while ${a} was open. Yes.` : turned ? `It is the other way round, ${a} lies inside of ${b}. No.` : 'These times are apart. No.'}`, a === b ? { good: [a] } : { [yes ? 'good' : 'bad']: [a], pair: [b] }, { a, b }, i)
+          yield draw('ask', a === b ? `Must ${a} be opened for ${b}? The same box and the same time. Yes.` : `Must ${a} be opened for ${b}? ${a} was open from ${opened[a]} to ${closed[a]}, ${b} from ${opened[b]} to ${closed[b]}. ${yes ? `So ${b} came while ${a} was open. Yes.` : turned ? `It is the other way round, ${a} lies inside of ${b}. No.` : 'These times are apart. No.'}`, a === b ? { good: [a] } : { [yes ? 'good' : 'bad']: [a], now: [b] }, { a, b }, i)
         }
         return answers
       },
@@ -556,7 +556,7 @@ function mustBeOpened(outer, questions) {
   ],
   questions: [
     { q: 'What is an ancestor of a node?', a: 'Every node on the way from it up to the root: its parent, the parent of the parent, and so on. The other direction is called descendant. Many texts count a node among its own ancestors, some do not, so look at how the question is meant.' },
-    { q: 'Is one of the two times enough?', a: 'The time of opening alone is not. A box beside `a` that comes later is opened after it too. You need to know when `a` ends. Instead of the closing time you can also note how many boxes stand in `a`.' },
+    { q: 'Is one of the two times enough?', a: 'The time of opening alone is not. A box beside `a` that comes later is opened after it too. You need to know when `a` ends. Instead of the closing time you can also note how many boxes stand in `a`, at any depth. Each of them takes two moments, so `a` is closed 2 · number + 1 moments after it is opened.' },
     { q: 'What does the -1 - v in the list mean?', a: 'It is a note to ourselves: close box v when everything put on the list after it is done. As box numbers are never negative, such notes can be told apart from boxes. For box 0 the note is -1, for box 5 it is -6.' },
     { q: 'What if boxes are moved in between?', a: 'Then the times are no longer right, and unpacking again costs O(n). If that happens often and boxes do not stand deep, going outwards is better. For very many changes there are special trees that can be cut and joined.' },
     { q: 'Where else is this used?', a: 'With the times every subtree becomes one stretch of a list. Then a question like “how much weigh all things in this box” turns into the sum of a stretch, and for that there are fast methods.' },

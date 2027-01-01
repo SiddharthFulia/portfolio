@@ -330,8 +330,8 @@ function countOnes(n) {
     { title: 'Forgetting the upper places', text: 'A loop over 16 places works for all numbers up to 65,535. An int has 32 places.' },
   ],
   questions: [
-    { q: 'Is there a ready function for this?', a: 'Yes. Python has `n.bit_count()`, or `bin(n).count("1")` in older versions, Java has `Integer.bitCount(n)`, and C++20 has `std::popcount`. JavaScript has none.' },
-    { q: 'What happens with negative numbers?', a: 'They are stored with ones at the front: -1 has 32 of them. `>>` fills up with ones, so a loop until 0 would never end. In Java and JavaScript use `>>>`, which fills up with zeros. In Python set the width yourself with `n & 0xFFFFFFFF`.' },
+    { q: 'Is there a ready function for this?', a: 'Yes. Python has `n.bit_count()`, or `bin(n).count("1")` in older versions, Java has `Integer.bitCount(n)`, and C++20 has `std::popcount((unsigned)n)`. JavaScript has none.' },
+    { q: 'What happens with negative numbers?', a: 'They are stored with ones at the front: -1 has 32 of them. The first two solutions would say 0, because they stop when n is not above 0. Test for `n != 0` instead. In Java and JavaScript the first one also needs `>>>`, which fills up with zeros: `>>` fills up with ones, so the loop would never end. In C++ take n as `unsigned`, and in Python begin with `n & 0xFFFFFFFF`.' },
     { q: 'What is this good for?', a: 'A number can stand for a set, with one digit for each element. Then this is the size of the set. And the ones of `a ^ b` say at how many places two codes differ, which is used to find errors in transmitted data.' },
     { q: 'How do I get the counts for all numbers from 0 to n at once?', a: 'Use what you know already: `count[i] = count[i >> 1] + (i & 1)`. The number without its last digit has been counted before. That takes one step for each number.' },
   ],

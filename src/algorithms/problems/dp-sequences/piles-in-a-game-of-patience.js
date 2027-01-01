@@ -175,7 +175,7 @@ int countPiles(const vector<int>& cards) {
           while (low < high) {
             const middle = (low + high) >> 1, small = tops[middle] < card
             const inside = range(low, high)
-            yield draw(['start', small ? 'right' : 'left'], `${card}: pile ${middle} shows ${tops[middle]}. ${small ? `That is smaller, so it is out, and all on its left too.` : `The card fits here. ${middle > low ? 'Is there one further left that fits as well?' : 'No pile further left is in question.'}`}`, k, { card, low, high }, { at: { middle }, tone: { kept: inside, gone: range(0, low).concat(range(high, tops.length)), [small ? 'bad' : 'good']: [middle] } })
+            yield draw([...(low === 0 && high === tops.length ? ['start'] : []), 'look', small ? 'right' : 'left'], `${card}: pile ${middle} shows ${tops[middle]}. ${small ? `That is smaller, so it is out, and all on its left too.` : `The card fits here. ${middle > low ? 'Is there one further left that fits as well?' : 'No pile further left is in question.'}`}`, k, { card, low, high }, { at: { middle }, tone: { kept: inside, gone: range(0, low).concat(range(high, tops.length)), [small ? 'bad' : 'good']: [middle] } })
             if (small) low = middle + 1; else high = middle
           }
           const fresh = low === tops.length, old = tops[low]
@@ -192,8 +192,8 @@ def count_piles(cards):
     for card in cards:
         low, high = 0, len(tops)                 #@ start
         while low < high:
-            middle = (low + high) // 2
-            if tops[middle] < card:
+            middle = (low + high) // 2 #@ look
+            if tops[middle] < card: #@ look
                 low = middle + 1                 #@ right
             else:
                 high = middle                    #@ left
@@ -209,8 +209,8 @@ function countPiles(cards) {
   for (const card of cards) {
     let low = 0, high = tops.length;             //@ start
     while (low < high) {
-      const middle = (low + high) >> 1;
-      if (tops[middle] < card) low = middle + 1;   //@ right
+      const middle = (low + high) >> 1; //@ look
+      if (tops[middle] < card) low = middle + 1; //@ look right
       else high = middle;                        //@ left
     }
     if (low === tops.length) {
@@ -230,8 +230,8 @@ class Solution {
     for (int card : cards) {
       int low = 0, high = count;                 //@ start
       while (low < high) {
-        int middle = (low + high) / 2;
-        if (tops[middle] < card) low = middle + 1;   //@ right
+        int middle = (low + high) / 2; //@ look
+        if (tops[middle] < card) low = middle + 1; //@ look right
         else high = middle;                      //@ left
       }
       if (low == count) {
@@ -253,8 +253,8 @@ int countPiles(const vector<int>& cards) {
   for (int card : cards) {
     int low = 0, high = tops.size();             //@ start
     while (low < high) {
-      int middle = (low + high) / 2;
-      if (tops[middle] < card) low = middle + 1;   //@ right
+      int middle = (low + high) / 2; //@ look
+      if (tops[middle] < card) low = middle + 1; //@ look right
       else high = middle;                        //@ left
     }
     if (low == (int)tops.size()) {
@@ -332,7 +332,7 @@ function countPiles(cards) {
     { q: 'What has this to do with increasing subsequences?', a: 'The number of piles is the length of the longest strictly increasing subsequence. Two cards of one pile never rise in the order they came, so a rising row takes at most one card from each pile. And each card had a smaller top on the pile left of it when it was laid, so walking back along these gives a row with one card from every pile.' },
     { q: 'Why is it called patience sorting?', a: 'After laying out the piles you can sort the cards: take the smallest top card again and again. With a heap of the tops that takes n log n steps. The name comes from the card game for one person.' },
     { q: 'Why does the leftmost pile give the fewest piles?', a: 'A card on the leftmost pile that fits covers the smallest top that is large enough. The larger tops stay free for larger cards. If another player lays the cards differently, their tops, sorted, are never better than these.' },
-    { q: 'Can I use the search function of my language?', a: 'Yes. `bisect_left` in Python and `lower_bound` in C++ return the first place whose value is not smaller, which is exactly the pile you need. `Arrays.binarySearch` in Java gives any of several equal places, but here all tops are different.' },
+    { q: 'Can I use the search function of my language?', a: 'In Python, C++ and Java, yes. `bisect_left` in Python and `lower_bound` in C++ return the first place whose value is not smaller, which is exactly the pile you need. `Arrays.binarySearch(tops, 0, count, card)` in Java returns the pile only if its top is equal to the card. Otherwise it returns a number p below 0, and the pile is -p - 1. JavaScript has no such function.' },
   ],
   related: ['longest-increasing-subsequence'],
 }

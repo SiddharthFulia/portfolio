@@ -297,7 +297,7 @@ vector<long long> primeFactors(long long n) {
           out.push(2)
           yield draw('twos', `${rest * 2} is even. Write down a 2, and ${rest} is left.`, 0, rest === 1 ? 'kept' : 'now')
         }
-        yield draw('odd', rest === 1 ? 'All that is left is 1.' : `${rest} is odd, so from now on only odd divisors can fit. Begin with 3.`, 3, rest === 1 ? 'kept' : 'now')
+        yield draw('first', rest === 1 ? 'All that is left is 1.' : `${rest} is odd, so from now on only odd divisors can fit. Begin with 3.`, 3, rest === 1 ? 'kept' : 'now')
         let d = 3
         for (; d * d <= rest; d += 2) {
           if (rest % d) { yield draw('odd', `${d} does not divide ${rest}. The next odd number is ${d + 2}.`, d); continue }
@@ -318,10 +318,10 @@ vector<long long> primeFactors(long long n) {
         python: `
 def prime_factors(n):
     primes = []
-    while n % 2 == 0:
+    while n % 2 == 0: #@ first
         primes.append(2)         #@ twos
         n //= 2                  #@ twos
-    d = 3
+    d = 3 #@ first
     while d * d <= n:            #@ odd
         while n % d == 0:
             primes.append(d)     #@ split
@@ -334,11 +334,11 @@ def prime_factors(n):
         js: `
 function primeFactors(n) {
   const primes = [];
-  while (n % 2 === 0) {
+  while (n % 2 === 0) { //@ first
     primes.push(2);              //@ twos
     n /= 2;                      //@ twos
   }
-  for (let d = 3; d * d <= n; d += 2) {   //@ odd
+  for (let d = 3; d * d <= n; d += 2) { //@ first odd
     while (n % d === 0) {
       primes.push(d);            //@ split
       n /= d;                    //@ split
@@ -354,11 +354,11 @@ import java.util.*;
 class Solution {
   static long[] primeFactors(long n) {
     List<Long> primes = new ArrayList<>();
-    while (n % 2 == 0) {
+    while (n % 2 == 0) { //@ first
       primes.add(2L);            //@ twos
       n /= 2;                    //@ twos
     }
-    for (long d = 3; d * d <= n; d += 2) {   //@ odd
+    for (long d = 3; d * d <= n; d += 2) { //@ first odd
       while (n % d == 0) {
         primes.add(d);           //@ split
         n /= d;                  //@ split
@@ -375,11 +375,11 @@ using namespace std;
 
 vector<long long> primeFactors(long long n) {
   vector<long long> primes;
-  while (n % 2 == 0) {
+  while (n % 2 == 0) { //@ first
     primes.push_back(2);         //@ twos
     n /= 2;                      //@ twos
   }
-  for (long long d = 3; d * d <= n; d += 2) {   //@ odd
+  for (long long d = 3; d * d <= n; d += 2) { //@ first odd
     while (n % d == 0) {
       primes.push_back(d);       //@ split
       n /= d;                    //@ split
@@ -449,14 +449,14 @@ function primeFactors(n) {
     { title: 'Losing the last prime', text: 'The loop ends at the root of what is left, and there a prime may still be standing. For 348 it is the 29. Without the line behind the loop it is missing.', wrong: 'Forgets the prime that is left at the end', shows: { n: 348 } },
     { title: 'Using if where while belongs', text: 'A prime can be in the number several times. After one division by 2 the number may still be even, so the same divisor has to be tried again until it no longer fits.', wrong: 'Tries each divisor only once', shows: { n: 64 } },
     { title: 'Writing down a 1', text: 'If the last division leaves exactly 1, there is no prime left over. So the line behind the loop needs the condition `n > 1`.', wrong: 'Writes down a 1 when nothing is left', shows: { n: 16 } },
-    { title: 'Mixing up divisors and primes', text: 'The divisors of 12 are 2, 3, 4 and 6, but 4 and 6 are no primes. Dividing by each prime as soon as it is found keeps such numbers out.', wrong: 'Collects divisors that are not prime', shows: { n: 12 } },
+    { title: 'Mixing up divisors and primes', text: 'Besides 1 and 12 itself, the divisors of 12 are 2, 3, 4 and 6, but 4 and 6 are no primes. Dividing by each prime as soon as it is found keeps such numbers out.', wrong: 'Collects divisors that are not prime', shows: { n: 12 } },
     { title: 'A product in 32 bits', text: 'Near a trillion the divisor goes up to a million, and its square needs 64 bits. In Java and C++ `d` has to be a 64-bit number, otherwise `d * d` overflows from 46,341 on.' },
   ],
   questions: [
     { q: 'Why do I not have to check whether a divisor is prime?', a: 'Because of the order. If 15 divided what is left, 3 would divide it as well. But 3 had its turn long before and was divided out until it no longer fitted. So the first divisor that fits is always a prime.' },
     { q: 'What if many numbers have to be split?', a: 'Then prepare a table that holds the smallest prime factor of every number up to the largest one. With it each number falls apart in a handful of steps, without any search.' },
     { q: 'How do I get the number of divisors from the primes?', a: 'Count how often each prime occurs, add 1 to each count and multiply. 348 has 2 twice, 3 once and 29 once, so it has 3 · 2 · 2 = 12 divisors.' },
-    { q: 'How large can a number be for this method?', a: 'A trillion takes a million steps, and every two digits more take ten times as long. With 20 digits it is minutes. For more there are cleverer methods, such as the one by Pollard, and for hundreds of digits nobody knows a fast one. Encryption relies on that.' },
+    { q: 'How large can a number be for this method?', a: 'A trillion takes a million steps, and every two digits more take ten times as long. With 18 digits it is seconds to minutes. 20 digits no longer fit into the 64-bit numbers of Java and C++, and in JavaScript a number is exact only up to about 16 digits. For larger numbers there are cleverer methods, such as the one by Pollard, and for hundreds of digits nobody knows a fast one. Encryption relies on that.' },
     { q: 'Is there really only one way to split a number?', a: 'Yes, apart from the order. This is the reason why 1 is not called a prime: otherwise you could add as many ones as you like.' },
   ],
   related: ['is-it-a-prime-number', 'greatest-common-divisor'],

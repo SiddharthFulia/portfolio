@@ -39,7 +39,7 @@ export default {
     { in: { text: '[]}' }, out: false, why: 'The last bracket closes something that was never opened.' },
   ],
   limits: [
-    { is: '0 to 100,000 brackets', so: 'Up to 50,000 can be open at the same time. Going through the text again for each of them is too slow.' },
+    { is: '0 to 100,000 brackets', so: 'All of them can be open at the same time. With 50,000 pairs inside each other, going through the text again for each pair is too slow.' },
     { is: 'Three kinds: ( ), [ ] and { }', so: 'With a single kind a counter would do. With three you have to know which kind is waiting.', met: ({ text }) => new Set(text).size === 6 },
   ],
   hints: [

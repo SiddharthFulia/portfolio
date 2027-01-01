@@ -142,7 +142,7 @@ int findMissing(const vector<int>& nums) {
       cost: 'n numbers go into the set, then at most n + 1 lookups follow. Each of them takes one step on average.',
       idea: 'The search was slow because the list is in no order. Put all numbers into a hash set first. After that, one step tells whether a number is there, so asking for 0, 1, 2 and so on is quick.',
       right: 'The set holds exactly the numbers of the list. The missing number is the only one from 0 to n that is not among them, so it is the first question with the answer no.',
-      use: 'When more than one number may be missing, or when some may come twice. Both do no harm here.',
+      use: 'When more than one number may be missing, or when some may come twice. Then go on up to n instead of stopping at the first gap. You have to know n, because the length no longer tells it.',
       views: { nums: { type: 'row', label: 'nums' }, there: { type: 'set', label: 'there' } },
       *steps({ nums }) {
         const there = new Set()
@@ -393,13 +393,13 @@ function findMissing(nums) {
     { title: 'Forgetting the two ends', text: 'If 0 or n is missing, there is no gap between two numbers of the list. Both ends have to be checked too.', wrong: 'Looks only for a gap between two numbers', shows: { nums: [2, 1, 3] } },
     { title: 'Reading n from the largest number', text: 'The largest number may be the missing one. The length of the list always tells n.', wrong: 'Takes the largest number of the list for n', shows: { nums: [1, 0, 2] } },
     { title: 'Comparing number and place without sorting', text: '`nums[i] !== i` says something only in a sorted list. Here the numbers come in any order.', wrong: 'Relies on the list being in order', shows: { nums: [1, 0, 3] } },
-    { title: 'Letting the sum run over', text: 'For 100,000 numbers `n * (n + 1)` is 10 billion. In Java and C++ that needs a `long`, and `n` must be one before the multiplication.' },
+    { title: 'Letting the sum run over', text: 'For 100,000 numbers `n * (n + 1)` is 10 billion. In Java that needs a `long`, in C++ a `long long`, and `n` must be one before the multiplication.' },
   ],
   questions: [
     { q: 'Where does n · (n + 1) / 2 come from?', a: 'Write 0 to n in a row and once more backwards below it. Each column adds up to n, and there are n + 1 columns. That is twice the sum, so half of it is the sum.' },
     { q: 'Do all numbers have to be there before you begin?', a: 'No. With the sum and with XOR each number is used once, in any order, and then forgotten. You can begin while the guests are still leaving. Only n has to be known.' },
     { q: 'Is XOR better than the sum?', a: 'It is just as fast and never needs more bits than the numbers themselves have. The sum is easier to read. With 64-bit numbers both are safe.' },
-    { q: 'What if two numbers are missing?', a: 'One sum is not enough for two unknown numbers. With a set you find both. Without extra memory you can also compare the sums of the squares and solve two equations.' },
+    { q: 'What if two numbers are missing?', a: 'One sum is not enough for two unknown numbers. With a set you find both, if you do not stop at the first one. The list is two short then, so n is its length plus 1. Without extra memory you can also compare the sums of the squares and solve two equations.' },
     { q: 'What if the numbers go from 1 to n?', a: 'The 0 adds nothing to a sum, so the formula stays the same. Only n changes: the list then has n − 1 numbers.' },
   ],
   related: ['value-that-fills-more-than-half', 'pair-with-given-sum'],

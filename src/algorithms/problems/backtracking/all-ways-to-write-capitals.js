@@ -466,7 +466,7 @@ function allSpellings(note) {
   questions: [
     { q: 'Why is it safe not to put the letter back?', a: 'Because nobody further up relies on it. A fork on the left only needs that all versions of the right part come up once, and that works from any starting form. In puzzles where a leftover mark blocks later ways, the step back is necessary.' },
     { q: 'What happens if I flip a digit by mistake?', a: 'The character code of 7 is 55, and with the binary digit for 32 changed it becomes 23, a control character that cannot be typed. So test for a letter before you flip.' },
-    { q: 'Does it work for letters such as ä or é?', a: 'The functions for small and capital letters know most of them, the trick with 32 does not in general. And some letters have no single capital: the German ß becomes SS.' },
+    { q: 'Does it work for letters such as ä or é?', a: 'In Python, Java and JavaScript the functions for small and capital letters know most of them. In C++ `tolower` and `toupper` know only a to z, and the trick with 32 does not work in general. And some letters have no single capital: the German ß becomes SS in Python and JavaScript.' },
     { q: 'How many versions can there be at most?', a: 'Twice as many for each letter: 12 letters give 4,096, 20 letters more than a million. That is why a long code with mixed letters is hard to guess.' },
   ],
   related: ['all-selections-of-a-list', 'rows-that-change-one-bit', 'letters-on-the-number-keys', 'sums-of-all-selections'],
