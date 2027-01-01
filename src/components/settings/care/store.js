@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import { CareError, forceJob, getCare, getJobs, hasKey, newJob, openCare, readJob } from '../../../api/care'
 import { follow } from './follow'
-import { sameOrder, withNames } from './rules'
+import { sameOrder, withNames, withoutEnded } from './rules'
 
 const EVERY = 10_000, SOON = 3000, RARELY = 60_000 // an older server learns these routes only with its next version
 const MARK = 'sid-care-job'
@@ -27,13 +27,13 @@ const running = () => !!now.job && !now.job.end && !now.gone
 /** A deploy of GitHub holds the same lock, without an id and without lines: nothing to follow, only to wait for. */
 const theirs = () => !running() && !!now.care?.busy && !now.care.busy.id
 
-/** An answer asked for before the end of a job may still call it at work. Its own last line knows better. */
-const over = (care, id) => (care?.busy?.id && care.busy.id === id ? { ...care, busy: null } : care)
+const over = new Set() // the ids of all jobs whose end was seen here
 
 function finish(end) {
   following?.stop(); following = null
   const { lines } = now, job = { ...now.job, end: end.end, freedBytes: end.freedBytes ?? null, code: end.code ?? null, endedAt: end.at ?? end.endedAt ?? lines.at(-1)?.at ?? null }
-  set({ care: over(now.care, job.id), jobs: now.jobs?.map((j) => (j.id === job.id ? { ...j, ...job } : j)) ?? null, job, lines: end.say ? [...lines, { ...end, ok: end.ok ?? end.end === 'done' }] : lines, ended: now.ended + 1, last: job.id, away: null, held: null })
+  over.add(job.id)
+  set({ care: withoutEnded(now.care, over), jobs: now.jobs?.map((j) => (j.id === job.id ? { ...j, ...job } : j)) ?? null, job, lines: end.say ? [...lines, { ...end, ok: end.ok ?? end.end === 'done' }] : lines, ended: now.ended + 1, last: job.id, away: null, held: null })
 }
 
 function watch(job) {
@@ -56,7 +56,7 @@ function watch(job) {
 export function look() {
   asking ??= (async () => {
     try {
-      const [fresh, jobs] = await Promise.all([getCare().then(withNames), getJobs().catch(() => now.jobs)]), care = over(fresh, now.last)
+      const [fresh, jobs] = await Promise.all([getCare().then(withNames), getJobs().catch(() => now.jobs)]), care = withoutEnded(fresh, over, jobs)
       set({ care, jobs, error: null, ...(!following && { away: null }) })
       if (running()) { // its lines can't be read: the end of it stands in the list, too
         const end = now.held && jobs?.find((j) => j.id === now.job.id && j.end)
@@ -86,25 +86,33 @@ const useCare = () => useSyncExternalStore(subscribe, () => now)
 export default useCare
 export { hasKey }
 
-/** Starts a job. Throws a CareError when it doesn't begin. `password`: when the key is missing or over. */
+/** Looks for a job whose order got no answer: now, or for as long as it may still be about to begin. → has it turned up? */
+async function find(isIt, tries = 1) {
+  for (let i = 0; i < tries; i += 1) {
+    if (i) await new Promise((go) => setTimeout(go, SOON))
+    if (now.job && isIt(now.job)) return true // the page has found it by itself
+    try {
+      const [care, jobs] = await Promise.all([getCare().then(withNames), getJobs()]), job = jobs?.find(isIt)
+      set({ care: withoutEnded(care, over, jobs), jobs, error: null })
+      if (job) { watch({ ...job, end: null }); return true }
+    } catch { /* no answer to this either */ }
+  }
+  return false
+}
+/** Starts a job. Throws a CareError when it doesn't begin. `password`: when the key is missing or over.
+    UNSURE: nobody knows if it has begun. Its `later` is a promise: true as soon as the job turns up. */
 export async function begin(order, password) {
   if (password !== undefined) await openCare(password)
-  const newest = (jobs) => jobs?.find((j) => j.kind === order.kind), before = newest(now.jobs)?.id
+  const old = now.jobs && new Set(now.jobs.map((j) => j.id)), isIt = (j) => sameOrder(j, order) && (old ? !old.has(j.id) : !j.end)
   try { watch(await newJob(order)) } catch (e) {
     const other = e.code === 'BUSY' ? e.data?.job : null
     if (other?.id) watch(other); else if (other) { set({ care: { ...now.care, busy: other } }); tick() }
     // A browser sends a request again when its connection broke, and then hears that its own job is at work.
     if (other && sameOrder(other, order)) return
     if (e.code !== 'AWAY') throw e
-    // The answer may have been lost on its way: then the job runs all the same. Isn't it there yet, it may
-    // still be about to begin, and the next looks find it.
-    setTimeout(look, SOON)
-    try {
-      const [care, jobs] = await Promise.all([getCare().then(withNames), getJobs()]), job = newest(jobs)
-      set({ care, jobs, error: null })
-      if (job && job.id !== before) { watch({ ...job, end: null }); return }
-    } catch { /* no answer to this either */ }
-    throw new CareError('UNSURE', '')
+    // The answer may have been lost on its way, above all when the server goes at once: then the job runs all the same.
+    if (await find(isIt)) return
+    throw new CareError('UNSURE', '', { later: find(isIt, 40) })
   }
 }
 /** Stops the waiting of a normal restart. Its answer may get lost, because the server goes at once: then the job itself shows how it goes on. */

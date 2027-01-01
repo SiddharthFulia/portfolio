@@ -137,6 +137,12 @@ test('a restart that changed nothing does not speak of a deploy', () => {
   assert.equal(end('restart', 'NO_ROOM'), 'Nothing was restarted, the disk is too full'); assert.equal(end('deploy', 'NO_ROOM'), 'Nothing was deployed, the disk is too full')
   assert.equal(end('restart', 'NOT_READY'), 'Nothing was restarted'); assert.equal(end('deploy', 'NOT_READY'), 'Nothing was deployed'); assert.equal(end('restart', 'NOT_UP'), 'Not everything came up again'); assert.equal(end('restart', 'toString'), 'The restart didn\'t work')
 })
+test('a late answer doesn\'t bring back a job that has ended', () => {
+  const late = { busy: { id: 'j1', kind: 'trash' }, root: true }, ended = new Set(['j1', 'j2'])
+  assert.deepEqual(R.withoutEnded(late, ended), { busy: null, root: true }); assert.equal(R.withoutEnded(late, new Set(['j2'])), late, 'another one that has ended says nothing about it')
+  assert.equal(R.withoutEnded(late, new Set(), [{ id: 'j1', end: 'done' }]).busy, null, 'the list knows the end, too'); assert.equal(R.withoutEnded(late, new Set(), [{ id: 'j1', end: null }]), late)
+  const github = { busy: { id: null, kind: 'deploy' } }; assert.equal(R.withoutEnded(github, ended, []), github); assert.equal(R.withoutEnded(null, ended), null)
+})
 test('a failure is one, also when it comes with status 200', () => {
   assert.equal(failureIn({ status: true, message: 'OK', data: { items: [] } }), null); assert.equal(failureIn({ status: true, data: null }), null)
   assert.deepEqual(failureIn({ error: 'The server could not be asked just now.', code: 'FAILED' }), { code: 'FAILED', message: 'The server could not be asked just now.', data: null, retryAfterMs: null })

@@ -158,6 +158,9 @@ export const emptyOrder = (trash) => ({
 const nameOf = (id, items) => NAME[id] ?? items?.find((i) => i.id === id)?.label
 /** Does this job do just what was asked for? */
 const modeOf = (x) => x.mode ?? 'normal'
+/** An answer that was asked for long ago may still call a job at work that has ended meanwhile. `ended`: the ids of those whose
+    end was seen here, `jobs`: the list of the server. */
+export const withoutEnded = (care, ended, jobs) => (care?.busy?.id && (ended.has(care.busy.id) || jobs?.find((j) => j.id === care.busy.id)?.end) ? { ...care, busy: null } : care)
 export const sameOrder = (job, order) => !!job.id && job.kind === order.kind && modeOf(job) === modeOf(order) && [...(job.ids ?? [])].sort().join() === [...(order.ids ?? [])].sort().join()
 export function jobTitle(job, items) {
   const ids = job.ids ?? [], names = ids.map((id) => nameOf(id, items) ?? id.replace(/-/g, ' '))
