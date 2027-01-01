@@ -14,12 +14,11 @@ import { Button } from '../../../components/ui'
 import useSeen from '../../../hooks/useSeen'
 import { useWho } from '../../../lib/player/card'
 import { saveBlob } from '../../../lib/saveFile'
-import { SCORES } from '../../core/metrics.js'
 import { MODELS } from '../../list.js'
 import { dropRun, keptRuns } from '../run/kept.js'
 import { openDataset } from './datasets.js'
 import { many, PLACE, rows, size, when } from './fmt.js'
-import { percent } from '../parts/percent.js'
+import { scoreOf } from './score.js'
 import Trouble from './Trouble.jsx'
 import './flow.css'
 
@@ -31,12 +30,16 @@ const titleOf = (slug) => TITLE[slug] ?? slug.replaceAll('-', ' ').replace(/^./,
 const plural = (n, one, more = `${one}s`) => `${rows(n)} ${n === 1 ? one : more}`
 const fileName = (text) => String(text).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 60) || 'table'
 
-/** What the run is worth in one number: the first score of its model on rows it has not seen. */
-function scoreOf({ scores }) {
-  const of = scores?.test ?? scores?.train, key = Object.keys(SCORES).find((k) => Number.isFinite(of?.[k])) ?? Object.keys(of ?? {}).find((k) => Number.isFinite(of[k]))
-  if (!key) return null
-  const { label = key, form } = SCORES[key] ?? {}, v = of[key]
-  return { label, text: form === 'percent' ? percent(v) : String(Number(v.toPrecision(3))) }
+/** The names of its scores are asked of a model only when it has some of its own: the others cost nothing. */
+function useScore(x) {
+  const [names, setNames] = useState(null), score = x && scoreOf(x, names), unknown = Boolean(score) && score.label === null
+  useEffect(() => {
+    if (!unknown) return undefined
+    let on = true
+    import('../load.js').then((m) => m.loadNumbers(x.model)).then((m) => m?.scoreNames ?? {}, () => ({})).then((own) => on && setNames(own))
+    return () => { on = false }
+  }, [unknown, x?.model])
+  return unknown ? null : score
 }
 const STATE = {
   queued: (r) => ['warm', r.position === 1 ? 'Next in the line' : `Place ${rows(r.position || 1)} in the line`],
@@ -76,7 +79,7 @@ const KIND = {
 
 function Row({ x, kind, pick, on, full, onPick, onOpen, onGone, onNamed, tell }) {
   const [mode, setMode] = useState(null), [say, setSay] = useState(''), [name, setName] = useState(''), [busy, setBusy] = useState(false), [trouble, setTrouble] = useState(null)
-  const id = useId(), box = useRef(null), back = useRef(null), title = kind.name(x), score = kind.one === 'table' ? null : scoreOf(x), [tone, word] = kind.one === 'run' ? STATE[x.status]?.(x) ?? [] : []
+  const id = useId(), box = useRef(null), back = useRef(null), title = kind.name(x), score = useScore(kind.one === 'table' ? null : x), [tone, word] = kind.one === 'run' ? STATE[x.status]?.(x) ?? [] : []
   const close = () => { setMode(null); setTrouble(null) }
   const work = async (act) => { setBusy(true); setTrouble(null); try { await act() } catch (e) { setTrouble(e) } setBusy(false) }
   const open = async (to) => { back.current = to; setTrouble(null); if (to === 'name') setName(title); else { setBusy(true); setSay(await kind.ask(x)); setBusy(false) } setMode(to) }

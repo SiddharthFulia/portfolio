@@ -38,7 +38,7 @@ const online = (yes) => Object.defineProperty(globalThis, 'navigator', { value: 
 online(true)
 globalThis.noFiles = () => ({})
 const { outputFiles } = await build({
-  stdin: { contents: ['api/ml.js', 'ml/ui/run/pack.js', 'ml/ui/run/remote.js', 'ml/ui/run/revive.js', 'ml/ui/flow/need.js', 'ml/ui/flow/fmt.js', 'ml/ui/flow/words.js'].map((p) => `export * from ${JSON.stringify(src(p))}`).join('\n'), resolveDir: root },
+  stdin: { contents: ['api/ml.js', 'ml/ui/run/pack.js', 'ml/ui/run/remote.js', 'ml/ui/run/revive.js', 'ml/ui/flow/need.js', 'ml/ui/flow/fmt.js', 'ml/ui/flow/score.js', 'ml/ui/flow/words.js'].map((p) => `export * from ${JSON.stringify(src(p))}`).join('\n'), resolveDir: root },
   bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', external: ['react', 'react-dom'],
   define: { 'import.meta.env': JSON.stringify({ VITE_BE_URL: `http://127.0.0.1:${server.address().port}` }), 'import.meta.glob': 'noFiles' },
   banner: { js: `import { createRequire as __r } from 'node:module'; const require = __r(${JSON.stringify(join(root, 'package.json'))});` },
@@ -128,6 +128,11 @@ same('times', [400, 24_000, 180_000, 7_800_000].map(it.time), ['0.4 s', '24 s', 
 same('estimates', [200, 4200, 21_000, 68_000, 170_000].map(it.about), ['under 1 s', 'about 4 s', 'about 20 s', 'about 1 min', 'about 3 min'])
 same('many', [1333, 1.24e6, 4.8e7].map(it.many), ['1,333', '1.2 million', '48 million'])
 ok('a moment ago', it.when(Date.now() - 2000) === 'a moment ago')
+
+/* ── The one score in the list of saved work ── */
+same('a score that everybody knows', it.scoreOf({ scores: { test: { accuracy: 0.955 } } }), { key: 'accuracy', label: 'Accuracy', text: '95.5%' })
+ok('one of the model alone waits for its name', it.scoreOf({ scores: { test: { noise: 0.25 } } }).label === null); same('and is written as the model says', it.scoreOf({ scores: { test: { noise: 0.25 } } }, { noise: { label: 'Rows in no group', better: 'down', form: 'percent' } }), { key: 'noise', label: 'Rows in no group', text: '25%' })
+same('a name that is missing is made of words', it.scoreOf({ scores: { train: { meanSurprise: -1.234 } } }, {}), { key: 'meanSurprise', label: 'Mean surprise', text: '−1.23' }); ok('no scores, no number', it.scoreOf({ scores: null }) === null && it.scoreOf({ scores: { test: { a: null } } }) === null)
 
 /* ── Requests ── */
 const turn = (...list) => { asked.length = 0; let i = 0; answer = () => list[Math.min(i++, list.length - 1)] }
