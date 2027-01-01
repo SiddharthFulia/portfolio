@@ -1,7 +1,7 @@
 // Wine, Stefan Aeberhard and M. Forina, 1992. UCI Machine Learning Repository, CC BY 4.0, https://doi.org/10.24432/C5PC7J. Packed by scripts/ml/data/pack.py, read by ../real.js.
 export default {
   columns: ["alcohol", "malic acid", "ash", "alkalinity of ash", "magnesium", "phenols", "flavanoids", "other phenols", "proanthocyanins", "colour intensity", "hue", "protein (OD280/OD315)", "proline"],
-  target: {"name": "grower", "kind": "class", "classes": ["grower 1", "grower 2", "grower 3"]},
+  target: {"name": "grape variety", "kind": "class", "classes": ["variety 1", "variety 2", "variety 3"]},
   places: [2, 2, 2, 1, 0, 2, 2, 2, 2, 6, 3, 2, 0],
   y: "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
   data: [

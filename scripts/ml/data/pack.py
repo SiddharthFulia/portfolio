@@ -71,7 +71,7 @@ table('iris', f'Iris, R. A. Fisher, 1936. {UCI}10.24432/C56C76. With the two cor
 _, rows, y = sklearn_csv('wine_data.csv')
 table('wine', f'Wine, Stefan Aeberhard and M. Forina, 1992. {UCI}10.24432/C5PC7J.',
       ['alcohol', 'malic acid', 'ash', 'alkalinity of ash', 'magnesium', 'phenols', 'flavanoids', 'other phenols', 'proanthocyanins',
-       'colour intensity', 'hue', 'protein (OD280/OD315)', 'proline'], rows, y, ['grower 1', 'grower 2', 'grower 3'], 'grower')
+       'colour intensity', 'hue', 'protein (OD280/OD315)', 'proline'], rows, y, ['variety 1', 'variety 2', 'variety 3'], 'grape variety')
 
 _, rows, y = sklearn_csv('breast_cancer.csv')
 ten = ['radius', 'texture', 'perimeter', 'area', 'smoothness', 'compactness', 'concavity', 'concave points', 'symmetry', 'fractal dimension']

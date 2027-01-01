@@ -1,9 +1,12 @@
 // All data sets of the machine learning section. The list is light; the numbers come with load().
 //   sets                       every set: { id, title, about, task, also, rows, columns, classes, size, source, licence, made, load }
 //   setOf(id)                  one of them, or undefined
+//   creditOf(id)               who made it, where it is from, its licence and what was changed, as one text for a file; '' for what was made here
 //   loadSet(id, options)       the data: { id, title, columns, X, y, n, d, names, target, classes, … }, see shape.js
 // size: bytes the browser fetches for it (compressed). Made sets are 0: they are worked out on the spot from a seed.
 // Made sets take { rows, seed, noise }; real ones have no options.
+// Sets of other people also have `changes` (what is different here, and known faults) and some a `notice` that has to stay with them.
+// CC BY asks that a page shows all four: source, licence, both with their link, and the changes.
 
 const UCI = 'https://archive.ics.uci.edu/dataset/'
 const BY = { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' }
@@ -69,39 +72,55 @@ export const sets = [
   made('mixture-large', 'Ten groups in eight columns, large', 'clustering', 10000, 8, 10, 1, 'Ten groups of different size and shape. Two of the eight columns say nothing about the group.', { also: ['classification', 'reduction'], ...LARGE }),
   // Measured in the real world
   real('penguins', 'Palmer penguins', 'classification', 333, 4, 3, 2350, { name: 'Horst, Hill and Gorman: palmerpenguins', url: 'https://allisonhorst.github.io/palmerpenguins/' }, CC0,
-    'Bill, flipper and weight of 333 penguins of three species, measured near Palmer Station, Antarctica.', () => import('./real/penguins.js'), { also: ['clustering', 'reduction', 'regression'] }),
+    'Bill, flipper and weight of 333 penguins of three species, measured near Palmer Station, Antarctica.', () => import('./real/penguins.js'), { also: ['clustering', 'reduction', 'regression'],
+      changes: 'Left out: 11 of the 344 birds, 2 without measurements and 9 without a sex, and the columns island, sex and year.' }),
   real('iris', 'Iris', 'classification', 150, 4, 3, 1000, { name: 'R. A. Fisher, UCI Machine Learning Repository', url: `${UCI}53/iris` }, BY,
-    'Leaf sizes of 150 irises of three species, from a paper of 1936. Two misprints of the UCI copy are corrected.', () => import('./real/iris.js'), { also: ['clustering', 'reduction'] }),
+    'Sepals and petals of 150 irises of three species, from a paper of 1936. Two misprints of the UCI copy are corrected.', () => import('./real/iris.js'), { also: ['clustering', 'reduction'],
+      changes: 'Rows 35 and 38 are corrected as the source itself describes it. Two of the 150 flowers have the same four numbers.' }),
   real('wine', 'Wine', 'classification', 178, 13, 3, 4290, { name: 'Aeberhard and Forina, UCI Machine Learning Repository', url: `${UCI}109/wine` }, BY,
-    'Thirteen chemical measurements of 178 Italian wines from three growers. The columns have very different scales.', () => import('./real/wine.js'), { also: ['clustering', 'reduction'] }),
+    'Thirteen chemical measurements of 178 Italian wines of three grape varieties. The columns have very different scales.', () => import('./real/wine.js'), { also: ['clustering', 'reduction'],
+      changes: 'The numbers are as in the source, which does not name the three varieties. Some columns have clearer names.' }),
   real('breast-cancer', 'Breast cancer (diagnostic)', 'classification', 569, 30, 2, 41990, { name: 'Wolberg, Mangasarian, Street and Street, UCI Machine Learning Repository', url: `${UCI}17/breast+cancer+wisconsin+diagnostic` }, BY,
-    'Thirty measurements of cell nuclei in 569 samples, benign or malignant. For learning only, never for a diagnosis.', () => import('./real/breast-cancer.js'), { also: ['reduction', 'anomaly'] }),
+    'Thirty measurements of cell nuclei in 569 samples, benign or malignant. For learning only, never for a diagnosis.', () => import('./real/breast-cancer.js'), { also: ['reduction', 'anomaly'],
+      changes: 'The numbers are as in the source, without the column of patient numbers.' }),
   real('digits', 'Handwritten digits, 8 × 8', 'pictures', 1797, 64, 10, 44690, { name: 'Alpaydin and Kaynak, UCI Machine Learning Repository', url: `${UCI}80/optical+recognition+of+handwritten+digits` }, BY,
-    '1,797 digits written by 13 people, as pictures of 8 × 8 points with 17 shades of grey.', () => import('./real/digits.js'), { also: ['classification', 'clustering', 'reduction', 'generation'] }),
+    '1,797 digits written by 13 people, as pictures of 8 × 8 points with 17 shades of grey.', () => import('./real/digits.js'), { also: ['classification', 'clustering', 'reduction', 'generation'],
+      changes: 'Only the test part of the source, 1,797 of its 5,620 pictures. The numbers are unchanged.' }),
   real('auto-mpg', 'Cars and their fuel', 'regression', 392, 6, 0, 3670, { name: 'R. Quinlan, UCI Machine Learning Repository', url: `${UCI}9/auto+mpg` }, BY,
-    'How far 392 cars of 1970 to 1982 get with a gallon, by weight, power and four more columns.', () => import('./real/auto-mpg.js')),
+    'How far 392 cars of 1970 to 1982 get with a gallon, by weight, power and four more columns.', () => import('./real/auto-mpg.js'), {
+      changes: 'Left out: 6 of the 398 cars, because their horsepower is missing, and the columns origin and name.' }),
   real('concrete', 'Strength of concrete', 'regression', 1030, 8, 0, 9600, { name: 'I-Cheng Yeh, UCI Machine Learning Repository', url: `${UCI}165/concrete+compressive+strength` }, BY,
-    'Pressure that 1,030 samples of concrete withstood, by their recipe and age. Age and water do not work in a straight line.', () => import('./real/concrete.js')),
-  real('co2', 'Carbon dioxide on Mauna Loa', 'sequence', 612, 1, 0, 3160, { name: 'NOAA Global Monitoring Laboratory, Mauna Loa', url: 'https://gml.noaa.gov/ccgg/trends/' }, { name: 'Freely available to the public', url: 'https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv' },
-    'Mean of each month from 1975 to 2025. It rises faster and faster, and every year it falls while the north is green.', () => import('./real/co2.js'), { also: ['regression'] }),
+    'Pressure that 1,030 samples of concrete withstood, by their recipe and age. Age and water do not work in a straight line.', () => import('./real/concrete.js'), {
+      changes: 'The numbers are as in the source. 25 rows repeat an earlier one, and some recipes appear with different strengths.',
+      notice: 'Copyright Prof. I-Cheng Yeh. Published in: I-Cheng Yeh, Modeling of strength of high performance concrete using artificial neural networks, Cement and Concrete Research 28 (12), 1797-1808, 1998.' }),
+  real('co2', 'Carbon dioxide on Mauna Loa', 'sequence', 612, 1, 0, 3160, { name: 'Xin Lan, NOAA Global Monitoring Laboratory', url: 'https://gml.noaa.gov/ccgg/trends/' }, { name: 'Freely available to the public', url: 'https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv' },
+    'Mean of each month from 1975 to 2025. It rises faster and faster, and every year it falls while the north is green.', () => import('./real/co2.js'), { also: ['regression'],
+      changes: 'Only 1975 to 2025. NOAA worked out December 1975 and April 1984 from the months around them, and measured on nearby Maunakea from December 2022 to 4 July 2023.' }),
   // Words
   real('messages', 'Short messages', 'classification', 256, 300, 2, 5820, { name: 'Written for this page', url: null }, OWN,
     '256 invented messages, 96 of them like spam. The columns count the words that occur at least twice.', () => import('./real/messages.js')),
   real('sentences', 'Simple sentences', 'sequence', 19142, 1, 180, 10760, { name: 'Written for this page', url: null }, OWN,
     '2,400 invented sentences, word by word, with "." behind each. y is the word that follows.', () => import('./real/sentences.js'), { also: ['generation'] }),
   real('sonnets', 'Shakespeare\'s sonnets', 'sequence', 93983, 1, 38, 39080, { name: 'W. Shakespeare, 1609, text of Project Gutenberg no. 1041', url: 'https://www.gutenberg.org/ebooks/1041' }, { name: 'Public domain', url: 'https://creativecommons.org/publicdomain/mark/1.0/' },
-    'All 154 sonnets, letter by letter. y is the letter that follows.', () => import('./real/sonnets.js'), { also: ['generation'] }),
+    'All 154 sonnets, letter by letter. y is the letter that follows.', () => import('./real/sonnets.js'), { also: ['generation'],
+      changes: 'Only the poems, without their numbers and the texts around them, with straight quotes and short dashes.' }),
   // Too large for a page: it lies where the graphics card is, and only runs there can use it.
   {
     id: 'fashion-mnist', title: 'Fashion-MNIST', task: 'pictures', also: ['classification', 'generation', 'reduction'], rows: 70000, columns: 784, classes: 10, size: 0, made: false, only: 'gpu',
     about: '70,000 grey pictures of clothes, 28 × 28 points, in ten kinds. Only for training on the graphics card.',
     source: { name: 'Zalando Research: Fashion-MNIST', url: 'https://github.com/zalandoresearch/fashion-mnist' }, licence: { name: 'MIT', url: 'https://github.com/zalandoresearch/fashion-mnist/blob/master/LICENSE' },
+    changes: 'The pictures are as in the source.', notice: 'The MIT License (MIT). Copyright © 2017 Zalando SE, https://tech.zalando.com',
     load: async () => { throw Object.assign(new Error('Fashion-MNIST is only on the computer with the graphics card. Choose "Graphics card" to train on it.'), { friendly: true, code: 'input' }) },
   },
 ]
 
 const byId = new Map(sets.map((s) => [s.id, s]))
 export const setOf = (id) => byId.get(id)
+export function creditOf(id) {
+  const s = byId.get(id)
+  if (!s?.source.url) return ''
+  return [`${s.title}: ${s.source.name}, ${s.source.url}`, `Licence: ${s.licence.name}, ${s.licence.url}`, s.notice, s.changes].filter(Boolean).join('\n')
+}
 export async function loadSet(id, options) {
   const set = byId.get(id)
   if (!set) throw new Error(`There is no data set called "${String(id).slice(0, 40)}".`)

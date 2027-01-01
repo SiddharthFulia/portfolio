@@ -4,7 +4,7 @@
 // table { name, n, d, whole, bytes, read, format, separator, decimal, encoding, header, notes, columns, values, slots, texts }
 //   columns  every column of the file: { name, at, kind, use, missing, count, classes?, order?, min, max, mean, example, note?, slot }
 //   values   n × slots, NaN = missing; `slot` is the place of a column in there, -1 when it is not held as numbers
-import { dateIn, dateText, dayPlace, isMissing, kindOf, makeCutter, namesOf, numberIn, sniff, sortClasses } from './cells.js'
+import { CODE, dateIn, dateText, dayPlace, isMissing, isShortYear, kindOf, makeCutter, namesOf, numberIn, sniff, sortClasses, unitOf } from './cells.js'
 import { LIMITS, friendly, many } from './limits.js'
 import { makeSpread } from './recipe.js'
 
@@ -25,6 +25,7 @@ const SIGNS = [
   [[0x50, 0x41, 0x52, 0x31], 'This is a Parquet file. Save the table as CSV first, for example with pandas: df.to_csv("table.csv", index=False).'],
   [[0x89, 0x48, 0x44, 0x46], 'This is an HDF5 file. Save the table as CSV first.'],
   [[0x53, 0x51, 0x4c, 0x69, 0x74, 0x65], 'This is a SQLite database. Save one of its tables as CSV first.'],
+  [[0x7b, 0x5c, 0x72, 0x74, 0x66], 'This is a text document (RTF). Copy the table out of it and paste it here, or save it as CSV.'],
   [[0x89, 0x50, 0x4e, 0x47], 'This is a picture. A table is needed: CSV, TSV or JSON.'],
   [[0xff, 0xd8, 0xff], 'This is a picture. A table is needed: CSV, TSV or JSON.'],
   [[0x47, 0x49, 0x46, 0x38], 'This is a picture. A table is needed: CSV, TSV or JSON.'],
@@ -54,9 +55,11 @@ export function encodingOf(bytes, name = '', whole = true) {
 // What is counted of one column in the first pass.
 function makeProfile(decimal) {
   const values = new Map(), examples = []
-  let missing = 0, numbers = 0, whole = 0, dates = 0, large = 0, spaces = 0, first = 0, second = 0, rising = true, last = NaN, long = false
+  let missing = 0, numbers = 0, whole = 0, dates = 0, large = 0, spaces = 0, first = 0, second = 0, rising = true, last = NaN, long = false, codes = 0, length = 0, brief = ''
   let all = new Set()                            // to see whether a value comes twice
-  const spread = makeSpread(), odd = []
+  const spread = makeSpread(), odd = [], signs = new Map()
+  // postcodes: nothing but digits, all of the same length, and some begin with 0
+  const code = (text) => { if (length < 0) return; if (!/^\d{2,}$/.test(text) || (length && text.length !== length)) length = -1; else { length = text.length; if (CODE.test(text)) codes++ } }
   return {
     add(text) {
       if (isMissing(text)) { missing++; rising = false; return }
@@ -64,8 +67,11 @@ function makeProfile(decimal) {
       if (examples.length < 3 && !examples.includes(text)) examples.push(text.slice(0, 80))
       if (all) { if (all.has(text)) all = null; else if (all.size < 20000) all.add(text) }
       const v = numberIn(text, decimal)
+      code(text)
       if (!Number.isNaN(v)) {
         numbers++
+        const sign = unitOf(text)
+        if (signs.size < 4) signs.set(sign, (signs.get(sign) ?? 0) + 1)
         if (Math.abs(v) > LIMITS.largest) { large++; rising = false; return }
         spread.add(v)
         if (Number.isInteger(v)) whole++
@@ -80,13 +86,14 @@ function makeProfile(decimal) {
         dates++
         const p = dayPlace(text)
         if (p === 1) first++; else if (p === 2) second++
+        if (!brief && isShortYear(text)) brief = text
       }
       if (text.includes(' ')) spaces++
     },
     end(name, n) {
       const distinct = values.size > LIMITS.classes || long ? null : values.size
-      const counts = { name, n, missing, numbers, whole, dates, distinct, rising: rising && numbers > 2, spaces, alike: all !== null }
-      return { ...counts, kind: kindOf(counts), rising: counts.rising, values, large, odd, examples, order: second > first ? 'mdy' : 'dmy', unsure: !first && !second, spread: spread.end() }
+      const counts = { name, n, missing, numbers, whole, dates, distinct, rising: rising && numbers > 2, spaces, alike: all !== null, coded: length > 0 && codes > 0 }
+      return { ...counts, kind: kindOf(counts), rising: counts.rising, values, large, odd, examples, order: second > first ? 'mdy' : 'dmy', unsure: !first && !second, lost: Math.min(first, second), brief, signs: [...signs.keys()], spread: spread.end() }
     },
   }
 }
@@ -96,18 +103,24 @@ const WHY = {
   text: 'Free text. Models here learn from numbers and classes, so it is left out.',
   constant: 'The same value in every row: nothing to learn from.',
   empty: 'No value at all.',
+  code: 'Postcodes and other codes of digits. To calculate with them would mean nothing, so the column is left out. With few different ones, use it as classes.',
 }
 
-// From the counts to the columns of the table. pieces.js calls it with its own counts, so large files get the same words.
+// From the counts to the columns of the table. pieces.js calls it with its own counts, so large files get the same words. May be missing there:
+// coded (as in kindOf), lost: dates that don't fit the order, brief: a date whose year has two digits, signs: the signs behind and before numbers.
 export function columnsFrom(names, raw, profiles, n, kinds, notes) {
   let slots = 0
   const columns = profiles.map((p, at) => {
-    const s = p.end(raw ? raw[at] ?? '' : names[at], n), forced = kinds?.[at], kind = KINDS.includes(forced) ? forced : s.kind
+    const s = p.end(raw ? raw[at] ?? '' : names[at], n), forced = kinds?.[at], huge = s.large > 0 && s.large === s.numbers, kind = KINDS.includes(forced) ? forced : s.kind === 'number' && huge ? 'id' : s.kind
     const c = { name: names[at], at, kind, use: kind === 'number' || kind === 'class' || kind === 'date', missing: s.missing, count: s.distinct, example: s.examples[0] ?? '', slot: -1 }
     if (kind === 'class') {
       if (s.distinct === null) throw friendly(`${quoted(c.name)} has more than ${LIMITS.classes} different values or very long ones. That is too many for classes.`, 'CLASSES')
       c.classes = sortClasses(s.values.keys())
       c.sizes = c.classes.map((v) => s.values.get(v))
+      const one = new Map()
+      for (const v of c.classes) one.set(v.toLowerCase(), [...(one.get(v.toLowerCase()) ?? []), v])
+      const same = [...one.values()].find((l) => l.length > 1)
+      if (same) notes.push(`${quoted(c.name)}: ${same.slice(0, 3).map(quoted).join(' and ')} count as different classes. If they mean the same, write them in one way.`)
     }
     if (kind === 'number' || kind === 'id') { c.min = s.spread.min; c.max = s.spread.max; c.mean = s.spread.mean }
     if (kind === 'number') {
@@ -115,16 +128,23 @@ export function columnsFrom(names, raw, profiles, n, kinds, notes) {
       if (s.large) notes.push(`${quoted(c.name)}: ${count(s.large, 'number')} beyond ${many(LIMITS.largest)} ${s.large === 1 ? 'counts' : 'count'} as missing.`)
       if (words) notes.push(`${quoted(c.name)}: ${count(words, 'cell')} without a number (${s.odd.map((t) => quoted(t)).join(', ')}) ${words === 1 ? 'counts' : 'count'} as missing.`)
       c.missing += words + s.large
+      const money = s.signs?.filter((v) => v !== '') ?? []
+      if (money.length > 1) notes.push(`${quoted(c.name)}: amounts with ${money.join(' and ')} stand in one column. They are taken as they are, nothing is converted.`)
+      else if (money[0] === '%' && s.signs.length > 1) notes.push(`${quoted(c.name)}: some numbers have a % sign and some have none. 12 % and 12 are both read as 12.`)
       if (!s.spread.n) { c.min = c.max = c.mean = null; c.use = false; c.note = 'No cell of this column can be read as a number.' }
       else if (s.rising && n > 2) c.note = 'Counts up by one from row to row. If it is only the number of the row, leave it out.'
       else if (s.distinct !== null && s.distinct <= 10 && s.whole === s.numbers && n >= s.distinct * 5) c.note = `Only ${s.distinct} different whole numbers. If they stand for kinds, use the column as classes.`
     }
     if (kind === 'date') {
       c.order = s.order
-      c.missing += n - s.missing - s.dates
-      if (s.unsure && s.examples.some((t) => /^\d{1,2}([-/])\d{1,2}\1\d{4}/.test(t))) notes.push(`${quoted(c.name)}: it is not clear whether the day or the month comes first. The day was taken.`)
+      const words = n - s.missing - s.dates, lost = s.lost ?? 0
+      c.missing += words + lost
+      if (words) notes.push(`${quoted(c.name)}: ${count(words, 'cell')} without a date ${words === 1 ? 'counts' : 'count'} as missing.`)
+      if (lost) notes.push(`${quoted(c.name)}: some dates begin with the day and some with the month. The ${s.order === 'mdy' ? 'month' : 'day'} was taken first, so ${count(lost, 'date')} ${lost === 1 ? 'counts' : 'count'} as missing and others can be wrong. Best write them all like 2026-12-25.`)
+      if (s.brief) notes.push(`${quoted(c.name)}: years of two digits are read as 1950 to 2049. ${quoted(s.brief)} is ${dateText(dateIn(s.brief, s.order)) || 'no date'}.`)
+      if (s.unsure && s.examples.some((t) => /^\d{1,2}([-/])\d{1,2}\1\d{2}/.test(t))) notes.push(`${quoted(c.name)}: it is not clear whether the day or the month comes first. The day was taken.`)
     }
-    if (WHY[kind]) c.note = WHY[kind]
+    if (WHY[kind]) c.note = s.coded && kind !== 'constant' && kind !== 'empty' ? WHY.code : kind === 'id' && huge ? `Numbers beyond ${many(LIMITS.largest)}, like those of accounts. They are names and not amounts, so the column is left out.` : WHY[kind]
     if (kind === 'number' || kind === 'class' || kind === 'date' || (kind === 'id' && s.numbers === n - s.missing && s.spread.n)) c.slot = slots++
     return c
   })
@@ -161,30 +181,44 @@ function makeFiller(columns, slots, n, decimal, keepTexts) {
 
 // The rows of a text with separators, as often as they are asked for. each(onRow) calls onRow(cells, count) for the rows of data alone.
 function separated({ pieces, how }) {
-  return async (onRow) => {
+  const source = async (onRow) => {
+    source.blank = 0                               // rows with cells and nothing in any of them, as at the end of many tables of Excel
     let left = how.skip + (how.header ? 1 : 0), stop = false
     const cutter = makeCutter(how.separator, (cells, got) => {
-      if (got === 1 && cells[0] === '') return true
+      if (!got || (got === 1 && cells[0] === '')) return true
       if (left > 0) { left--; return true }
       if (how.framed) {
         if (cells[0] === '') { cells.splice(0, 1); got-- }
         if (got > 1 && cells[got - 1] === '') got--
-        if (cells.slice(0, got).every((c) => /^:?-{2,}:?$/.test(c))) return true
+        if (cells.slice(0, got).every((c) => /^:?-+:?$/.test(c))) return true
       }
+      let full = 0
+      while (full < got && (full >= cells.length || cells[full] === '')) full++
+      if (full === got) { source.blank++; return true }
       if (onRow(cells, got) === false) { stop = true; return false }
       return true
     })
     for await (const text of pieces()) { if (text && cutter.push(text) === false) break; if (stop) break }
     if (!stop) cutter.end()
   }
+  return source
 }
 
 // JSON as names and rows of texts. Rows as objects, rows as lists, or columns as lists; also one object in each line.
 function fromJson(text) {
   let value
+  // a whole number of 16 digits and more would lose its last ones, and two numbers of accounts would be the same: it stays a text
+  if (/\d{16}/.test(text)) text = text.replace(/"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (v) => (/^-?\d{16,}$/.test(v) ? `"${v}"` : v))
   try { value = JSON.parse(text) } catch (e) {
     const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '')
-    try { value = lines.length > 1 ? lines.map((l) => JSON.parse(l)) : null } catch { value = null }
+    const good = (l) => { try { return JSON.parse(l) } catch { return undefined } }
+    value = lines.length > 1 ? lines.map(good) : null
+    const wrong = value?.indexOf(undefined) ?? -1
+    if (wrong >= 0) {
+      // one object in each line, and one of them is broken
+      if (typeof (value[0] ?? value[1]) === 'object' && value.filter((v) => v !== undefined).length >= lines.length / 2) throw friendly(`Row ${many(wrong + 1)} of this file can't be read as JSON. Is it complete?`, 'JSON')
+      value = null
+    }
     if (!value) { const at = /position (\d+)/.exec(e.message); throw friendly(`This JSON can't be read${at ? `: there is a mistake near letter ${many(+at[1] + 1)}` : ''}. Is it complete?`, 'JSON') }
   }
   const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -287,10 +321,11 @@ export async function eachRow(blob, onRow, { onProgress, ...options } = {}) {
   return n
 }
 
-// Words that begin like a formula get an apostrophe, so that no table program runs them. Numbers and telephone numbers stay as they are.
+// Words that begin like a formula get an apostrophe, so that no table program runs them. Numbers and telephone numbers stay as they are, but -1-1 would be worked out.
+// The wide signs are there because table programs in Asia take them for the plain ones.
 export const word = (v, separator = ',') => {
-  const t = /^[=@\t\r]/.test(v) || (/^[+-]/.test(v) && !/^[+-][\d\s().,%€$£/-]*(?:e[+-]?\d+)?$/i.test(v)) ? `'${v}` : v
-  return t.includes(separator) || (separator === ',' ? /[";\n\r\t|]|^\s|\s$|^$/ : /["\n\r]|^\s|\s$|^$/).test(t) ? `"${t.replaceAll('"', '""')}"` : t
+  const t = /^[=@\t\r\uff1d\uff20\uff0b\uff0d]/.test(v) || (/^[+-]/.test(v) && !/^(?:-+|[+-][\d\s.,'%€$£₹¥]*(?:e[+-]?\d+)?)$/i.test(v)) ? `'${v}` : v
+  return t.includes(separator) || (separator === ',' ? /[";\n\r\t|]|^\s|\s$|^$/ : /["\n\r]|^\s|\s$|^$|[,;\t|]\s*[=@+-]/).test(t) ? `"${t.replaceAll('"', '""')}"` : t
 }
 
 // The visitor's table with columns behind it: every cell as it stood in the file, and added[k].values[i] for row i. Gives a Blob.
@@ -315,10 +350,10 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
   const { bytes, small, start, format, how, source, names, width, most, notes } = file
   const build = async (each, { whole }) => {
     const profiles = Array.from({ length: width }, () => makeProfile(how.decimal)), own = []
-    let n = 0, short = 0, long = 0, where = 0, cut = false
+    let n = 0, short = 0, long = 0, where = 0, cut = false, tail = ''
     await each((cells, got) => {
       if (n >= most) { cut = true; return false }
-      n++; seen = n
+      n++; seen = n; tail = cells[0]
       if (got < width) { short++; where ||= n } else if (got > width) { let more = false; for (let j = width; j < Math.min(got, cells.length); j++) if (cells[j] !== '') more = true; if (more) { long++; where ||= n } }
       for (let j = 0; j < width; j++) profiles[j].add(j < got ? cells[j] : '')
       return true
@@ -327,6 +362,8 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
     if (width > 1 && short + long > n / 2 && n > 2) throw friendly('The rows have very different numbers of cells, so this is not one table. Is the right separator chosen? Is there text above or below the table?', 'UNEVEN')
     if (short) own.push(`${count(short, 'row')} ${short === 1 ? 'has' : 'have'} fewer than ${width} cells; what is missing there counts as a gap.${long ? '' : ` The first one is row ${many(where)}.`}`)
     if (long) own.push(`${count(long, 'row')} ${long === 1 ? 'has' : 'have'} more than ${width} cells; the cells beyond that are left out.${short ? '' : ` The first one is row ${many(where)}.`}`)
+    if (each.blank) own.push(`${count(each.blank, 'row')} without any value ${each.blank === 1 ? 'is' : 'are'} left out.`)
+    if (!cut && n > 2 && /^(?:grand )?(?:total|totals|sum)$/i.test(tail)) own.push(`The last row begins with ${quoted(tail)}. If it sums up the rows above, take it out of the file, or a model learns from it.`)
     if (cut) own.push(`Only the first ${many(most)} rows are used. That is the most for a table of ${count(width, 'column')}.`)
     const { columns, slots } = columnsFrom(names, how.header ? how.names : null, profiles, n, kinds, own)
     const filler = makeFiller(columns, slots, n, how.decimal, bytes <= SMALL ? Infinity : KEPT)
@@ -341,6 +378,7 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
     if (!how.header) notes.push('The first row holds data and no names, so the columns are numbered.')
   }
   if (how.decimal === ',') notes.push('The decimal sign is a comma: 1,5 is one and a half.')
+  if (how.doubt) { const mark = how.doubt.includes(',') ? ',' : '.'; notes.push(`It is not clear whether the ${mark === ',' ? 'comma' : 'point'} in ${quoted(how.doubt)} begins the decimals or marks the thousands. It was read as ${mark === how.decimal ? 'decimals' : 'thousands'}. If that is wrong, choose the other decimal sign.`) }
   const twice = how.names.filter((v, j) => v !== '' && how.names.indexOf(v) !== j).length
   if (twice) notes.push(`${count(twice, 'name')} of a column ${twice === 1 ? 'comes' : 'come'} twice and ${twice === 1 ? 'got' : 'got'} a number behind it.`)
 

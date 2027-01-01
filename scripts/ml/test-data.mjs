@@ -10,8 +10,9 @@ import { gzipSync } from 'node:zlib'
 import { makeCutter, namesOf, numberIn, dateIn, dateText } from '../../src/ml/data/cells.js'
 import { chance, cosTurn, exp, ln, sinTurn } from '../../src/ml/data/exact.js'
 import * as I from '../../src/ml/data/import.js'
-import { loadSet, setOf, sets } from '../../src/ml/data/index.js'
+import { creditOf, loadSet, setOf, sets } from '../../src/ml/data/index.js'
 import { LIMITS } from '../../src/ml/data/limits.js'
+import { word } from '../../src/ml/data/reading.js'
 import { makePart } from '../../src/ml/data/made.js'
 import { samples } from '../../src/ml/data/samples.js'
 import { SETS, makeSet, prepare as onServer } from '../../src/ml/data/server.js'
@@ -52,6 +53,7 @@ ok('ids are different and plain', new Set(sets.map((s) => s.id)).size === sets.l
 for (const s of sets) {
   ok(`${s.id}: title, text, task, source and licence`, s.title && s.about.length > 30 && s.about.length <= 130 && !/[\u2013\u2014]/.test(s.about) && [s.task, ...s.also].every((t) => TASKS.includes(t)) && s.source?.name && s.licence?.name && setOf(s.id) === s)
   if (!s.made) ok(`${s.id}: a licence that allows it, with its address`, ['messages', 'sentences'].includes(s.id) || (s.id === 'co2' && /^https:\/\/gml\.noaa\.gov\//.test(s.licence.url) && /^https:\/\/gml\.noaa\.gov\//.test(s.source.url)) || (/^(CC0 1\.0|CC BY 4\.0|MIT|Public domain)$/.test(s.licence.name) && /^https:/.test(s.licence.url) && /^https:/.test(s.source.url)))
+  if (!s.made) ok(`${s.id}: credit with makers, both links and the changes`, s.source.url ? [s.source.name, s.source.url, s.licence.name, s.licence.url, s.changes].every((v) => v && creditOf(s.id).includes(v)) && s.changes.length < 200 && !/[\u2013\u2014]/.test(creditOf(s.id)) && (s.licence.name !== 'MIT' || /Copyright/.test(s.notice)) : creditOf(s.id) === '')
   if (s.only) { const e = await s.load().catch((x) => x); ok(`${s.id}: says where it is`, e.friendly === true && e.message.length > 30); continue }
   for (const options of s.made ? [{}, { seed: 77, rows: s.large ? 100000 : Math.min(1000, s.rowsTo), noise: 0.5 }] : [{}]) {
     const d = await s.load(options)
@@ -170,7 +172,38 @@ await good('as R writes it', 'x y\n1 2 3\n2 4 5\n3 6 7\n', (t) => t.d === 3 && t
 await good('as pandas writes it', ',a,b\n0,1.5,2\n1,2.5,3\n2,3.5,5\n3,1,1\n', (t) => t.columns[0].kind === 'id' && !t.columns[0].use)
 await good('words for missing values', 'x\n1\nNA\nn/a\nNaN\nnull\n?\n-\nNone\n#N/A\n3\n', (t) => t.n === 10 && t.columns[0].missing === 8 && t.columns[0].kind === 'number')
 await good('NaN and infinity among numbers', `x,y\n${many(40, (i) => `${i % 7},${i}`)}\nNaN,1\ninf,2\n1e999,3\n`, (t) => t.columns[0].kind === 'number' && t.columns[0].max === 6 && t.columns[0].missing === 3 && hasNote(t, /beyond/) && hasNote(t, /without a number/))
-await good('only numbers that are too large', 'x,y\n1e999,1\n-1e999,2\n1e400,3\n', (t) => t.columns[0].kind === 'number' && !t.columns[0].use && !!t.columns[0].note)
+await good('only numbers that are too large', 'x,y\n1e999,1\n-1e999,2\n1e400,3\n', (t) => !t.columns[0].use && /beyond/.test(t.columns[0].note) && I.cells(t, 0, 1)[0][0] === '1e999')
+// numbers, dates and codes as people of different countries write them: right, or a note that says what was taken
+await good('spaces between thousands, comma for decimals', 'a;b\n1 234,5;1\n2 345,75;2\n12 345;3\n', (t) => same(column(t, 'a'), [1234.5, 2345.75, 12345]))
+await good('thousands as in India', 'city;price\nPune;\u20b9 12,34,567\nDelhi;\u20b9 1,23,456\nAgra;\u20b9 99,999\n', (t) => same(column(t, 'price'), [1234567, 123456, 99999]))
+await good('names of money', 'a;b;c\nUSD 1,234.50;Rs. 500;5.10 EUR\nUSD 99.00;Rs 750;7.25 EUR\nUSD 5.10;Rs. 20;1,000.00 EUR\n', (t) => same(column(t, 'a'), [1234.5, 99, 5.1]) && same(column(t, 'b'), [500, 750, 20]) && same(column(t, 'c'), [5.1, 7.25, 1000]))
+await good('two kinds of money in one column', 'a,b\n$5,1\n\u20ac7,2\n$9,3\n', (t) => same(column(t, 'a'), [5, 7, 9]) && hasNote(t, /nothing is converted/))
+await good('a real minus, and signs without width', 'a,b\n\u22125,1\n\u22127.5,2\n\u200b3,3\n4\u200e,4\n', (t) => same(column(t, 'a'), [-5, -7.5, 3, 4]))
+await good('1.234 that can be two things', 'a;b\n1.234;5\n2.345;6\n12.000;7\n', (t) => hasNote(t, /not clear whether the point in "1.234"/) && same(column(t, 'a'), [1.234, 2.345, 12]))
+await good('1.234 when another number tells', 'a;b\n1.234;5\n2,5;6\n12,75;7\n', (t) => !hasNote(t, /not clear/) && same(column(t, 'a'), [1234, 2.5, 12.75]))
+await good('postcodes with one zero among many', `plz,v\n${many(100, (i) => `${i === 5 ? '01067' : 10000 + i * 7},${i}`)}\n`, (t) => t.columns[0].kind !== 'number' && t.columns[0].missing === 0 && I.cells(t, 5, 6)[0][0] === '01067')
+await good('postcodes without a zero, by their name', `Postal Code,v\n${many(60, (i) => `${10000 + (i % 30) * 7},${i % 9}`)}\n`, (t) => t.columns[0].kind !== 'number')
+await good('long numbers of accounts', 'account,v\n12345678901234567890,1\n12345678901234567891,2\n12345678901234567892,3\n', (t) => !t.columns[0].use && I.cells(t, 1, 2)[0][0] === '12345678901234567891')
+await good('dates in both orders', 'd,v\n25/12/2026,1\n12/25/2026,2\n03/04/2026,3\n14/04/2026,3\n', (t) => t.columns[0].kind === 'date' && t.columns[0].missing === 1 && hasNote(t, /some with the month/))
+await good('dates with names of months', 'd,v\n25-Dec-2026,1\n1 Feb 2026,2\n"March 4, 2026",3\n4-Apr-2026,7\n', (t) => same(I.cells(t, 0, 4).map((r) => r[0]), ['2026-12-25', '2026-02-01', '2026-03-04', '2026-04-04']))
+await good('dates with two digits for the year', 'd,v\n25/12/26,1\n01/02/26,2\n03/04/99,3\n', (t) => same(I.cells(t, 0, 3).map((r) => r[0]), ['2026-12-25', '2026-02-01', '1999-04-03']) && hasNote(t, /two digits/))
+await good('numbers of versions are no dates', 'v,x\n1.2.10,1\n1.3.11,2\n1.2.12,3\n2.1.10,4\n', (t) => t.columns[0].kind !== 'date')
+await good('dates with AM and PM', 'd,v\n12/25/2026 1:30 PM,1\n12/26/2026 11:30 AM,2\n12/27/2026 12:05 AM,2\n', (t) => same(I.cells(t, 0, 3).map((r) => r[0]), ['2026-12-25 13:30', '2026-12-26 11:30', '2026-12-27 00:05']))
+await good('the empty end of a table program', `a,b\n1,2\n3,4\n5,8\n${',\n'.repeat(1000)}`, (t) => t.n === 3 && hasNote(t, /1,000 rows without any value/))
+await good('a title filled up with empty cells', 'Sales 2026,,\n,,\nmonth,sales,rain\n1,20,3\n2,30,4\n3,25,9\n', (t) => t.n === 3 && t.columns[1].name === 'sales')
+await good('a first column without a name', ',city\na,Pune\nb,Oslo\nc,Pune\n', (t) => t.n === 3 && t.columns[1].name === 'city')
+await good('empty lines in a table set apart by spaces', 'a b\n1 2\n\n3 4\n\n5 9\n', (t) => t.n === 3 && t.separator === ' ' && !hasNote(t, /without any value/))
+await good('a frame around nothing', '| \r|\n|--NA--|\n| 1 | 2 |\n', (t) => t.d === 2 && t.columns.length === 2)
+await good('a sum below the table', 'month,sales\nJan,20\nFeb,30\nMar,25\nTotal,75\n', (t) => hasNote(t, /"Total"/))
+await good('yes in two ways', 'a,b\n1,Yes\n2,yes\n3,no\n4,no\n5,Yes\n6,no\n', (t) => hasNote(t, /"Yes" and "yes"/))
+await good('long numbers in JSON', '[{"id":12345678901234567890,"v":1},{"id":12345678901234567891,"v":2}]', (t) => I.cells(t, 1, 2)[0][0] === '12345678901234567891', { name: 'x.json' })
+await bad('a quote that swallows rows and ends in another cell', 'name,v\n"Ann,1\nBob,2\n"Cid",3\nDan,4\n', /row 2/)
+await bad('JSON lines with a broken one', '{"a":1,"b":"x"}\n{"a":2,"b":"y"\n{"a":4,"b":"x"}\n', /Row 2/, { name: 'x.jsonl' })
+await bad('a text document', '{\\rtf1\\ansi hello}', /RTF/)
+{
+  const begin = performance.now()
+  await good('cells full of spaces are read at once', `a,b\n${many(40, (i) => `1${' '.repeat(30000)}x${i},${i}`)}\n`, (t) => t.n === 40 && performance.now() - begin < 3000)
+}
 await good('a few words among numbers', `x\n${many(99, (i) => i * 1.5)}\noops\n`, (t) => t.columns[0].kind === 'number' && t.columns[0].missing === 1 && hasNote(t, /"oops"/))
 await good('money and percent', 'price,share\n"$1,200.50",12%\n"$900.00",8 %\n"$1,000.00",80%\n', (t) => same(column(t, 'price'), [1200.5, 900, 1000]) && same(column(t, 'share'), [12, 8, 80]))
 await good('postcodes keep their zeros', `code,v\n${many(30, (i) => `0${1000 + (i % 3)},${i * 2}`)}\n`, (t) => t.columns[0].kind === 'class' && t.columns[0].classes[0] === '01000')
@@ -335,6 +368,7 @@ part('the sample files, and a table with more columns')
   const lines = (await (await I.withColumns(t, [{ name: 'p', values: new Float64Array(t.n).fill(0.25) }], { onProgress: () => { told++ } })).text()).split('\n')
   ok('a long file comes back whole', t.bytes > 3e6 && lines.length === 60002 && lines[0] === 'who;what;much;p' && lines[59001] === `${long.split('\n')[59001]};0,25` && told > 1, `${t.bytes} ${lines.length} ${lines[0]} | ${lines[59001]} | ${told}`)
   const odd = await (await I.withColumns(await I.readTable('a,b\n=1+1,1\n+91 98765 43210,2\n-5,3\n+cmd|x,4\n@SUM(A1),5\n'), [{ name: 'c', values: ['=2', -1, NaN, undefined, 'ok'] }])).text()
+  is('cells that begin like a formula', ['=1+1', '+1+1', '-2+3+cmd|x', '-1-1', '@a', '\uff1d1+1', '-5', '-5,2', '+6', '-1.5e-3', '-12 %', '+49 170 1234567', '--'].map((v) => word(v, ';')), ["'=1+1", "'+1+1", "'-2+3+cmd|x", "'-1-1", "'@a", "'\uff1d1+1", '-5', '-5,2', '+6', '-1.5e-3', '-12 %', '+49 170 1234567', '--'])
   is('no formula leaves the house, numbers and telephones stay', odd, 'a,b,c\n\'=1+1,1,\'=2\n+91 98765 43210,2,-1\n-5,3,\n"\'+cmd|x",4,\n\'@SUM(A1),5,ok\n')
   const wine = await I.withColumns(I.tableOf(await loadSet('iris')), [{ name: 'said', values: new Array(150).fill('setosa') }]); ok('a sample set can be written the same way', (await wine.text()).split('\n')[1] === '5.1,3.5,1.4,0.2,setosa,setosa')
   const stop = new AbortController(); stop.abort(); const e = await I.withColumns(t, [], { signal: stop.signal }).catch((x) => x); ok('writing can be stopped', e.code === 'stopped')
