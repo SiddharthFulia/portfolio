@@ -155,10 +155,21 @@ export default ({ A, is, yes, same, loadSet, makeRng }) => {
     },
     'open: runs that don\'t have their rows, or can\'t be asked': async () => {
       const o = await open('pca', await loadSet('penguins'), 'reduction'), { result } = o.run, { model, data } = { model: o.model, data: o.f.data }
-      const cut = (f, run, x) => { is(`${x}: no empty chapter`, F.opens(f, run), null); good(f.head, x); if (f.note) good(f.note, x) }
-      cut(factsOf({ model, asked: 'reduction', data: null, result }), o.run, 'without the table')
+      const cut = (f, run, x, want = null) => { is(`${x}: no empty chapter`, F.opens(f, run), want); good(f.head, x); if (f.note) good(f.note, x) }
+      cut(factsOf({ model, asked: 'reduction', data: null, result }), o.run, 'without the table', 'kept')
       cut(factsOf({ model, asked: 'reduction', data, result }), { result }, 'without the model')
-      cut(factsOf({ model, asked: 'reduction', data: { ...data, X: null }, result }), o.run, 'the table without its rows')
+      cut(factsOf({ model, asked: 'reduction', data: null, result }), { result }, 'without both')
+      // The rows are gone, the model is not: PCA still knows the shares of its own columns, the same as with the rows. Everybody else says nothing of them.
+      for (const [slug, k] of [['pca', 2], ['pca', 3], ['pca', 4], ['pca', 1], ['kernel-pca', 2], ['kernel-pca', 1]]) {
+        const x = `${slug} with ${k} without its rows`, one = await open(slug, data, 'reduction', { params: { k } }), bare = factsOf({ model: one.model, asked: 'reduction', data: null, result: { ...one.run.result } }), got = await openOf(bare, one.run)
+        cut(bare, one.run, x, k > 1 ? 'kept' : null)
+        if (k === 1) { is(x, got, null); continue }
+        const whole = await walk(F.keptOf(one.f, one.state)), { keeps } = got
+        is(`${x}: nothing else is shown`, Object.keys(got).join(), 'keeps'); is(`${x}: as many as it has`, keeps.values.length, k); same(`${x}: the same shares as with the rows`, Array.from(keeps.values), Array.from(whole.values.slice(0, k)), 1e-9); good(S.keeps(keeps), x)
+        if (keeps.need) is(`${x}: the same number for 90%`, keeps.need, whole.need); else yes(`${x}: says that it takes more: ${S.keeps(keeps)}`, /So 90% takes more than these\.$/.test(S.keeps(keeps)))
+      }
+      for (const [slug, asked] of [['independent-components', 'reduction'], ['self-organising-map', 'reduction'], ['autoencoder', 'reduction'], ['autoencoder', 'anomaly'], ['isolation-forest', 'anomaly']]) { const one = await open(slug, data, asked), bare = factsOf({ model: one.model, asked, data: null, result: { ...one.run.result } }); cut(bare, one.run, `${slug}, ${asked}, without its rows`); is(`${slug}: nothing for the report`, await openOf(bare, one.run), null) }
+      const hollow = factsOf({ model, asked: 'reduction', data: { ...data, X: null }, result: { ...result } }); cut(hollow, o.run, 'the table without its rows', 'kept'); is('the table without its rows: the shares of the model', (await openOf(hollow, o.run)).keeps?.values.length, 2)
       const sent = factsOf({ model, asked: 'reduction', data, result: JSON.parse(JSON.stringify({ ...result, state: undefined, rows: null })) }), run = { save: o.run.save }, P = await walk(F.placesOf(sent, await F.stateOf(run, sent))); yes('a run from the server that doesn\'t say which rows it took shows them all', P.n === data.n && all(P.on))
       let calls = 0; const gone = { save: () => { calls++; return Promise.reject(new Error('Gone')) } }, f = factsOf({ model, asked: 'reduction', data, result: { ...result } })
       for (let i = 0; i < 2; i++) await F.stateOf(gone, f).then(() => yes('a lost model is not found', false), (e) => is('a lost model says so', e.message, 'Gone')); is('and is asked for again the next time', calls, 2)

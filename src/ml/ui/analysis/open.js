@@ -67,6 +67,7 @@ export function limitNote(f, U, L) {
 export async function openOf(f, run, stop = () => false) {
   const kind = F.opens(f, run), { slug } = f, wide = f.data?.d > 1, out = {}, get = (name) => drive(walks[name](f, run), { stop }).catch((e) => { if (!stop()) console.error(e); return null })
   if (!kind) return null
+  if (kind === 'kept') return { keeps: await get('keeps') }
   if (kind === 'strays') {
     const U = await get('scores')
     if (U) { const rare = F.rareName(f, U), line = F.lineFor(f, U, rare.c); out.strange = strangersOf(f, U); out.limit = { U, line, name: rare.name, note: limitNote(f, U, line) } }

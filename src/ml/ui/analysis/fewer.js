@@ -10,9 +10,11 @@ import { eigSym, gram } from '../../core/linalg.js'
 const ROWS = 1500, ok = Number.isFinite
 /** How the new columns of a model are called; only these models have a table of numbers that became fewer. */
 const MAPS = { pca: 'Component', 'kernel-pca': 'Component', 'independent-components': 'Signal', autoencoder: 'Number', 't-sne': '', umap: '', 'self-organising-map': '' }
-/** Is there something to show of a model that gives no answer? 'fewer', 'strays' or null. */
+/** Is there something to show of a model that gives no answer? 'fewer', 'strays', 'kept' (the rows are gone, but the model still knows what its columns keep) or null. */
 export function opens(f, run) {
-  if (!f.asked || f.kind !== 'other' || !f.data?.X || !(f.data.n > 2) || !f.model?.load || typeof run?.save !== 'function') return null
+  if (!f.asked || f.kind !== 'other' || !f.model?.load || typeof run?.save !== 'function') return null
+  if (!f.data?.X) return (f.slug === 'pca' || f.slug === 'kernel-pca') && f.result.params?.k > 1 && (f.slug !== 'pca' || f.result.d > 1) ? 'kept' : null
+  if (!(f.data.n > 2)) return null
   return f.slug === 'isolation-forest' || (f.slug === 'autoencoder' && f.asked === 'anomaly') ? 'strays' : f.slug in MAPS && typeof f.model.space === 'function' ? 'fewer' : null
 }
 /** [height, width] when the columns are the points of a picture, else null. */
@@ -144,12 +146,15 @@ const further = ({ model, data, result }) => { const params = { ...result.params
  * How much of all differences each new column keeps, the greatest first: { values (shares), k: how many the model has, all: how many there can be, need: for 90 %,
  * 0 when these don't reach it, more: training once more would tell, which takes a while }, or null. A table of few columns is worked out here; else
  * `again(params)` trains the same model with more new columns and resolves to its state: by itself where that is quick, otherwise only with `long`.
+ * Without the rows it is what the model has kept of itself.
  */
 export async function* keptOf(f, state, { again = null, long = false } = {}) {
-  const { data, result } = f, pca = f.slug === 'pca', all = pca ? Math.min(data.d, Math.max(1, data.n - 1)) : undefined, tell = (values, total, more = false) => ({ values: Array.from(values, (v) => v / total), k: state.k, all, need: needed(values, total), more })
+  const { result } = f, data = f.data?.X ? f.data : null, pca = f.slug === 'pca', n = data?.n ?? result.n?.train ?? Infinity, all = pca ? Math.min(data?.d ?? state.d, Math.max(1, n - 1)) : undefined, tell = (values, total, more = false) => ({ values: Array.from(values, (v) => v / total), k: state.k, all, need: needed(values, total), more })
   if (!(state.total > 0)) return null
-  if (pca && data.d <= WIDE && !result.stream) { const { values, total } = yield* variancesOf(data.X, data.n, data.d, state); return tell(values.slice(0, all), total) }
-  const own = tell(Array.from(state.variance).sort((a, b) => b - a), state.total), { params, ops } = further(f)
+  if (pca && data && data.d <= WIDE && !result.stream) { const { values, total } = yield* variancesOf(data.X, data.n, data.d, state); return tell(values.slice(0, all), total) }
+  const own = tell(Array.from(state.variance).sort((a, b) => b - a), state.total)
+  if (!data) return own
+  const { params, ops } = further(f)
   if (!again || result.stream || own.need || state.k >= Math.min(params.k, all ?? Infinity)) return own
   if (ops > CHEAP && !long) return { ...own, more: true }
   const next = await again(params)

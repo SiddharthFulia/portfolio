@@ -68,6 +68,7 @@ function partsOf({ f, run, data, curve }) {
     put(['t-sne', 'umap', 'self-organising-map'].includes(slug), 'near', 'Neighbours', 'Do neighbours stay neighbours?', () => <Near f={f} run={run} />)
     put(net && data.d > 1, 'copies', 'Copies', 'What the copies lose', () => <Rebuilt f={f} run={run} />)
   }
+  put(open === 'kept', 'keeps', 'What is kept', 'How much the new columns keep', () => <Keeps f={f} run={run} />)
   put(curve, 'training', 'Training', curve?.title, () => <Curve curve={curve} />)
   put(canTrainAgain(f, run), 'more', 'More rows', null, () => <MoreRows f={f} run={run} />)
   return list
