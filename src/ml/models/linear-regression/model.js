@@ -32,7 +32,7 @@ const plain = (theta, { mean, scale }, d) => {
 const predict = ({ w, b, d }, X, n) => { const out = matVec(X, w, n, d); for (let i = 0; i < n; i++) out[i] += b; return out; };
 
 // the pictures of a state: the line over the shown column (all others at their mean), the errors, the greatest weights
-function painter({ X, y, n, d, columns, target, show }) {
+function painter({ X, y, n, d, columns, target, show, scaled = true }) {
   const i = show[0], rows = someRows(n, 1200), x = Float64Array.from(rows, (r) => X[r * d + i]), real = Float64Array.from(rows, (r) => y[r]);
   const { mean } = standardise(X, n, d), box = fitTo({ x, y: real }, { air: 0.04 }), few = rows.length <= 80 && d === 1;
   const first = { points: { x, y: real }, axes: { x: columns[i], y: target } };
@@ -47,7 +47,7 @@ function painter({ X, y, n, d, columns, target, show }) {
     },
     bars(theta) {
       const list = Array.from({ length: d }, (_, j) => j).sort((a, b) => Math.abs(theta[b]) - Math.abs(theta[a]) || a - b).slice(0, 16);
-      return { title: 'Weight of each column', items: list.map((j) => ({ label: columns[j], value: theta[j], tone: theta[j] < 0 ? 'b' : 'a' })) };
+      return { title: scaled ? 'Weight of each column, scaled' : 'Weight of each column', items: list.map((j) => ({ label: columns[j], value: theta[j], tone: theta[j] < 0 ? 'b' : 'a' })) };
     },
   };
 }
@@ -80,7 +80,7 @@ function* exact({ X, y, n, d, columns, target, show, look }) {
     const step = p + 1;
     if (look && !keep(step)) continue;
     const frame = { phase: 'turn', step, of, values: { loss } };
-    if (look) Object.assign(frame, { say: parts === 1 ? `All ${n} rows are turned into a triangle of ${c} rows. No error is lost.` : `Rows ${from + 1} to ${from + rows} are turned into the triangle. It keeps its size.`, eq: 'qr', put: { n: from + rows, d }, views: { matrix: tri() } });
+    if (look) Object.assign(frame, { say: parts === 1 ? `All ${n} rows are turned into a triangle of ${c} rows. The squared error of every line stays the same.` : `Rows ${from + 1} to ${from + rows} are turned into the triangle. It keeps its size.`, eq: 'qr', put: { n: from + rows }, views: { matrix: tri() } });
     if (yield frame) { const { x } = q.solve(); return plain(Float64Array.from([...x.subarray(1), x[0]]), { mean, scale }, d); }
   }
   const { x, rank, rss } = q.solve(), theta = new Float64Array(c);
@@ -94,10 +94,10 @@ function* exact({ X, y, n, d, columns, target, show, look }) {
         theta[k - 1] = final[k - 1];
         const step = parts + 1 + d - k;
         if (k > 1 && !keep(step)) continue;
-        yield { phase: 'back', step, of, say: `Row ${k + 1} of the triangle has one unknown left: the weight of ${columns[k - 1]} is ${say(final[k - 1] / scale[k - 1])}.`, eq: 'back', put: { i: k + 1, w: say(final[k - 1]) }, values: { loss: lossAt(Z, y, n, d, theta, none) }, views: { plane: paint.plane(plain(theta, { mean, scale }, d)), bars: paint.bars(theta), matrix: { lit: k < 13 ? [[k, k]] : null } } };
+        yield { phase: 'back', step, of, say: `Row ${k + 1} of the triangle has one unknown left: the weight of ${columns[k - 1]}. It is ${say(final[k - 1])} for the scaled column, ${say(final[k - 1] / scale[k - 1])} as it came.`, eq: 'back', put: { k: k + 1, '\\theta_k': say(final[k - 1]) }, values: { loss: lossAt(Z, y, n, d, theta, none) }, views: { plane: paint.plane(plain(theta, { mean, scale }, d)), bars: paint.bars(theta), matrix: { lit: k < 13 ? [[k, k]] : null } } };
       }
     }
-    yield { phase: 'done', step: of, of, say: rank < c ? `Some columns say the same. Of all best answers the shortest is taken. Half the mean square error is ${say(rss / (2 * n))}.` : `All weights are known. Half the mean square error fell from ${say(loss)} to ${say(rss / (2 * n))}.`, eq: 'objective', put: { J: say(rss / (2 * n)) }, values: { loss: rss / (2 * n) }, views: { plane: paint.plane(plain(final, { mean, scale }, d)), bars: paint.bars(final), matrix: { lit: null } } };
+    yield { phase: 'done', step: of, of, say: rank < c ? `${n < c ? `${n} rows can't settle ${c} unknowns` : 'A column can be made from the others'}, so many answers are equally good. The one with the shortest weights is taken. Half the mean square error is ${say(rss / (2 * n))}.` : `All weights are known. Half the mean square error fell from ${say(loss)} to ${say(rss / (2 * n))}.`, eq: 'objective', put: { J: say(rss / (2 * n)) }, values: { loss: rss / (2 * n) }, views: { plane: paint.plane(plain(final, { mean, scale }, d)), bars: paint.bars(final), matrix: { lit: null } } };
   } else yield { phase: 'done', step: of, of, values: { loss: rss / (2 * n) } };
   return plain(final, { mean, scale }, d);
 }
@@ -105,10 +105,10 @@ function* exact({ X, y, n, d, columns, target, show, look }) {
 /* ── Downhill, with all rows or with batches ── */
 function* descend({ X, y, n, d, columns, target, params, way, rng, show, look }) {
   const { rate, rounds, size, fall, scale: on } = params, small = way === 'batch';
-  const S = standardise(X, n, d, on), Z = S.X, theta = new Float64Array(d + 1), grad = new Float64Array(d + 1), old = new Float64Array(d + 1);
+  const S = standardise(X, n, d, on), Z = S.X, theta = new Float64Array(d + 1), grad = new Float64Array(d + 1), old = new Float64Array(d + 1), lowest = new Float64Array(d + 1);
   const many = small ? Math.ceil(n / Math.min(n, size)) : 1, all = rounds * many, heavy = n * d > 20000;
-  const paint = look ? painter({ X, y, n, d, columns, target, show }) : null, keep = look ? thin(rounds, 110) : () => true;
-  let loss = lossAt(Z, y, n, d, theta, grad), length = Math.sqrt(dot(grad, grad)), first = loss, best = loss, kept = plain(theta, S, d);
+  const paint = look ? painter({ X, y, n, d, columns, target, show, scaled: on }) : null, keep = look ? thin(rounds, 110) : () => true, weight = on ? 'scaled weight' : 'weight';
+  let loss = lossAt(Z, y, n, d, theta, grad), length = Math.sqrt(dot(grad, grad)), first = loss, best = loss, bestAt = 0, now = rate;
   const world = look ? landscape(Z, y, n, d, theta, { columns, show, rate, rounds: all, on }) : null;
   const views = (whole) => {
     world.add(theta);
@@ -116,43 +116,41 @@ function* descend({ X, y, n, d, columns, target, params, way, rng, show, look })
   };
   if (yield look
     ? { phase: 'start', step: 0, of: rounds, say: `All weights start at 0. Half the mean square error is ${say(loss)}.`, eq: 'objective', put: { J: say(loss), n }, values: { loss, slope: length }, views: views(true) }
-    : { phase: 'start', step: 0, of: rounds, values: { loss, slope: length } }) return kept;
+    : { phase: 'start', step: 0, of: rounds, values: { loss, slope: length } }) return plain(theta, S, d);
   for (let round = 1, t = 0; round <= rounds; round++) {
     const near = look && round <= 3;
     if (near) {
       const j = Math.min(show[0], d - 1);
-      yield { phase: 'slope', step: round - 1, of: rounds, say: `Along ${columns[j]} the error changes by ${say(grad[j])} per unit of weight, along b by ${say(grad[d])}.`, eq: 'slope', put: { 'dJ/dw': say(grad[j]), 'dJ/db': say(grad[d]) }, values: { loss, slope: length } };
+      yield { phase: 'slope', step: round - 1, of: rounds, say: `When the ${weight} of ${columns[j]} grows, the error changes by ${say(grad[j])} per unit. For b it is ${say(grad[d])}.`, eq: 'slope', put: { '\\partial J / \\partial w_j': say(grad[j]), '\\partial J / \\partial b': say(grad[d]) }, values: { loss, slope: length } };
     }
-    const before = loss;
     old.set(theta);
     if (small) {
       for (const rows of batches(n, size, rng)) {
         lossAt(Z, y, n, d, theta, grad, rows);
-        axpy(-(fall ? schedules.cosine(t, all, rate) : rate), grad, theta);
+        now = fall ? schedules.cosine(t, all, rate) : rate;
+        axpy(-now, grad, theta);
         t++;
       }
     } else axpy(-rate, grad, theta);
     loss = lossAt(Z, y, n, d, theta, grad);
     length = Math.sqrt(dot(grad, grad));
     const lost = !(loss < 1e6 * (first + 1e-300));
-    if (lost) theta.set(old);
-    else if (loss <= best) { best = loss; kept = plain(theta, S, d); }
-    const over = lost || length <= 1e-12 * (1 + Math.sqrt(2 * first)) || round === rounds;
-    if (!look) { if (heavy || over || round % 50 === 0) { if (yield { phase: over ? 'done' : 'step', step: round, of: rounds, values: lost ? { loss: before, slope: 0 } : { loss, slope: length } }) break; } if (over) break; continue; }
-    if (lost) {
-      yield { phase: 'done', step: round, of: rounds, say: `The steps are too long: the error grows instead of falling. The best weights so far are kept.`, eq: 'step', put: { eta: rate }, values: { loss: before } };
-      break;
-    }
+    if (!lost && loss <= best) { best = loss; bestAt = round; lowest.set(theta); }
+    const over = lost || length <= 1e-12 * (1 + Math.sqrt(2 * first)) || round === rounds, back = over && (lost || loss > best * (1 + 1e-12) + 1e-20 * first), worse = back && loss > best * 1.001 + 1e-12 * first;
+    if (back) { theta.set(lowest); loss = lossAt(Z, y, n, d, theta, grad); length = Math.sqrt(dot(grad, grad)); } else if (over) lowest.set(theta);        // the last frame shows the weights that come back
+    if (!look) { if (heavy || over || round % 50 === 0) { if (yield { phase: over ? 'done' : 'step', step: round, of: rounds, values: { loss, slope: length } }) break; } if (over) break; continue; }
     if (near || keep(round) || over) {
       const j = Math.min(show[0], d - 1);
       const frame = { phase: over ? 'done' : 'step', step: round, of: rounds, values: { loss, slope: length }, views: views(false) };
-      if (over) Object.assign(frame, { say: `After ${round} rounds half the mean square error is ${say(loss)}, and the slope is ${say(length)}.`, eq: 'objective', put: { J: say(loss) } });
-      else Object.assign(frame, { say: small ? `Round ${round}: ${many} steps, each on ${Math.min(n, size)} rows. The error is now ${say(loss)}.` : `Round ${round}: the weight of ${columns[j]} ${sayPair(old[j], theta[j])}. The error is now ${say(loss)}.`, eq: small ? 'batch' : 'step', put: { eta: rate, w: say(theta[j]) } });
+      if (lost || (worse && !small)) Object.assign(frame, { say: `The steps are too long: the error grows instead of falling. The best weights are kept, those ${bestAt ? `of round ${bestAt}` : 'of the start'}.`, eq: 'step', put: { eta: rate } });
+      else if (worse) Object.assign(frame, { say: `The steps shake to the end. The weights of round ${bestAt} are kept, half the mean square error there is ${say(loss)}.`, eq: 'objective', put: { J: say(loss) } });
+      else if (over) Object.assign(frame, { say: `After ${round === 1 ? '1 round' : `${round} rounds`} half the mean square error is ${say(loss)}, and the slope is ${say(length)}.`, eq: 'objective', put: { J: say(loss) } });
+      else Object.assign(frame, { say: small ? `Round ${round}: ${many} steps, each on ${Math.min(n, size)} rows. The error is now ${say(loss)}.` : `Round ${round}: the ${weight} of ${columns[j]} ${sayPair(old[j], theta[j])}. The error is now ${say(loss)}.`, eq: small ? 'batch' : 'step', put: { [small ? '\\eta_t' : 'eta']: say(now), 'w_j': say(theta[j]) } });
       if (yield frame) break;
     }
     if (over) break;
   }
-  return kept;
+  return plain(lowest, S, d);
 }
 
 /**
@@ -175,11 +173,11 @@ function landscape(Z, y, n, d, start, { columns, show, rate, rounds, on }) {
   const x = [box.x0, box.x1], yy = [box.y0, box.y1], name = (j) => (j === d ? 'b' : `weight of ${columns[j]}${on ? ', scaled' : ''}`), axes = { x: name(a), y: name(b) };
   const haa = H[a * c + a], hab = H[a * c + b], hbb = H[b * c + b];
   const height = (u, v) => { const p = u - goal[a], r = v - goal[b]; return low + 0.5 * (haa * p * p + 2 * hab * p * r + hbb * r * r); };
-  const inside = (v, [l, h]) => Math.min(h, Math.max(l, v)), path = [];
+  const inside = (v, [l, h]) => Math.min(h, Math.max(l, v)), path = [], cut = (title) => (c > 2 ? { title: `${title}, all others at their best` } : {});
   return {
     add(theta) { path.push([inside(theta[a], x), inside(theta[b], yy)]); },
-    surface: (whole) => ({ ...(whole ? { ...surfaceOf(height, { x, y: yy }), axes, others: [{ label: 'gradient flow', path: curve }] } : {}), at: path[path.length - 1], path: path.slice() }),
-    flow: (whole) => ({ ...(whole ? { x, y: yy, axes, arrows: flowOf((u, v) => { const p = u - goal[a], r = v - goal[b]; return [-(haa * p + hab * r), -(hab * p + hbb * r)]; }, { x, y: yy }) } : {}), at: path[path.length - 1], paths: [{ points: curve, tone: 'quiet', label: 'gradient flow', dash: true }, { points: path.slice(), tone: 'main', label: 'the steps' }] }),
+    surface: (whole) => ({ ...(whole ? { ...surfaceOf(height, { x, y: yy }), ...cut('The error over two weights'), axes, others: [{ label: 'gradient flow', path: curve }] } : {}), at: path[path.length - 1], path: path.slice() }),
+    flow: (whole) => ({ ...(whole ? { ...cut('Where two weights are pulled to'), x, y: yy, axes, arrows: flowOf((u, v) => { const p = u - goal[a], r = v - goal[b]; return [-(haa * p + hab * r), -(hab * p + hbb * r)]; }, { x, y: yy }) } : {}), at: path[path.length - 1], paths: [{ points: curve, tone: 'quiet', label: 'gradient flow', dash: true }, { points: path.slice(), tone: 'main', label: 'the steps' }] }),
   };
 }
 
@@ -212,22 +210,23 @@ const stream = {
       const now = s.way === 'exact' ? s.q.solve() : null, loss = now ? now.rss / (2 * s.n) : s.squares / (2 * s.n);
       const out = { phase: now ? 'turn' : 'slope', values: { loss } };
       if (look) {
-        Object.assign(out, now ? { say: `After ${many(s.n)} rows half the mean square error is ${say(loss)}. The triangle has kept its size.`, eq: 'qr', put: { n: s.n, d } } : { say: `The sums for the slope hold ${many(s.n)} rows now. The rounds follow when all are in.` });
+        Object.assign(out, now ? { say: `After ${many(s.n)} rows half the mean square error is ${say(loss)}. The triangle has kept its size.`, eq: 'qr', put: { n: s.n } } : { say: `The sums for the slope hold ${many(s.n)} rows now. The rounds follow when all are in.` });
         if (now && s.paint) out.views = { plane: s.paint.plane(plain(now.x, s.S, d)), bars: s.paint.bars(now.x) };
       }
       return out;
     }
     const grad = new Float64Array(c), order = rng.order(n), size = Math.min(n, params.size), all = Math.ceil(n / size);
-    let sum = 0;
+    let sum = 0, now = params.rate;
     for (let k = 0; k < all; k++) {
       const rows = order.subarray(k * size, Math.min(n, (k + 1) * size));
       sum += slopeOf(Z, y, c, s.theta, grad, rows) * rows.length;      // the error of rows the weights have not been changed by yet, in this pass
-      axpy(-(params.fall ? schedules.cosine(step + k / all, steps, params.rate) : params.rate), grad, s.theta);
+      if (params.fall) now = schedules.cosine(step + k / all, steps, params.rate);
+      axpy(-now, grad, s.theta);
     }
     s.n += n; s.t += all; s.loss = sum / n;
     const out = { phase: 'step', values: { loss: s.loss } };
     if (look) {
-      Object.assign(out, { say: `Pass ${pass + 1}: ${many(s.t)} steps so far, each on ${size} rows. Half the mean square error of the newest rows is ${say(s.loss)}.`, eq: 'batch', put: { eta: params.rate } });
+      Object.assign(out, { say: `Pass ${pass + 1}: ${many(s.t)} steps so far, each on ${size} rows. Half the mean square error of the newest rows is ${say(s.loss)}.`, eq: 'batch', put: { '\\eta_t': say(now) } });
       if (s.paint) out.views = { plane: s.paint.plane(plain(s.theta, s.S, d)), bars: s.paint.bars(s.theta) };
     }
     return out;
@@ -236,15 +235,16 @@ const stream = {
     const c = s.d + 1;
     if (s.way === 'exact') return plain(s.q.solve().x, s.S, s.d);
     if (s.way === 'descent') {
-      const { H, g, theta } = s, { rate, rounds } = s.params, next = new Float64Array(c);
+      const { H, g, theta } = s, { rate, rounds } = s.params, next = new Float64Array(c), lowest = Float64Array.from(theta);
+      let best = Infinity;
       for (let a = 0; a < c; a++) for (let b = a; b < c; b++) H[b * c + a] = H[a * c + b];
-      for (let r = 0; r < rounds; r++) {
+      for (let r = 0; r <= rounds; r++) {
         matVec(H, theta, c, c, next);
-        let size = 0;
-        for (let j = 0; j < c; j++) { next[j] = theta[j] - (rate * (next[j] - g[j])) / s.n; size = Math.max(size, Math.abs(next[j])); }
-        if (!(size < 1e12)) break;                                     // the steps are too long: the last weights that made sense stay
-        theta.set(next);
+        const loss = (dot(theta, next) - 2 * dot(theta, g)) / (2 * s.n);       // J without the part that no weight changes
+        if (loss <= best) { best = loss; lowest.set(theta); } else if (!(loss - best < 1e6 * (s.squares / s.n + 1e-300))) break;      // the steps are too long
+        if (r < rounds) for (let j = 0; j < c; j++) theta[j] -= (rate * (next[j] - g[j])) / s.n;
       }
+      return plain(lowest, s.S, s.d);                                  // the best weights, as with all rows at once
     }
     return plain(s.theta, s.S, s.d);
   },

@@ -59,13 +59,13 @@ function predict(state, X, n) {
   return out;
 }
 
-function painter({ X, y, n, d, columns, names, classes, show, S, parts, lambda, Z, ones }) {
+function painter({ X, y, n, d, columns, names, classes, show, S, parts, lambda, Z, ones, scaled }) {
   const rows = someRows(n, 1200), flat = d === 1, all = columnsOf(X, n, d, show), x = Float64Array.from(rows, (r) => all.x[r]), c = Float64Array.from(rows, (r) => y[r]);
   const up = flat ? Float64Array.from(rows, (r) => (parts === 1 ? y[r] : y[r] / (classes - 1))) : Float64Array.from(rows, (r) => all.y[r]), box = flat ? { ...fitTo({ x, y: up }), y0: -0.12, y1: 1.12 } : fitTo({ x, y: up });
   // the loss of the first model over two of its parameters, the others as they are now
   const few = someRows(n, 400), m = few.length, F = new Float64Array(m * d), t = new Float64Array(m), none = new Float64Array(d + 1);
   for (let i = 0; i < m; i++) { t[i] = y[few[i]]; for (let j = 0; j < d; j++) F[i * d + j] = Z[few[i] * d + j]; }
-  const a = flat ? 0 : show[0], b = flat ? 1 : show[1] === show[0] ? d : show[1], name = (j) => (j === d ? 'b' : `weight of ${columns[j]}`);
+  const a = flat ? 0 : show[0], b = flat ? 1 : show[1] === show[0] ? d : show[1], name = (j) => (j === d ? 'b' : `weight of ${columns[j]}${scaled ? ', scaled' : ''}`);
   let ranges = null, smooth = null;
   const path = [];
   return {
@@ -77,7 +77,7 @@ function painter({ X, y, n, d, columns, names, classes, show, S, parts, lambda, 
       } else view.field = fieldOf((G, q) => predict(state, G, q), box, 64, 48, { d, show, base: S.mean, classes: true, proba: (G, q) => proba(state, G, q), k: Math.max(2, parts) });
       return view;
     },
-    bars(T) { const list = Array.from({ length: d }, (_, j) => j).sort((u, v) => Math.abs(T[v]) - Math.abs(T[u]) || u - v).slice(0, 16); return { title: `Weights for ${names[ones[0]]}`, items: list.map((j) => ({ label: columns[j], value: T[j], tone: T[j] < 0 ? 'b' : 'a' })) }; },
+    bars(T) { const list = Array.from({ length: d }, (_, j) => j).sort((u, v) => Math.abs(T[v]) - Math.abs(T[u]) || u - v).slice(0, 16); return { title: `Weights for ${names[ones[0]]}${scaled ? ', columns scaled' : ''}`, items: list.map((j) => ({ label: columns[j], value: T[j], tone: T[j] < 0 ? 'b' : 'a' })) }; },
     /** The bowl, the path, and the gradient flow, worked out with Runge and Kutta's method. `end` is where the path will lead. */
     bowl(T, whole, goal) {
       if (whole) {
@@ -106,16 +106,17 @@ function* train({ X, y, n, d, classes, names, columns, params, way, rng, show, l
   let loss = total(), slope = Math.sqrt(dot(G, G)), paint = null;
   const state = () => plain(T, S, d, parts), goal = look ? newtonEnd(Z, y, n, d, ones[0], lambda) : null;
   const draw = (whole = false) => { const s = state(); return { plane: paint.plane(s, whole), bars: paint.bars(T), ...paint.bowl(T, whole, goal) }; };
-  if (look) paint = painter({ X, y, n, d, columns, names, classes, show, S, parts, lambda, Z, ones });
+  if (look) paint = painter({ X, y, n, d, columns, names, classes, show, S, parts, lambda, Z, ones, scaled: params.scale });
   const first = loss, row = look ? Math.min(n - 1, 16) : 0, told = names[ones[0]];
   const chance = () => { let z = T[d]; for (let j = 0; j < d; j++) z += T[j] * Z[row * d + j]; return sigmoid(z); };
   if (yield look
-    ? { phase: 'start', step: 0, of: rounds, say: `All weights are 0, so every row gets the probability 0.5. The log loss is ${say(loss)}.`, eq: 'model', put: { z: 0, p: 0.5 }, values: { loss, slope }, views: draw(true) }
+    ? { phase: 'start', step: 0, of: rounds, say: `All weights are 0, so every row gets the probability 0.5. The loss is ${say(loss)}.`, eq: 'model', put: { z_i: 0, p_i: 0.5 }, values: { loss, slope }, views: draw(true) }
     : { phase: 'start', step: 0, of: rounds, values: { loss, slope } }) return state();
 
   const keep = look ? thin(rounds, 110) : () => true, fast = way === 'batch' ? makeOptimiser('momentum', { rate: params.rate, momentum: params.beta }, parts * c) : null, H = way === 'newton' ? new Float64Array(c * c) : null;
   const many = way === 'batch' ? Math.ceil(n / Math.min(n, params.size)) : 1, all = rounds * many, mine = new Float64Array(parts * c), old = new Float64Array(parts * c), lowest = Float64Array.from(T);
-  let best = loss, calm = 0, least = Infinity;
+  const price = () => { let s = 0; for (let g = 0; g < parts; g++) for (let j = 0; j < d; j++) s += T[g * c + j] ** 2; return ((lambda / 2) * s) / parts; };      // the part of the loss that the weights pay
+  let best = loss, bestAt = 0, calm = 0, least = Infinity, now = params.rate;
   for (let round = 1, t = 0; round <= rounds; round++) {
     const near = look && round <= 3, was = look ? chance() : 0;
     if (near) {
@@ -136,24 +137,26 @@ function* train({ X, y, n, d, classes, names, columns, params, way, rng, show, l
     } else if (fast) {
       for (const rows of batches(n, params.size, rng)) {
         for (let g = 0; g < parts; g++) lossAt(Z, y, n, d, ones[g], lambda, part(T, g), part(mine, g), { rows });
-        fast(T, mine, schedules.cosine(t++, all, params.rate));
+        now = schedules.cosine(t++, all, params.rate);
+        fast(T, mine, now);
       }
     } else for (let i = 0; i < T.length; i++) T[i] -= params.rate * G[i];
     const before = loss;
     loss = total(); slope = Math.sqrt(dot(G, G));
     const lost = !(loss < 1e3 * (first + 1));
-    if (lost) { T.set(lowest); loss = best; } else if (loss <= best) { best = loss; lowest.set(T); }
+    if (!lost && loss <= best) { best = loss; bestAt = round; lowest.set(T); }
     calm = Math.abs(before - loss) <= 1e-15 * (1 + loss) && slope >= least ? calm + 1 : 0; // the loss is flat long before the weights stand still
     least = Math.min(least, slope);
-    const over = lost || slope <= 1e-10 || round === rounds || length === 0 || (way !== 'batch' && calm >= 3);
+    const over = lost || slope <= 1e-10 || round === rounds || length === 0 || (way !== 'batch' && calm >= 3), back = over && way !== 'newton' && (lost || loss > best + 1e-13 * (1 + best)), worse = back && loss > best * 1.001 + 1e-12;
+    if (back) { T.set(lowest); loss = total(); slope = Math.sqrt(dot(G, G)); }        // the last frame shows the weights that come back
     if (look ? near || over || keep(round) : over || heavy || round % 50 === 0) {
       const frame = { phase: over ? 'done' : 'step', step: round, of: rounds, values: { loss, slope } };
       if (look) {
-        const now = chance();
+        const seen = chance();
         Object.assign(frame, { views: draw() }, over
-          ? { eq: 'objective', put: { J: say(loss) }, say: lost ? 'The steps are too long: the loss grows instead of falling. The best weights so far are kept.' : `After ${round} rounds the log loss is ${say(loss)}. Guessing 0.5 for all would give ${say(first)}.` }
-          : way === 'newton' ? { eq: 'newton', put: { 'p_i': say(now), step: length }, say: `Round ${round}: the curvature sets the length of the step. Row ${row + 1} ${sayPair(was, now)}. The log loss is ${say(loss)}.` }
-            : { eq: way === 'batch' ? 'momentum' : 'step', put: { eta: params.rate, 'p_i': say(now) }, say: way === 'batch' ? `Round ${round}: ${many} batches push the weights. Row ${row + 1} now gets ${say(now)} for ${told}, the loss is ${say(loss)}.` : `Round ${round}: row ${row + 1} ${sayPair(was, now)} for ${told}. The log loss is ${say(loss)}.` });
+          ? { eq: 'objective', put: { J: say(loss) }, say: lost || (worse && !fast) ? `The steps are too long: the loss grows instead of falling. The best weights are kept, those ${bestAt ? `of round ${bestAt}` : 'of the start'}.` : worse ? `The steps shake to the end. The weights of round ${bestAt} are kept, the loss there is ${say(loss)}.` : `After ${round === 1 ? '1 round' : `${round} rounds`} the loss is ${say(loss)}, of which the price on weights is ${say(price())}. Guessing 0.5 for all would give ${say(first)}.` }
+          : way === 'newton' ? { eq: 'newton', say: `Round ${round}: ${length < 1 ? `the whole step was too long, 1/${Math.round(1 / length)} of it is taken. R` : 'r'}ow ${row + 1} ${sayPair(was, seen)} for ${told}. The loss is ${say(loss)}, the slope ${say(slope)}.` }
+            : { eq: way === 'batch' ? 'momentum' : 'step', put: { [fast ? '\\eta_t' : 'eta']: say(now) }, say: way === 'batch' ? `Round ${round}: ${many} batches push the weights. Row ${row + 1} now gets ${say(seen)} for ${told}, the loss is ${say(loss)}.` : `Round ${round}: row ${row + 1} ${sayPair(was, seen)} for ${told}. The loss is ${say(loss)}.` });
       }
       if (yield frame) break;
     }
@@ -185,7 +188,7 @@ export default {
   params: [
     { id: 'lambda', label: 'Hold weights small', sign: '\\lambda', kind: 'number', min: 0.000001, max: 1, step: 0.000001, def: 0.001, log: true, say: 'A price on large weights. Without it they grow without end when the classes can be separated.' },
     { id: 'rate', label: 'Learning rate', sign: '\\eta', kind: 'number', min: 0.001, max: 10, step: 0.001, def: 0.5, log: true, ways: ['descent', 'batch'], say: 'How far each step goes downhill.' },
-    { id: 'rounds', label: 'Rounds', sign: 'T', kind: 'whole', min: 5, max: 2000, step: 5, def: 200, say: 'How many times all rows are seen. Newton stops by itself, usually after less than ten.' },
+    { id: 'rounds', label: 'Rounds', sign: 'T', kind: 'whole', min: 5, max: 2000, step: 5, def: 200, say: 'How many times all rows are seen. Newton stops by itself, usually after about ten.' },
     { id: 'size', label: 'Rows in a batch', sign: 'm', kind: 'whole', min: 1, max: 512, step: 1, def: 32, ways: ['batch'], say: 'How many rows decide one step.' },
     { id: 'beta', label: 'Momentum', sign: '\\beta', kind: 'number', min: 0, max: 0.99, step: 0.01, def: 0.9, ways: ['batch'], say: 'How much of the last step is kept in the next one.' },
     { id: 'scale', label: 'Bring columns to one scale', kind: 'switch', def: true, say: 'Every column gets mean 0 and deviation 1 before the training.' },
