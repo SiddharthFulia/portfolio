@@ -1,0 +1,15 @@
+/* Settings → Scoreboards, beside what the house has. */
+.sc .hs-note { margin-top: 22px; }
+.sc-game { padding-bottom: 14px; }
+.sc-game .pt-meter { position: absolute; right: 16px; bottom: 7px; left: 14px; height: 2px; }
+.sc-idle { padding: 2px 16px 14px 36px; font-size: 0.875rem; line-height: 1.6; color: rgb(var(--ink-2-c)); }
+.sc-lists { display: grid; justify-items: start; gap: 12px; margin-top: 22px; font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
+.sc-lists .ant-select { width: min(100%, 20rem); min-height: 46px; }
+.sc-card .tb { margin: 14px calc(-1 * var(--hs-pad)) 0; }
+.sc-card .hs-state { min-height: 200px; }
+.sc-wait { display: grid; gap: 16px; margin-top: 26px; }
+.sc-who { display: flex; align-items: center; gap: 12px; }
+.sc-who > :last-child { white-space: nowrap; }
+.sc-who .hs-place { min-width: 30px; width: auto; }
+.sc-more { display: grid; justify-items: start; gap: 18px; }
+.sc-more .tb-pairs { width: 100%; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }

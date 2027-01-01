@@ -1,163 +1,184 @@
 // Settings → Scoreboards tab: what stands on the boards of the games.
 //
-//   • Left:  every game with a board, with a search. Under it its lists, each with
-//            how many are on it, how many this week, and the best one.
-//   • Right: the newest scores of all games, of one game, or one list from the
-//            top. Each line can be taken away, after a question.
+//   • Above: how many scores there are, how many of this week, and in how many games.
+//   • Left:  every game with a score, with a search. The games nobody is on stand below it.
+//   • Right: the newest scores of all games, of one game, or one of its lists from the top.
+//            A score that is opened says more, and can be taken away after a question.
+//            On a narrow window it lies over the games.
 //
 // Nobody is named here: a player is a figure and a number.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Input, Modal } from 'antd'
-import { DeleteOutlined, ReloadOutlined, SearchOutlined, TrophyOutlined } from '@ant-design/icons'
-import { adminScoreboards, adminScoreboardLines, adminScoreboardRemove } from '../../api/ai'
+import { Modal, Select } from 'antd'
+import { DownOutlined, ReloadOutlined } from '@ant-design/icons'
+import { adminScoreboardLines, adminScoreboardRemove, adminScoreboards } from '../../api/ai'
+import useMedia from '../../hooks/useMedia'
 import { notice } from '../../lib/notice'
-import { GAMES_BY_SLUG } from '../arcade/gameRegistry'
-import { BOARDS, nameOf, sayValue } from '../arcade/scoreboard/boards'
+import { plain } from '../../lib/plainError'
+import { BOARDS, clockOf, columnOf, nameOf, sayValue } from '../arcade/scoreboard/boards'
 import Portrait from '../arcade/scoreboard/Portrait'
+import MediaPoster from '../redesign/media/MediaPoster'
+import CategoryRail from '../redesign/ui/CategoryRail'
 import { Bone, Button } from '../ui'
-import '../../styles/picked.css'
+import Beside from './house/Beside'
+import { Figures, Find, Meter, When } from './house/parts'
+import { byLevel, byTitle, count, gameOf, number, whereOf } from './house/say'
+import { NoAnswer, Nothing, Stale } from './house/States'
+import Table, { Pairs } from './house/Table'
+import useAnswer from './house/useAnswer'
+import useChosen from './house/useChosen'
+import './house/house.css'
+import './scores.css'
 
-const titleOf = (game) => GAMES_BY_SLUG[game]?.title ?? game
-const valueOf = (game, v) => (BOARDS[game] ? sayValue(BOARDS[game], v) : v.toLocaleString())
-const levelOf = (game, level) => { const l = BOARDS[game]?.levels?.find((x) => x.key === level); return l?.name ?? l?.label ?? level }
-const listName = ({ game, difficulty, level }) => [level && levelOf(game, level), difficulty].filter(Boolean).join(', ') || 'All'
-const when = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
-const same = (a, b) => a?.game === b?.game && a?.difficulty === b?.difficulty && a?.level === b?.level
+const ALL = 'all', NEWEST = 'newest'
+const valueOf = (game, v) => (BOARDS[game] ? sayValue(BOARDS[game], v) : number(v))
+const keyOf = (l) => `${l.difficulty}|${l.level}`
+const who = (line) => `${nameOf(line.figure)} ${line.number}`.trim()
+const inFront = (el) => el.closest('dialog') ?? document.body
 
-export default function ScoreboardsTab() {
-  const [all, setAll] = useState(null) // { games, lists }
-  const [err, setErr] = useState('')
-  const [query, setQuery] = useState('')
-  const [picked, setPicked] = useState(null) // { game, difficulty, level }, only { game }, or null for the newest of all
-  const [page, setPage] = useState(null) // { lines, more }
-  const [busy, setBusy] = useState(false)
-  const linesRef = useRef(null)
-
-  const loadAll = useCallback(async () => {
-    const { data, error } = await adminScoreboards()
-    setErr(error ?? '')
-    if (data) setAll(data)
-  }, [])
-  useEffect(() => { loadAll() }, [loadAll])
-
-  const asked = useRef(0)
-  const loadLines = useCallback(async (offset = 0) => {
+/** The scores of one choice, fifty at a time. `turn` goes up when everything is asked again. */
+function useLines(of, turn) {
+  const [got, setGot] = useState({ of: null, lines: [], more: false, error: null, status: 0 }), [busy, setBusy] = useState(true), asked = useRef(0)
+  const { game, difficulty, level } = of, key = [game, difficulty, level].join('|')
+  const load = useCallback(async (offset = 0) => {
     const mine = ++asked.current
     setBusy(true)
-    const { data, error } = await adminScoreboardLines({ ...picked, offset })
-    if (mine !== asked.current) return // another list was picked meanwhile
+    const { data, error, status } = await adminScoreboardLines({ game, difficulty, level, offset })
+    if (mine !== asked.current) return // something else was chosen meanwhile
     setBusy(false)
-    if (error) { setErr(error); return }
-    setPage((old) => ({ more: data.more, lines: offset && old ? [...old.lines, ...data.lines] : data.lines }))
-  }, [picked])
-  useEffect(() => { setPage(null); loadLines() }, [loadLines])
+    setGot((old) => {
+      const mineToo = old.of === key
+      if (error) return { of: key, lines: mineToo ? old.lines : [], more: mineToo && old.more, error, status }
+      return { of: key, lines: offset && mineToo ? [...old.lines, ...data.lines] : data.lines, more: data.more, error: null, status: 200 }
+    })
+  }, [game, difficulty, level, key])
+  useEffect(() => { load(); return () => { asked.current += 1 } }, [load, turn])
+  const drop = useCallback((id) => setGot((old) => ({ ...old, lines: old.lines.filter((l) => l.id !== id) })), [])
+  return { ...got, busy, old: got.of !== key, more: got.more ? () => load(got.lines.length) : null, again: () => load(), drop }
+}
 
-  const games = useMemo(() => {
-    const of = (game) => (all?.lists ?? []).filter((l) => l.game === game)
-    return (all?.games ?? []).map((game) => ({ game, title: titleOf(game), lists: of(game), lines: of(game).reduce((n, l) => n + l.lines, 0) }))
-      .sort((a, b) => b.lines - a.lines || a.title.localeCompare(b.title))
-  }, [all])
-  const found = games.filter((g) => g.title.toLowerCase().includes(query.trim().toLowerCase()))
-  const played = found.filter((g) => g.lines), idle = found.filter((g) => !g.lines)
+const Player = ({ line, place }) => <span className="sc-who">{place && <i aria-hidden className="hs-place">{place}</i>}<Portrait id={line.figure} size={34} /><span>{who(line)}</span></span>
+const AT = { key: 'updatedAt', name: 'When', num: true, cell: (l) => <When at={l.updatedAt} /> }
 
-  const pick = (list) => {
-    setPicked((now) => (same(now, list) ? null : list))
-    // On a phone the lines stand below the games.
-    if (window.matchMedia('(max-width: 1023px)').matches) requestAnimationFrame(() => linesRef.current?.scrollIntoView({ block: 'start' }))
+function Scores({ game, lists, turn, onChange }) {
+  const [list, setList] = useState(NEWEST), chosen = lists.find((l) => keyOf(l) === list) ?? null
+  const of = useMemo(() => (!game ? {} : chosen ? { game, difficulty: chosen.difficulty, level: chosen.level } : { game }), [game, chosen?.difficulty, chosen?.level]) // eslint-disable-line react-hooks/exhaustive-deps
+  const page = useLines(of, turn), { title, kind, media, near } = game ? gameOf(game) : {}
+
+  const columns = useMemo(() => [
+    { key: 'who', name: 'Player', cell: (l) => <Player line={l} place={chosen && page.lines.indexOf(l) + 1} /> },
+    !chosen && { key: 'where', name: game ? 'List' : 'Game', cell: (l) => (game ? whereOf(l) || 'All' : <>{gameOf(l.game).title}<small>{whereOf(l)}</small></>) },
+    { key: 'best', name: chosen && BOARDS[game] ? columnOf(BOARDS[game]) : 'Result', num: true, side: true, cell: (l) => valueOf(l.game, l.best) },
+    AT,
+  ].filter(Boolean), [game, chosen, page.lines])
+
+  const remove = (line) => {
+    const over = document.querySelector('.hs-over[open]') // the card on a narrow window: it has an Escape of its own
+    Modal.confirm({
+      ...(over && { getContainer: over, keyboard: false }),
+      title: `Remove ${who(line)} from ${gameOf(line.game).title}?`,
+      content: `${whereOf(line) || 'All'}, best ${valueOf(line.game, line.best)}. This player's place this week and of all time in this list is gone, and it can't be brought back.`,
+      okText: 'Remove', okButtonProps: { danger: true, className: '!min-h-[44px]' }, cancelText: 'Keep it', cancelButtonProps: { className: '!min-h-[44px]' }, focusable: { autoFocusButton: 'cancel' }, centered: true,
+      onOk: async () => {
+        const { error, status } = await adminScoreboardRemove(line.id)
+        if (error && status !== 404) { notice.error(error); return }
+        notice.success(`${who(line)} is off the list`)
+        page.drop(line.id)
+        onChange()
+      },
+    })
   }
-  const remove = (line) => Modal.confirm({
-    title: `Remove ${nameOf(line.figure)} ${line.number} from ${titleOf(line.game)}?`,
-    content: `${listName(line)}, best ${valueOf(line.game, line.best)}. This player's place this week and of all time in this list is gone, and it can't be brought back.`,
-    okText: 'Remove',
-    okButtonProps: { danger: true, className: '!min-h-[44px]' },
-    cancelButtonProps: { className: '!min-h-[44px]' },
-    cancelText: 'Keep it',
-    autoFocusButton: 'cancel',
-    centered: true,
-    onOk: async () => {
-      const { error } = await adminScoreboardRemove(line.id)
-      if (error) { notice.error(error); return }
-      notice.success(`${nameOf(line.figure)} ${line.number} is off the list`)
-      setPage((old) => ({ ...old, lines: old.lines.filter((l) => l.id !== line.id) }))
-      loadAll()
-    },
-  })
+  const more = (l) => (
+    <div className="sc-more">
+      <Pairs of={[
+        ['List', whereOf(l)], ['Best', valueOf(l.game, l.best)], ['It took', l.bestSeconds && l.kind !== 'time' ? clockOf(l.bestSeconds * 1000) : ''],
+        ['Reached', l.bestAt && <When at={l.bestAt} />], ['Best of this week', l.week && l.weekBest != null ? valueOf(l.game, l.weekBest) : ''],
+      ]} />
+      <Button variant="danger" className="!min-h-[44px]" onClick={() => remove(l)}>Remove {who(l)}</Button>
+    </div>
+  )
 
-  const total = games.reduce((n, g) => n + g.lines, 0)
+  const options = [{ key: NEWEST, label: 'Newest' }, ...lists.map((l) => ({ key: keyOf(l), label: whereOf(l) || 'All' }))]
+  const lines = page.old ? [] : page.lines
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border border-line bg-bg/60 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-ink-1"><TrophyOutlined aria-hidden />Scoreboards of the games</h2>
-          <p className="mt-1 text-sm text-ink-2">
-            {all ? `${count(total, 'line', 'lines')} in ${count(games.filter((g) => g.lines).length, 'game', 'games')}, ${count(games.length, 'game has', 'games have')} a board. Scores come from the players' browsers and could be made up.` : 'Loading the boards'}
-          </p>
+    <div className="hs-card sc-card">
+      {game ? (
+        <header className="hs-stage">
+          <MediaPoster slug={media} alt={`A picture of ${title}`} play={false} className="hs-picture" frame={near && { poster: near }} fallback={<span />} />
+          <div><h3>{title}</h3><p>{kind}</p></div>
+        </header>
+      ) : <header><h3>Newest scores</h3><p className="hs-note">Of all games. Choose a game to see its lists.</p></header>}
+      {game && lists.length > 0 && (
+        <div className="sc-lists">
+          {options.length < 6 ? <CategoryRail label="Which scores" value={list} onChange={setList} options={options} small marks={false} />
+            : <Select size="large" aria-label="Which scores" value={list} onChange={setList} options={options.map((o) => ({ value: o.key, label: o.label }))} getPopupContainer={inFront} />}
+          <p>{chosen ? `${count(chosen.lines, 'score', 'scores')}, ${number(chosen.thisWeek)} this week. The best one comes first.` : 'The newest one comes first.'}</p>
         </div>
-        <Button className="!min-h-[44px]" icon={<ReloadOutlined aria-hidden />} onClick={() => { loadAll(); loadLines() }}>Refresh</Button>
-      </div>
-      {err && <p role="alert" className="text-sm text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] [overflow-wrap:anywhere]">{err}</p>}
+      )}
+      {page.old || (page.busy && !page.lines.length) ? <div className="sc-wait" aria-busy><Bone className="h-10" /><Bone className="h-10" /><Bone className="h-10" /><Bone className="h-10" /></div>
+        : page.error && !lines.length ? <NoAnswer status={page.status} what="The scores" onAgain={page.again} />
+          : <Table key={`${game}${list}`} label={game ? `Scores of ${title}` : 'Newest scores'} columns={columns} rows={lines} open={more} busy={page.busy} empty={<p className="hs-none hs-center">Nobody has put a score here yet.</p>} />}
+      {page.error && lines.length > 0 && <p role="alert" className="hs-stale">{plain(page.error)}</p>}
+      {page.more && !page.old && <Button block className="!min-h-[48px] mt-4" loading={page.busy} onClick={page.more}>Show more</Button>}
+    </div>
+  )
+}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-4 items-start">
-        <section aria-label="Games" className="rounded-lg border border-line bg-bg/60 overflow-hidden">
-          <div className="p-3 border-b border-line">
-            <Input allowClear size="large" className="!min-h-[46px] !py-0 !pe-0 [&_.ant-input-clear-icon]:!grid [&_.ant-input-clear-icon]:!h-11 [&_.ant-input-clear-icon]:!w-11 [&_.ant-input-clear-icon]:!place-items-center" prefix={<SearchOutlined aria-hidden />} placeholder="Find a game" aria-label="Find a game" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </div>
-          <div className="p-2 lg:max-h-[640px] lg:overflow-y-auto" data-lenis-prevent>
-            {!all && !err && <Bone className="h-40" />}
-            {played.map(({ game, title, lists, lines }) => (
-              <div key={game} className="mb-2">
-                <Button variant="bare" aria-pressed={same(picked, { game })} onClick={() => pick({ game })} className="picked-glass !flex min-h-[44px] w-full items-center justify-between gap-3 !rounded-xl px-3 text-left hover:bg-ink-1/[0.05]">
-                  <span className="text-sm font-semibold text-ink-1">{title}</span>
-                  <span className="text-xs text-ink-2 tabular-nums">{count(lines, 'line', 'lines')}</span>
-                </Button>
+export default function ScoreboardsTab() {
+  const wide = useMedia('(min-width: 1024px)'), [chosen, choose, back] = useChosen('board', wide)
+  const { data: all, error, status, busy, again } = useAnswer('boards', adminScoreboards), [query, setQuery] = useState(''), [turn, setTurn] = useState(0)
+  const games = useMemo(() => {
+    const lists = new Map()
+    for (const l of all?.lists ?? []) lists.set(l.game, [...(lists.get(l.game) ?? []), l])
+    return (all?.games ?? []).map((id) => { const own = (lists.get(id) ?? []).sort(byLevel); return { id, title: gameOf(id).title, lists: own, lines: own.reduce((n, l) => n + l.lines, 0), week: own.reduce((n, l) => n + l.thisWeek, 0) } })
+      .sort((a, b) => b.lines - a.lines || byTitle(a, b))
+  }, [all])
+  const refresh = () => { again(); setTurn((n) => n + 1) }
+  if (error && !all) return <div className="hs"><section className="hs-panel"><NoAnswer status={status} what="The scoreboards" onAgain={refresh} /></section></div>
+
+  const q = query.trim().toLowerCase(), found = games.filter((g) => g.title.toLowerCase().includes(q)), played = found.filter((g) => g.lines), idle = found.filter((g) => !g.lines)
+  const total = games.reduce((n, g) => n + g.lines, 0), week = games.reduce((n, g) => n + g.week, 0), on = games.filter((g) => g.lines).length, most = games[0]?.lines || 1
+  const id = chosen ?? (wide ? ALL : null), game = id && id !== ALL ? id : null
+  return (
+    <div className="hs sc">
+      <section aria-label="Scoreboards" className="hs-panel hs-lead">
+        <div className="hs-top"><h2 className="text-h3 text-ink-1">Scoreboards</h2><Button variant="subtle" className="hs-icon" aria-label="Refresh" title="Refresh" loading={busy && !!all} icon={<ReloadOutlined />} onClick={refresh} /></div>
+        {all ? <Figures of={[{ name: 'Scores', value: number(total) }, { name: 'New or better this week', value: number(week) }, { name: 'Games with a score', value: number(on), unit: `of ${number(games.length)}`, part: on / (games.length || 1) }]} /> : <Bone className="h-24" />}
+        <p className="hs-note">Scores come from the players' browsers and could be made up.</p>
+        {all && <Stale error={error} />}
+      </section>
+      {all && !total ? <section className="hs-panel"><Nothing head="Nobody has put a score on a board yet">{count(games.length, 'game has', 'games have')} one.</Nothing></section> : (
+        <div className="hs-two">
+          <section aria-label="Games" className="hs-panel hs-side">
+            <div className="hs-tools"><Find label="Find a game" value={query} onChange={setQuery} /></div>
+            <div className="hs-scroll" data-lenis-prevent={wide || undefined}>
+              {!all ? <Bone className="h-64" /> : (
                 <ul>
-                  {lists.map((l) => (
-                    <li key={`${l.difficulty}|${l.level}`}>
-                      <Button variant="bare" aria-pressed={same(picked, l)} onClick={() => pick({ game, difficulty: l.difficulty, level: l.level })} className="picked-glass !flex min-h-[50px] w-full items-center justify-between gap-3 !rounded-xl pl-6 pr-3 text-left hover:bg-ink-1/[0.05]">
-                        <span className="min-w-0 text-sm text-ink-1">
-                          {listName(l)}
-                          <span className="block text-xs text-ink-2 tabular-nums">{l.lines.toLocaleString()} in all, {l.thisWeek.toLocaleString()} this week</span>
-                        </span>
-                        <span className="flex items-center gap-2 text-sm font-semibold text-ink-1 tabular-nums whitespace-nowrap">
-                          <Portrait id={l.best.figure} size={24} />{valueOf(game, l.best.best)}
-                        </span>
+                  {!q && <li><Button variant="bare" aria-pressed={id === ALL} className="hs-row" onClick={() => choose(ALL)}><span className="hs-who"><b>All games</b><span>The newest scores</span></span></Button></li>}
+                  {played.map((g) => (
+                    <li key={g.id}>
+                      <Button variant="bare" aria-pressed={g.id === id} className="hs-row sc-game" onClick={() => choose(g.id)}>
+                        <span className="hs-who"><b>{g.title}</b><span>{count(g.lists.length, 'list', 'lists')}, {number(g.week)} this week</span></span>
+                        <span className="hs-fact"><b>{number(g.lines)}</b><span>{g.lines === 1 ? 'score' : 'scores'}</span></span>
+                        <Meter part={g.lines / most} />
                       </Button>
                     </li>
                   ))}
                 </ul>
-              </div>
-            ))}
-            {idle.length > 0 && <p className="px-3 py-3 text-xs leading-relaxed text-ink-2">Nobody is on these yet: {idle.map((g) => g.title).join(', ')}.</p>}
-            {all && !found.length && <p className="px-3 py-6 text-sm text-ink-2 text-center">No game of that name has a board.</p>}
-          </div>
-        </section>
-
-        <section ref={linesRef} aria-label="Scores" className="scroll-mt-28 rounded-lg border border-line bg-bg/60 overflow-hidden">
-          <header className="px-4 min-h-[60px] py-2 border-b border-line flex flex-wrap items-center justify-between gap-x-3">
-            <h3 className="text-sm font-semibold text-ink-1">{picked?.difficulty !== undefined ? `${titleOf(picked.game)}, ${listName(picked)}, best first` : picked ? `${titleOf(picked.game)}, newest first` : 'Newest scores'}</h3>
-            {picked && <Button variant="subtle" className="!min-h-[44px]" onClick={() => setPicked(null)}>Show all games</Button>}
-          </header>
-          <div className="p-2" aria-busy={busy}>
-            {!page && !err && <Bone className="h-64" />}
-            {page && !page.lines.length && <p className="py-10 text-sm text-ink-2 text-center">Nobody has put a score on a board yet.</p>}
-            <ul>
-              {page?.lines.map((l) => (
-                <li key={l.id} className="flex items-center gap-3 min-h-[56px] pl-2 rounded-lg hover:bg-ink-1/5">
-                  <Portrait id={l.figure} size={34} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-ink-1 tabular-nums">{nameOf(l.figure)} {l.number}</p>
-                    <p className="text-xs text-ink-2">{picked?.difficulty !== undefined ? '' : `${picked ? '' : `${titleOf(l.game)}, `}${listName(l)}, `}<time dateTime={l.updatedAt}>{when(l.updatedAt)}</time></p>
-                  </div>
-                  <p className="text-sm font-semibold text-ink-1 tabular-nums text-right whitespace-nowrap">{valueOf(l.game, l.best)}</p>
-                  <Button variant="bare" className="shrink-0 h-11 w-11 rounded-lg text-ink-2 hover:text-rose-brand hover:bg-ink-1/10" aria-label={`Remove ${nameOf(l.figure)} ${l.number} from ${titleOf(l.game)}`} title="Remove" onClick={() => remove(l)}><DeleteOutlined aria-hidden /></Button>
-                </li>
-              ))}
-            </ul>
-            {page?.more && <Button block className="!min-h-[44px] mt-2" loading={busy} onClick={() => loadLines(page.lines.length)}>Show more</Button>}
-          </div>
-        </section>
-      </div>
+              )}
+              {idle.length > 0 && (
+                <details key={q} open={!!q && !played.length}>
+                  <summary className="hs-rest"><DownOutlined aria-hidden className="hs-turn" />{count(idle.length, 'game', 'games')} nobody is on yet</summary>
+                  <p className="sc-idle">{idle.map((g) => g.title).join(', ')}.</p>
+                </details>
+              )}
+              {all && !found.length && <p className="hs-none hs-center">No game of that name has a board.</p>}
+            </div>
+          </section>
+          <Beside wide={wide} open={!!chosen} onBack={back} back="All games" label="Scores">
+            {id && <Scores key={id} game={game} lists={games.find((g) => g.id === game)?.lists ?? []} turn={turn} onChange={again} />}
+          </Beside>
+        </div>
+      )}
     </div>
   )
 }
