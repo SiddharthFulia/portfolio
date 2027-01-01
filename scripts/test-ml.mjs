@@ -366,14 +366,17 @@ async function one(slug, only, showAll) {
         globalThis.gc(); const use = () => { const m = process.memoryUsage(); return m.heapUsed + m.arrayBuffers; }, base = use(), speed = slow();
         let peak = 0, seen = 0;
         const r = await go(data, { way, params, share: 0 }, 2500 * speed, () => { if (++seen < 6 || seen % 50 === 0) { globalThis.gc(); peak = Math.max(peak, use() - base); } });
-        const where = `cost (${way}, ${data?.n ?? 0} rows${kind})`, says = r.cost.ops / 1e6, timed = await go(data, { way, params, share: 0 }, Math.min(20000, Math.max(3000, says / 10)) * speed), time = timed.cpu / speed, ended = !timed.stopped;
+        const where = `cost (${way}, ${data?.n ?? 0} rows${kind})`, says = r.cost.ops / 1e6, speeds = [speed]; let heard = cpu();
+        // the speed of the machine changes within seconds when others work on it, so it is measured along the way
+        const timed = await go(data, { way, params, share: 0 }, Math.min(20000, Math.max(3000, says / 10)) * speed, () => { if (cpu() - heard > 150) { speeds.push(Math.max(1, bench() / 4.2)); heard = cpu(); } }), after = slow();
+        const time = timed.cpu / Math.min(after, ...speeds), least = timed.cpu / Math.max(speed, after), ended = !timed.stopped;      // the longest and the shortest it may take on a free machine
         if (peak > r.cost.bytes + 1e6) no(`${where}: says ${(r.cost.bytes / 1e6).toFixed(1)} MB, the run holds ${(peak / 1e6).toFixed(1)} MB`);
-        const work = time - 40;                              // the engine needs some 40 ms to make quick code of it, that is no step of the model
+        const work = least - 40;                             // the engine needs some 40 ms to make quick code of it, that is no step of the model
         const over = says / Math.max(20, time);               // below 20 ms the clock says little
         if (ended && time >= 20) far.push(over);
         dear.push({ n: data?.n ?? 0, over: ended ? over : Math.min(over, 10), text: `says ${r.cost.ops.toExponential(1)} steps for ${time.toFixed(0)} ms` });
         if (showAll) shown.push(`cost ${way} ${data?.n ?? 0} × ${data?.d ?? 0}${kind}: says ${says.toFixed(0)} ms, takes ${ended ? '' : 'more than '}${time.toFixed(0)} ms, ${ended ? '' : 'less than '}${over.toPrecision(2)} times`);
-        if (work > says) no(`${where}: says ${r.cost.ops.toExponential(1)} steps, but the run takes ${ended ? '' : 'more than '}${time.toFixed(0)} ms. One step is one nanosecond of this processor, so at least ${(work * 1e6).toExponential(1)}`);
+        if (work > says) no(`${where}: says ${r.cost.ops.toExponential(1)} steps, but the run takes ${ended ? '' : 'more than '}${least.toFixed(0)} ms. One step is one nanosecond of this processor, so at least ${(work * 1e6).toExponential(1)}`);
       }
       const big = dear.slice(-Math.max(1, cases.length - 1)), least = big.reduce((a, c) => (c.over < a.over ? c : a));     // the longest run of that size counts
       for (const c of [...(odd ? [] : dear.slice(0, 1)), least]) if (c.over > 10) notes.push(`cost (${way}, ${c.n} rows): ${c.text}, that is ${c.over.toFixed(0)} times too much. The server and the studio refuse runs by this number, so count what a run usually needs, not the most it could`);
@@ -502,6 +505,7 @@ async function core() {
   { // fields of the stage
     for (const [key, view] of [['plane', { points: { x: [1, 2], y: [1, 2], c: [0, -1] }, axes: { x: 'a', y: 'b' }, none: 'Noise' }], ['series', { x: [1, 2], lines: [{ label: 'a', y: [1, 2], mute: true }], rug: [1, 1.5], whole: true }], ['graph', { nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }], edges: [[1, 2]], directed: true }], ['pictures', { w: 1, h: 1, count: 2, values: new Uint8Array(2), cols: 1, gap: 0, tone: 'one-sided' }]]) { const w = C.checkView(key, view); ok(!w.length, `checkView ${key}: ${w[0]}`); }
     ok(C.checkView('graph', { nodes: [{ id: 1, x: 0, y: 0 }], edges: [], directed: 'yes' }).length === 1, 'graph.directed must be yes or no');
+    { const line = (await load('src/ml/models/linear-regression/page.js')).default, model = (await load('src/ml/models/linear-regression/model.js')).default, told = C.checkPage({ ...line, stage: { ...line.stage, names: { class: 'kind', none: 'not seen yet', classes: ['a'], other: 'b' } } }, { model }).filter((w) => w.includes('stage.names')); ok(told.length === 1 && told[0].includes('other'), `stage.names: ${told.join(' | ')}`); }
     ok(C.checkView('pictures', { w: 1, h: 1, count: 1, values: new Uint8Array(1), tone: 'two-sided' }).length === 1, 'pictures.tone may only be one-sided');
   }
   { // what a model's code reaches for outside itself
