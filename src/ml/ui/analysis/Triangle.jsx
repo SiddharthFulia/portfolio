@@ -6,7 +6,7 @@ import * as S from './say.js'
 import { WithNumbers } from './parts.jsx'
 import { useWidth } from './use.js'
 
-const MOST = 14
+const MOST = 14, two = (v) => (Number.isFinite(v) ? num(Math.round(v * 100) / 100 + 0) : '–') // + 0: never −0
 const fill = (v) => (Number.isFinite(v) ? `color-mix(in oklab, var(--ml-${v < 0 ? 'cool' : 'warm'}) ${Math.round(Math.min(1, Math.abs(v)) ** 0.9 * 92)}%, var(--mla-none))` : 'transparent')
 
 /** The columns worth showing: [places in L.bonds.shown]. */
@@ -23,8 +23,8 @@ export default function Triangle({ L }) {
   if (n < 2) return null
   const label = Math.min(190, Math.max(96, w * 0.3)), cell = Math.max(18, Math.min(52, Math.floor((w - label) / n))), inside = cell >= 34, high = n * cell, cut = Math.floor((label - 12) / 7.4)
   const short = (t) => (t.length > cut ? `${t.slice(0, cut - 1).trimEnd()}…` : t)
-  const say = (a, b) => { const v = at(a, b), sign = signed[list[a] * s + list[b]]; return !Number.isFinite(v) ? 'can’t be compared' : `${num(v, 2)}${sign ? (Math.abs(v) < 0.05 ? ', no link' : v > 0 ? ', rise together' : ', move against each other') : ''}` }
-  const table = () => ({ head: ['', ...list.map((_, a) => name(a))], rows: list.map((_, a) => [name(a), ...list.map((__, b) => num(at(a, b), 2))]) })
+  const say = (a, b) => { const v = at(a, b), sign = signed[list[a] * s + list[b]]; const [p, q] = [a, b].map((i) => L.columns[shown[list[i]]].of); return !Number.isFinite(v) ? (p && p === q ? 'two categories of one column' : 'can’t be compared') : `${two(v)}${sign ? (Math.abs(v) < 0.05 ? ', no link' : v > 0 ? ', rise together' : ', move against each other') : ''}` }
+  const table = () => ({ head: ['', ...list.map((_, a) => name(a))], rows: list.map((_, a) => [name(a), ...list.map((__, b) => two(at(a, b)))]) })
   return (
     <WithNumbers name="what goes together" table={table}>
       <div className="mla-tri" ref={box}>
@@ -36,7 +36,7 @@ export default function Triangle({ L }) {
                 {list.slice(0, a).map((__, b) => { const v = at(a, b); return (
                   <g key={b} onPointerEnter={() => set([a, b])} onPointerDown={() => set([a, b])}>
                     <rect x={b * cell + 1} y={a * cell + 1} width={cell - 2} height={cell - 2} rx={Math.min(6, cell / 5)} style={{ fill: fill(v) }} data-lit={(over && over[0] === a && over[1] === b) || undefined} />
-                    {inside && Number.isFinite(v) && <text className="mla-in" x={b * cell + cell / 2} y={a * cell + cell / 2 + 4} textAnchor="middle" data-strong={Math.abs(v) > 0.55 || undefined}>{num(v, 2)}</text>}
+                    {inside && Number.isFinite(v) && <text className="mla-in" x={b * cell + cell / 2} y={a * cell + cell / 2 + 4} textAnchor="middle" data-strong={Math.abs(v) > 0.55 || undefined}>{two(v)}</text>}
                   </g>
                 ) })}
               </g>

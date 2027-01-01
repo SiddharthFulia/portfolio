@@ -648,7 +648,7 @@ export function* lookAt({ X, y = null, n, d, columns = [], target = null, classe
       work += n;
     }
     info.filled = missing?.[j] ?? 0;
-    out.columns.push({ j, name: String(c.name ?? `x${j + 1}`), classes: c.classes ?? null, ...info });
+    out.columns.push({ j, name: String(c.name ?? `x${j + 1}`), classes: c.classes ?? null, of: c.of ?? null, unit: c.unit ?? null, ...info });
     cols.push({ kind, values, k: c.classes?.length ?? 0 });
     done++; work += m;
     if (work > 2e5) { work = 0; yield { done, of, what: 'columns' }; }
@@ -667,7 +667,7 @@ export function* lookAt({ X, y = null, n, d, columns = [], target = null, classe
   for (let a = 0; a < s; a++) {
     values[a * s + a] = out.columns[shown[a]].constant ? NaN : 1; signed[a * s + a] = part[a].kind === 'class' ? 0 : 1;
     for (let b = 0; b < a; b++) {
-      const t = bond(part[a], part[b]);
+      const own = out.columns[shown[a]].of, t = own !== null && own === out.columns[shown[b]].of ? { value: NaN, sign: false } : bond(part[a], part[b]); // two categories of one column always push each other away
       values[a * s + b] = values[b * s + a] = t.value; signed[a * s + b] = signed[b * s + a] = t.sign ? 1 : 0;
       if (Math.abs(t.value) >= 0.9) { const pair = { a: shown[b], b: shown[a], value: t.value, sign: t.sign }; if (Math.abs(t.value) > 0.9999999 && part[a].kind === part[b].kind) same.push(pair); else strong.push(pair); }
       work += take; if (work > 1e6) { work = 0; yield { done: d + Math.floor((a * d) / s), of, what: 'bonds' }; }

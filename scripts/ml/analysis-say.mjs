@@ -119,6 +119,14 @@ export default ({ A, is, yes, loadSet, makeRng }) => {
     'say: the table': async () => {
       const look = async (id) => A.finish(A.lookAt(await loadSet(id))), p = await look('penguins'), w = await look('wine')
       is('penguins', S.table(p), '333 rows and 4 columns of numbers. The answer is “species”, one of 3 classes. Nothing is missing.')
+      const towns = ['N', 'S', 'E'], mixed = [{ name: 'size', kind: 'number' }, { name: 'rooms', kind: 'number' }, ...towns.map((k) => ({ name: `town = ${k}`, kind: 'number', of: 'town' }))]
+      const made = (columns, row, n = 60) => A.finish(A.lookAt({ X: Float64Array.from(Array.from({ length: n }, (_, i) => row(i)).flat()), y: null, n, d: columns.length, columns })), hot = (i) => towns.map((_, k) => +(i % 3 === k)), sizes = Array.from({ length: 60 }, (_, i) => 40 + ((i * 37) % 60))
+      const flats = made(mixed, (i) => [sizes[i], 1 + (i % 5), ...hot(i)]), first = (L) => S.table(L).split('.')[0]
+      is('the columns of the visitor are counted', S.table(flats), '60 rows and 3 columns, 2 of numbers and 1 of categories. There is no answer to predict, only rows to compare. Nothing is missing.')
+      is('only categories', first(made(mixed.slice(2), hot)), '60 rows and 1 column of categories'); is('with dates', first(made([...mixed, { name: 'day', kind: 'number', unit: 'date' }], (i) => [sizes[i], 1 + (i % 5), ...hot(i), i])), '60 rows and 4 columns, 2 of numbers, 1 of categories and 1 of dates')
+      is('two columns of one name stay two', S.ownColumns([{ name: 'a', kind: 'number' }, { name: 'a', kind: 'number' }]).length, 2)
+      is('a category is yes or no', S.spread(flats.columns[2]), 'Yes in 33% of the rows, no in the others.'); yes(`categories of one column are no pair: ${S.bonds(flats)}`, !/“town = .” and “town = .”/.test(S.bonds(flats))); is('one column of categories', S.bonds(made(mixed.slice(2), hot)), 'With one column there is nothing to compare.')
+      const sexes = made([mixed[0], ...['a', 'b'].map((k) => ({ name: `sex = ${k}`, kind: 'number', of: 'sex' }))], (i) => [sizes[i], +(i % 5 < 2), +(i % 5 >= 2)]); is('no advice to drop a category', S.notes(sexes).filter((n) => n.act === 'drop').length, 0); yes(`scales name the column: ${S.notes(sexes).find((n) => n.id === 'scales')?.title}`, /^“size” is spread about \d+ times as wide as the yes or no columns of “sex”\.$/.test(S.notes(sexes).find((n) => n.id === 'scales')?.title))
       is('balance', S.balance(p), 'Most common is Adelie with 44% of the rows, rarest Chinstrap with 20%. Always answering Adelie would be right in 44% of the rows. A model has to beat that.')
       is('bonds', S.bonds(p), 'The columns “flipper length” and “body mass” rise together clearly (0.87). That is the strongest pair.')
       const twin = A.finish(A.lookAt({ X: Float64Array.from({ length: 40 }, (_, i) => (i % 2 ? 2 : 1) * (i >> 1)), y: null, n: 20, d: 2, columns: ['a', 'b'] }))

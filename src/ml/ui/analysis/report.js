@@ -107,7 +107,7 @@ const looksAt = (f, { m, unit, words, photo = null }) => photo ? places(m, photo
 
 const fact = (name, value) => (value === null || value === undefined || value === '' ? '' : html`<div><dt>${name}</dt><dd>${value}</dd></div>`)
 function data({ facts: f, data: t, result }) {
-  const n = t?.n ?? (f.at?.n ?? 0), names = f.columns, train = result.n?.train ?? result.rows?.train?.length, test = result.n?.test ?? result.rows?.test?.length, asks = f.kind === 'class' || f.kind === 'number'
+  const n = t?.n ?? (f.at?.n ?? 0), own = S.ownColumns(t?.columns), names = own.length ? own.map((c) => c.name) : f.columns, train = result.n?.train ?? result.rows?.train?.length, test = result.n?.test ?? result.rows?.test?.length, asks = f.kind === 'class' || f.kind === 'number'
   return html`<section><h2>Data</h2><dl>${fact('Table', t?.title)}${n > 0 && fact('Rows', `${big(n)}${test ? `: ${big(train)} to learn from, ${big(test)} held back` : asks ? ', none held back' : ''}`)}
 ${asks && fact('To be answered', up(S.bare(f.target)) + (S.unitOf(f.target) ? `, in ${S.unitOf(f.target)}` : ''))}${f.kind === 'class' && fact('Classes', f.classes.length > 12 ? `${f.classes.slice(0, 12).join(', ')} and ${f.classes.length - 12} more` : f.classes.join(', '))}
 ${names.length > 0 && fact(t?.picture ? 'Columns' : S.count(names.length, 'column'), t?.picture ? `${big(names.length)} brightness values of a picture` : names.length > 24 ? `${names.slice(0, 24).join(', ')} and ${big(names.length - 24)} more` : names.join(', '))}</dl></section>`

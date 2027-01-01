@@ -3,19 +3,13 @@
 // A sentence never says more than its numbers: where there are too few rows to tell, it says that.
 // Tests: scripts/ml/analysis-say.mjs
 import { num, words } from '../../stage/fmt.js'
+import { percent } from '../parts/percent.js'
 
+export { percent }
 const ok = Number.isFinite
 const big = (n) => Math.round(n).toLocaleString('en-US')
 /** 1 row, 3 rows, 1,204 rows */
 export const count = (n, one = 'row', many = `${one}s`) => `${big(n)} ${n === 1 ? one : many}`
-/** 0.985 → 98.5%. Never 100% when something is missing, and never 0% when there is something. */
-export function percent(v, digits = 1) {
-  if (!ok(v)) return 'unknown'
-  const p = v * 100, by = 10 ** digits, r = Math.round(p * by) / by
-  if (r >= 100 && v < 1) return `${(100 - 1 / by).toFixed(digits)}%`
-  if (r <= 0 && v > 0) return `under ${1 / by}%`
-  return `${Math.abs(p) >= 10 && Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r) : r}%`
-}
 /** A difference of two shares: 0.125 → 12.5 points, 0.01 → 1 point */
 export const points = (v) => { const r = Math.round(Math.abs(v) * 1000) / 10; return r === 0 && v !== 0 ? 'less than 0.1 points' : `${r} ${r === 1 ? 'point' : 'points'}` }
 /** a, b and c — at most `most` of them, then “and 4 more”. */
@@ -269,9 +263,15 @@ export function groupTraits(m, { columns }, names, g = 0) {
 
 /* ── The table before the training ── */
 
+/** The columns as the visitor knows them: [{ name, kind }]. One of categories that became a yes or no column for each (`of`) counts once. */
+export function ownColumns(columns) {
+  const own = new Map()
+  for (const [j, c] of (columns ?? []).entries()) { const name = String(c?.of ?? c?.name ?? c ?? `x${j + 1}`), key = c?.of ? `of ${name}` : j; if (!own.has(key)) own.set(key, { name, kind: c?.of || c?.kind === 'class' ? 'categories' : c?.unit === 'date' ? 'dates' : 'numbers' }) }
+  return [...own.values()]
+}
 export function table(L) {
-  const numbers = L.columns.filter((c) => c.kind === 'number').length, classes = L.d - numbers, t = L.target
-  const what = classes === 0 ? `${count(numbers, 'column')} of numbers` : numbers === 0 ? `${count(classes, 'column')} of classes` : `${count(numbers, 'column')} of numbers and ${big(classes)} of classes`
+  const own = ownColumns(L.columns), t = L.target, kinds = ['numbers', 'categories', 'dates'].map((kind) => [kind, own.filter((c) => c.kind === kind).length]).filter(([, n]) => n)
+  const what = `${count(own.length, 'column')}${kinds.length === 1 ? ` of ${kinds[0][0]}` : `, ${listOf(kinds.map(([kind, n]) => `${big(n)} of ${kind}`))}`}`
   const gone = L.columns.reduce((a, c) => a + c.missing, 0)
   return join(`${count(L.n)} and ${what}.`, t ? (t.kind === 'class' ? `The answer is ${column(t.name)}, one of ${count(L.balance.k, 'class', 'classes')}.` : `The answer is ${column(t.name)}, a number${ok(t.min) ? ` from ${num(t.min)} to ${value(t.max, t.name)}` : ''}.`) : 'There is no answer to predict, only rows to compare.', gone ? `${cap(count(gone, 'value is', 'values are'))} missing.` : 'Nothing is missing.')
 }
@@ -281,9 +281,12 @@ export function balance(L) {
   const even = b.least >= b.most * 0.8
   return join(list.length === 2 && !even ? `${percent(b.share, 0)} of the rows are ${named(c[list[0].i])}, ${percent(b.least / L.n, 0)} ${named(c[list[1].i])}.` : even ? `The ${list.length === 2 ? 'two classes have' : `${big(list.length)} classes have`} about equally many rows.` : `Most common is ${named(c[list[0].i])} with ${percent(b.share, 0)} of the rows, rarest ${named(c[list.at(-1).i])} with ${percent(b.least / L.n, 0)}.`, `Always answering ${named(c[list[0].i])} would be right in ${percent(b.share, 0)} of the rows. A model has to beat that.`)
 }
+/** One category of a column, as 1 and 0. */
+export const yesNo = (c) => !!c.of && [c.min, c.max].every((v) => v === 0 || v === 1)
 export function spread(c) {
   if (!c.n) return 'This column is empty.'
   if (c.kind === 'class') { const top = [...c.counts].reduce((b, v, i, a) => (v > a[b] ? i : b), 0); return c.constant ? `Always ${named(c.classes?.[top])}.` : `${count(c.distinct, 'class', 'classes')}. Most common is ${named(c.classes?.[top])}, ${percent(c.counts[top] / c.n, 0)}.` }
+  if (yesNo(c)) return c.constant ? `Always ${c.min ? 'yes' : 'no'}.` : `Yes in ${percent(c.mean, 0)} of the rows, no in the others.`
   if (c.constant) return `Always ${value(c.min, c.name)}.`
   if (c.q1 === c.q3) return `From ${num(c.min)} to ${value(c.max, c.name)}. At least half of the values are ${num(c.q1)}.`
   return `From ${num(c.min)} to ${value(c.max, c.name)}. Half of the values lie between ${num(c.q1)} and ${num(c.q3)}.`
@@ -293,7 +296,7 @@ export function bonds(L) {
   if (s < 2) return 'With one column there is nothing to compare.'
   let best = null
   for (let a = 0; a < s; a++) for (let b = a + 1; b < s; b++) { const v = values[a * s + b]; if (ok(v) && (!best || Math.abs(v) > Math.abs(best.v))) best = { a: shown[a], b: shown[b], v, sign: signed[a * s + b] } }
-  if (!best) return 'None of these columns can be compared: they never change.'
+  if (!best) return ownColumns(L.columns).length < 2 ? 'With one column there is nothing to compare.' : 'None of these columns can be compared: they never change.'
   const A = column(L.columns[best.a].name), B = column(L.columns[best.b].name), a = Math.abs(best.v), size = num(a, a > 0.99 ? 4 : 2)
   if (a < 0.05) return 'Between the columns there is no link to be seen.'
   if (a < 0.2) return `No two columns have much to do with each other. The closest are ${A} and ${B} (${size}).`
@@ -325,7 +328,7 @@ export function notes(L) {
   if (id.length) add('row-number', 'care', id.map((x) => x.j), many(id, (x) => `${col(x.j)} counts the rows.`, (l) => `${l} count the rows.`), 'A model can learn the order of your file from it, and that says nothing about new rows. Leave it out, unless it is a time.', 'drop')
   const twins = L.same.filter((p) => !c[p.a].constant)
   if (twins.length) add('same', 'care', [...new Set(twins.map((p) => p.b))], twins.length === 1 ? `${col(twins[0].a)} and ${col(twins[0].b)} say exactly the same.` : `${big(twins.length)} pairs of columns say exactly the same, for example ${col(twins[0].a)} and ${col(twins[0].b)}.`, 'One of them is enough.', 'drop')
-  if (L.n < 50 || (t && L.n < 5 * L.d)) add('few-rows', 'care', [], L.n < 50 ? `There ${verb(L.n, 'is', 'are')} only ${count(L.n)}.` : `There are ${big(L.n)} rows for ${big(L.d)} columns.`, L.n < 50 ? 'A few rows more or less will change the result. Look at the range of a score, not only at the score.' : 'A model can find patterns in so many columns that are only chance. Take fewer columns, or a model with a penalty.')
+  if (L.n < 50 || (t && L.n < 5 * L.d)) add('few-rows', 'care', [], L.n < 50 ? `There ${verb(L.n, 'is', 'are')} only ${count(L.n)}.` : `There are ${big(L.n)} rows for ${big(L.d)} columns${ownColumns(L.columns).length < L.d ? ', each category counted as one' : ''}.`, L.n < 50 ? 'A few rows more or less will change the result. Look at the range of a score, not only at the score.' : 'A model can find patterns in so many columns that are only chance. Take fewer columns, or a model with a penalty.')
   if (L.balance && !t.constant) {
     const b = L.balance, names = t.classes, top = [...b.counts].indexOf(b.most), rare = [...b.counts].map((n, i) => ({ n, i })).filter((e) => e.n > 0 && e.n < 10)
     if (b.share >= 0.8) add('balance', 'care', [], `${percent(b.share, 0)} of the rows are ${named(names[top])}.`, `A model that always says ${named(names[top])} is already right that often. Judge it by how many of the others it finds.`)
@@ -336,8 +339,8 @@ export function notes(L) {
   if (holes.length) add('missing', 'care', holes.map((x) => x.j), many(holes, (x) => `${col(x.j)} has no value in ${count(x.missing)} of ${big(L.n)}.`, (l) => `${big(holes.length)} columns have gaps: ${l}.`), 'Most models need a number everywhere. Fill the gaps with the middle value, or leave out the rows or the column.')
   if (filled.length) add('filled', 'hint', filled.map((x) => x.j), many(filled, (x) => `${col(x.j)} had ${count(x.filled, 'gap', 'gaps')} that ${verb(x.filled, 'was', 'were')} filled.`, (l) => `Gaps were filled in ${big(filled.length)} columns: ${l}.`), 'The filled values are guesses. Where there are many, trust that column less.')
   if (L.repeated && L.d >= 3) add('repeated', 'hint', [], L.repeated === 1 ? 'One row is an exact copy of another one.' : `${big(L.repeated)} rows are exact copies of others.`, 'A copy among the held-out rows makes the score look a little too good.')
-  const s = L.scales
-  if (s && s.times >= 20) add('scales', 'hint', [s.small, s.large], `${col(s.large)} is spread ${s.times >= 1e4 ? 'many thousand' : `about ${big(Number(s.times.toPrecision(1)))}`} times as wide as ${col(s.small)}.`, 'Models that measure distances or go downhill need columns of similar size. Scale them. Trees do not mind.', 'scale')
+  const s = L.scales, sets = (j) => c.filter((x) => x.of === c[j].of).length, wide = (j) => (c[j].of ? `The yes or no ${sets(j) > 1 ? 'columns' : 'column'} of ${column(c[j].of)}` : col(j))
+  if (s && s.times >= 20) add('scales', 'hint', [s.small, s.large], `${wide(s.large)} ${c[s.large].of && sets(s.large) > 1 ? 'are' : 'is'} spread ${s.times >= 1e4 ? 'many thousand' : `about ${big(Number(s.times.toPrecision(1)))}`} times as wide as ${wide(s.small).replace(/^The/, 'the')}.`, 'Models that measure distances or go downhill need columns of similar size. Scale them. Trees do not mind.', 'scale')
   const tail = c.filter((x) => x.kind === 'number' && !x.constant && x.far > 0 && Math.abs(x.skew) < 2 && !x.rowNumber)
   if (tail.length) add('far', 'hint', tail.map((x) => x.j), many(tail, (x) => `${col(x.j)} has ${count(x.far, 'value', 'values')} far away from all others.`, (l) => `${big(tail.length)} columns have values far away from all others: ${l}.`), 'Check that they are no typing mistakes. Straight-line models let such rows pull them away.')
   const skew = c.filter((x) => x.kind === 'number' && !x.constant && Math.abs(x.skew) >= 2 && x.distinct > 10).sort((a, b) => Math.abs(b.skew) - Math.abs(a.skew))

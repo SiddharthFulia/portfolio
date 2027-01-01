@@ -132,6 +132,7 @@ export default function Look({ data: given, onColumn = null }) {
       </section>
       <section className="mla-row">
         <h3 className="text-h3">{L.d === 1 ? 'The column' : 'The columns'}</h3>
+        {L.columns.some((c) => c.of) && <p className="ml-small">A column of categories stands here as yes or no for each category. This is how the model gets it.</p>}
         <Columns L={L} data={data} />
       </section>
       {L.d > 1 && L.bonds.shown.length > 1 && (
