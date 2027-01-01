@@ -409,11 +409,20 @@ async function one(slug, only, showAll) {
     }
     const promise = (data, way, params) => { const i = inputOf(data); return model.cost({ n: i.n, d: i.d, params: cleanParams(model, params), way, classes: i.classes, look: false }).ops / 1e6; };
     /** A run on the clock, in ms of a free machine: the shortest and the longest it may have taken, and the share of its own steps that it went. */
-    const clock = async (data, way, params, limit) => {
+    const once = async (data, way, params, limit) => {
       const first = slow(), speeds = [first]; let heard = cpu(), share = 1;
       const r = await go(data, { way, params, share: 0 }, limit * first, (f) => { if (f.phase !== 'done' && f.of > 0) share = Math.min(1, f.step / f.of); if (cpu() - heard > 150) { speeds.push(Math.max(1, bench() / 4.2)); heard = cpu(); } }), after = slow();
       return { short: r.cpu / Math.max(first, after), long: r.cpu / Math.min(after, ...speeds), ended: !r.stopped, share };
     };
+    /** cost() does not know the world, so the one counts where the run takes longest. */
+    const places = model.worlds ? await Promise.all(model.worlds.map((w) => open(w.id))) : null;
+    const clock = async (data, way, params, limit) => {
+      if (!places) return once(data, way, params, limit);
+      let worst = null; for (const place of places) { const t = await once(place, way, params, limit); if (!worst || t.short > worst.short) worst = t; }
+      return worst;
+    };
+    /** Without rows the run is made longer by its rounds. */
+    const turns = most ? null : model.params.find((p) => p.kind === 'whole' && ['episodes', 'moves', 'pulls', 'rounds'].includes(p.id) && (p.id !== 'episodes' || !model.params.some((q) => q.id === 'moves')));
     let tried = 0, least = Infinity, top = 0; const refused = [];
     for (const way of ways) {
       let n = odd ? Math.min(main?.n ?? 0, most) : Math.min(2000, most);
@@ -421,11 +430,17 @@ async function one(slug, only, showAll) {
         const t = await clock(table(n, true), way, {}, 3000); if (t.ended && t.long >= 300 && t.long <= 1000) break;
         const next = Math.max(small, Math.min(most, Math.round(n * (t.ended ? Math.max(0.15, Math.min(10, 450 / Math.max(20, t.long))) : 0.2)))); if (next === n) break; n = next;
       }
+      const base = turns ? { [turns.id]: turns.def } : {};
+      for (let k = 0; k < 5 && turns; k++) {
+        const t = await clock(main, way, base, 3000); if (t.ended && t.long >= 300 && t.long <= 1000) break;
+        const was = base[turns.id], next = Math.max(turns.min, Math.min(turns.max, Math.round(was * (t.ended ? Math.max(0.15, Math.min(10, 450 / Math.max(20, t.long))) : 0.2)))); if (next === was) break; base[turns.id] = next;
+      }
       const plain = odd || (await clock(table(n, true), way, {}, 5000)).short >= (await clock(table(n, false), way, {}, 5000)).short;      // the table that takes longer
       const trials = [[null], ...model.params.filter((p) => !p.ways || p.ways.includes(way)).flatMap((p) => (p.kind === 'choice' ? p.choices.map(([id]) => id) : p.kind === 'switch' ? [true, false] : p.kind === 'text' ? [] : [p.min, p.max]).filter((v) => v !== p.def).map((v) => [p.id, v]))];
       for (const [id, v] of trials) {
-        const params = id ? { [id]: v } : {}; let m = n, data = table(m, plain), says = promise(data, way, params);
+        const params = { ...base, ...(id ? { [id]: v } : {}) }; let m = n, data = table(m, plain), says = promise(data, way, params);
         while (m > small && says > 1500) { m = Math.max(small, Math.floor(m / 2)); data = table(m, plain); says = promise(data, way, params); }      // a dear setting gets fewer rows
+        while (turns && id !== turns.id && params[turns.id] > turns.min && says > 1500) { params[turns.id] = Math.max(turns.min, Math.floor(params[turns.id] / 2)); says = promise(data, way, params); }
         const limit = Math.min(15000, Math.max(300, says * 10)), cut = limit < says * 10;
         const low = (t) => { const all = !t.ended && cut && t.share > 0.02 ? t.short / t.share : t.short; return all > 120 ? (all - 40) / says : 0; }, high = (t) => (t.ended ? (says / Math.max(20, t.long)) * t.share : 0);
         let t;
@@ -434,7 +449,7 @@ async function one(slug, only, showAll) {
           if (low(t) > 2 || high(t) > 20) { const u = await clock(data, way, params, limit); if (low(t) > 2 ? low(u) < low(t) : high(u) < high(t)) t = u; }    // twice, and the milder one counts
         } catch (e) { refused.push(`${id} = ${v}: ${e.message}`); continue; }
         tried++; const ratio = says / Math.max(20, t.long); if (t.ended && t.long >= 20) { least = Math.min(least, ratio); top = Math.max(top, ratio); }
-        const text = `${way ?? 'run'}, ${id ? `${id} = ${v}` : 'usual settings'}, ${data?.n ?? 0} × ${data?.d ?? 0}: says ${says.toFixed(0)} ms, takes ${t.ended ? '' : 'more than '}${t.short.toFixed(0)} to ${t.long.toFixed(0)} ms, ${(100 * t.share).toFixed(0)}% of the steps`;
+        const text = `${way ?? 'run'}, ${id ? `${id} = ${v}` : 'usual settings'}, ${turns ? `${params[turns.id]} ${turns.id}` : `${data?.n ?? 0} × ${data?.d ?? 0}`}: says ${says.toFixed(0)} ms, takes ${t.ended ? '' : 'more than '}${t.short.toFixed(0)} to ${t.long.toFixed(0)} ms, ${(100 * t.share).toFixed(0)}% of the steps`;
         if (showAll) shown.push(text);
         if (low(t) > 2) { const s = `${text}: ${low(t).toFixed(1)} times too LOW`; no(s); process.send({ alert: s }); } else if (high(t) > 20) notes.push(`${text}: ${high(t).toFixed(0)} times too high`);
       }
