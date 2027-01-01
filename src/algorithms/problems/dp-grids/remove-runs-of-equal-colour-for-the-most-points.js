@@ -211,23 +211,21 @@ int mostPoints(const string& row) {
       },
       code: {
         python: `
-def most_points(row):
-    known = {}
+from functools import cache
 
+def most_points(row):
+    @cache                                                   # keeps every answer
     def best(lo, hi, wait):
         if lo > hi:
             return 0
         while hi > lo and row[hi - 1] == row[hi]:
             hi -= 1
             wait += 1
-        if (lo, hi, wait) in known:
-            return known[lo, hi, wait]
         top = (wait + 1) ** 2 + best(lo, hi - 1, 0)          #@ cash
         for i in range(lo, hi - 1):
             if row[i] == row[hi]:
                 top = max(top, best(lo, i, wait + 1) + best(i + 1, hi - 1, 0))   #@ join
-        known[lo, hi, wait] = top                            #@ known
-        return top
+        return top                                           #@ known
 
     return best(0, len(row) - 1, 0)                          #@ end
 `,
