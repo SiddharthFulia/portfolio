@@ -17,7 +17,7 @@ export default {
     { id: 'seed', title: 'Few starts', say: 'The rows are sorted into squares as wide as the window. One climber starts in the middle of every square that is not empty, in place of all its rows.', eq: ['seeds'], ways: ['bins'] },
     { id: 'climb', title: 'The climb', say: 'In each round all climbers go to the mean of their window. The steps are long on a slope and short near the peak, without anybody choosing a rate. Who hardly moves any more stands still.', eq: ['shift', 'flat'] },
     { id: 'join', title: 'Who is together?', say: 'With the Gaussian window, ends at the same place are one peak. With the flat window the best end is kept and all others within its radius go, then the next best.', eq: ['peak'] },
-    { id: 'done', title: 'Back home', say: 'The rows return to their places in the colour of their peak. The ground shows from where one gets to which peak.', eq: ['peak'] },
+    { id: 'done', title: 'Back home', say: 'The rows return to their places in the colour of their peak. The ground shows which peak each place belongs to.', eq: ['peak'] },
   ],
   math: [
     { id: 'density', title: 'The density', tex: t`\hat f(x) = \frac{1}{n\, (2\pi h^2)^{d/2}} \sum_{i=1}^{n} \exp\!\left( -\frac{\lVert x - x_i \rVert^2}{2 h^2} \right)`, say: 'One bell of width h on every row, all added up. This is called a kernel density estimate. The flat window has domes in place of bells, as shown in the derivation.', signs: [[t`\hat f(x)`, 'estimated density at place x'], ['x_i', 'row i'], ['h', 'width of the window'], ['n', 'number of rows'], ['d', 'number of columns']] },
@@ -25,7 +25,7 @@ export default {
     { id: 'flat', title: 'The shift, flat window', tex: t`x \leftarrow m(x) = \frac{1}{N(x)} \sum_{\lVert x - x_i \rVert \le h} x_i`, say: 'The plain mean of the rows within the radius. All others count nothing.', signs: [['N(x)', 'how many rows are within h of x'], ['h', 'radius of the window']] },
     { id: 'slope', title: 'The slope of the log density', tex: t`\frac{\partial \log \hat f}{\partial x_j} = \frac{m_j(x) - x_j}{h^2}`, say: 'Column by column, the way to the mean is the slope times h². This is the heart of the method: nobody has to work out a derivative, the mean is one.', signs: [['x_j', 'column j of the place'], ['m_j(x)', 'column j of the mean']] },
     { id: 'seeds', title: 'The starts', tex: t`\{\, h \cdot \operatorname{round}(x_i / h) : i = 1, \dots, n \,\}`, say: 'Every row is rounded to the middle of its square. Equal places are kept once.', signs: [['h', 'side of a square, the same as the width of the window'], ['n', 'how many rows are rounded']] },
-    { id: 'peak', title: 'Groups', tex: t`x_i \text{ and } x_j \text{ in one group} \;\Longleftrightarrow\; \lim_{t \to \infty} x_i^{(t)} = \lim_{t \to \infty} x_j^{(t)}`, say: 'Two rows belong together when they climb to the same peak. In the run, ends closer than a tenth of h count as the same.', signs: [[t`x_i^{(t)}`, 'where row i stands after t steps']] },
+    { id: 'peak', title: 'Groups', tex: t`x_i \text{ and } x_j \text{ in one group} \;\Longleftrightarrow\; \lim_{t \to \infty} x_i^{(t)} = \lim_{t \to \infty} x_j^{(t)}`, say: 'Two rows belong together when they climb to the same peak. In the run, a climber stands still when its step is shorter than a thousandth of h, and ends closer than a tenth of h count as the same.', signs: [[t`x_i^{(t)}`, 'where row i stands after t steps']] },
     { id: 'rule', title: 'A first width', tex: t`h = s\, n^{-1/(d+4)}, \qquad h_{\text{flat}} = h \sqrt{d + 2}`, say: 'Scott\'s rule for columns with deviation 1: the more rows, the finer one may look. It is made for drawing a density, so the setting s makes it narrower or wider. A flat window of radius h times √(d + 2) spreads as far as a bell of width h.', signs: [['s', 'part of that width, set below the picture']] },
   ],
   derive: [
@@ -39,12 +39,12 @@ export default {
   ],
   flow: {
     tex: t`\frac{dx}{dt} = \nabla \log \hat f(x), \qquad x_{t+1} = x_t + h^2\, \nabla \log \hat f(x_t)`,
-    say: 'This is a true gradient flow. Each row moves along the steepest way up the log density, and a shift is Euler\'s step of length h² for it. A round cloud with variance σ² shows what that means. Blurred by the window its variance is σ² + h², the slope of the log is −(x − μ) / (σ² + h²), and the equation can be solved: the distance to the peak shrinks like exp(−t / (σ² + h²)). One shift multiplies it by σ² / (σ² + h²), which is always between 0 and 1. So the steps never jump over the peak, and a narrow window climbs slowly. On Three blobs 30 % of the width of Scott\'s rule takes 195 rounds, 150 % takes 11. The dashed line is the flow, worked out with the Runge-Kutta method, and the full one the steps.',
+    say: 'This is a true gradient flow. Each row moves along the steepest way up the log density, and a shift is Euler\'s step of length h² for it. A round cloud with variance σ² shows what that means. Blurred by the window its variance is σ² + h², the slope of the log is −(x − μ) / (σ² + h²), and the equation can be solved: the distance to the peak shrinks like exp(−t / (σ² + h²)). One shift multiplies it by σ² / (σ² + h²), which is always between 0 and 1. So in such a cloud the steps never jump over the peak, and a narrow window climbs slowly. On Three blobs 30 % of the width of Scott\'s rule takes 195 rounds, 150 % takes 11. With the flat window the way to the mean follows the slope of the density of domes in the same way, only the length of the step changes from place to place. The dashed line is the flow, worked out with the Runge-Kutta method, and the full one the steps.',
     signs: [['t', 'time, one shift lasts h²'], [t`\sigma^2`, 'variance of the round cloud in the example'], [t`\mu`, 'its centre']],
     view: 'flow',
   },
   ways: {
-    gauss: { say: 'The window has no edge: near rows count much and far ones next to nothing. Every row climbs to its own end.', good: 'The density is smooth, so there are no false stops on the way. This is the method whose flow is drawn.', bad: 'In every round each climber meets all rows. 2,000 rows with eight columns took 7.3 seconds of processor time.' },
+    gauss: { say: 'The window has no edge: near rows count much and far ones next to nothing. Every row climbs to its own end.', good: 'The density is smooth, so it has no edges that make false peaks. Each shift is exactly a step of length h² on the log density.', bad: 'In every round each climber meets all rows. 2,000 rows with eight columns took 7.3 seconds of processor time.' },
     flat: { say: 'All rows within the radius weigh the same. This is the window of scikit-learn, and the answers agree.', good: 'Only the squares around a climber are asked, and it ends after a finite number of steps. The same 2,000 rows took 0.7 seconds.', bad: 'The density has edges, and that can make false peaks. Each row goes to the nearest peak in the end, not to the one it climbed to.' },
     bins: { say: 'Few climbers start from the middles of the filled squares. All rows go to the nearest peak in the end.', good: '100,000 rows in two columns took 1.2 seconds.', bad: 'Some starts end beside a peak and make a group too many. On Three blobs it finds a fourth group.' },
   },
@@ -57,12 +57,12 @@ export default {
   ],
   bad: [
     'Slow. Twice the rows are four times the work.',
-    'Long or bent groups break into pieces, because their ridge has several tops. Two moons become five groups.',
+    'Long or bent groups break into pieces, because their ridge has several tops. With the Gaussian window Two moons become five groups.',
     'One width for the whole table: what is right for a crowded place is too narrow for a thin one.',
     'With many columns the rows lie so far apart that an estimated density means little.',
   ],
   mistakes: [
-    'Choosing too narrow a window. On Three blobs, 30 % of the width of Scott\'s rule gives 27 groups, and 15 of them are a single row.',
+    'Choosing too narrow a window. On Three blobs, 30 % of the width of Scott\'s rule gives 27 groups, and 15 of them are a single row. One of the 27 is no peak at all, its four rows stopped on ground that is nearly flat.',
     'Leaving the columns at different scales. One window then has to fit metres and millimetres.',
     'Reading every small group as a find. A stray row has its own little peak. On Two groups with strays, five of nine groups are one row.',
     'Setting the two windows to the same number. A flat window of radius h sees less than a bell of width h.',

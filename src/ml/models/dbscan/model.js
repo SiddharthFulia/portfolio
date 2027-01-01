@@ -60,7 +60,7 @@ function painter({ X, n, d, columns, show, S }) {
   const spot = (r) => [X[r * d + u], flat ? 0 : X[r * d + v]], thick = 0.08 * (box.y1 - box.y0);
   return {
     rows,
-    first: () => ({ title: d > 2 ? `Two of ${d} columns` : 'Points and groups', points: { x, y, c: new Int16Array(rows.length).fill(-1) }, axes, ...(d <= 2 ? { field: { w, h, ...box, c: ground.slice() } } : {}) }),
+    first: () => ({ none: 'no group yet', title: d > 2 ? `Two of ${d} columns` : 'Points and groups', points: { x, y, c: new Int16Array(rows.length).fill(-1) }, axes, ...(d <= 2 ? { field: { w, h, ...box, c: ground.slice() } } : {}) }),
     colours: (label) => Int16Array.from(rows, (r) => label[r]),
     /** The more neighbours, the larger the point. Those not counted yet are smallest. */
     sizes: (near) => Float32Array.from(rows, (r) => near[r]),
@@ -134,8 +134,9 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     const under = curve.filter((v) => v <= eps).length / curve.length;
     Object.assign(open, {
       eq: 'reach', put: { m: least, '\\varepsilon': say(eps) }, views: { plane: paint.first(), 'series:reach': chart(), bars: paint.bars(size, n) },
-      say: pick && bend > 0 ? `The sorted distances bend at ${say(bend)}. That becomes eps, and ${Math.round(under * 100)} % of the points have ${least} points that near.`
-        : `${Math.round(under * 100)} % of the points have ${least} points within eps = ${say(eps)}, themselves counted. The curve bends at ${say(bend)}.`,
+      say: n < least ? `There are only ${points(n)}, and a crowd needs ${least}. So nobody can be a core point here.`
+        : pick && bend > 0 ? `The sorted distances bend at ${say(bend)}. That becomes eps, and ${Math.round(under * 100)} % of the points have ${points(least)} that near.`
+        : `${Math.round(under * 100)} % of the points have ${points(least)} within eps = ${say(eps)}, themselves counted. The curve bends at ${say(bend)}.`,
     });
   }
   if (yield open) return pack();
@@ -222,7 +223,7 @@ function* train({ X, n, d, columns, params, way, show, look }) {
           const i = latest.r;
           over = yield {
             phase: 'grow', step, of, eq: 'chain', put: { '\\varepsilon': say(eps) }, values: values(left),
-            say: `Group ${g + 1} reaches ${latest.joined.length} more from core point ${i + 1}. It has ${points(size[g])} now, and ${left} are left.`,
+            say: `Group ${g + 1} reaches ${latest.joined.length} more from core point ${i + 1}. It has ${points(size[g])} now, and ${left} ${left === 1 ? 'is' : 'are'} left.`,
             views: { plane: { rings: paint.ring(i, eps), marks: paint.mark(i), lit: paint.lit(fresh), links: paint.links(i, latest.joined, g), points: { c: paint.colours(label) }, ...paint.field() }, bars: paint.bars(size, left) },
           };
           fresh = []; since = 0; latest = null;
@@ -236,8 +237,8 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     for (let i = 0; i < n; i++) if (label[i] >= 0 && !core[i]) border++;
     const poor = size.length < 2 || left > n / 2, hint = poor && !pick && bend > 0 && Math.abs(bend / eps - 1) > 0.1 ? ` The curve bends at ${say(bend)}: try that.` : '';
     Object.assign(last, {
-      eq: 'noise', put: { '\\varepsilon': say(eps) }, say: `${size.length} ${size.length === 1 ? 'group' : 'groups'}: ${points(found)} inside, ${border} on the border, ${left} near no core point. Those are noise.${hint}`,
-      views: { plane: { rings: null, marks: null, lit: null, links: null, points: { c: paint.colours(label), size: null }, ...paint.field() }, bars: paint.bars(size, left) },
+      eq: 'noise', put: { '\\varepsilon': say(eps) }, say: `${!size.length ? `No group: nobody is a core point, so all ${n} points are noise.` : `${size.length} ${size.length === 1 ? 'group' : 'groups'}: ${points(found)} inside, ${border} on the border, ${left ? `${left} near no core point. ${left === 1 ? 'That is' : 'Those are'} noise.` : 'and nobody is left over as noise.'}`}${hint}`,
+      views: { plane: { none: 'noise', rings: null, marks: null, lit: null, links: null, points: { c: paint.colours(label), size: null }, ...paint.field() }, bars: paint.bars(size, left) },
     });
   }
   yield last;
@@ -261,8 +262,9 @@ export default {
   where: ['browser', 'server'],
   cost({ n, d, params, way, look }) {
     const one = 2 + 0.9 * Math.min(d, 8), curve = look || params.pick ? Math.max(Math.min(n * n, 1e7), 6e7) * 1.5 : 0;
-    // which part of all rows lies in the cells around a point: three cells of side eps in each of up to three columns
-    const part = way === 'brute' ? 1 : Math.min(1, params.scale ? (3 * params.eps) / 4 : 0.5) ** Math.min(3, d);
+    // which part of all rows is compared with a point: three cells of side eps in each of up to three columns. With more columns the cells hold
+    // rows that are far away in the others, so nobody finds enough neighbours early, and groups make the cells fuller than chance would
+    const reach = d > 3 && params.pick ? Math.max(params.eps, 0.25 * Math.sqrt(d)) : params.eps, part = way === 'brute' ? 1 : Math.min(1, params.scale ? (d > 3 ? 1.7 : 0.75) * reach : 0.5) ** Math.min(3, d);
     return { ops: n * Math.min(n, 60 + part * n) * one * (way === 'brute' ? 2.6 : 1.5) + n * (2500 + 60 * d) + curve + (look ? 3e8 + 100 * 1200 * 50 : 0) + 1e5, bytes: 8 * n * d * 3 + 60 * n + 2e6 + (look ? 1.2e7 + 40 * n : 0) };
   },
   grads: 'none: points are counted and joined, nothing is made smaller and there is no slope to follow',

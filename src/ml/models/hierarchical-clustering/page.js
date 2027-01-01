@@ -17,7 +17,7 @@ export default {
     { id: 'walk', title: 'Walk', say: 'From some group to its nearest one, from there again to the nearest one. The distances along this walk only get shorter.', eq: ['chain'], ways: ['chain'] },
     { id: 'find', title: 'Find a pair', say: 'Two groups are chosen: the closest of all pairs, or the two at the end of the chain that are nearest to each other.', eq: ['pair', 'chain'] },
     { id: 'join', title: 'Join', say: 'The two become one group, and the table gets its distances to all others. They follow from the old distances alone, by one formula.', eq: ['update'] },
-    { id: 'sort', title: 'Sort', say: 'The chain finds low and high joins mixed. Sorted by height they are the joins that closest pair first would have made.', eq: ['order'], ways: ['chain'] },
+    { id: 'sort', title: 'Sort', say: 'The chain finds low and high joins mixed. Sorted by height they are the joins that closest pair first would have made, as long as no two distances are equal.', eq: ['order'], ways: ['chain'] },
     { id: 'cut', title: 'Cut', say: 'A line comes down from the top of the tree. Each join that it passes falls apart into its two halves.', eq: ['cut'] },
     { id: 'done', title: 'Done', say: 'Every row has a group. A last number says how well the heights in the tree repeat the true distances.', eq: ['cophenetic'] },
   ],
@@ -43,7 +43,7 @@ export default {
     { tex: t`\lVert \mu - \mu_C \rVert^2 = \frac{|A|}{|A|+|B|} \lVert \mu_A - \mu_C \rVert^2 + \frac{|B|}{|A|+|B|} \lVert \mu_B - \mu_C \rVert^2 - \frac{|A|\,|B|}{(|A|+|B|)^2} \lVert \mu_A - \mu_B \rVert^2`, say: 'The way from a third group C to the common mean. It is the same calculation again: the rows are now the two means with the weights |A| and |B|.' },
     { tex: t`d_{(AB)C}^2 = \frac{2\, (|A|+|B|)\, |C|}{|A|+|B|+|C|}\, \lVert \mu - \mu_C \rVert^2 = \frac{(|A|+|C|)\, d_{AC}^2 + (|B|+|C|)\, d_{BC}^2 - |C|\, d_{AB}^2}{|A|+|B|+|C|}`, say: 'Multiply by 2(|A| + |B|)|C| / N and write every squared way as its own d². No mean is left in the formula, so the table of distances is all that is needed.' },
     { tex: t`d_{AB} \le d_{AC} \le d_{BC} \;\Longrightarrow\; d_{(AB)C}^2 \ge \frac{(|A|+|C|) + (|B|+|C|) - |C|}{|A|+|B|+|C|}\, d_{AC}^2 = d_{AC}^2`, say: 'Put the smaller d² in for the larger one, and for the one that is taken away. So a joined group is never nearer to C than its nearer half was. For minimum, maximum and mean this is clear at once.' },
-    { tex: t`A, B \text{ nearest to each other} \;\Longrightarrow\; \text{they stay so until they are joined}`, say: 'Joins elsewhere bring nothing nearer to A or B. So it does not matter when such a pair is joined, and the chain may join it at once. Sorted by height, both ways give the same tree.' },
+    { tex: t`A, B \text{ nearest to each other} \;\Longrightarrow\; \text{they stay so until they are joined}`, say: 'Joins elsewhere bring nothing nearer to A or B. So it does not matter when such a pair is joined, and the chain may join it at once. Sorted by height, both ways give the same tree. Only when distances are equal several trees are right, and each way may pick another one.' },
   ],
   flow: {
     say: 'There is no differential equation here. No number is turned a little at a time: the run jumps from n groups to n − 1, and a pair that was joined is never parted again. The calculus that is really there is one condition. The middle of a group lies where the derivative of its sum of squares is zero, and Ward\'s distance and its update follow from that.',
@@ -56,14 +56,14 @@ export default {
   good: [
     'One run gives the groups for every k. On the blobs the cut for 2 groups leaves one blob alone and joins the other two.',
     'The tree shows groups inside groups, which one list of labels can\'t.',
-    'The distance of the nearest two rows follows rings and arms: on the two rings and on the two spirals it finds both groups without a mistake.',
-    'There is no chance in it. The same rows always give the same tree.',
+    'The distance of the nearest two rows follows rings and arms: it found both groups without a mistake in 24 of 25 tables of two rings, and in all 25 of two spirals.',
+    'There is no chance in it. The same table always gives the same tree. In another order the rows give another tree only when some distances are equal, as on a grid.',
   ],
   bad: [
     'A join is never undone. A wrong one near the bottom stays in every cut above it.',
     'The table needs memory for every pair of rows, so 5,000 rows are the most here.',
-    'The nearest two rows are one weak bridge: on the three blobs they give groups of 298, 1 and 1 rows, and an adjusted Rand index of 0.00. Ward, mean and farthest rows all reach 1.00.',
-    'Ward looks for round groups. On the two rings its index is 0.02.',
+    'The nearest two rows are one weak bridge: on the three blobs of this page they give groups of 298, 1 and 1 rows, and an adjusted Rand index of 0.00. The other three reach 1.00. As a mean of 25 such tables it is 0.63 against 0.98 for Ward.',
+    'Ward looks for round groups. On the two rings its index is nearly 0.',
   ],
   mistakes: [
     'Choosing the distance between groups by habit. It matters more than the number of groups.',

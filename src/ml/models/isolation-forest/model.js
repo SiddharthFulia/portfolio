@@ -141,7 +141,7 @@ function* train({ X, n, d, columns, params, way, rng, show, look, data }) {
   }) return pack();
   if (yield {
     phase: 'sample', step: ++step.now, of, eq: 'expected', put: { n: say(size) }, values: start,
-    say: size < n ? `The first tree gets ${say(size)} rows by chance out of ${say(n)}. The tree may be ${count(deepest, 'cut')} deep at most.` : `The first tree gets all ${say(n)} rows, there are not more. The tree may be ${count(deepest, 'cut')} deep at most.`,
+    say: size < n ? `The first tree gets ${say(size)} rows by chance out of ${say(n)}. The tree may be ${count(deepest, 'cut')} deep at most.` : `The first tree gets all ${say(n)} rows, there are no more. The tree may be ${count(deepest, 'cut')} deep at most.`,
     views: { plane: { lit: size < n ? paint.lit(taken) : null } },
   }) return pack();
 
@@ -194,10 +194,10 @@ function* train({ X, n, d, columns, params, way, rng, show, look, data }) {
   const { s, limit } = limitNow(), values = { loss: change, path };
   let strays = 0;
   for (const v of s) if (v > limit) strays++;
-  const part = `${say((100 * strays) / n)}%`;
+  const part = `${say((100 * strays) / n)} %`;
   if (yield {
     phase: 'limit', step: ++step.now, of, eq: 'limit', put: { t: say(limit) }, values,
-    say: params.auto ? `The limit is 0.5, the score of a row with the expected path. ${count(strays, 'row lies', 'rows lie')} above it, ${part} of all.` : !strays ? `Many rows have the same score of ${say(limit)}, so none of them lies above the limit.` : `The limit is laid so that ${say(100 * params.share)}% of the rows lie above it: at ${say(limit)}. ${strays === 1 ? 'This is' : 'These are'} ${count(strays, 'row')}.`,
+    say: params.auto ? `The limit is 0.5, the score of a row with the expected path. ${count(strays, 'row lies', 'rows lie')} above it, ${part} of all.` : !strays ? `Many rows have the same score of ${say(limit)}, so none of them lies above the limit.` : `The limit is laid so that ${say(100 * params.share)} % of the rows lie above it: at ${say(limit)}. ${strays === 1 ? 'This is' : 'These are'} ${count(strays, 'row')}.`,
     views: { plane: { points: paint.kinds(s, limit), marks: null }, bars: paint.hist(s, limit) },
   }) return pack(limit);
   yield {

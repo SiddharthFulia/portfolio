@@ -1,7 +1,7 @@
 // Hierarchical clustering from below: every row begins as a group of its own, and the two nearest groups are joined until one is left.
 // Two ways to find the next pair, closest pair first and the chain of nearest neighbours. Both end at the same tree.
 import { apply, standardise } from '../../core/data.js';
-import { columnsOf, fieldOf, fitTo, say, someRows } from '../../core/fit.js';
+import { columnsOf, fieldOf, fitTo, readable, say, someRows } from '../../core/fit.js';
 
 /** The distance from the joined group A ∪ B to another group C, out of the distances before: a = d(A,C), b = d(B,C), c = d(A,B); u, v, w rows in A, B, C. */
 const HOW = {
@@ -202,7 +202,7 @@ function painter({ X, n, d, columns, show, kind, S, tree, order }) {
   const bracket = (i, tone) => { const a = tree.a[i], b = tree.b[i], h = tree.h[i]; return [[px[a], py[a], px[a], h, tone], [px[a], h, px[b], h, tone], [px[b], h, px[b], py[b], tone]]; };
   return {
     box,
-    points: () => ({ points: { x, y, c: new Int32Array(rows.length).fill(-1) }, axes: { x: columns[u], y: flat ? 'all on one line' : columns[v] } }),
+    points: () => ({ none: 'no group yet', points: { x, y, c: new Int32Array(rows.length).fill(-1) }, axes: { x: columns[u], y: flat ? 'all on one line' : columns[v] } }),
     colours: (c) => ({ c: Int32Array.from(rows, (r) => c[r]) }),
     /** The line that is measured: between the nearest or farthest rows, or between the means. */
     line(one, two, mean, size, x0, y0) {
@@ -214,7 +214,7 @@ function painter({ X, n, d, columns, show, kind, S, tree, order }) {
       for (const p of one) for (const q of two) { let s = 0; for (let j = 0; j < d; j++) { const e = S.X[p * d + j] - S.X[q * d + j]; s += e * e; } if (kind === 'single' ? s < best : s > best) { best = s; pair = [p, q]; } }
       return [...spot(pair[0]), ...spot(pair[1])];
     },
-    bare: () => ({ title: n <= DRAWN + 1 ? 'The tree of joins' : `The tree of joins, the highest ${DRAWN}`, points: feet ? { x: Float64Array.from({ length: n }, (_, r) => place(r)), y: new Float64Array(n), c: new Int32Array(n).fill(-1) } : { x: [], y: [] }, box: room(0), axes: { x: 'the rows, in the order of the tree', y: 'height of the join' }, links: [] }),
+    bare: () => ({ none: 'no group yet', title: n <= DRAWN + 1 ? 'The tree of joins' : `The tree of joins, the highest ${DRAWN}`, points: feet ? { x: Float64Array.from({ length: n }, (_, r) => place(r)), y: new Float64Array(n), c: new Int32Array(n).fill(-1) } : { x: [], y: [] }, box: room(0), axes: { x: 'the rows, in the order of the tree', y: 'height of the join' }, links: [] }),
     /** The tree so far: `list` holds the numbers of the joins, the last one is new. The picture grows with it. */
     grown(list) {
       const last = list[list.length - 1], some = list.length > DRAWN ? Array.from(list).sort((a, b) => a - b).slice(-DRAWN) : list, links = [];
@@ -239,7 +239,7 @@ function painter({ X, n, d, columns, show, kind, S, tree, order }) {
   };
 }
 
-const people = (v) => (v === 1 ? '1 row' : `${v} rows`);
+const people = (v) => (v === 1 ? '1 row' : `${say(v)} rows`), listed = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 
 function* train({ X, n, d, columns, params, way, show, look }) {
   const kind = params.linkage, how = HOW[kind], square = kind === 'ward', S = standardise(X, n, d, params.scale), Z = S.X, base = basesOf(n);
@@ -269,20 +269,20 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     const tree = treeOf(n, joins), order = orderOf(tree), k = params.gap ? byGap(tree) : wanted, { labels, nodes } = cutAt(tree, order, k);
     return { tree, order, k, nodes, state: { Z, labels, n, d, mean: S.mean, scale: S.scale, heights: tree.h.slice(-30), fit: 0 } };
   };
-  const names = (s) => (count[s] === 1 ? `row ${s + 1}` : `the group of row ${s + 1} (${count[s]} rows)`);
+  const names = (s) => (count[s] === 1 ? `row ${s + 1}` : `the group of row ${s + 1} (${people(count[s])})`);
 
   for (let p = 0; p < P; p++) {
     if (p === 0) {
       const begin = { phase: 'measure', step: 0, of, values: { loss: 0, height: 0 } };
       if (look) {
-        Object.assign(begin, { say: `${n} rows are ${n} groups. Every pair is measured: ${(n * (n - 1)) / 2} distances.`, eq: 'distance', put: { n } });
+        Object.assign(begin, { say: `${people(n)} are ${say(n)} groups. Every pair is measured: ${n === 2 ? '1 distance' : `${readable((n * (n - 1)) / 2)} distances`}.`, eq: 'distance', put: { n } });
         begin.views = { plane: paint.points(), 'plane:tree': paint.bare(), bars: paint.bars([], []), matrix: beginning() };
       }
       if ((over = yield begin)) break;
     }
     measure(Z, n, d, D, base, square, parts[p], parts[p + 1]);
     step++;
-    if (P > 1 && p < P - 1 && (over = yield { phase: 'measure', step, of, values: { loss: 0, height: 0 }, ...(look ? { say: `The distances of the first ${parts[p + 1]} rows are measured.`, eq: 'distance', put: { n } } : {}) })) break;
+    if (P > 1 && p < P - 1 && (over = yield { phase: 'measure', step, of, values: { loss: 0, height: 0 }, ...(look ? { say: `The distances of the first ${people(parts[p + 1])} are measured.`, eq: 'distance', put: { n } } : {}) })) break;
   }
   function beginning() {
     const m = Math.min(n, 7), values = new Float64Array(m * m), names = Array.from({ length: m }, (_, i) => `row ${i + 1}`);
@@ -343,7 +343,7 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     }
     back = over = yield {
       phase: 'join', step, of, eq: 'update', put: table?.put ?? { 'd_{AB}': say(height) }, values: { loss: error, height },
-      say: `${cap(labelled[0])} and ${labelled[1]} become one group at height ${say(height)}. ${n - m === 1 ? 'One group is left.' : `${n - m} groups are left.`}`,
+      say: `${cap(labelled[0])} and ${labelled[1]} become one group at height ${say(height)}. ${n - m === 1 ? 'One group is left.' : `${say(n - m)} groups are left.`}`,
       views: { plane: { points: paint.colours(colour), links: [...web, ...pair], lit: null }, 'plane:tree': treeNow(m), bars: paint.bars(high, left), ...(table ? { matrix: table.view } : {}) },
     };
   }
@@ -397,21 +397,21 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     return added;
   }
   if (look) {
-    if (way === 'chain') { if (yield { phase: 'sort', step, of, say: `The chain joined near groups in any order. Sorted by height its ${n - 1} joins make the same tree as closest pair first.`, eq: 'order', put: { h: say(end.tree.h[n - 2]) }, values: { loss: error, height: end.tree.h[n - 2] }, views: { bars: paint.bars(Array.from(end.tree.h), Array.from(end.tree.h, (_, i) => n - 1 - i)) } }) return state; }
+    if (way === 'chain') { if (yield { phase: 'sort', step, of, say: `The chain joined near groups in any order. Sorted by height its ${n === 2 ? 'one join makes' : `${say(n - 1)} joins make`} the tree of closest pair first, if no distances are equal.`, eq: 'order', put: { h: say(end.tree.h[n - 2]) }, values: { loss: error, height: end.tree.h[n - 2] }, views: { bars: paint.bars(Array.from(end.tree.h), Array.from(end.tree.h, (_, i) => n - 1 - i)) } }) return state; }
     for (let c = Math.min(2, k); c <= k; c++) {
       const part = cutAt(end.tree, end.order, c), line = heightOf(end.tree, c), sizes = paint.sizes(part.nodes);
       step++;
       if (yield {
         phase: 'cut', step, of, eq: 'cut', put: { t: say(line), k: c }, values: values(c),
-        say: c === 1 ? `The cut lies above the last join. All ${n} rows are one group.` : `The cut comes down to ${say(line)}: ${c} groups, the largest with ${people(Math.max(...sizes))}, the smallest with ${people(Math.min(...sizes))}.`,
+        say: c === 1 ? `The cut lies above the last join. All ${people(n)} are one group.` : `The cut comes down to ${say(line)}: ${c} groups, ${Math.max(...sizes) === Math.min(...sizes) ? `each with ${people(sizes[0])}` : `the largest with ${people(Math.max(...sizes))}, the smallest with ${people(Math.min(...sizes))}`}.`,
         views: { plane: { points: paint.colours(part.labels), field: paint.area({ ...state, labels: part.labels }), links: null, lit: null }, 'plane:tree': paint.cut(c, part, line), bars: paint.bars(Array.from(end.tree.h), Array.from(end.tree.h, (_, i) => n - 1 - i), line) },
       }) return state;
     }
   }
   const last = { phase: 'done', step: Math.max(step, of), of, values: values(k) };
   if (look) {
-    const sizes = paint.sizes(end.nodes), list = sizes.length > 6 ? `${sizes.slice(0, 6).join(', ')} …` : sizes.join(', '), gap = k > 1 ? end.tree.h[n - k] - end.tree.h[n - k - 1 < 0 ? 0 : n - k - 1] : 0;
-    Object.assign(last, { eq: 'cophenetic', put: { r: say(state.fit) }, say: `${params.gap ? `The longest gap, ${say(gap)}, leaves ${k} ${k === 1 ? 'group' : 'groups'}` : `${k} ${k === 1 ? 'group' : 'groups'}`} of ${list} rows. Heights in the tree and true distances correlate with ${say(state.fit)}.` });
+    const sizes = paint.sizes(end.nodes), list = k === 1 ? say(n) : sizes.length > 6 ? `${sizes.slice(0, 6).map((v) => say(v)).join(', ')} …` : listed(sizes.map((v) => say(v))), gap = k > 1 ? end.tree.h[n - k] - end.tree.h[n - k - 1 < 0 ? 0 : n - k - 1] : 0;
+    Object.assign(last, { eq: 'cophenetic', put: { r: say(state.fit) }, say: `${params.gap ? (k === 1 ? 'There is no gap between the last joins, so they leave one group' : `The longest gap, ${say(gap)}, leaves ${k} groups`) : `${k} ${k === 1 ? 'group' : 'groups'}`} of ${list} rows. ${state.fit === 0 ? 'All heights or all distances are equal, so there is no correlation.' : `Heights in the tree and true distances correlate with ${say(state.fit)}.`}` });
   }
   yield last;
   return state;
@@ -435,7 +435,7 @@ export default {
   where: ['browser', 'server'],
   cost({ n, d, look }) {
     const pairs = (n * (n - 1)) / 2, pictures = look ? 21 * 72 * 54 * n * (d + 2) + 120 * n * 40 + pairs * 3 * (d + 2) : 0;
-    return { ops: (pairs * (2.2 * d + 8) + n * n * 32) * (look ? 2 : 1) + Math.min(n, 2000) ** 2 * (1.2 * d + 8) + n * d * 40 + pictures + 2e5, bytes: 8 * pairs + 24 * n * d + 260 * n + 2e6 + (look ? 2e7 + 400 * n : 0) };
+    return { ops: 1.4 * (pairs * (2.2 * d + 8) + n * n * 32) * (look ? 2 : 1) + Math.min(n, 2000) ** 2 * (1.2 * d + 8) + n * d * 40 + pictures + 2e5, bytes: 8 * pairs + 24 * n * d + 260 * n + 2e6 + (look ? 2e7 + 400 * n : 0) };
   },
   grads: 'none: nothing here goes downhill. Each join is the best one of a list that is looked through.',
   train,

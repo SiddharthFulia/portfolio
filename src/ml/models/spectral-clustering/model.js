@@ -52,7 +52,7 @@ function painter({ X, n, d, columns, show, S, graph }) {
   const colour = (a) => { let m = 0; for (const r of rows) m = Math.max(m, Math.abs(a[r])); return Float64Array.from(rows, (r) => (m > 0 ? a[r] / m : 0)); };
   return {
     box, rows, axes,
-    points: () => ({ points: { x, y, c: new Int32Array(rows.length).fill(-1) }, axes }),
+    points: () => ({ none: 'no group yet', points: { x, y, c: new Int32Array(rows.length).fill(-1) }, axes }),
     groups: (labels) => ({ c: Int32Array.from(rows, (r) => labels[r]), v: null }),
     shade: (a) => ({ c: null, v: colour(a) }),
     area: (state) => fieldOf((G, q) => predict(state, G, q), box, 72, 54, { d, show, base: S.mean, classes: true }),
@@ -70,7 +70,7 @@ function painter({ X, n, d, columns, show, S, graph }) {
       return { title, rows: big, cols: big, values: sum, tone: 'one-sided' };
     },
     map([a, b], [na, nb], labels = null) {
-      const px = pick(a), py = pick(b), out = { points: { x: px, y: py }, axes: { x: na, y: nb } };
+      const px = pick(a), py = pick(b), out = { none: 'no group yet', points: { x: px, y: py }, axes: { x: na, y: nb } };
       if (!labels) { out.points.c = new Int32Array(rows.length).fill(-1); out.marks = null; return out; }
       const k = Math.max(...labels) + 1, s = Array.from({ length: k }, () => [0, 0, 0]);
       for (let i = 0; i < n; i++) { const m = s[labels[i]]; m[0] += a[i]; m[1] += b[i]; m[2]++; }
@@ -256,12 +256,12 @@ function* heat({ graph, plain, paint, labels, made, warmth: { dt, stops }, n }) 
   u[hot] = sum / (mass(hot) || 1);
   for (let i = 0; i < n; i++) size[labels[i]]++;
   const means = () => { const s = new Float64Array(made); for (let i = 0; i < n; i++) s[labels[i]] += u[i] / size[labels[i]]; return s; };
-  const at = [0], mean = [means()], own = labels[hot], share = labels.reduce((s, g, i) => s + (g === own ? mass(i) : 0), 0), high = 1.5 * (sum / (share || 1)), few = Math.min(made, 8), units = (v) => (v < 0.001 ? 'less than 0.001' : say(v));
+  const at = [0], mean = [means()], own = labels[hot], share = labels.reduce((s, g, i) => s + (g === own ? mass(i) : 0), 0), high = 1.5 * (sum / (share || 1)), few = Math.min(made, 8), units = (v) => (v < 0.001 ? 'less than 0.001' : say(v)), unit = (v) => (units(v) === '1' ? 'unit' : 'units');
   const views = (more) => ({
     'plane:heat': { title: `Heat on the graph, full colour from ${say(high)} on`, points: { v: Float64Array.from(paint.rows, (r) => Math.min(high, u[r]) / high) }, ...more },
     series: { title: 'Mean heat of each group', x: at.slice(), lines: Array.from({ length: few }, (_, g) => ({ label: `group ${g + 1}`, y: mean.map((m) => m[g]), tone: TONES[g] })) },
   });
-  yield { phase: 'heat', eq: 'heat', put: { t: 0 }, say: `To see why it works: row ${hot + 1} gets all the heat, ${say(u[hot])} units, and the edges carry it on.`, views: views({ links: paint.links(Infinity) }) };
+  yield { phase: 'heat', eq: 'heat', put: { t: 0 }, say: `To see why it works: row ${hot + 1} gets all the heat, ${say(u[hot])} ${unit(u[hot])}, and the edges carry it on.`, views: views({ links: paint.links(Infinity) }) };
   for (let s = 1; s <= stops[stops.length - 1]; s++) {
     slope(u, k1); for (let i = 0; i < n; i++) z[i] = u[i] + (dt / 2) * k1[i];
     slope(z, k2); for (let i = 0; i < n; i++) z[i] = u[i] + (dt / 2) * k2[i];
@@ -276,7 +276,7 @@ function* heat({ graph, plain, paint, labels, made, warmth: { dt, stops }, n }) 
     at.push(s * dt); mean.push(m);
     yield {
       phase: 'heat', eq: 'heat', put: { t: say(s * dt) }, views: views(),
-      say: other < 0 ? `At time ${say(s * dt)} ${units(low) === units(top) ? `all rows have ${units(top)}` : `the rows have ${units(low)} to ${units(top)}`} units of heat.` : `At time ${say(s * dt)} ${warm} units. The ${made > 2 ? 'warmest other group' : 'other group'} has ${units(m[other])} on average.`,
+      say: other < 0 ? `At time ${say(s * dt)} ${units(low) === units(top) ? `all rows have ${units(top)}` : `the rows have ${units(low)} to ${units(top)}`} ${unit(top)} of heat.` : `At time ${say(s * dt)} ${warm} ${unit(top)}. The ${made > 2 ? 'warmest other group' : 'other group'} has ${units(m[other])} on average.`,
     };
   }
 }

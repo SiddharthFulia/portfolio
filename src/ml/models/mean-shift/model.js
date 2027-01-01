@@ -147,7 +147,7 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     for (let i = 0; i < n; i++) { let key = ''; for (let j = 0; j < d; j++) key += `${Math.round(Z[i * d + j] / h)},`; if (!seen.has(key)) seen.set(key, i); }
     m = seen.size;
     if (m < n) { T = new Float64Array(m * d); let c = 0; for (const i of seen.values()) { for (let j = 0; j < d; j++) T[c * d + j] = Math.round(Z[i * d + j] / h) * h; c++; } } else { T = Float64Array.from(Z); m = n; }
-    text = m < n ? `The ${n} rows lie in ${m} ${d > 2 ? 'boxes' : d > 1 ? 'squares' : 'strips'} of side ${say(h)}. One climber starts in the middle of each.` : `Hardly two rows lie in the same box of side ${say(h)}, so every row climbs.`;
+    text = m === 1 ? `All ${n} rows lie in one ${d > 2 ? 'box' : d > 1 ? 'square' : 'strip'} of side ${say(h)}. One climber starts in its middle.` : m < n ? `The ${n} rows lie in ${m} ${d > 2 ? 'boxes' : d > 1 ? 'squares' : 'strips'} of side ${say(h)}. One climber starts in the middle of each.` : `Hardly two rows lie in the same box of side ${say(h)}, so every row climbs.`;
   } else { T = Float64Array.from(Z); m = n; }
   const count = new Float64Array(m), tall = new Float64Array(m).fill(-Infinity), all = { T, m, d, h, gauss, tall, count };
   const pack = ({ peaks, who }) => ({ d, h, gauss, rounds, rows: gauss ? Float64Array.from(Z) : new Float64Array(0), label: Int32Array.from(gauss ? who : []), peaks, mean: S.mean, scale: S.scale });
@@ -213,7 +213,7 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     const i = told[lead], [a, b] = paint.spot(T, i), c = was.spots[lead], name = (p) => p.slice(0, Math.min(d, 2)).map((v) => say(v)).join(', '), odd = round % 2 || name(c) === name([a, b]);
     over = yield {
       phase: 'climb', step, of, eq: gauss ? 'shift' : 'flat', put: gauss ? { h: say(h) } : { h: say(h), 'N(x)': count[i] }, values: { loss, moved: moved / was.left, left: left / m },
-      say: odd ? `Round ${round}: ${was.left === 1 ? '1 climber takes' : `${was.left} climbers take`} a step, ${say(moved / was.left, 2)} on average. ${left ? `${left} ${left === 1 ? 'is' : 'are'} still moving` : 'Now all of them stand still'}.`
+      say: odd ? `Round ${round}: ${was.left === 1 ? `1 climber takes a step of ${say(moved, 2)}` : `${was.left} climbers take a step, ${say(moved / was.left, 2)} on average`}. ${left ? `${left} ${left === 1 ? 'is' : 'are'} still moving` : 'Now all of them stand still'}.`
         : `${bins ? 'Climber' : 'Row'} ${i + 1} goes from ${name(c)} to ${name([a, b])}${gauss ? ', the weighted mean around it' : `, the mean of ${count[i]} rows within ${say(h)}`}.`,
       views: { plane: { points: paint.climbers(T, drawn), rings: paint.ring(T, i), lines: ways.map((p) => ({ points: p.slice(), tone: 'main' })) }, flow: { paths: pathsOf(ways, smooth), at: ways[lead].at(-1) } },
     };
@@ -230,7 +230,7 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     const tone = Int16Array.from(drawn, (i) => who[i]);
     over = (yield {
       phase: 'join', step, of, eq: 'peak', values: { loss, moved: 0, left: left / m },
-      say: gauss ? `${m} climbers stand at ${k} ${k === 1 ? 'place' : 'places'}. ${k === 1 ? 'There is one peak' : 'Each place is a peak of the density'}.` : `The highest end is kept and all others within ${say(h)} of it go, then the next. ${k} ${k === 1 ? 'peak is' : 'peaks are'} left.`,
+      say: gauss ? `${m} climbers stand at ${k} ${k === 1 ? 'place' : 'places'}. ${left ? `${left} of them ${left === 1 ? 'was' : 'were'} still moving when the rounds ended, so not every place is a peak yet` : k === 1 ? 'There is one peak' : 'Each place counts as a peak of the density'}.` : `The highest end is kept and all others within ${say(h)} of it go, then the next. ${k} ${k === 1 ? 'peak is' : 'peaks are'} left.`,
       views: { plane: { points: { c: tone }, marks: paint.peaks(peaks, k), rings: null, lines: ways.map((p) => ({ points: p.slice(), tone: 'quiet' })) } },
     }) || over;
   }
@@ -241,7 +241,7 @@ function* train({ X, n, d, columns, params, way, show, look }) {
     const alone = sizes.filter((v) => v === 1).length;
     Object.assign(last, {
       eq: 'peak',
-      say: `The rows go back to their places, each with the peak it ${gauss ? 'reached' : 'is nearest to'}. ${k === 1 ? 'All are one group: a smaller width may part them' : `${k} groups, the greatest has ${Math.max(...sizes)} rows`}${alone ? `, ${alone} ${alone === 1 ? 'row is' : 'rows are'} alone` : ''}.`,
+      say: `The rows go back to their places, each with the peak it ${gauss ? 'reached' : 'is nearest to'}. ${k === 1 ? 'All are one group: a smaller width may part them' : alone === k ? `${k} groups of one row each: a greater width may bring them together` : `${k} groups, the greatest has ${Math.max(...sizes)} rows${alone ? `, ${alone} ${alone === 1 ? 'row is' : 'rows are'} alone` : ''}`}.`,
       views: { plane: { points: { ...paint.home(), c: Int16Array.from(paint.rows, (r) => label[r]) }, lines: null, marks: paint.peaks(peaks, k), ...(area ? { field: paint.area(state), title: 'The land of each peak' } : {}) }, bars: paint.bars(sizes, 0) },
     });
   }
@@ -275,9 +275,9 @@ export default {
   task: 'clustering',
   needs: { y: 'none', rows: [2, 100000], features: [1, 500] },
   params: [
-    { id: 'pick', label: 'Take the width from the data', kind: 'switch', def: true, say: 'Scott\'s rule: the more rows, the narrower the bell.' },
+    { id: 'pick', label: 'Take the width from the data', kind: 'switch', def: true, say: 'Scott\'s rule: the more rows, the narrower the window.' },
     { id: 'size', label: 'Part of that width', kind: 'number', min: 0.2, max: 2, step: 0.05, def: 0.8, say: 'Smaller than 1 finds more peaks, greater than 1 fewer. It counts when the width comes from the data.' },
-    { id: 'h', label: 'Width of the window', sign: 'h', kind: 'number', min: 0.02, max: 20, step: 0.01, def: 0.3, log: true, say: 'The width of a bell, or the radius of the flat one. It counts when the switch above is off.' },
+    { id: 'h', label: 'Width of the window', sign: 'h', kind: 'number', min: 0.02, max: 20, step: 0.01, def: 0.3, log: true, say: 'The width of a bell, or the radius of the flat window. It counts when the switch above is off.' },
     { id: 'rounds', label: 'Most rounds', sign: 'T', kind: 'whole', min: 5, max: 1000, step: 5, def: 300, say: 'The climb ends here even if somebody still moves.' },
     { id: 'scale', label: 'Bring columns to one scale', kind: 'switch', def: true, say: 'Every column gets deviation 1 first, so that one width fits all of them.' },
   ],
@@ -288,7 +288,8 @@ export default {
   ],
   where: ['browser', 'server'],
   cost({ n, d, params, way, look }) {
-    const steps = Math.min(params.rounds, 120), one = way === 'gauss' ? n * (6 + 1.6 * d) : Math.min(n, 300 + n * 0.7) * (4 + 1.4 * d), from = way === 'bins' ? Math.min(n, 400 * d) : n;
+    // measured: with two columns a climber took 21 to 204 rounds as a mean over all, on noise the most, with 8 to 30 columns 1 to 11
+    const steps = Math.min(params.rounds, way === 'gauss' ? Math.max(40, 440 / d) : 120), one = way === 'gauss' ? n * (6 + 1.6 * d) : Math.min(n, 300 + n * 0.7) * (4 + 1.4 * d), from = way === 'bins' ? Math.min(n, 400 * d) : n;
     return { ops: from * steps * one * (way === 'gauss' ? 1 : 0.12) + 60 * n * d + n * 300 + (look ? 3e8 + 1200 * n * 60 * (d + 8) * (d <= 2 ? 1 : 0) : 0) + 1e5, bytes: 8 * n * d * 4 + 80 * n + (way === 'bins' ? 200 * n : 0) + 2e6 + (look ? 1.2e7 : 0) };
   },
   grads: ({ X, n, d, params, way, rng }) => {

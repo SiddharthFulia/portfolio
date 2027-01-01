@@ -14,7 +14,7 @@ export default {
   ],
   phases: [
     { id: 'start', title: 'Start', say: 'First one cloud over all rows, as a measure. Then the first guess of all clouds: the groups of k-means, or random rows as centres with wide rings around them.', eq: ['objective', 'model'] },
-    { id: 'expect', title: 'E step: shares', say: 'For every row the density of each cloud is worked out at its place. Divided by their sum, these are its shares. The clouds stand still meanwhile.', eq: ['share', 'bell'], ways: ['kmeans', 'random'] },
+    { id: 'expect', title: 'E step: shares', say: 'For every row the density of each cloud is worked out at its place and multiplied by the share of the cloud. Divided by their sum, these are the shares of the row. The clouds stand still meanwhile.', eq: ['share', 'bell'], ways: ['kmeans', 'random'] },
     { id: 'maximise', title: 'M step: clouds', say: 'Every cloud takes the mean and the spread of the rows, each counted with its share. Centres move, rings turn and stretch. The shares of the rows stand still meanwhile. How far a centre moves is told in deviations of the columns, so that grams and millimetres can be added.', eq: ['centre', 'spread'], ways: ['kmeans', 'random'] },
     { id: 'piece', title: 'A piece of rows', say: 'A few rows get their shares, and the running means of all clouds move a little towards what these rows say. The clouds move after every piece, not once per round.', eq: ['piece'], ways: ['pieces'] },
     { id: 'again', title: 'Another start', say: 'EM only climbs to the next top. So it runs again from other starts, and the best end is kept.', eq: ['objective'], ways: ['kmeans', 'random'] },
@@ -53,7 +53,7 @@ export default {
   },
   ways: {
     kmeans: { say: 'K-means gives hard groups, and their means and spreads are the first clouds. Then E and M steps follow until the likelihood stands still.', good: 'A safe start. On Stretched blobs a single start found the best top in 1,000 of 1,000 tries.', bad: 'K-means likes round groups of one size. When the truth is very different, EM has a long way from there.' },
-    random: { say: 'K random rows are the centres, and each cloud is as wide as the whole table. They all see everything at first, and then part.', good: 'It can find tops that k-means misses. On Two moons with two groups 190 of 1,000 single starts ended higher than any of 1,000 from k-means.', bad: 'Single starts can fail. On Stretched blobs 86 of 1,000 ended at a lower top, so give it several.' },
+    random: { say: 'K random rows are the centres, and each cloud is as wide as the whole table. They all see everything at first, and then part.', good: 'It can find tops that k-means misses. On Two moons with two groups 216 of 1,000 single starts ended higher than any of 1,000 from k-means.', bad: 'Single starts can fail. On Stretched blobs 86 of 1,000 ended at a lower top, so give it several.' },
     pieces: { say: 'The clouds move after every few rows, by running means that forget the past more and more slowly. It starts from k-means on a sample.', good: 'Gets good clouds from one look at a very long table, and never needs all rows in memory.', bad: 'The way is shaky, and it stops early on hard tables. On Stretched blobs it ends at −3.97 where full rounds reach −3.67.' },
   },
   cost: { train: t`O(T n K d^2)`, predict: t`O(K d^2)`, memory: t`O(K d^2)`, say: 'T rounds, and in each of them every row meets every group. With ellipses along the columns or circles, d² becomes d. One start on 100,000 rows with two columns and three groups took 0.4 seconds of processor time here.' },
@@ -145,7 +145,7 @@ answer = model.predict(X)`,
   sources: [
     { title: 'A. Dempster, N. Laird, D. Rubin: Maximum likelihood from incomplete data via the EM algorithm (1977)', url: 'https://doi.org/10.1111/j.2517-6161.1977.tb01600.x' },
     { title: 'R. Neal, G. Hinton: A view of the EM algorithm that justifies incremental, sparse, and other variants (1998)', url: 'https://www.cs.toronto.edu/~hinton/absps/em.htm' },
-    { title: 'L. Xu, M. Jordan: On convergence properties of the EM algorithm for Gaussian mixtures (1996)', url: 'https://dspace.mit.edu/handle/1721.1/7195' },
+    { title: 'L. Xu, M. Jordan: On convergence properties of the EM algorithm for Gaussian mixtures (1996)', url: 'https://doi.org/10.1162/neco.1996.8.1.129' },
     { title: 'O. Cappé, E. Moulines: Online EM algorithm for latent data models (2009)', url: 'https://arxiv.org/abs/0712.4273' },
     { title: 'G. Schwarz: Estimating the dimension of a model (1978)', url: 'https://doi.org/10.1214/aos/1176344136' },
     { title: 'scikit-learn: Gaussian mixture models', url: 'https://scikit-learn.org/stable/modules/mixture.html' },
