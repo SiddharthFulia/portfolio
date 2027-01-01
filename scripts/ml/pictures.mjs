@@ -20,6 +20,7 @@ const OUT = 'src/ml/ui/hub/drawings', W = 160, H = 100
 // Where the first picture of the page isn't the one that says most on a card: view, share of the run, way, set, settings.
 const TAKE = {
   'gradient-descent': { view: 'surface' }, momentum: { view: 'surface' }, 'adam-family': { view: 'surface' }, 'newton-and-lbfgs': { view: 'surface' },
+  'independent-components': { view: 'series' }, 'text-naive-bayes': { view: 'bars' }, 'recurrent-network': { view: 'matrix:state' }, 'loss-functions': { view: 'series:all' },
 }
 
 /* ── drawing ──────────────────────────────────────────────────────── */
@@ -105,7 +106,10 @@ const draw = {
     for (const [t, list] of groups) out += dots(list, t, xs.length > 60 ? 4 : 4.8)
     out += few(v.links ?? [], 40).map(([a, b, c, d, t]) => line(path([[m.x(a), m.y(b)], [m.x(c), m.y(d)]]), t ?? 'quiet', { width: 0.8, fade: 0.6 })).join('')
     out += (v.rings ?? []).slice(0, 12).map(ring).join('')
-    out += (v.lines ?? []).slice(0, 8).map((l) => line(path(thinned(l.points.map(([x, y]) => [m.x(x), m.y(y)]), 0.3)), l.tone ?? 'main', { width: l.dash ? 1.2 : 2.4, dash: l.dash })).join('')
+    // many pale lines (one for each sample) stay thin behind those that have a colour of their own
+    const pale = (l) => l.tone === 'quiet', all = v.lines ?? [], crowd = all.filter(pale).length > 2
+    const shown = [...all.filter(pale).slice(0, 8), ...all.filter((l) => !pale(l)).slice(0, 6)], first = crowd && shown.every(pale) ? shown.at(-1) : null
+    out += shown.map((l) => line(path(thinned(l.points.map(([x, y]) => [m.x(x), m.y(y)]), 0.3)), l === first ? 'main' : l.tone ?? 'main', crowd && pale(l) && l !== first ? { width: 1, fade: 0.6 } : { width: l.dash ? 1.2 : 2.4, dash: l.dash })).join('')
     out += (v.marks ?? []).slice(0, 12).map((k) => `<circle class="k" cx="${r1(m.x(k.x))}" cy="${r1(m.y(k.y))}" r="4.4" fill="${ink(k.tone ?? 'main')}"/>`).join('')
     return out
   },
