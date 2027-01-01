@@ -185,7 +185,7 @@ long long goodPictures(const vector<int>& shirts) {
       ],
       right: 'The largest number of a picture stands in one half only, and so does the smallest. That makes exactly four cases, and no picture falls into two. In the first two the length follows from the extremes, so one test per child is enough. In the other two the allowed ends are a block, because going away from the cut the smallest number only falls and the largest only rises. In the counter are exactly the ends of this block.',
       use: 'When you would rather not write a segment tree. All it needs is two lists of counters and care with the borders.',
-      views: { shirts: { type: 'row', label: 'shirts' }, high: { type: 'row', label: 'largest from here to the cut', index: false }, low: { type: 'row', label: 'smallest from here to the cut', index: false } },
+      views: { shirts: { type: 'row', label: 'shirts, places counted from 0' }, high: { type: 'row', label: 'largest from here to the cut', index: false }, low: { type: 'row', label: 'smallest from here to the cut', index: false } },
       *steps({ shirts }) {
         const n = shirts.length
         if (n === 1) { yield { at: ['one', 'end'], say: 'One child alone is always fine. That is the only picture.', vars: { found: 1 }, shirts: { cells: shirts, tone: { good: [0] } }, high: { cells: shirts }, low: { cells: shirts } }; return 1 }
@@ -445,7 +445,7 @@ long long goodPictures(const vector<int>& shirts) {
       ],
       right: 'The bar of a beginning holds largest minus smallest plus its place. It is at least the place of the last child, because a picture of m children needs a span of m numbers or more, and it is equal to it exactly when nothing is missing. The last child alone always reaches it, and beginnings further right still have their own place, which is larger. So the smallest value of the whole tree is the right one, and its count is the number of good pictures that end here.',
       use: 'The way to go when children come one after the other, or when you want to know the count for each end. The same tree answers other questions of the form “how many beginnings reach the smallest value”.',
-      views: { shirts: { type: 'row', label: 'shirts' }, missing: { type: 'row', bars: true, label: 'numbers missing from here to the last child' } },
+      views: { shirts: { type: 'row', label: 'shirts, places counted from 0' }, missing: { type: 'row', bars: true, label: 'numbers missing from here to the last child' } },
       *steps({ shirts }) {
         const n = shirts.length, bars = Array(n).fill(null), tops = [], lows = []
         let found = 0
@@ -461,7 +461,7 @@ long long goodPictures(const vector<int>& shirts) {
             stack.push(r)
             if (!up.length) continue
             const first = up.findIndex((d) => d), list = up.slice(first)
-            yield { at: mark, say: `The ${x} is a new ${word} number for a picture that begins at ${places(first, top)}. ${list.length === 1 ? 'This bar rises' : 'These bars rise'} by ${list.join(', ')}.`, vars: { r, found }, shirts: rows, missing: { cells: [...bars], tone: { bad: range(first, top + 1) } } }
+            yield { at: mark, say: `The ${x} is a new ${word} number for pictures that begin at ${places(first, top)}. ${list.length === 1 ? 'This bar rises' : 'These bars rise'} by ${list.join(', ')}.`, vars: { r, found }, shirts: rows, missing: { cells: [...bars], tone: { bad: range(first, top + 1) } } }
           }
           for (let i = 0; i < r; i++) bars[i]--
           bars[r] = 0
@@ -830,7 +830,7 @@ function goodPictures(shirts) {
     { q: 'What if a number can occur twice?', a: 'Then a picture with a repeated number must not count, and the largest minus the smallest no longer tells the whole truth. Keep the last place of every number, and allow only beginnings behind the last repetition.' },
     { q: 'How many good pictures are there at least?', a: 'The n single children and the whole row, so n + 1 for two children or more. In a long row in random order there are hardly more than that, as a rule only a few neighbours such as 7 and 8.' },
     { q: 'Why does the tree keep a count beside the smallest value?', a: 'Because the smallest value alone only says that there is a good picture. When two parts of the tree have the same smallest value, their counts are added. Otherwise the count of the smaller one is taken.' },
-    { q: 'Can I get the longest good picture with this?', a: 'Not counting the whole row, yes. Let the tree also keep the leftmost place with the smallest value. For every last child this is the beginning of its longest good picture.' },
+    { q: 'Can I get the longest good picture with this?', a: 'For each last child, yes. Let the tree also keep the leftmost place with the smallest value: there the longest good picture begins that ends with this child. Over all children the longest one is always the whole row. If that one should not count, take the second such place from the left when the last child has come.' },
   ],
   related: ['longest-run-of-consecutive-numbers', 'smallest-value-and-how-often', 'sum-of-all-stretch-minimums', 'smallest-missing-number-over-all-stretches'],
 }

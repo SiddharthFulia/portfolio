@@ -37,7 +37,7 @@ export default {
   about: 'Heaps of gravel lie around a pond, and a shovel goes only from one heap to the next. How much carrying makes them equal?',
 
   task: [
-    'Heaps of gravel lie around a pond. The list `heaps` says how many shovels are in each of them, in the order in which you pass them on a walk round the water. Behind the last heap comes heap 0 again.',
+    'Heaps of gravel lie around a pond. The list `heaps` says how many shovels are in each of them, in the order in which you pass them on a walk round the water. Behind the last heap comes the first one again.',
     'All heaps are to become equally large. In one carry you take one shovel from a heap and put it on one of its two neighbours. Return the fewest carries that are needed.',
     'The gravel can always be shared out evenly, so the sum of all heaps is a multiple of their number.',
   ],
@@ -48,42 +48,42 @@ export default {
     valid: ({ heaps }) => (add(heaps) % heaps.length ? 'The gravel cannot be shared out evenly: the sum has to be a multiple of the number of heaps.' : undefined),
   },
   examples: [
-    { in: { heaps: [8, 5, 1, 2, 4] }, out: 9, why: 'Each heap should have 4. Heap 0 gives 2 to each neighbour, heap 1 gives 3 to heap 2, and heap 4 gives 2 to heap 3. That is 2 + 2 + 3 + 2.' },
-    { in: { heaps: [9, 0, 0] }, out: 6, why: 'Heaps 1 and 2 are both neighbours of heap 0. Each of them gets 3 shovels, with one carry for each shovel.' },
-    { in: { heaps: [0, 3, 6, 3] }, out: 6, why: 'Three shovels have to get from heap 2 to heap 0. Both ways round take two carries for each.' },
+    { in: { heaps: [8, 5, 1, 2, 4] }, out: 9, why: 'Each heap should have 4. The heap with 8 gives 2 to each neighbour, the one with 5 gives 3 to the one with 1, and the one with 4 gives 2 to the one with 2. That is 2 + 2 + 3 + 2.' },
+    { in: { heaps: [9, 0, 0] }, out: 6, why: 'Both empty heaps lie beside the full one. Each of them gets 3 shovels, with one carry for each shovel.' },
+    { in: { heaps: [0, 3, 6, 3] }, out: 6, why: 'Three shovels have to get from the heap with 6 to the empty one. Both ways round take two carries for each.' },
   ],
   limits: [
     { is: '3 to 200,000 heaps', so: 'For each heap one walk round the ring would be 40 billion steps.' },
     { is: '0 to 1,000,000 shovels in each', so: 'When one half of the ring is full and the other empty, it takes 2,500,000,000,000,000 carries. That needs 64 bits.' },
   ],
   hints: [
-    'Forget the ring for a moment and let the heaps lie in a line. How many shovels have to cross the gap behind heap 0? And behind heap 1?',
-    'In the ring you do not know how many shovels cross the gap between the last heap and heap 0. Call this number x. How does it change what crosses all the other gaps?',
+    'Forget the ring for a moment and let the heaps lie in a line. How many shovels have to cross the gap behind the first heap? And behind the second?',
+    'In the ring you do not know how many shovels cross the gap between the last heap and the first. Call this number x. How does it change what crosses all the other gaps?',
     'Every gap costs the distance between x and one fixed number. For which x is the sum of these distances smallest?',
   ],
   asks: {
     views: { ring: { type: 'graph', directed: true, label: 'the heaps around the pond' } },
     *steps({ heaps }) {
       const blank = heaps.map(() => undefined)
-      yield { say: 'Five heaps lie around a pond, heap 0 at the top. They hold 20 shovels, so in the end each should have 4.', ring: ring(heaps, blank) }
-      yield { say: 'One carry brings one shovel to a neighbour. After heap 4 comes heap 0 again, so these two are neighbours.', ring: ring(heaps, blank, { now: [0, 4] }, { now: [4] }) }
-      yield { say: 'Suppose heap 0 sends all 4 shovels it has too many to heap 1, which then has to pass 5 on, and so on. That makes 11 carries.', ring: ring(heaps, flowsOf(heaps), { bad: [0, 1, 2] }, { bad: [0, 1, 2] }) }
+      yield { say: 'Five heaps lie around a pond. They hold 20 shovels, so in the end each should have 4.', ring: ring(heaps, blank) }
+      yield { say: 'One carry brings one shovel to a neighbour. After the last heap comes the first again, so these two are neighbours.', ring: ring(heaps, blank, { now: [0, 4] }, { now: [4] }) }
+      yield { say: 'Suppose the top heap sends all 4 shovels it has too many to the next one, which then has to pass 5 on, and so on. That makes 11 carries.', ring: ring(heaps, flowsOf(heaps), { bad: [0, 1, 2] }, { bad: [0, 1, 2] }) }
       yield { say: 'It is better to send 2 each way: 2 + 3 + 2 + 2 = 9 carries, and then all heaps have 4.', ring: ring(heaps, flowsOf(heaps).map((f) => f - 2), { good: range(0, 5) }, { good: [0, 1, 3, 4] }) }
       yield { say: 'Nobody can do it with fewer. Return 9.', ring: ring(heaps, blank) }
     },
   },
   hidden: [
-    { name: 'All gravel in the last of three', in: { heaps: [0, 0, 3] }, breaks: 'Treating the heaps as a line. The last heap lies right beside heap 0, so two carries are enough.', catches: ['Cuts the ring in front of heap 0', 'Sends everything the same way round'] },
+    { name: 'All gravel in the last of three', in: { heaps: [0, 0, 3] }, breaks: 'Treating the heaps as a line. The last heap lies right beside the first, so two carries are enough.', catches: ['Cuts the ring before the first heap', 'Sends everything the same way round'] },
     { name: 'No gravel at all', in: { heaps: [0, 0, 0, 0] }, breaks: 'Starting with a guess above 0. There is nothing to carry.' },
     { name: 'Two neighbours swap', in: { heaps: [20, 0, 10, 10, 10] }, breaks: 'Taking the average of what crosses the gaps. One gap needs 10 and the others nothing, and the average of 2 makes every gap cost something.', catches: ['Uses the average instead of the middle'] },
-    { name: 'Rich and poor face each other', in: { heaps: [6, 3, 0, 0, 3, 6] }, breaks: 'Counting each shovel once. Here some of them have to pass two gaps.', catches: ['Counts each shovel once'] },
+    { name: 'Rich and poor face each other', in: { heaps: [6, 3, 0, 0, 3, 6] }, breaks: 'Counting each shovel once. Six of them have to move here, and each of the six has to pass two gaps.', catches: ['Counts each shovel once'] },
     { name: 'Numbers with one and two digits', in: { heaps: [15, 15, 12, 1, 2] }, breaks: 'Sorting numbers as text, where 12 and 15 stand before 6.', catches: ['Sorts as text', 'Takes the middle one without sorting'] },
-    { name: 'Only two heaps are wrong, far apart', in: { heaps: [5, 9, 5, 5, 5, 1, 5] }, breaks: 'Going the long way round. Between the two lie three heaps on one side and two on the other.', catches: ['Cuts the ring in front of heap 0', 'Counts each shovel once'] },
-    { name: 'Largest size, one half full', size: 200000, make: (r, n) => ({ heaps: range(0, n).map((i) => (i < n / 2 ? 1000000 : 0)) }), want: ({ heaps: { length: n } }) => 2 * (n / 4) ** 2 * 500000, breaks: 'A walk round the ring for each heap, and sums in 32 bits. No other ring of this size needs more carries.', catches: ['cut-everywhere', 'Adds up in 32 bits', 'Cuts the ring in front of heap 0'] },
+    { name: 'Only two heaps are wrong, far apart', in: { heaps: [5, 9, 5, 5, 5, 1, 5] }, breaks: 'Going the long way round. Between the two lie three heaps on one side and two on the other.', catches: ['Cuts the ring before the first heap', 'Counts each shovel once'] },
+    { name: 'Largest size, one half full', size: 200000, make: (r, n) => ({ heaps: range(0, n).map((i) => (i < n / 2 ? 1000000 : 0)) }), want: ({ heaps: { length: n } }) => 2 * (n / 4) ** 2 * 500000, breaks: 'A walk round the ring for each heap, and sums in 32 bits. No other ring of this size needs more carries.', catches: ['cut-everywhere', 'Adds up in 32 bits', 'Cuts the ring before the first heap'] },
     { name: 'Largest size, full and empty in turn', size: 200000, make: (r, n) => ({ heaps: range(0, n).map((i) => (i % 2 ? 0 : 1000000)) }), want: ({ heaps: { length: n } }) => (n / 2) * 500000, breaks: 'Stopping only when one cut beats all others. Here every cut costs the same, and only two different numbers cross the gaps.', catches: ['cut-everywhere'] },
-    { name: 'Largest size, one heap has it all', size: 200000, make: (r, n) => ({ heaps: range(0, n).map((i) => (i === n / 4 ? 1000000 : 0)) }), want: ({ heaps: { length: n } }) => 5 * (n / 2) ** 2, breaks: 'Sending all shovels the same way round instead of half of them each way.', catches: ['cut-everywhere', 'Sends everything the same way round', 'Cuts the ring in front of heap 0'] },
+    { name: 'Largest size, one heap has it all', size: 200000, make: (r, n) => ({ heaps: range(0, n).map((i) => (i === n / 4 ? 1000000 : 0)) }), want: ({ heaps: { length: n } }) => 5 * (n / 2) ** 2, breaks: 'Sending all shovels the same way round instead of half of them each way.', catches: ['cut-everywhere', 'Sends everything the same way round', 'Cuts the ring before the first heap'] },
     { name: 'Largest size, all full', size: 200000, make: (r, n) => ({ heaps: Array(n).fill(1000000) }), want: () => 0, breaks: 'Adding up all shovels in 32 bits. There are 200 billion, and with a wrong sum the heaps no longer look equal.', catches: ['cut-everywhere', 'Adds up in 32 bits'] },
-    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Everything that is only right for short rings, and a walk for each heap.', catches: ['cut-everywhere', 'Adds up in 32 bits', 'Uses the average instead of the middle', 'Cuts the ring in front of heap 0', 'Takes the middle one without sorting'] },
+    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Everything that is only right for short rings, and a walk for each heap.', catches: ['cut-everywhere', 'Adds up in 32 bits', 'Uses the average instead of the middle', 'Cuts the ring before the first heap', 'Takes the middle one without sorting'] },
   ],
   random: (r, n = r.int(3, 7)) => ({ heaps: even(r.ints(n, 0, n > 7 ? 1000000 : r.pick([4, 9, 20]))) }),
   worst(n) { const half = Math.floor(n / 2); return { heaps: range(0, n).map((i) => (i < half ? 5 : i >= n - half ? 1 : 3)) } },
@@ -100,11 +100,11 @@ export default {
       ],
       right: 'Some best plan leaves a gap unused. Take a plan that uses all gaps, and let one more shovel go round the whole ring. In one direction this costs as much more as it saves in the other, so one of the two does not make the plan dearer. Go on that way until nothing crosses some gap any more. And with a closed gap the numbers for all others are fixed, because each part of the line has to end up with its fair share.',
       use: 'For a few thousand heaps, and when you want to see which gap stays free.',
-      views: { ring: { type: 'graph', directed: true, label: 'who sends how many to whom' } },
+      views: { ring: { type: 'graph', directed: true, label: 'who sends how many, heap 0 on top' } },
       *steps({ heaps }) {
         const n = heaps.length, fair = fairOf(heaps)
         let best = Infinity, free = 0
-        yield { at: 'fair', say: `${shovels(add(heaps))} in ${n} heaps: each should have ${fair}. Close one gap after the other, first the one in front of heap 0 at the top.`, vars: { fair }, ring: ring(heaps, heaps.map(() => undefined)) }
+        yield { at: 'fair', say: `${shovels(add(heaps))} in ${n} heaps: each should have ${fair}. Close one gap after the other, first the one in front of the top heap.`, vars: { fair }, ring: ring(heaps, heaps.map(() => undefined)) }
         for (let cut = 0; cut < n; cut++) {
           const flows = flowsOf(heaps, cut), cost = costOf(flows), gap = (cut + n - 1) % n, more = cost < best, used = range(0, n).filter((i) => flows[i])
           if (more) { best = cost; free = cut }
@@ -198,7 +198,7 @@ long long fewestCarries(const vector<int>& heaps) {
       time: 'O(n log V)', space: 'O(1)',
       cost: 'V is the span between the smallest and the largest flow. It is at most 50 billion, so about 36 guesses are enough, each with one walk over the heaps.',
       idea: [
-        'First let nothing cross the gap between the last heap and heap 0. Then every other gap has a fixed flow, and a negative one means that the shovels go backwards.',
+        'First let nothing cross the gap between the last heap and the first. Then every other gap has a fixed flow, and a negative one means that the shovels go backwards.',
         'Now let `x` shovels more go backwards round the whole ring. Each flow gets smaller by `x`, and a gap costs the distance between its flow and `x`.',
         'Is a larger `x` worth it? One more makes every gap dearer whose flow is at most `x`, and all the others cheaper. So count the flows up to a guess. If they are half of all gaps or more, `x` need not be larger than this guess. Halve the span until one number is left.',
       ],
@@ -356,16 +356,16 @@ long long fewestCarries(const vector<int>& heaps) {
       time: 'O(n log n)', space: 'O(n)',
       cost: 'One walk for the flows, one for the distances, and in between the sorting. The flows are kept twice, as they come and in order.',
       idea: [
-        'Cut the ring in front of heap 0 and work out the flows of the line. They are running sums: what all heaps up to here have too many goes over the next gap.',
+        'Cut the ring in front of the first heap and work out the flows of the line. They are running sums: what all heaps up to here have too many goes over the next gap.',
         'The cut is only a first guess. Letting `x` shovels more go backwards round the ring makes every flow smaller by `x`. What is left to pay is the sum of the distances between the flows and `x`.',
         'That is the old question of the best meeting point on a line, and its answer is the middle one of the sorted values. Gravel in a ring turns into points on a line.',
       ],
-      right: 'Each plan that evens out the heaps has the same flows up to one number x that goes round, because heap 0 fixes the difference between its two gaps, heap 1 between its two, and so on. Pair the smallest flow with the largest, the second with the second largest. For one pair the two distances are smallest when x lies between them, and the middle value lies between all pairs at once.',
+      right: 'Each plan that evens out the heaps has the same flows up to one number x that goes round, because the first heap fixes the difference between its two gaps, the second between its two, and so on. Pair the smallest flow with the largest, the second with the second largest. For one pair the two distances are smallest when x lies between them, and the middle value lies between all pairs at once.',
       use: 'The usual choice. It is the shortest program, and sorting 200,000 numbers takes a moment.',
-      views: { ring: { type: 'graph', directed: true, label: 'who sends how many to whom' }, sorted: { type: 'row', label: 'flows in order', index: false } },
+      views: { ring: { type: 'graph', directed: true, label: 'who sends how many, heap 0 on top' }, sorted: { type: 'row', label: 'flows in order', index: false } },
       *steps({ heaps }) {
         const n = heaps.length, fair = fairOf(heaps), flows = flowsOf(heaps), blank = { cells: heaps.map(() => null) }, upTo = (k) => flows.map((f, i) => (i <= k ? f : undefined))
-        yield { at: 'fair', say: `${shovels(add(heaps))} in ${n} heaps: each should have ${fair}. Cut the ring in front of heap 0, which is at the top, and go round from there.`, vars: { fair }, ring: ring(heaps, upTo(-1), {}, { gone: [n - 1] }), sorted: blank }
+        yield { at: 'fair', say: `${shovels(add(heaps))} in ${n} heaps: each should have ${fair}. Cut the ring in front of the top heap and go round from there.`, vars: { fair }, ring: ring(heaps, upTo(-1), {}, { gone: [n - 1] }), sorted: blank }
         for (const [i, flow] of flows.entries()) {
           const own = heaps[i] - fair, came = i ? flows[i - 1] : 0
           const has = own ? `Heap ${i} has ${Math.abs(own)} ${own > 0 ? 'too many' : 'too few'}` : `Heap ${i} is right`
@@ -457,7 +457,7 @@ long long fewestCarries(const vector<int>& heaps) {
 
   wrong: [
     {
-      name: 'Cuts the ring in front of heap 0',
+      name: 'Cuts the ring before the first heap',
       js: `
 function fewestCarries(heaps) {
   const fair = heaps.reduce((a, b) => a + b, 0) / heaps.length;
@@ -547,7 +547,7 @@ function fewestCarries(heaps) {
     },
   ],
   mistakes: [
-    { title: 'Cutting the ring at heap 0', text: 'Cut open, the ring is a line, and a line is quickly solved. But the gap in front of heap 0 is only one of many, and perhaps just the one that the best plan uses most. The cut gives the flows, and then x is still missing.', wrong: 'Cuts the ring in front of heap 0', shows: { heaps: [0, 0, 3] } },
+    { title: 'Cutting the ring at the first heap', text: 'Cut open, the ring is a line, and a line is quickly solved. But the gap in front of the first heap is only one of many, and perhaps just the one that the best plan uses most. The cut gives the flows, and then x is still missing.', wrong: 'Cuts the ring before the first heap', shows: { heaps: [0, 0, 3] } },
     { title: 'Average instead of the middle', text: 'The average makes the sum of the squared distances small. Here the distances themselves are paid, and for these one far value must not pull the others along. Only the middle one of the sorted flows is right.', wrong: 'Uses the average instead of the middle', shows: { heaps: [20, 0, 10, 10, 10] } },
     { title: 'Counting only what is moved', text: 'What the large heaps have too many is not yet the answer. A shovel that has to go three heaps further costs three carries. Count at the gaps, not at the heaps.', wrong: 'Counts each shovel once', shows: { heaps: [6, 3, 0, 0, 3, 6] } },
     { title: 'Sums that do not fit', text: 'Each heap is small enough for 32 bits, but neither the sum of 200,000 heaps nor the flows are. In Java and C++ the sum, the flows and the cost have to be 64-bit numbers.' },

@@ -59,7 +59,7 @@ export default {
     *steps({ prices, note }) {
       const draw = (say, span, tone = {}) => ({ say, vars: { note }, prices: { cells: prices, span: span ? { taken: span } : {}, tone } })
       yield draw('Six things stand in a row, and you have only banknotes worth 4.')
-      yield draw('Take places 1 to 3. The 5 is the dearest and free. You pay 2 + 2 = 4, one note.', [1, 3], { good: [1], pair: [2, 3] })
+      yield draw('Take the second to the fourth thing. The 5 is the dearest and free. You pay 2 + 2 = 4, one note.', [1, 3], { good: [1], pair: [2, 3] })
       yield draw('Take the first two. Now the 7 is free and you pay 5. One note is too little, and two are too much.', [0, 1], { bad: [1], good: [0] })
       yield draw('In the first five two things cost 7. Only one of them is free, and you pay 5 + 2 + 2 + 7 = 16, four notes.', [0, 4], { good: [0], pair: [1, 2, 3, 4] })
       yield draw('A single thing is always free. You pay nothing, and that counts as well.', [5, 5], { good: [5] })
@@ -96,7 +96,7 @@ export default {
       ],
       right: 'Each choice has one beginning and one end, and the two loops pass through each such pair once. Sum and largest price are brought up to date with each new thing, so at every end they belong to exactly the things between. Taking the largest price away once is what the seller does, also when several are equally dear.',
       use: 'For rows of a few thousand things, and to check the two other ways.',
-      views: { prices: { type: 'row', label: 'prices' }, pay: { type: 'row', label: 'to pay, when the choice ends here', index: false } },
+      views: { prices: { type: 'row', label: 'prices, places counted from 0' }, pay: { type: 'row', label: 'to pay, when the choice ends here', index: false } },
       *steps({ prices, note }) {
         const n = prices.length
         let found = 0
@@ -192,7 +192,7 @@ long long payExactly(const vector<int>& prices, int note) {
       ],
       right: 'Each choice has exactly one first dearest thing, and it begins and ends within the part of this thing. So it is counted there and nowhere else. What is paid is the running sum at the end minus the one at the beginning minus the free price, and that is a multiple of `note` exactly when the remainders fit as described.',
       use: 'When one dearest thing matters for other questions too, since the parts show which choices belong to it. On rows in random order most of the shorter sides are tiny.',
-      views: { prices: { type: 'row', label: 'prices, and the part of the free one', bars: true }, rest: { type: 'row', label: 'remainder before place 0, 1, 2 … and at the end' } },
+      views: { prices: { type: 'row', label: 'prices, places from 0, part of the free one', bars: true }, rest: { type: 'row', label: 'remainder before place 0, 1, 2 … and at the end' } },
       *steps({ prices, note }) {
         const n = prices.length, rest = restsOf(prices, note), areas = areasOf(prices)
         let found = 0
@@ -413,7 +413,7 @@ long long payExactly(const vector<int>& prices, int note) {
       ],
       right: 'A choice across the cut has its dearest thing on the left, or a strictly dearer one on the right. The first walk takes all with a tie or the left ahead, the second walk only those with the right strictly ahead, so each is counted once. In the map are exactly the ends up to which `top` is the dearest. And a choice within one half is counted in the smaller question, down to single things, which are always free.',
       use: 'The better bound, and the pattern to remember: with a cut in the middle, the largest value depends on one side only. It works as well for the smallest value, or for both together.',
-      views: { prices: { type: 'row', label: 'prices, cut in the middle', bars: true }, rest: { type: 'row', label: 'remainder before place 0, 1, 2 … and at the end' } },
+      views: { prices: { type: 'row', label: 'prices, places from 0, cut in the middle', bars: true }, rest: { type: 'row', label: 'remainder before place 0, 1, 2 … and at the end' } },
       *steps({ prices, note }) {
         const n = prices.length, rest = restsOf(prices, note)
         if (n === 1) { yield { at: ['rest', 'one', 'end'], say: 'One thing alone is free. That is the only choice, and it counts.', vars: { found: 1 }, prices: { cells: prices, tone: { good: [0] } }, rest: { cells: rest } }; return 1 }

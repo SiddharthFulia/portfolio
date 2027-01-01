@@ -50,9 +50,9 @@ export default {
     *steps({ changes, low, high }) {
       const draw = (say, span, tone = {}) => ({ say, changes: { cells: changes, span: span ? { period: span } : {}, tone } })
       yield draw(`Five days, and by how much the account changed on each. Wanted are periods with a sum from ${low} to ${high}.`)
-      yield draw('Days 0 to 2 bring 3 − 4 + 5 = 4. The upper bound belongs to it, so this period counts.', [0, 2], { good: [0, 1, 2] })
+      yield draw('The first three days bring 3 − 4 + 5 = 4. The upper bound belongs to it, so this period counts.', [0, 2], { good: [0, 1, 2] })
       yield draw('One day alone is a period too. The 3 counts.', [0, 0], { good: [0] })
-      yield draw('Days 2 and 3 bring 6. That is too much.', [2, 3], { bad: [2, 3] })
+      yield draw('The third and the fourth day bring 6. That is too much.', [2, 3], { bad: [2, 3] })
       yield draw('But one day more brings 4 again. A longer period can have a smaller sum.', [2, 4], { good: [2, 3, 4] })
       yield draw('In all there are 5 such periods. Asked for is only their number.')
     },
@@ -88,7 +88,7 @@ export default {
       ],
       right: 'A period is fixed by its first and its last day. The two loops go through every such pair once, and the sum carried along is the sum of exactly the days between them. So each period is judged by its true sum, and none is counted twice.',
       use: 'For lists of a few thousand days, or to test whether another way counts right.',
-      views: { changes: { type: 'row', label: 'changes' }, sum: { type: 'row', label: 'sum from the first day to this one', index: false } },
+      views: { changes: { type: 'row', label: 'changes, days counted from 0' }, sum: { type: 'row', label: 'sum from the first day to this one', index: false } },
       *steps({ changes, low, high }) {
         const n = changes.length
         let found = 0
@@ -176,7 +176,7 @@ long long countPeriods(const vector<int>& changes, long long low, long long high
       ],
       right: 'Every period has one end, and it is counted at this end. At that moment the tree holds exactly the totals of earlier times, because a total goes in only after its own question. So no period without a day is counted and none that runs backwards, and the band picks those whose sum fits.',
       use: 'When the days come in one after the other and the count is needed after each of them. The possible totals have to be known beforehand, or you take a tree that grows.',
-      views: { changes: { type: 'row', label: 'changes' }, tree: { type: 'grid', look: 'table', label: 'how often each total has come up so far' } },
+      views: { changes: { type: 'row', label: 'changes, days counted from 0' }, tree: { type: 'grid', look: 'table', label: 'how often each total has come up so far' } },
       *steps({ changes, low, high }) {
         const sums = totals(changes), order = [...new Set(sums)].sort((a, b) => a - b), seen = order.map(() => 0)
         const draw = (tone) => ({ rows: [order, seen], left: ['total', 'seen'], tone })

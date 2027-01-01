@@ -53,7 +53,7 @@ export default {
   about: 'A kiosk earns on some days and loses on others. With at most k rental contracts, each for days in a row, how much can it bring?',
 
   task: [
-    'There is a kiosk in the park that you can rent. `gain[d]` is what it would bring you on day `d`. On cold days the number is negative, because you pay more than you earn.',
+    'There is a kiosk in the park that you can rent. `gain[d]` is what it would bring you on day `d`, counted from 0. On cold days the number is negative, because you pay more than you earn.',
     'A contract covers one day or several days in a row, and you take every day it covers, the cold ones too. The town signs at most `contracts` contracts with you, and no day may be in two of them.',
     'Return the largest total you can reach. You need not use all contracts. If no day pays, sign none and return 0.',
   ],
@@ -66,7 +66,7 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { gain: [3, -1, 4, -7, 3, -5, 6, -2, 5], contracts: 2 }, out: 15, why: 'One contract for days 0 to 2 brings 3 − 1 + 4 = 6, one for days 6 to 8 brings 6 − 2 + 5 = 9. Day 4 stays out.' },
+    { in: { gain: [3, -1, 4, -7, 3, -5, 6, -2, 5], contracts: 2 }, out: 15, why: 'One contract for the first three days brings 3 − 1 + 4 = 6, one for the last three brings 6 − 2 + 5 = 9. The single 3 between them stays out.' },
     { in: { gain: [5, -2, 6], contracts: 2 }, out: 11, why: 'Two contracts for one day each. Whoever takes the best single stretch first, all three days for 9, has no use for the second.' },
     { in: { gain: [-4, -1, -3], contracts: 1 }, out: 0, why: 'Every day loses money, so you sign nothing.' },
   ],
@@ -88,7 +88,7 @@ export default {
       yield draw('The five days with a gain bring 21 together. But they lie apart and would need five contracts.', [], { good: [0, 2, 4, 6, 8] })
       yield draw('Two contracts for the best two days alone bring only 6 + 5 = 11.', [[6, 6], [8, 8]], { good: [6, 8] })
       yield draw('One contract can hold both and the loss between them: 6 − 2 + 5 = 9.', [[6, 8]], { good: [6, 8], bad: [7] })
-      yield draw('The other one does the same with days 0 to 2: 3 − 1 + 4 = 6. Return 9 + 6 = 15.', [[0, 2], [6, 8]], { good: [0, 2, 6, 8], bad: [1, 7] })
+      yield draw('The other one does the same with the first three days: 3 − 1 + 4 = 6. Return 9 + 6 = 15.', [[0, 2], [6, 8]], { good: [0, 2, 6, 8], bad: [1, 7] })
     },
   },
   hidden: [
@@ -126,7 +126,7 @@ export default {
       ],
       right: 'A plan either covers today or it does not. If it does, its last contract ran yesterday too or begins today, and what came before should be as good as possible in both cases. If it does not, the best total of yesterday still stands. So both numbers are right each day when they were right the day before.',
       use: 'With few contracts, say up to some hundred. Nothing is easier to write, and it also answers the question for every smaller number of contracts.',
-      views: { gain: { type: 'row', label: 'gain on each day' }, table: { type: 'grid', look: 'table', label: 'totals with 1, 2 … contracts' } },
+      views: { gain: { type: 'row', label: 'gain on each day, counted from 0' }, table: { type: 'grid', look: 'table', label: 'totals with 1, 2 … contracts' } },
       *steps({ gain, contracts }) {
         const k = Math.min(contracts, gain.length), best = Array(k + 1).fill(0), today = Array(k + 1).fill(null)
         const table = (good = []) => ({ rows: [today.slice(1), best.slice(1)], left: ['today', 'best'], top: range(1, k + 1).map(String), tone: { good: good.map((j) => [1, j - 1]) } })
@@ -385,7 +385,7 @@ long long bestContracts(const vector<int>& gain, int contracts) {
       ],
       right: 'Each contract less means one more block treated against its sign, and never two neighbours, for that would save nothing. So the task is to pick p − k blocks, no two side by side, as cheaply as possible, where p is the number of gains. Look at the cheapest block x. If a best choice has neither x nor both its neighbours, exchange one picked neighbour, or any other picked block, for x: it gets no dearer. So either x is picked, or both neighbours are instead of it. The melted block stands for this exchange: its size is that of both neighbours minus that of x.',
       use: 'The quickest way here, and a pattern of its own: a greedy step that leaves something behind with which it can be undone.',
-      views: { gain: { type: 'row', label: 'gain on each day, green under contract' }, blocks: { type: 'row', label: 'blocks that are left', index: false } },
+      views: { gain: { type: 'row', label: 'gain on each day from 0, green if signed' }, blocks: { type: 'row', label: 'blocks that are left', index: false } },
       *steps({ gain, contracts }) {
         // Blocks with their days. Losses at the edge belong to the walls and are not drawn.
         let list = []

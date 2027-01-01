@@ -50,7 +50,7 @@ export default {
       const n = wagons.length, turned = turnPart(wagons, 2, 4)
       yield { say: 'Six wagons and their points. You may choose a few that hang together and add them up.', wagons: { cells: wagons }, turned: { cells: wagons.map(() => null) } }
       yield { say: 'As the train stands, the last two are the best choice: 5 + 2 = 7.', wagons: { cells: wagons, tone: { good: [4, 5] } } }
-      yield { say: 'But first you may turn one part round, here the wagons 2 to 4.', wagons: { cells: wagons, span: { turn: [2, 4] } }, turned: { cells: turned, span: { turned: [2, 4] } } }
+      yield { say: 'But first you may turn one part round, here the wagons with 4, −9 and 5.', wagons: { cells: wagons, span: { turn: [2, 4] } }, turned: { cells: turned, span: { turned: [2, 4] } } }
       yield { say: 'Only the order in this part has changed. Now 3 − 1 + 5 brings 7 as well, so this turn did not help.', wagons: { cells: wagons, span: { turn: [2, 4] } }, turned: { cells: turned, tone: { good: [0, 1, 2] } } }
       yield { say: 'Wagons that do not hang together cannot be chosen, and a second turn is not allowed.', wagons: { cells: wagons }, turned: { cells: turned, tone: { bad: [0, 2, 4] } } }
       yield { say: 'With a better turn you reach 13, and nobody can get more. Return 13.', wagons: { cells: wagons }, turned: { cells: range(0, n).map(() => null) } }
@@ -213,7 +213,7 @@ int bestAfterTurn(const vector<int>& wagons) {
       ],
       right: 'One turn breaks the train at no more than two places. A row of wagons chosen afterwards that lies over one end of the turned part consists of a piece outside and a piece inside, and each of them hung together before. If it lies over both ends, it holds the whole turned part and was one stretch before as well. So no choice is better than two separate stretches, and the turn above reaches every pair of them.',
       use: 'When you also want to know where the two stretches lie, or when you have the best sums from both sides anyway.',
-      views: { wagons: { type: 'row', label: 'wagons' }, before: { type: 'row', label: 'before: best stretch up to this wagon', index: false }, after: { type: 'row', label: 'after: best stretch from this wagon on', index: false } },
+      views: { wagons: { type: 'row', label: 'wagons, places counted from 0' }, before: { type: 'row', label: 'before: best stretch up to this wagon', index: false }, after: { type: 'row', label: 'after: best stretch from this wagon on', index: false } },
       *steps({ wagons }) {
         const n = wagons.length, upTo = range(0, n).map((i) => bestOf(wagons.slice(0, i + 1))), from = range(0, n).map((i) => bestOf(wagons.slice(i)).map((x, k) => (k ? x + i : x)))
         const before = upTo.map((x) => x[0]), after = from.map((x) => x[0]), blank = wagons.map(() => null)

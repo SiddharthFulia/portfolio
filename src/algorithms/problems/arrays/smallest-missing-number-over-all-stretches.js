@@ -28,9 +28,9 @@ export default {
     valid: ({ shelf }) => (new Set(shelf).size === shelf.length && shelf.every((x) => x < shelf.length) ? undefined : `With ${some(shelf.length, 'volume')} on the shelf, each number from 0 to ${shelf.length - 1} has to stand there once.`),
   },
   examples: [
-    { in: { shelf: [3, 0, 2, 1, 4] }, out: 19, why: 'The five choices that begin at place 0 let you read 0, 1, 1, 4 and 5 volumes, the four from place 1 on 1, 1, 3 and 3. All others lack volume 0. That makes 11 + 8.' },
+    { in: { shelf: [3, 0, 2, 1, 4] }, out: 19, why: 'The five choices that begin at the first place let you read 0, 1, 1, 4 and 5 volumes, the four from the second on 1, 1, 3 and 3. All others lack volume 0. That makes 11 + 8.' },
     { in: { shelf: [1, 0] }, out: 3, why: 'With volume 1 alone you read nothing, with volume 0 alone one, and with both two.' },
-    { in: { shelf: [0, 1, 2] }, out: 6, why: 'From place 0 on you read 1, 2 and 3 volumes. Every other choice begins behind volume 0 and brings nothing.' },
+    { in: { shelf: [0, 1, 2] }, out: 6, why: 'From the first place on you read 1, 2 and 3 volumes. Every other choice begins behind volume 0 and brings nothing.' },
   ],
   limits: [
     { is: '1 to 200,000 volumes', so: 'There are about 20 billion choices. Looking at each of them takes too long, even at one step each.' },
@@ -46,8 +46,8 @@ export default {
     *steps({ shelf }) {
       const draw = (say, span, tone = {}) => ({ say, shelf: { cells: shelf, span: span ? { borrowed: span } : {}, tone } })
       yield draw('Five volumes of a series, 0 to 4, stand mixed on a shelf.')
-      yield draw('Borrow places 1 to 3. You read volume 0, then 1, then 2. Volume 3 is missing, so that is 3.', [1, 3], { good: [1, 2, 3] })
-      yield draw('Borrow places 0 to 2. You read volume 0 and have to stop, because 1 is missing. That is 1.', [0, 2], { good: [1], bad: [0, 2] })
+      yield draw('Borrow the second to the fourth. You read volume 0, then 1, then 2. Volume 3 is missing, so that is 3.', [1, 3], { good: [1, 2, 3] })
+      yield draw('Borrow the first three. You read volume 0 and have to stop, because 1 is missing. That is 1.', [0, 2], { good: [1], bad: [0, 2] })
       yield draw('Borrow the last three. Volume 0 is not among them, so you cannot even begin. That is 0.', [2, 4], { bad: [2, 3, 4] })
       yield draw('Volumes that do not stand side by side cannot be borrowed together.', undefined, { bad: [1, 3] })
       yield draw('There are 15 choices. Asked for is the sum of what they let you read: 19.')
@@ -58,8 +58,8 @@ export default {
     { name: 'Backwards', in: { shelf: [4, 3, 2, 1, 0] }, breaks: 'A window that grows only to the right. All volumes come in from the left here.', catches: ['Grows the window to the right only'] },
     { name: 'Volumes 0 and 1 at the two ends', in: { shelf: [0, 3, 2, 4, 1] }, breaks: 'Passing over volumes that already lie inside the window. Only the whole shelf reaches volumes 1 to 4, and it is still worth one for each.', catches: ['Passes over volumes inside the window'] },
     { name: 'Outwards from the middle', in: { shelf: [5, 3, 1, 0, 2, 4] }, breaks: 'Looking at the place of each volume alone. Volume 3 is read only if 0, 1 and 2 are there as well.', catches: ['Counts each volume by itself', 'Grows the window to the right only'] },
-    { name: 'Volume 0 at the end', in: { shelf: [2, 1, 3, 0] }, breaks: 'Beginning to read at the smallest volume that is there. Without volume 0 the result is 0.', catches: ['Reads from the smallest one on', 'Begins the window at place 0'] },
-    { name: 'Largest size, in order', size: 200000, make: (r, n) => ({ shelf: range(0, n) }), want: ({ shelf: { length: n } }) => (n * (n + 1)) / 2, breaks: 'Looking at every choice. Only those that begin at place 0 bring anything, and they bring 1, 2, 3 and so on.', catches: ['every-choice', 'Adds up in 32 bits', 'Reads from the smallest one on'] },
+    { name: 'Volume 0 at the end', in: { shelf: [2, 1, 3, 0] }, breaks: 'Beginning to read at the smallest volume that is there. Without volume 0 the result is 0.', catches: ['Reads from the smallest one on', 'Begins the window at the first place'] },
+    { name: 'Largest size, in order', size: 200000, make: (r, n) => ({ shelf: range(0, n) }), want: ({ shelf: { length: n } }) => (n * (n + 1)) / 2, breaks: 'Looking at every choice. Only those that begin at the first place bring anything, and they bring 1, 2, 3 and so on.', catches: ['every-choice', 'Adds up in 32 bits', 'Reads from the smallest one on'] },
     { name: 'Largest size, backwards', size: 200000, make: (r, n) => ({ shelf: range(0, n).reverse() }), want: ({ shelf: { length: n } }) => (n * (n + 1)) / 2, breaks: 'The same from the other side: volume 0 stands at the far end, and most beginnings have a long way to it.', catches: ['every-choice', 'Grows the window to the right only'] },
     { name: 'Largest size, outwards from the middle', size: 200000, make: (r, n) => ({ shelf: outwards(n) }), want({ shelf: { length: n } }) { const m = n / 2; return (m * (m + 1) * (2 * m + 1)) / 3 + (m * (m + 1)) / 2 }, breaks: 'Sums in 32 bits. No shelf of this size brings more, about 667,000 billion.', catches: ['every-choice', 'Adds up in 32 bits'] },
     { name: 'Largest size, 0 and 1 at the ends', size: 200000, make: (r, n) => ({ shelf: [0, ...range(2, n), 1] }), want: ({ shelf: { length: n } }) => 2 * n - 1, breaks: 'Passing over what lies inside. After volume 1 the window is the whole shelf, and all others are inside it.', catches: ['every-choice', 'Passes over volumes inside the window', 'Counts each volume by itself'] },
@@ -80,7 +80,7 @@ export default {
       ],
       right: 'For each beginning all ends are tried, so no choice is left out. The marks are exactly the volumes of the current choice. The next volume stops at the first one without a mark, and that number is at the same time how many have been read, because counting begins at 0.',
       use: 'For a shelf of some thousand volumes, or to check a faster way.',
-      views: { shelf: { type: 'row', label: 'shelf' }, reads: { type: 'row', label: 'read, when the choice ends here', index: false } },
+      views: { shelf: { type: 'row', label: 'shelf, places counted from 0' }, reads: { type: 'row', label: 'read, when the choice ends here', index: false } },
       *steps({ shelf }) {
         const n = shelf.length
         let total = 0
@@ -181,7 +181,7 @@ long long volumesRead(const vector<int>& shelf) {
       ],
       right: 'Every choice except the whole shelf lacks some volume, and reading stops at the smallest one that is lacking. So it is counted once, for this volume and with the right worth. Beginnings and ends can be picked independently, because volume k lies on one side of the window and limits only that side.',
       use: 'When you also want to know how many choices stop at a certain volume.',
-      views: { shelf: { type: 'row', label: 'shelf' } },
+      views: { shelf: { type: 'row', label: 'shelf, places counted from 0' } },
       *steps({ shelf }) {
         const n = shelf.length, places = placesOf(shelf)
         let left = places[0], right = left, total = 0
@@ -299,7 +299,7 @@ long long volumesRead(const vector<int>& shelf) {
       ],
       right: 'A choice that lets you read m volumes is counted for the volumes 0 to m − 1, so m times in all, which is its worth. And volume k is counted for exactly those choices that hold the window, since a choice has no gaps: with the first and the last place of the window it holds everything between them.',
       use: 'The one to remember. Whenever a sum runs over all stretches, try to ask the single things how often they count.',
-      views: { shelf: { type: 'row', label: 'shelf' }, times: { type: 'row', label: 'how often volume 0, 1, 2 … is read' } },
+      views: { shelf: { type: 'row', label: 'shelf, places counted from 0' }, times: { type: 'row', label: 'how often volume 0, 1, 2 … is read' } },
       *steps({ shelf }) {
         const n = shelf.length, places = placesOf(shelf), times = Array(n).fill(null)
         let left = n, right = -1, total = 0
@@ -431,7 +431,7 @@ function volumesRead(shelf) {
 `,
     },
     {
-      name: 'Begins the window at place 0',
+      name: 'Begins the window at the first place',
       js: `
 function volumesRead(shelf) {
   const n = shelf.length, places = [];
