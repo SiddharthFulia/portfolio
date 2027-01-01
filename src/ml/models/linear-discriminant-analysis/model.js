@@ -346,13 +346,13 @@ function* train({ X, y, n, d, classes: k, names, columns, target, params, way, r
   if (look && !over) {
     const a = axis(si), c = sj === si ? mate(a) : axis(sj);
     side = c;
-    over = yield { phase: 'whiten', step: ++step, of, say: total > 0 ? `The columns are mixed so that every class has spread 1 in all directions. The middles of the classes now differ by ${say(Math.sqrt(total))} on average.` : 'The middles of all classes are the same. No direction can tell them apart.', eq: 'whiten', put: { '\\operatorname{tr} M': say(total) }, values: { ...values }, views: { 'plane:map': paint.map(back(a), c && back(c), means, { name: ['mixed column 1', c ? 'mixed column 2' : target] }) } };
+    over = yield { phase: 'whiten', step: ++step, of, say: total > 0 ? `The columns are mixed so that every class has spread 1 in all directions. The middles of the classes now lie about ${say(Math.sqrt(total))} from the centre.` : 'The middles of all classes are the same. No direction can tell them apart.', eq: 'whiten', put: { '\\operatorname{tr} M': say(total) }, values: { ...values }, views: { 'plane:map': paint.map(back(a), c && back(c), means, { name: ['mixed column 1', c ? 'mixed column 2' : target] }) } };
   }
   if (way === 'fisher') {
     const best = total > 0 ? eigen(B, k, d, r) : { U: [], values: [] };
     for (let i = 0; i < best.U.length; i++) {
       found.push(best.U[i]); ratios.push(best.values[i] / total);
-      values.loss = Math.max(0, values.loss - ratios[i]);
+      values.loss = values.loss - ratios[i] < 1e-12 ? 0 : values.loss - ratios[i];          // what is left is no dust of rounding
       step = Math.min(of - 1, head + 2 + i);
       if (over) continue;
       if (!look) { if (i === best.U.length - 1) over = yield { phase: 'direction', step, of, values: { ...values } }; continue; }
@@ -370,11 +370,11 @@ function* train({ X, y, n, d, classes: k, names, columns, target, params, way, r
       let miss = measure(), low = miss;
       kept.set(u);
       const world = look ? field(truth, i, left) : null, whose = i ? 'the class differences that are left' : 'the class differences', base = head + 1 + i * rounds;
-      const shown = (round, last) => {
+      const shown = (round, last, settled) => {
         world.add(u);
         side = i ? u : mate(u, side);
         const a = i ? found[0] : u;
-        return { phase: 'climb', step: Math.min(of - 1, base + round), of, say: last ? `Direction ${i + 1} is found after ${round} rounds. It holds ${say(100 * (1 - miss))} % of ${whose}.` : `Direction ${i + 1}, round ${round}: it holds ${say(100 * (1 - miss))} % of ${whose}, and the slope is ${say(Math.sqrt(dot(grad, grad)))}.`, eq: 'climb', put: { eta: rate, 'R(u)': say(1 - miss) }, values: { ...values }, views: { flow: world.view(round === 0), 'plane:map': paint.map(back(a), side && back(side), means, { name: ['direction 1', i ? `direction ${i + 1}` : d > 1 ? 'at right angles to it' : target] }), ...(i === 0 ? { series: paint.bells((q) => dot(back(u), means.subarray(q * d, q * d + d)), () => 1, share, 'direction 1') } : {}), bars: bars([...ratios, (1 - miss) * part]), plane: paint.plane({ field: paint.field({ ...state, ...ruleAlong(toColumns([...found, u], L, d), means, share, k, d) }) }) } };
+        return { phase: 'climb', step: Math.min(of - 1, base + round), of, say: last ? settled ? `Direction ${i + 1} is found after ${round === 1 ? '1 round' : `${round} rounds`}. It holds ${say(100 * (1 - miss))} % of ${whose}.` : `The ${round} rounds are used up. The best direction ${i + 1} on the way is kept, it holds ${say(100 * (1 - miss))} % of ${whose}.` : `Direction ${i + 1}, round ${round}: it holds ${say(100 * (1 - miss))} % of ${whose}, and the slope is ${say(Math.sqrt(dot(grad, grad)))}.`, eq: 'climb', put: { eta: rate, 'R(u)': say(1 - miss) }, values: { ...values }, views: { flow: world.view(round === 0), 'plane:map': paint.map(back(a), side && back(side), means, { name: ['direction 1', i ? `direction ${i + 1}` : d > 1 ? 'at right angles to it' : target] }), ...(i === 0 ? { series: paint.bells((q) => dot(back(u), means.subarray(q * d, q * d + d)), () => 1, share, 'direction 1') } : {}), bars: bars([...ratios, (1 - miss) * part]), plane: paint.plane({ field: paint.field({ ...state, ...ruleAlong(toColumns([...found, u], L, d), means, share, k, d) }) }) } };
       };
       values.loss = Math.max(0, miss * part);
       if (look && i < 24) over = yield shown(0, false);
@@ -384,8 +384,9 @@ function* train({ X, y, n, d, classes: k, names, columns, target, params, way, r
         miss = measure();
         if (miss < low) { low = miss; kept.set(u); }
         values.loss = Math.max(0, miss * part);
-        const last = round === rounds || dot(grad, grad) <= 1e-18;
-        if (look ? i < 24 && (seen(round) || last) : last || round % Math.max(1, Math.ceil(2e7 / (k * d))) === 0) over = yield look ? shown(round, last) : { phase: 'climb', step: Math.min(of - 1, base + round), of, values: { ...values } };
+        const settled = dot(grad, grad) <= 1e-18, last = round === rounds || settled;
+        if (last && miss > low) { u.set(kept); miss = measure(); values.loss = Math.max(0, miss * part); }         // the last frame shows what is kept
+        if (look ? i < 24 && (seen(round) || last) : last || round % Math.max(1, Math.ceil(2e7 / (k * d))) === 0) over = yield look ? shown(round, last, settled) : { phase: 'climb', step: Math.min(of - 1, base + round), of, values: { ...values } };
         if (last) break;
       }
       found.push(Float64Array.from(kept)); ratios.push((1 - low) * part);
@@ -603,9 +604,9 @@ export default {
   where: ['browser', 'server'],
   cost({ n, d, params, way, classes: k = 2, look }) {
     const own = way === 'quadratic', dd = d * d, one = Math.min(k, d);
-    const climb = way === 'ascent' ? Math.min(k, d, params.kept === 'all' ? 1e9 : 3) * params.rounds * (6 * k * d + 4 * one * d + (look ? 1200 * d * 4 : 0)) : 0;
+    const climb = way === 'ascent' ? Math.min(k, d, params.kept === 'all' ? 1e9 : 3) * params.rounds * (6 * k * d + 4 * one * d) + (look ? 180 * (6e5 + 8e4 * k + 6000 * d + 250 * dd) : 0) : 0;      // at most 180 pictures on the way
     return {
-      ops: 30 * n * d + 3 * n * dd + 3 * d * dd * (own ? k : 1) + 60 * one ** 3 + 8 * k * dd + climb + (look ? 2e7 + 400 * dd + 60 * 1200 * d + 50 * n * d : 0) + 1e5,
+      ops: 30 * n * d + 3 * n * dd + 3 * d * dd * (own ? k : 1) + 60 * one ** 3 + 8 * k * dd + climb + (look ? 2.5e7 + 400 * dd + (own ? 6000 * k * dd : 0) + 60 * 1200 * d + 50 * n * d : 0) + 8e6 + 15 * n,
       bytes: 8 * (dd * ((own ? 2.5 * k : 0) + 6) + 8 * k * d) + 16 * n + 2e6 + (look ? 8e6 + 40 * k * d : 0),
     };
   },

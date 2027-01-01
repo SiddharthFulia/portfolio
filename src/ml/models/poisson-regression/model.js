@@ -74,6 +74,8 @@ function quantile(mu, share) {
 }
 
 /* ── Pictures ── */
+// a title begins with a capital; names like y, x1 or pH stay as they are
+const titled = (name) => name.replace(/^\p{Ll}(?=\p{Ll})/u, (c) => c.toUpperCase());
 function painter({ X, y, n, d, columns, target, show, S }) {
   const i = show[0], rows = someRows(n, 1200), x = Float64Array.from(rows, (r) => X[r * d + i]), real = Float64Array.from(rows, (r) => y[r]), { mean, scale } = spread(X, n, d);
   let top = 0;
@@ -88,7 +90,7 @@ function painter({ X, y, n, d, columns, target, show, S }) {
     plane(state, whole = false) {
       const at = line(state), mus = xs.map((v) => meanOf(at(v))), cut = (list) => { const out = []; for (let k = 0; k < size; k++) out.push([xs[k], Math.min(high, list[k])]); return out; };
       const lines = [{ points: cut(mus.map((m) => quantile(m, 0.05))), tone: 'quiet', dash: true, label: 'nine of ten counts' }, { points: cut(mus.map((m) => quantile(m, 0.95))), tone: 'quiet', dash: true }, { points: cut(mus), tone: 'main', label: d > 1 ? 'the mean, other columns at their mean' : 'the mean' }];
-      return { ...(whole ? { points: { x, y: real }, axes: { x: columns[i], y: target }, title: `${target} against ${columns[i]}` } : {}), lines };
+      return { ...(whole ? { points: { x, y: real }, axes: { x: columns[i], y: target }, title: `${titled(target)} against ${columns[i]}` } : {}), lines };
     },
     /** The plane of the logarithm: what the next straight line is laid through, and how much each row counts there. */
     work(state, next = null, whole = false) {
@@ -172,9 +174,10 @@ function* train({ X, y, n, d, columns, target, params, way, rng, look, show }) {
   theta[d] = level > 0 ? Math.log(level) : -30;            // the same mean for every row
   let loss = lossAt(Z, y, n, d, alpha, theta, grad), slope = Math.sqrt(dot(grad, grad));
   const paint = look ? painter({ X, y, n, d, columns, target, show, S }) : null, world = look ? landscape({ Z, y, n, d, alpha, start: theta, show, columns, scaled: on }) : null;
+  const named = alpha > 0 ? 'the loss' : 'half the mean deviance', Named = named[0].toUpperCase() + named.slice(1);       // with a penalty J is more than the deviance
   const views = (whole = false, step = true) => { if (step) world.add(theta); return { ...paint.all(theta, whole), surface: world.surface(whole), flow: world.flow(whole) }; };
   const first = (of) => (look
-    ? { phase: 'start', step: 0, of, say: `The mean of ${target} is ${say(level)}, and every row gets it to begin with. Half the mean deviance is ${say(loss)}.`, eq: 'objective', put: { J: say(loss), n }, values: { loss, slope }, views: { ...views(true), ...(newton ? { 'plane:work': paint.work(plain(theta, S, d), null, true) } : {}) } }
+    ? { phase: 'start', step: 0, of, say: `The mean of ${target} is ${say(level)}, and every row gets it to begin with. ${Named} is ${say(loss)}.`, eq: 'objective', put: { J: say(loss), n }, values: { loss, slope }, views: { ...views(true), ...(newton ? { 'plane:work': paint.work(plain(theta, S, d), null, true) } : {}) } }
     : { phase: 'start', step: 0, of, values: { loss, slope } });
   if (level === 0) { yield first(1); yield look ? { phase: 'done', step: 1, of: 1, say: `All answers are 0, so the mean is 0 for every row.`, eq: 'model', values: { loss, slope } } : { phase: 'done', step: 1, of: 1, values: { loss, slope } }; return plain(theta, S, d); }
 
@@ -191,7 +194,7 @@ function* train({ X, y, n, d, columns, target, params, way, rng, look, show }) {
       const old = plain(e.from, S, d), goal = theta.slice(), full = e.from.slice(), i = show[0], eta = dot(e.from, Float64Array.of(...Z.subarray(0, d), 1)), mu = Math.exp(eta);
       axpy(-1, e.step, full);
       hint = yield { phase: 'work', step: round, of, say: `Round ${round + 1}: row 1 has the answer ${say(y[0])} and the mean ${say(mu)}, so its point goes to ${say(eta + (y[0] - mu) / mu)}. Rows with a great mean get more weight.`, eq: 'work', put: { 'y_i': say(y[0]), '\\mu_i': say(mu), 'z_i': say(eta + (y[0] - mu) / mu) }, values: { loss, slope }, views: { 'plane:work': paint.work(old) } };
-      if (!hint) hint = yield { phase: 'solve', step: round, of, say: `The weighted least squares line is found. The weight of ${columns[i]} ${sayPair(old.w[i], plain(full, S, d).w[i])}.`, eq: 'solve', put: { w: say(full[i]) }, values: { loss, slope }, views: { 'plane:work': paint.work(old, plain(full, S, d)) } };
+      if (!hint) hint = yield { phase: 'solve', step: round, of, say: `The weighted least squares line is found. The ${on ? 'scaled weight' : 'weight'} of ${columns[i]} ${sayPair(e.from[i], full[i])}.`, eq: 'solve', put: { w: say(full[i]) }, values: { loss, slope }, views: { 'plane:work': paint.work(old, plain(full, S, d)) } };
       for (let q = 1; q <= moves && !hint; q++) {
         theta.set(e.from); axpy((-e.part * q) / moves, e.step, theta);
         const last = q === moves;
@@ -199,7 +202,7 @@ function* train({ X, y, n, d, columns, target, params, way, rng, look, show }) {
         const before = loss;
         if (last) { round++; loss = e.loss; slope = e.next; }
         const now = last ? loss : lossAt(Z, y, n, d, alpha, theta, grad), v = { loss: now, slope: last ? slope : Math.sqrt(dot(grad, grad)) };
-        hint = yield { phase: 'step', step: round, of, say: last ? `Round ${round}${e.part < 1 ? `, cut to ${say(e.part)} of its length` : ''}: half the mean deviance ${sayPair(before, loss)}.` : `The curve is on its way, ${say((100 * q) / moves)} % are done. Half the mean deviance is ${say(now)} here.`, eq: 'newton', put: { w: say(theta[i]) }, values: v, views: views(false, last) };
+        hint = yield { phase: 'step', step: round, of, say: last ? `Round ${round}${e.part < 1 ? `, cut to ${say(e.part)} of its length` : ''}: ${named} ${sayPair(before, loss)}.` : `The curve is on its way, ${say((100 * q) / moves)} % are done. ${Named} is ${say(now)} here.`, eq: 'newton', put: { w: say(theta[i]) }, values: v, views: views(false, last) };
       }
       theta.set(goal);
     }
@@ -216,7 +219,7 @@ function* train({ X, y, n, d, columns, target, params, way, rng, look, show }) {
   if (yield first(rounds)) return plain(theta, S, d);
   for (let round = 1, t = 0; round <= rounds; round++) {
     const near = look && round <= 3, j = show[0], before = loss, tidy = (v) => say(Math.abs(v) < 1e-12 * level ? 0 : v);      // rounding is no slope
-    if (near) yield { phase: 'slope', step: round - 1, of: rounds, say: `Along ${columns[j]} the loss changes by ${tidy(grad[j])} per unit of weight, along b by ${tidy(grad[d])}.`, eq: 'slope', put: { 'dJ/dw': tidy(grad[j]), 'dJ/db': tidy(grad[d]) }, values: { loss, slope } };
+    if (near) yield { phase: 'slope', step: round - 1, of: rounds, say: `Along ${columns[j]} the loss changes by ${tidy(grad[j])} per unit of the ${on ? 'scaled weight' : 'weight'}, along b by ${tidy(grad[d])}.`, eq: 'slope', put: { '\\partial J / \\partial w_j': tidy(grad[j]), '\\partial J / \\partial b': tidy(grad[d]) }, values: { loss, slope } };
     old.set(theta);
     if (small) for (const rows of batches(n, size, rng)) { lossAt(Z, y, n, d, alpha, theta, grad, rows); axpy(-(fall ? schedules.cosine(t, all, pace) : pace), grad, theta); t++; }
     else axpy(-pace, grad, theta);
@@ -229,8 +232,8 @@ function* train({ X, y, n, d, columns, target, params, way, rng, look, show }) {
     if (lost) { theta.set(kept); yield { phase: 'done', step: round, of: rounds, say: 'The steps are too long: the means grow beyond all bounds. The best weights so far are kept.', eq: 'step', put: { eta: rate, w: say(theta[j]) }, values: { loss: best }, views: views() }; break; }
     if (near || keep(round) || over) {
       const frame = { phase: over ? 'done' : 'step', step: round, of: rounds, values: { loss, slope }, views: views() };
-      if (over) Object.assign(frame, { say: shaky ? `After ${round} rounds the steps still jump to and fro. The best weights on the way are kept, half their mean deviance is ${say(best)}.` : `After ${round} rounds half the mean deviance is ${say(loss)}, and the slope is ${slope < 1e-8 ? '0, up to rounding' : say(slope)}.`, eq: 'objective', put: { J: say(best), n } });
-      else Object.assign(frame, { say: small ? `Round ${round}: ${many(parts)} steps, each on ${Math.min(n, size)} rows. Half the mean deviance ${sayPair(before, loss)}.` : `Round ${round}: the weight of ${columns[j]} ${sayPair(old[j], theta[j])}. Half the mean deviance is ${say(loss)}.`, eq: small ? 'batch' : 'step', put: { eta: rate, w: say(theta[j]) } });
+      if (over) Object.assign(frame, { say: shaky ? `After ${round} rounds the steps still jump to and fro. The best weights on the way are kept, with them ${named} is ${say(best)}.` : `After ${round === 1 ? '1 round' : `${round} rounds`} ${named} is ${say(loss)}, and the slope is ${slope < 1e-8 ? '0, up to rounding' : say(slope)}.`, eq: 'objective', put: { J: say(best), n } });
+      else Object.assign(frame, { say: small ? `Round ${round}: ${many(parts)} ${parts === 1 ? 'step' : 'steps'}, each on ${Math.min(n, size) === 1 ? '1 row' : `${Math.min(n, size)} rows`}. ${Named} ${sayPair(before, loss)}.` : `Round ${round}: the ${on ? 'scaled weight' : 'weight'} of ${columns[j]} ${sayPair(old[j], theta[j])}. ${Named} is ${say(loss)}.`, eq: small ? 'batch' : 'step', put: { eta: rate, w: say(theta[j]) } });
       if (yield frame) break;
     }
     if (over) break;
@@ -291,6 +294,7 @@ const stream = {
       for (let k = 0; k < all; k++) { lossAt(Z, y, n, d, alpha, s.theta, grad, order.subarray(k * size, Math.min(n, (k + 1) * size))); axpy(-(way === 'batch' && params.fall ? schedules.cosine(step + k / all, steps, pace) : pace), grad, s.theta); }
       s.t += all;
     }
+    if (!n && look) out.say = way === 'newton' && last ? `Pass ${pass + 1}: all rows are in, and the weights take one Newton step.` : 'All rows of this part are held back for the test, so there is nothing new to learn from.';
     if (!look || !n) return out;
     Object.assign(out, way === 'newton' ? { say: `Pass ${pass + 1}: ${last ? 'all rows are in, and the weights take one Newton step.' : 'slope and bend of these rows are added up.'} Half the mean deviance is ${say(loss)} here.`, eq: 'newton', put: { J: say(loss) } }
       : { say: `Pass ${pass + 1}: ${many(s.t)} steps so far. Half the mean deviance of the newest rows was ${say(loss)}.`, eq: way === 'batch' ? 'batch' : 'step', put: { eta: params.rate } });

@@ -9,7 +9,7 @@ const levelsOf = ({ tau, band }) => [tau, Math.max(0.01, (1 - band) / 2), Math.m
 const percent = (v) => `${Number((100 * v).toFixed(1))} %`;
 const many = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ',');
 
-/** J = 1/n Σ ρ(y − b − w·x) and a subgradient of it, ρ(r) = τr above the line and (τ − 1)r below it. theta holds w and then b. below: the share of rows under the line. */
+/** J = 1/n Σ ρ(y − b − w·x) and a subgradient of it, ρ(r) = τr above the line and (τ − 1)r below it. theta holds w and then b. below: the share of rows under the line, without those that lie on it up to rounding. */
 function pinballAt(X, y, n, d, tau, theta, grad) {
   const b = theta[d];
   let sum = 0, under = 0;
@@ -18,7 +18,7 @@ function pinballAt(X, y, n, d, tau, theta, grad) {
     let r = y[i] - b;
     for (let j = 0; j < d; j++) r -= theta[j] * X[p + j];
     const pull = r < 0 ? tau - 1 : tau;                    // rows above pull the line up, rows below push it down
-    if (r < 0) under++;
+    if (r < -1e-9 * (1 + Math.abs(y[i]))) under++;
     sum += pull * r;
     for (let j = 0; j < d; j++) grad[j] -= pull * X[p + j];
     grad[d] -= pull;
@@ -332,6 +332,8 @@ function lineAt({ w, b, d }, X, n, l) {
 }
 
 /* ── Pictures ── */
+// a title begins with a capital; names like y, x1 or pH stay as they are
+const titled = (name) => name.replace(/^\p{Ll}(?=\p{Ll})/u, (c) => c.toUpperCase());
 function painter({ X, y, Z, t, n, d, columns, target, show, levels, S, middle, unit, rows: order, way, params }) {
   const c = d + 1, i = show[0], rows = someRows(n, 1200), place = new Map(Array.from(rows, (r, k) => [r, k])), x = Float64Array.from(rows, (r) => X[r * d + i]), real = Float64Array.from(rows, (r) => y[r]);
   const box = fitTo({ x, y: real }, { air: 0.04 }), tones = ['main', 'a', 'c'], names = levels.map((v) => `${percent(v)} line`), { mean, scale } = S;
@@ -343,7 +345,7 @@ function painter({ X, y, Z, t, n, d, columns, target, show, levels, S, middle, u
   const self = {
     plane(lines, lit = null, whole = false) {
       const side = Uint8Array.from(rows, (r, k) => (real[k] < height(lines[1], r) ? 0 : real[k] > height(lines[2], r) ? 2 : 1));
-      return { ...(whole ? { axes: { x: columns[i], y: target }, title: d > 1 ? `${target} against ${columns[i]}, other columns at their mean` : `${target} against ${columns[i]}` } : {}), points: { ...(whole ? { x, y: real } : {}), c: side }, lines: [1, 2, 0].map((l) => ({ points: ends(lines[l]), tone: tones[l], label: names[l] })), ...(lit ? { lit: lit.map((r) => place.get(r)).filter((k) => k !== undefined) } : {}) };
+      return { ...(whole ? { axes: { x: columns[i], y: target }, title: d > 1 ? `${titled(target)} against ${columns[i]}, other columns at their mean` : `${titled(target)} against ${columns[i]}` } : {}), points: { ...(whole ? { x, y: real } : {}), c: side }, lines: [1, 2, 0].map((l) => ({ points: ends(lines[l]), tone: tones[l], label: names[l] })), ...(lit ? { lit: lit.map((r) => place.get(r)).filter((k) => k !== undefined) } : {}) };
     },
     bars: (fits) => ({ title: 'Rows below each line', limit: 1, items: [1, 0, 2].map((l) => ({ label: names[l], value: fits[l].below, tone: tones[l] })) }),
     all(lines, fits, whole = false, first = true, lit = null) {
@@ -449,6 +451,7 @@ const stream = {
         for (let l = 0; l < 3; l++) { pinballAt(A, a, m, d, levels[l], s.lines[l], none); axpy(-s.rate / Math.sqrt(s.t), none, s.lines[l]); for (let j = 0; j < c; j++) s.mean[l][j] += ((s.lines[l][j] - s.mean[l][j]) * 4) / (s.t + 3); }
       }
     }
+    if (!fits && look) out.say = way === 'smooth' && last ? `Pass ${pass + 1}: all rows are in, and each line takes its Newton step.` : 'All rows of this part are held back for the test, so there is nothing new to learn from.';
     if (!fits) return out;
     out.values = { loss: (unit * (fits[0].loss + fits[1].loss + fits[2].loss)) / 3, tau: unit * fits[0].loss };
     if (!look) return out;
