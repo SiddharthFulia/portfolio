@@ -96,6 +96,7 @@ export default {
     { name: 'The block starts at the first line', in: withOrder('abacab', ['a', 'ab', 'aba']) },
     { name: 'The text is over too early', in: withOrder('catcat', ['catcatc', 'tcat', 'atc', 'cats']) },
     { name: 'A word twice as long as the text', in: withOrder('no', ['nono', 'on', 'o']) },
+    { name: 'A single word', in: { text: 'banana', order: [5, 3, 1, 0, 4, 2], words: ['ana'] } },
   ],
   large: [1000, 50000],
   random(r, n) {
