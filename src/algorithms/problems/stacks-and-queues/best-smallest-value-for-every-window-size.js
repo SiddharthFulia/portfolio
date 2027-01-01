@@ -39,7 +39,7 @@ export default {
   ],
   hints: [
     'Turn the question round. Do not ask for each length which night is the coldest. Ask for each night: how long can a stay be in which no night is colder than this one?',
-    'If a stay of 5 nights is possible without going below 7 degrees, what does that say about stays of 4 nights, of 3, of 2?',
+    'If a stay of 5 nights is possible without going below 7, what does that say about stays of 4 nights, of 3, of 2?',
     'For each night you need the first colder one on its left and on its right. A stack with rising temperatures gives you both at the moment when a night is taken off.',
   ],
   asks: {
@@ -57,7 +57,7 @@ export default {
     },
   },
   hidden: [
-    { name: 'A single night', in: { nights: [-7] }, breaks: 'Starting with 0 as the best so far. There is only one night, and it has -7 degrees.', catches: ['Starts every length at 0'] },
+    { name: 'A single night', in: { nights: [-7] }, breaks: 'Starting with 0 as the best so far. There is only one night, and it has -7.', catches: ['Starts every length at 0'] },
     { name: 'Warm nights far apart', in: { nights: [9, 1, 8, 2, 7] }, breaks: 'Taking the warmest nights wherever they are. The stay has to be in one piece, and between the warm ones lie cold ones.', catches: ['Takes the k warmest nights, wherever they are'] },
     { name: 'The same temperature every night', in: { nights: [4, 4, 4, 4] }, breaks: 'Stopping at a night of the same temperature. It is not colder, so the stay goes on, and all four answers are 4.', catches: ['Lets an equally cold night end the stay'] },
     { name: 'Always warmer', in: { nights: [1, 3, 5, 8] }, breaks: 'Forgetting most of the nights that are still on the stack at the end. Here all four wait until then.', catches: ['Takes only the coldest night from the stack at the end'] },
@@ -183,7 +183,7 @@ vector<int> coldestAtBest(vector<int>& nights) {
         'The night that came in last is the coldest of all that are there. As soon as a group of `k` nights exists for the first time, a stay of `k` nights is possible, and its coldest night is this last one. It is the answer for `k`.',
         'To join quickly, write the length of each group at its first and its last night. A new night only has to look at the two places next to it.',
       ],
-      right: 'Say the first group with at least k nights appears when a night with v degrees comes in. Then there is a stay of k nights in which no night is colder than v. Before that, all nights warmer than v were there already, and no k of them lay side by side. So no stay of k nights does without a night of v degrees or colder.',
+      right: 'Say the first group with at least k nights appears when a night with the temperature v comes in. Then there is a stay of k nights in which no night is colder than v. Before that, all nights warmer than v were there already, and no k of them lay side by side. So no stay of k nights does without a night that has v or is colder.',
       use: 'When the values are sorted anyway, or when you also want to know how the groups grow together. It needs no thought about equal values.',
       views: { nights: { type: 'row', bars: true, label: 'temperature of each night' }, best: { type: 'grid', look: 'table', label: 'nights in a row, coldest at best' } },
       *steps({ nights }) {
