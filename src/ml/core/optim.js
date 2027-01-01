@@ -18,6 +18,7 @@ export const schedules = {
  * id: gd momentum nesterov adagrad rmsprop adam adamw. settings: rate, momentum 0.9, beta1 0.9, beta2 0.999, rho 0.99 (rmsprop),
  * eps 1e-8, decay 0 (weight decay: added to the gradient, apart from it for adamw). The same formulas as PyTorch.
  * step.state has the arrays it remembers (v: velocity, m: first moment, s: second moment), step.t() the number of updates.
+ * keep() → { t, arrays } and back(kept) let it go on after a pause as if there had been none.
  */
 export function makeOptimiser(id, settings = {}, size = 0) {
   const { rate = 0.01, momentum = 0.9, beta1 = 0.9, beta2 = 0.999, rho = 0.99, eps = id === 'adagrad' ? 1e-10 : 1e-8, decay = 0 } = settings;
@@ -30,12 +31,12 @@ export function makeOptimiser(id, settings = {}, size = 0) {
     adagrad(x, g, a) { const s = state.s; for (let i = 0; i < size; i++) { const e = g[i] + decay * x[i]; s[i] += e * e; x[i] -= (a * e) / (Math.sqrt(s[i]) + eps); } },
     rmsprop(x, g, a) { const s = state.s; for (let i = 0; i < size; i++) { const e = g[i] + decay * x[i]; s[i] = rho * s[i] + (1 - rho) * e * e; x[i] -= (a * e) / (Math.sqrt(s[i]) + eps); } },
     adam(x, g, a, apart = false) {
-      const { m, s } = state, c1 = 1 - beta1 ** t, c2 = Math.sqrt(1 - beta2 ** t);
-      for (let i = 0; i < size; i++) {
-        if (apart) x[i] -= a * decay * x[i];
-        const e = apart ? g[i] : g[i] + decay * x[i];
-        m[i] = beta1 * m[i] + (1 - beta1) * e; s[i] = beta2 * s[i] + (1 - beta2) * e * e;
-        x[i] -= ((a / c1) * m[i]) / (Math.sqrt(s[i]) / c2 + eps);
+      const { m, s } = state, b1 = beta1, b2 = beta2, r1 = 1 - b1, r2 = 1 - b2, tiny = eps, n = size;
+      const c = a / (1 - b1 ** t), q = 1 / Math.sqrt(1 - b2 ** t), pull = apart ? 0 : decay, shrink = apart ? 1 - a * decay : 1;
+      for (let i = 0; i < n; i++) {
+        const old = x[i], e = g[i] + pull * old, u = b1 * m[i] + r1 * e, w = b2 * s[i] + r2 * e * e;
+        m[i] = u; s[i] = w;
+        x[i] = shrink * old - (c * u) / (Math.sqrt(w) * q + tiny);
       }
     },
     adamw(x, g, a) { loops.adam(x, g, a, true); },
@@ -47,6 +48,8 @@ export function makeOptimiser(id, settings = {}, size = 0) {
   if (id.startsWith('adam')) state.m = new Float64Array(size);
   const step = (theta, grad, now = rate) => { t++; loop(theta, grad, now); return theta; };
   step.state = state; step.t = () => t; step.id = id;
+  step.keep = () => ({ t, ...state });
+  step.back = (kept) => { t = kept.t; for (const k in state) state[k].set(kept[k]); return step; };
   return step;
 }
 

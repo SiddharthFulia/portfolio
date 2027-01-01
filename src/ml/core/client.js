@@ -39,6 +39,9 @@ function handle(begin, hear) {
     kill: () => { if (!over) quit(); },
     predict: (X, n, { proba = false } = {}) => question({ type: 'predict', X, n, proba }),
     save: () => question({ type: 'save' }).then((m) => m.saved),
+    make: (Z, m) => question({ type: 'call', part: 'make', args: [Z, m] }).then((r) => r.answer),
+    more: (m, seed = 1) => question({ type: 'call', part: 'more', args: [m, seed] }).then((r) => r.answer),
+    decided: (...args) => question({ type: 'call', part: 'decided', args }).then((r) => r.answer),
     drop: () => { worker?.postMessage({ type: 'drop', id }); ears.delete(id); },
   };
 }

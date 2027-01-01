@@ -21,6 +21,7 @@ export function cleanParams(model, params = {}) {
   for (const p of model.params ?? []) {
     let v = params[p.id] ?? p.def;
     if (p.kind === 'switch') v = v === true || v === 'true' || v === 1;
+    else if (p.kind === 'text') v = String(v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, p.most) || p.def;
     else if (p.kind === 'choice') { if (!p.choices.some(([id]) => id === v)) v = p.def; }
     else {
       v = Number(v);
@@ -31,6 +32,12 @@ export function cleanParams(model, params = {}) {
     out[p.id] = v;
   }
   return out;
+}
+
+/** What the model learns from these data: 'number', 'class' or 'none'. needs.y 'either' goes by the data: with classes it learns classes. */
+export function aimOf(model, data) {
+  const y = model.needs?.y ?? 'none', { classes } = data ?? {};
+  return y !== 'either' ? y : (Array.isArray(classes) ? classes.length : Number(classes) || 0) > 0 ? 'class' : 'number';
 }
 
 /** What is wrong with these data for this model: null, or one sentence for the visitor. */
@@ -45,14 +52,17 @@ export function problemWith(model, data) {
   if (d < thin) return `This model needs at least ${thin} columns, here ${d === 1 ? 'is 1' : `are ${d}`}.`;
   if (d > wide) return `This model takes at most ${wide} columns, here are ${d}.`;
   for (let i = 0; i < X.length; i++) if (!Number.isFinite(X[i])) return `Row ${Math.floor(i / d) + 1} has no number in column ${columnNames(data, d)[i % d]}.`;
-  if (needs.y === 'none') return null;
-  if (!y || y.length !== n) return needs.y === 'class' ? 'This model needs a column with the class of each row.' : 'This model needs a column with the number to predict.';
+  const aim = aimOf(model, data);
+  if (aim === 'none') return null;
+  if (!y || y.length !== n) return aim === 'class' ? 'This model needs a column with the class of each row.' : 'This model needs a column with the number to predict.';
+  if (aim === 'number' && data.target?.kind === 'class') return `This model predicts numbers, and ${data.target.name} is a class. Choose a column with numbers.`;
+  if (aim === 'class' && data.target?.kind === 'number') return `This model predicts classes, and ${data.target.name} is a number. Choose a column with classes.`;
   const k = classCount(data);
   for (let i = 0; i < n; i++) {
     if (!Number.isFinite(y[i])) return `Row ${i + 1} has no answer to learn from.`;
-    if (needs.y === 'class' && (y[i] < 0 || y[i] !== Math.floor(y[i]) || y[i] >= k)) return `Row ${i + 1} has the class ${y[i]}, and there are ${k} classes.`;
+    if (aim === 'class' && (y[i] < 0 || y[i] !== Math.floor(y[i]) || y[i] >= k)) return `Row ${i + 1} has the class ${y[i]}, and there are ${k} classes.`;
   }
-  if (needs.y === 'class' && k < 2) return 'This model needs at least two classes.';
+  if (aim === 'class' && k < 2) return 'This model needs at least two classes.';
   return null;
 }
 const classCount = ({ classes, y, n }) => {
@@ -74,7 +84,7 @@ export function inputOf(data, rows = null) {
   return {
     X: rows ? takeRows(X, d, rows) : X, y: y ? (rows ? take(y, rows) : y) : null, n: rows ? rows.length : n, d, classes: k,
     names: Array.isArray(classes) ? classes : Array.from({ length: k }, (_, i) => `Class ${i + 1}`),
-    columns: columnNames(data, d), target: target?.name ?? target ?? 'y', data: { ...rest, columns, target },
+    columns: columnNames(data, d), target: target?.name ?? target ?? 'y', data: { ...rest, columns, target, rows },
   };
 }
 
@@ -85,8 +95,8 @@ export function inputOf(data, rows = null) {
 export async function judge(model, state, { X, y, n, d, classes }, { until = Infinity, rng = makeRng(1), stopped = () => false } = {}) {
   const out = { scores: {}, predictions: null, proba: null, confusion: null, rows: 0 };
   if (!n || !model.predict) return own(out);
-  const p = new Float64Array(n), P = model.proba && classes > 1 ? new Float64Array(n * classes) : null;
-  let at = 0, size = Math.min(n, 256);
+  const p = new Float64Array(n), P = model.proba && classes > 1 && aimOf(model, { classes }) === 'class' ? new Float64Array(n * classes) : null;
+  let at = 0, size = model.whole ? n : Math.min(n, 256);              // whole: the rows are one sequence, judged together
   while (at < n) {
     const now = clock(), rows = Math.min(size, n - at), part = X.subarray(at * d, (at + rows) * d);
     p.set(model.predict(state, part, rows), at);
@@ -98,7 +108,7 @@ export async function judge(model, state, { X, y, n, d, classes }, { until = Inf
     if (clock() > until || stopped()) break;
   }
   Object.assign(out, { predictions: at < n ? p.slice(0, at) : p, proba: P && at < n ? P.slice(0, at * classes) : P, rows: at });
-  const s = out.scores, kind = model.needs?.y ?? 'none';
+  const s = out.scores, kind = aimOf(model, { classes });
   if (kind === 'number' && y) { s.r2 = r2(y, p, at); s.rmse = Math.sqrt(mse(y, p, at)); s.mae = mae(y, p, at); }
   if (kind === 'class' && y) {
     s.accuracy = accuracy(y, p, at); s.f1 = precisionRecall(y, p, classes, at).mean.f1; out.confusion = confusion(y, p, classes, at);
@@ -106,7 +116,7 @@ export async function judge(model, state, { X, y, n, d, classes }, { until = Inf
   }
   if (model.task === 'clustering') {
     const rows = at > 1500 ? rng.some(at, 1500) : null;
-    s.silhouette = silhouette(X, at, d, p, { rows });
+    s.silhouette = silhouette(model.space ? model.space(state, X.subarray(0, at * d), at) : X, at, d, p, { rows });
     if (y && classes > 0) s.rand = adjustedRand(y, p, at);
   }
   return own(out);
@@ -134,7 +144,7 @@ export function runModel(model, { data = null, params = {}, way = null, seed = 1
     if (problem) throw fail(problem);
     const rng = makeRng(seed), how = splitOf(model), whole = inputOf(data);
     let parts = rows;
-    if (!parts && how === 'random') parts = split({ n: whole.n, share, rng: rng.fork('split'), by: model.needs?.y === 'class' ? whole.y : null });
+    if (!parts && how === 'random') parts = split({ n: whole.n, share, rng: rng.fork('split'), by: aimOf(model, data) === 'class' ? whole.y : null });
     if (!parts && how === 'time' && share > 0) { const cut = Math.max(1, Math.round(whole.n * (1 - share))), all = Int32Array.from({ length: whole.n }, (_, i) => i); parts = { train: all.slice(0, cut), test: all.slice(cut) }; }
     const cut = parts?.test?.length > 0, input = cut ? inputOf(data, parts.train) : whole;
     const cost = model.cost?.({ n: input.n, d: input.d, params: settings, way: chosen, classes: input.classes, look }) ?? { ops: 0, bytes: 0 };

@@ -1,6 +1,6 @@
 // How good an answer is. y: the truth, p: the answer, P: probabilities n × k.
 
-/** What the names of scores mean: label, which way is better, how to write it. */
+/** What the names of scores mean: label, which way is better, how to write it. A model adds its own in `scoreNames`, in the same form. */
 export const SCORES = {
   r2: { label: 'R²', better: 'up', form: 'number' },
   rmse: { label: 'Root mean square error', better: 'down', form: 'number' },
@@ -11,6 +11,24 @@ export const SCORES = {
   auc: { label: 'Area under ROC', better: 'up', form: 'number' },
   silhouette: { label: 'Silhouette', better: 'up', form: 'number' },
   rand: { label: 'Adjusted Rand index', better: 'up', form: 'number' },
+  kept: { label: 'Variance kept', better: 'up', form: 'percent' },
+  rebuild: { label: 'Mean squared rebuild error', better: 'down', form: 'number' },
+  ahead: { label: 'Error one step ahead', better: 'down', form: 'number' },
+  naive: { label: 'Error of repeating the last value', better: 'down', form: 'number' },
+  coverage: { label: 'Inside the 95 % band', better: 'up', form: 'percent' },
+  solved: { label: 'Episodes that reach the goal', better: 'up', form: 'percent' },
+  length: { label: 'Steps of an episode', better: 'up', form: 'number' },
+  trust: { label: 'Trustworthiness', better: 'up', form: 'number' },
+  near: { label: 'Nearest 10 rows kept', better: 'up', form: 'percent' },
+  far: { label: 'Far distances in the right order', better: 'up', form: 'number' },
+  fold: { label: 'Rows whose two best nodes do not touch', better: 'down', form: 'percent' },
+  kl: { label: 'Kullback-Leibler divergence', better: 'down', form: 'number' },
+  reward: { label: 'Reward of one run', better: 'up', form: 'number' },
+  regret: { label: 'Regret', better: 'down', form: 'number' },
+  best: { label: 'Best arm chosen', better: 'up', form: 'percent' },
+  steps: { label: 'Steps to the goal', better: 'down', form: 'number' },
+  gap: { label: 'Distance from the exact values', better: 'down', form: 'number' },
+  inertia: { label: 'Mean squared distance to the centre', better: 'down', form: 'number' },
 };
 
 /** Mean of the squared errors. */

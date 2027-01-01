@@ -129,7 +129,11 @@ function reflect(W, m, n, steps, keep) {
     let s = 0;
     for (let i = k; i < m; i++) s += W[i * n + k] * W[i * n + k];
     const len = Math.sqrt(s);
-    if (len === 0) { store?.push(null); continue; }
+    if (!(len > 1e-140)) {                                // nothing is left of this column: its square would fall below the smallest number
+      for (let i = k; i < m; i++) W[i * n + k] = 0;
+      store?.push(null);
+      continue;
+    }
     const head = W[k * n + k], alpha = head > 0 ? -len : len;
     const v0 = head - alpha, tau = 1 / (len * (len + Math.abs(head)));   // H = I − τ·v·vᵀ, v = column − α·e₁
     w.fill(0);
@@ -170,10 +174,12 @@ export function qr(A, m, n) {
 /**
  * Least squares for rows that come in parts: const q = gather(n); q.add(A, b, rows) as often as needed; q.solve() → { x, rank, rss }.
  * Householder QR, block after block: it keeps a triangle of (n + 1)² numbers whatever the number of rows, and squares no condition number.
+ * After a pause gather(n, { triangle, rows }) goes on where triangle() and rows were taken, with the same bits.
  */
-export function gather(n) {
+export function gather(n, old = null) {
   const c = n + 1, size = Math.max(64, c * 2), W = new Float64Array((c + size) * c);      // the triangle so far on top, new rows below
-  let seen = 0;
+  let seen = old?.rows ?? 0;
+  if (old) W.set(old.triangle);
   return {
     get rows() { return seen; },
     /** The triangle so far, c × c with c = n + 1: R, and Qᵀb in the last column. */

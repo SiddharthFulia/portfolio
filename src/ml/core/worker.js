@@ -1,9 +1,11 @@
 // The web worker around run.js. serve(port, load) answers messages; in a worker it starts by itself.
 //   in   { type: 'start', id, slug, options }   { type: 'stop', id }   { type: 'predict', id, ask, X, n, proba }   { type: 'save', id, ask }
+//        { type: 'call', id, ask, part, args }: make → model.make.draw(state, Z, m), more → model.more(state, m, rng of a seed), decided → model.decided(state, row)
 //        { type: 'load', id, slug, saved }   { type: 'cross' | 'search', id, slug, options }   { type: 'drop', id }
-//   out  { type: 'frames', id, frames }   { type: 'result', id, result }   { type: 'answer', id, ask, values, proba | saved }   { type: 'tried', id, now }
+//   out  { type: 'frames', id, frames }   { type: 'result', id, result }   { type: 'answer', id, ask, values, proba | saved | answer }   { type: 'tried', id, now }
 //        { type: 'error', id, ask?, message, code }
 import { runModel } from './run.js';
+import { makeRng } from './rng.js';
 import { crossValidate, search } from './tune.js';
 
 let models = {};
@@ -29,6 +31,12 @@ export function serve(port, load = loadModel) {
     if (m.type === 'save') {
       if (entry?.state === undefined) throw new Error('This model is not trained yet.');
       return port.postMessage({ type: 'answer', id: m.id, ask: m.ask, saved: entry.model.save(entry.state) });
+    }
+    if (m.type === 'call') {
+      if (entry?.state === undefined) throw new Error('This model is not trained yet.');
+      const work = { make: entry.model.make?.draw, decided: entry.model.decided, more: entry.model.more && ((state, count, seed) => entry.model.more(state, count, makeRng(seed))) }[m.part];
+      if (!work) throw new Error(`This model has no part called ${m.part}.`);
+      return port.postMessage({ type: 'answer', id: m.id, ask: m.ask, answer: work(entry.state, ...m.args) });
     }
     if (m.type === 'cross' || m.type === 'search') {
       let ended = false;

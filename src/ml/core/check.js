@@ -5,7 +5,7 @@ import { mergeViews } from './fit.js';
 export const TASKS = ['regression', 'classification', 'clustering', 'reduction', 'anomaly', 'sequence', 'pictures', 'generation', 'control', 'recommend', 'lesson'];
 export const FAMILIES = ['linear', 'neighbours', 'chance', 'trees', 'clustering', 'reduction', 'neural', 'sequences', 'making', 'reward', 'time', 'training'];
 export const TONES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'good', 'bad', 'quiet', 'main'];
-export const KINDS = ['number', 'whole', 'choice', 'switch'];
+export const KINDS = ['number', 'whole', 'choice', 'switch', 'text'];
 
 const isText = (v) => typeof v === 'string' && v.trim().length > 0;
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -55,7 +55,7 @@ const VIEWS = {
       ...title, lit: list(whole(0)),
       field: shape({ ...size, x0: num, x1: num, y0: num, y1: num }, { c: nums(), v: nums(), p: share }),
       marks: list(shape({ x: num, y: num }, { label: text, tone })),
-      lines: list(shape({ points: dots }, { tone, dash: flag, label: text })),
+      lines: list(shape({ points: dots }, { tone, dash: flag, label: text, wide: num })), box: nums(4), equal: flag,
       rings: list(shape({ x: num, y: num, rx: num, ry: num }, { angle: num, tone })),
       links: list(link),
     })(v, at, no);
@@ -64,7 +64,7 @@ const VIEWS = {
     if (isList(v.lit)) for (const i of v.lit) if (i >= n) { no(`${at}.lit names point ${i}, there are ${n}`); break; }
     if (v.field) {
       grid(v.field, `${at}.field`, no);
-      if (!v.field.c && !v.field.v) no(`${at}.field needs c (classes) or v (numbers)`);
+      if (!v.field.c && !v.field.v && !v.field.p) no(`${at}.field needs c (classes), v (numbers) or p (a share from 0 to 1)`);
       if (!(v.field.x0 < v.field.x1) || !(v.field.y0 < v.field.y1)) no(`${at}.field needs x0 < x1 and y0 < y1`);
     }
   },
@@ -108,7 +108,7 @@ const VIEWS = {
   },
   bars: shape({ items: list(shape({ label: text, value: num }, { tone, low: num, high: num }), { min: 1, max: 200 }) }, { ...title, limit: num }),
   pictures(v, at, no) {
-    shape({ ...size, count: whole(1, 400), values: nums() }, { ...title, captions: list(text), lit: list(whole(0)) })(v, at, no);
+    shape({ ...size, count: whole(1, 400), values: nums() }, { ...title, captions: list(text), lit: list(whole(0)), cols: whole(1, 100) })(v, at, no);
     grid(v, at, no, v.w, v.h, v.count);
     if (isList(v.values) && !(v.values instanceof Uint8Array || v.values instanceof Uint8ClampedArray)) no(`${at}.values must be a Uint8Array (grey, 0 to 255)`);
     if (v.captions && v.captions.length !== v.count) no(`${at}.captions has ${v.captions.length} texts for ${v.count} pictures`);
@@ -176,7 +176,7 @@ export function checkFrame(frame, { look = true, before = {}, phases = null, mat
     if (frame.say.length > 160) no(`${at}: say has ${frame.say.length} letters, at most 160`);
     if (BAD.test(frame.say)) no(`${at}: say shows ${show(frame.say)}`);
     for (const m of wordsWrong(frame.say)) no(`${at}: say ${m}`);
-    if (/\d\.\d{6,}/.test(frame.say)) no(`${at}: say has a number with too many digits, use say() of fit.js: ${show(frame.say)}`);
+    if (/[1-9]\d*\.\d{6,}|\b0\.0*[1-9]\d{5,}/.test(frame.say)) no(`${at}: say has a number with too many digits, use say() of fit.js: ${show(frame.say)}`);
   }
   if (frame.eq && math && !math.includes(frame.eq)) no(`${at}: eq “${frame.eq}” is not the id of a formula in page.js (there: ${math.join(', ')})`);
   if (frame.put && !frame.eq) no(`${at} has put without eq`);
@@ -202,6 +202,7 @@ export function checkFrames(frames, { views = [], phases = [] } = {}) {
 export function checkModel(model, slug = model?.slug) {
   const wrong = [], no = (m) => wrong.push(m);
   if (!isPlain(model)) return ['model.js has no default export'];
+  const or = (rule) => (v, a) => { if (typeof v !== 'function') rule(v, a, no); };          // a value, or a function ({ params, way }) → value
   const func = (v, a) => { if (typeof v !== 'function') no(`${a} must be a function`); };
   shape({
     slug: text, task: (v, a) => { if (!TASKS.includes(v)) no(`${a} is ${show(v)}, it must be one of ${TASKS.join(' ')}`); },
@@ -209,17 +210,27 @@ export function checkModel(model, slug = model?.slug) {
     where: list((v, a) => { if (!['browser', 'server', 'gpu'].includes(v)) no(`${a} is ${show(v)}`); }, { min: 1 }),
     cost: func, train: func, predict: func, save: func, load: func,
     grads: (v, a) => { if (typeof v !== 'function' && !/^none: .{10,}/.test(v)) no(`${a} must be a function, or a text “none: why nothing here follows a gradient”`); },
-  }, { needs: (v, a) => shape({ y: (y, p) => { if (!['number', 'class', 'none'].includes(y)) no(`${p} is ${show(y)}, it must be 'number', 'class' or 'none'`); }, rows: range, features: (f, p) => { nums(2)(f, p, no); if (isList(f) && f[0] > f[1]) no(`${p} must go from low to high`); } })(v, a, no), proba: func, score: func, split: text, blurb: text })(model, 'model', no);
+  }, { needs: (v, a) => shape({ y: (y, p) => { if (!['number', 'class', 'either', 'none'].includes(y)) no(`${p} is ${show(y)}, it must be 'number', 'class', 'either' or 'none'`); }, rows: range, features: (f, p) => { nums(2)(f, p, no); if (isList(f) && f[0] > f[1]) no(`${p} must go from low to high`); } })(v, a, no), proba: func, score: func, space: func,
+    worlds: list((w, a) => { if (!isPlain(w)) no(`${a} must be an object`); else for (const k of ['id', 'title', 'about', 'kind']) text(w[k], `${a}.${k}`, no); }, { min: 1 }), make: shape({ box: func, draw: func }), play: func, decided: func, more: func, whole: flag,
+    seconds: (v, a) => { num(v, a, no); if (!(v > 4 && v <= 60)) no(`${a} is ${show(v)}: how long a watched run may take, above 4 and at most 60`); },
+    ask: list(shape({ id: text, title: text, say: text, fields: list(isPlainRule), answer: func }, { button: text }), { min: 1, max: 4 }),
+    scoreNames: (v, a) => { if (!isPlain(v)) return no(`${a} must be an object`); for (const k in v) shape({ label: text, better: (b, p) => { if (!['up', 'down'].includes(b)) no(`${p} must be 'up' or 'down'`); }, form: (f, p) => { if (!['number', 'percent'].includes(f)) no(`${p} must be 'number' or 'percent'`); } })(v[k], `${a}.${k}`, no); return undefined; },
+    stream: shape({ passes: or((v, a) => { nums()(v, a, no); if (isList(v) && (v.length < 2 || v.length > 3)) no(`${a} must be [least, most] or [least, most, usual]`); }), begin: func, piece: func, end: func, keep: func, back: func }, { exact: or(flag), mix: or(flag), rows: or(nums(2)), first: func }),
+    split: (v, a) => { if (!['random', 'time', 'none'].includes(v)) no(`${a} is ${show(v)}, it must be 'random', 'time' or 'none'`); } })(model, 'model', no);
   if (model.needs === undefined) no('model.needs is missing (null for a model without data)');
+  if (model.worlds && model.needs !== null) no('model.worlds is for models without data: needs must be null');
+  if (Array.isArray(model.worlds) && new Set(model.worlds.map((w) => w?.id)).size !== model.worlds.length) no('model.worlds has an id twice');
   if (model.slug !== slug) no(`model.slug is ${show(model.slug)}, the folder is called ${slug}`);
   if (model.train && model.train.constructor?.name !== 'GeneratorFunction') no('model.train must be a generator: *train({ … }) { … }');
-  if (model.task === 'classification' && !model.proba) no('model.proba is missing: a classifier says how sure it is (or 0 and 1 where it cannot know)');
+  if ((model.task === 'classification' || model.needs?.y === 'either') && !model.proba) no('model.proba is missing: a classifier says how sure it is (or 0 and 1 where it cannot know)');
   const ids = new Set();
-  for (const [i, p] of (Array.isArray(model.params) ? model.params : []).entries()) {
-    const at = `params[${i}] (${p?.id})`;
+  const settings = [...(Array.isArray(model.params) ? model.params : []).map((p, i) => [`params[${i}]`, p, ids]), ...(Array.isArray(model.ask) ? model.ask : []).flatMap((q, i) => { const own = new Set(); return (q?.fields ?? []).map((p, j) => [`ask[${i}].fields[${j}]`, p, own]); })];
+  for (const [place, p, ids] of settings) {
+    const at = `${place} (${p?.id})`;
     if (ids.has(p?.id)) no(`${at}: this id is there twice`); ids.add(p?.id);
-    shape({ id: text, label: text, kind: (v, a) => { if (!KINDS.includes(v)) no(`${a} is ${show(v)}, it must be one of ${KINDS.join(' ')}`); }, say: text, def: () => {} }, { sign: text, min: num, max: num, step: num, log: flag, choices: list(list(text, { length: 2 }), { min: 2 }), unit: text, ways: list(text) })(p, at, no);
+    shape({ id: text, label: text, kind: (v, a) => { if (!KINDS.includes(v)) no(`${a} is ${show(v)}, it must be one of ${KINDS.join(' ')}`); }, say: text, def: () => {} }, { sign: text, min: num, max: num, step: num, log: flag, most: whole(1, 120), choices: list(list(text, { length: 2 }), { min: 2 }), unit: text, ways: list(text) })(p, at, no);
     if (p.kind === 'choice') { if (!p.choices?.some(([c]) => c === p.def)) no(`${at}: def ${show(p.def)} is not among the choices`); }
+    else if (p.kind === 'text') { if (!Number.isInteger(p.most)) no(`${at}: a text needs most, the number of letters`); if (!isText(p.def) || p.def.length > p.most) no(`${at}: def must be a text of at most ${p.most} letters`); }
     else if (p.kind === 'switch') { if (typeof p.def !== 'boolean') no(`${at}: def must be true or false`); }
     else {
       for (const k of ['min', 'max', 'step', 'def']) if (!isNumber(p[k])) no(`${at}: ${k} must be a number`);
@@ -282,7 +293,7 @@ export function checkPage(page, { model = null, katex = null, slugs = null, sets
     cost: shape({ train: text, predict: text, memory: text, say: short(15, 500) }),
     good: points(2, 7), bad: points(2, 7), mistakes: points(2, 8),
     code: shape({ numpy: text, library: text }, { way: text, params: (v, a) => { if (!isPlain(v)) no(`${a} must be an object`); }, same: (v, a) => { if (!['exact', 'labels', 'sign', 'score'].includes(v)) no(`${a} is ${show(v)}, it must be exact, labels, sign or score`); }, near: num, gives: text, libraryName: text }),
-    stage: shape({ sets: list(text, { min: model?.needs === null ? 0 : 1 }), views: list(text, { min: 1 }) }, { set: text, params: (v, a) => { if (!isPlain(v)) no(`${a} must be an object`); }, way: text, show: nums(2) }),
+    stage: shape({ sets: list(text, { min: model?.needs === null && !model.worlds ? 0 : 1 }), views: list(text, { min: 1 }) }, { set: text, params: (v, a) => { if (!isPlain(v)) no(`${a} must be an object`); }, way: text, show: nums(2), names: shape({}, { class: text, classes: list(text, { min: 1 }), values: (v, a) => { if (!isPlain(v)) return no(`${a} must be an object of texts`); for (const k in v) text(v[k], `${a}.${k}`, no); return undefined; } }) }),
     large: (v, a) => { if (v !== null) shape({}, { server: text, gpu: text })(v, a, no); },
     related: list(text, { min: 1, max: 6 }),
     sources: list(shape({ title: short(5, 200), url: (v, a) => { if (!/^https:\/\/[^\s]+\.[^\s]+/.test(v)) no(`${a} is ${show(v)}, it must be an https address`); } }), { min: 2, max: 10 }),
@@ -298,7 +309,9 @@ export function checkPage(page, { model = null, katex = null, slugs = null, sets
   if (page.flow && !page.flow.tex && !/\b(no|not|none)\b/i.test(page.flow.say ?? '')) no('page.flow has no formula: then `say` must say honestly that there is no differential equation');
   if (page.stage?.set && !page.stage.sets?.includes(page.stage.set)) no(`page.stage.set ${page.stage.set} is not in page.stage.sets`);
   for (const v of page.stage?.views ?? []) if (v !== 'values' && !VIEWS[v.split(':')[0]]) no(`page.stage.views names ${v}, there is no such view`);
-  if (sets) for (const s of [...(page.stage?.sets ?? []), page.large?.server, page.large?.gpu]) if (s && !sets.includes(s)) no(`there is no data set ${s}`);
+  const there = model?.worlds ? model.worlds.map((w) => w.id) : sets;
+  if (there) for (const s of page.stage?.sets ?? []) if (!there.includes(s)) no(`page.stage.sets names ${s}, there is no such ${model?.worlds ? 'world in model.worlds' : 'data set'}`);
+  if (sets && !model?.worlds) for (const s of [page.large?.server, page.large?.gpu]) if (s && !sets.includes(s)) no(`page.large names ${s}, there is no such data set`);
   if (slugs) for (const r of page.related ?? []) if (!slugs.includes(r)) no(`page.related names ${r}, there is no such model`);
   if (page.related?.includes(page.slug)) no('page.related names the model itself');
   if (model) {

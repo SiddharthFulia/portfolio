@@ -1,0 +1,438 @@
+// Is every model of the machine learning section right?
+//
+//   node scripts/test-ml.mjs                       all models
+//   node scripts/test-ml.mjs k-means lasso         some of them
+//   … --only=page,ref                              some checks: page frames grads ref seed ends save stop strange cost large code core
+//   … --show                                       every frame's sentence of the run that the page shows first
+//   LANES=8 …                                      more models at the same time (4, so that others can work on this machine too)
+//
+// It runs at low priority, and every limit of time counts the processor's time and how slow the machine is just now, not the clock.
+// Reference values: scripts/ml/ref/<slug>.json, made by <slug>.py beside it. PYTHON=<path> names another Python.
+import { fork, spawn } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url)), at = (p) => `${root}/${p}`, load = (p) => import(pathToFileURL(at(p)).href);
+const PYTHON = process.env.PYTHON ?? 'E:/Siddharth/local-gpu-worker/venv/Scripts/python.exe';
+const args = process.argv.slice(2), names = args.filter((a) => !a.startsWith('--')), option = (n) => args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1];
+const PARTS = ['page', 'frames', 'grads', 'ref', 'seed', 'ends', 'save', 'stop', 'strange', 'cost', 'large', 'code'];
+try { os.setPriority(os.constants.priority.PRIORITY_LOW); } catch { /* not allowed here: then at the usual priority */ }
+
+if (process.send && process.env.ML_TEST_SLUG) await one(process.env.ML_TEST_SLUG, process.env.ML_TEST_ONLY.split(','), process.env.ML_TEST_SHOW === '1');
+else await all();
+
+/* ── All models, a few at a time ── */
+async function all() {
+  const began = Date.now(), there = readdirSync(at('src/ml/models')).filter((s) => !s.startsWith('_') && existsSync(at(`src/ml/models/${s}/model.js`)));
+  const only = option('only')?.split(',') ?? [...PARTS, 'core'], asked = names.length ? names : there;
+  let red = 0;
+  if (only.includes('core') && (!names.length || option('only'))) { const wrong = await core(); red += wrong.length ? 1 : 0; print({ slug: 'core', wrong, notes: [], facts: wrong.length ? [] : ['chance, linear algebra, data, scores, optimisers, runs'], ms: Date.now() - began }); }
+  const queue = only.join() === 'core' ? [] : [...asked], lanes = Math.max(1, Number(process.env.LANES) || 4);
+  await Promise.all(Array.from({ length: Math.min(lanes, queue.length) }, async () => {
+    while (queue.length) {
+      const slug = queue.shift(), r = there.includes(slug) ? await child(slug, only) : { slug, wrong: ['there is no such model'], notes: [], facts: [], ms: 0 };
+      if (r.wrong.length) red++;
+      print(r);
+    }
+  }));
+  console.log(`\n${red ? `${red} red` : 'All green'}, ${((Date.now() - began) / 1000).toFixed(1)} s`);
+  process.exit(red ? 1 : 0);
+}
+function print({ slug, wrong, notes, facts, ms, shown }) {
+  console.log(`${wrong.length ? 'RED ' : 'ok  '} ${slug.padEnd(28)} ${(ms / 1000).toFixed(1).padStart(5)} s  ${facts.join(' | ')}`);
+  for (const s of shown ?? []) console.log(`       ${s}`);
+  for (const w of wrong.slice(0, 40)) console.log(`      - ${w}`);
+  if (wrong.length > 40) console.log(`      … and ${wrong.length - 40} more`);
+  for (const n of notes) console.log(`      (note) ${n}`);
+}
+function child(slug, only) {
+  return new Promise((done) => {
+    const began = Date.now(), env = { ...process.env, ML_TEST_SLUG: slug, ML_TEST_ONLY: only.join(','), ML_TEST_SHOW: args.includes('--show') ? '1' : '' };
+    const kid = fork(fileURLToPath(import.meta.url), [], { env, execArgv: ['--expose-gc', '--max-old-space-size=1500'], stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+    let answer = null, heard = '', last = 'the start';
+    kid.stderr.on('data', (d) => { heard = (heard + d).slice(-1500); });
+    kid.on('message', (m) => { if (m.now) last = m.now; else answer = m; });
+    const guard = setTimeout(() => kid.kill(), 15 * 60000);
+    kid.on('exit', (code) => { clearTimeout(guard); done({ notes: [], facts: [], ...(answer ?? { wrong: [`the test ended with code ${code} during “${last}”. ${heard.trim()}`] }), slug, ms: Date.now() - began }); });
+  });
+}
+
+/* ── One model, in a process of its own ── */
+async function one(slug, only, showAll) {
+  const wrong = [], notes = [], facts = [], shown = [], no = (w) => wrong.push(w), want = (p) => only.includes(p);
+  const part = async (name, work) => { if (!want(name)) return; process.send({ now: name }); try { await work(); } catch (e) { no(`${name}: ${e.stack?.split('\n').slice(0, 4).join(' ') ?? e}`); } };
+  const [check, { runModel, aimOf, inputOf, problemWith, cleanParams }, { makeRng }, { adjustedRand, SCORES }] = await Promise.all(['check', 'run', 'rng', 'metrics'].map((f) => load(`src/ml/core/${f}.js`)));
+  const { sets, loadSet } = await load('src/ml/data/index.js'), { FAMILIES } = await load('src/ml/families.js');
+  let model, page;
+  try { model = (await load(`src/ml/models/${slug}/model.js`)).default; } catch (e) { no(`model.js does not load: ${e.message}`); }
+  if (existsSync(at(`src/ml/models/${slug}/page.js`))) { try { page = (await load(`src/ml/models/${slug}/page.js`)).default; } catch (e) { no(`page.js does not load: ${e.message}`); } } else no('page.js is missing');
+  if (!model) return finish();
+
+  /* time that does not depend on how busy the machine is: processor time, divided by how much slower a fixed piece of work is than on a free machine */
+  const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; }, A = new Float64Array(2048).map((_, i) => i % 7), B = new Float64Array(2048);
+  const bench = () => { const t = performance.now(); for (let r = 0; r < 4000; r++) for (let i = 0; i < 2048; i++) B[i] = B[i] * 0.5 + A[i] * 1.5; return performance.now() - t; };
+  for (let i = 0; i < 4; i++) bench();
+  const slow = () => Math.max(1, Math.min(bench(), bench(), bench()) / 4.2);
+
+  const ways = model.ways?.map((w) => w.id) ?? [null], first = page?.stage?.way ?? ways[0], stageParams = page?.stage?.params ?? {};
+  const worldSet = (w) => ({ id: w.id, title: w.title, X: new Float64Array(0), y: null, n: 0, d: 0, columns: [], classes: null, world: w });
+  const open = async (id) => (model.worlds ? worldSet(model.worlds.find((w) => w.id === id) ?? model.worlds[0]) : model.needs === null ? null : loadSet(id));
+  const home = page?.stage?.set ?? page?.stage?.sets?.[0], main = model.needs === null && !model.worlds ? null : home ? await open(home).catch((e) => { no(`data set ${home}: ${e.message}`); return null; }) : null;
+  const some = (data, n, from = 0) => { if (!data || !data.n || data.n <= n) return data; const rows = Int32Array.from({ length: n }, (_, i) => Math.floor((i * data.n) / n) + from), i = inputOf(data, rows); return { ...data, X: i.X, y: i.y, n }; };
+  /** A run to its end or to a limit of processor time. */
+  const go = async (data, options = {}, limit = Infinity, hear = null) => {
+    const run = runModel(model, { data, look: false, seed: 1, way: first, scoreTrain: false, ...options }), t = cpu();
+    let frames = 0, last = t, gap = 0;
+    for await (const f of run) { const now = cpu(); frames++; gap = Math.max(gap, now - last); last = now; hear?.(f, run, frames); if (now - t > limit) run.stop('time'); }
+    const walk = last - t, result = await run.result;
+    return { ...result, cpu: walk, gap, frames };
+  };
+  const room = Math.max(4, model.seconds ?? 0), long = (ms) => Math.max(ms, room * 1500 * slow());
+  if (model.seconds) notes.push(`model.js allows itself ${model.seconds} s for a watched run (usual are 4)`);
+  const flat = (v, out = []) => { if (v === null || typeof v === 'number') out.push(v === null ? NaN : v); else if (typeof v === 'boolean') out.push(+v); else if (Array.isArray(v) || ArrayBuffer.isView(v)) for (const w of v) flat(w, out); else if (v && typeof v === 'object') for (const k of Object.keys(v)) flat(v[k], out); return out; };
+  const finite = (v, where) => { const bad = flat(v).findIndex((x) => !Number.isFinite(x)); if (bad >= 0) no(`${where} has a value that is not a finite number (place ${bad})`); return bad < 0; };
+  const usable = main && model.needs ? problemWith(model, main) : null;
+  if (usable) no(`the data set ${home} of page.stage does not fit the model: ${usable}`);
+  const ready = (main && !usable) || model.needs === null;
+
+  await part('page', async () => {
+    for (const w of check.checkModel(model, slug)) no(w);
+    if (model.stream && existsSync(at('src/ml/core/stream.js'))) { const { checkStream } = await load('src/ml/core/stream.js'); for (const w of checkStream?.(model) ?? []) no(w); }
+    const source = readFileSync(at(`src/ml/models/${slug}/model.js`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/([^:])\/\/ .*$/gm, '$1');
+    for (const [rule, why] of [[/Math\.random/, 'Math.random: take rng'], [/\bDate\b|performance\./, 'a clock: run.js watches the time'], [/\b(document|window|fetch|localStorage|process|require)\b\s*[.(]/, 'something that not every place has']]) if (rule.test(source)) no(`model.js uses ${why}`);
+    for (const [, from] of source.matchAll(/(?:from|import)\s*\(?['"]([^'"]+)['"]/g)) if (!/^\.\.\/\.\.\/core\/[\w/-]+\.js$|^\.\.\/_[\w-]+\/[\w/-]+\.js$|^\.\/[\w-]+\.js$/.test(from)) no(`model.js imports ${from}: allowed is only ../../core/….js (with .js at the end)`);
+    if (!page) return;
+    const katex = createRequire(at('package.json'))('katex'), planned = FAMILIES.flatMap((f) => f.models);
+    for (const w of check.checkPage(page, { model, katex, slugs: planned, sets: sets.map((s) => s.id) })) no(w);
+    facts.push(`${page.math.length + page.derive.length} formulas`);
+  });
+
+  await part('frames', async () => {
+    if (!ready) return;
+    let runs = 0, most = 0;
+    const begun = new Set();                             // views in the first frames of any set
+    const list = [...new Set([home, ...(page?.stage?.sets ?? [])])];
+    for (const id of list.length ? list : [undefined]) {
+      let data = id === home ? main : await open(id);
+      const problem = data && model.needs ? problemWith(model, data) : null;
+      if (problem) { no(`data set ${id} of page.stage.sets does not fit: ${problem}`); continue; }
+      for (const way of id === home ? ways : [first]) {
+        const frames = [], context = { before: {}, phases: page?.phases?.map((p) => p.id), math: page?.math?.map((m) => m.id), step: null }, said = [];
+        const r = await go(data, { look: true, way, params: stageParams, show: page?.stage?.show }, long(60000), (f) => {
+          frames.push(f);
+          const { wrong: w, views } = check.checkFrame(f, context);
+          context.before = views; context.step = f.step; said.push(...w);
+          if (showAll && id === home && way === first) shown.push(`${String(f.step).padStart(5)} ${f.phase.padEnd(10)} ${f.say}`);
+        });
+        runs++; const time = r.cpu / slow(); most = Math.max(most, time);
+        const here = `${id ?? 'run'}, ${way}`, seen = new Map();
+        for (const s of said) { const key = s.replace(/\d+(\.\d+)?/g, '#'); seen.set(key, { text: seen.get(key)?.text ?? s, n: (seen.get(key)?.n ?? 0) + 1 }); }
+        for (const { text, n } of seen.values()) no(`${here}: ${text}${n > 1 ? ` (and ${n - 1} times more)` : ''}`);
+        const needed = (page?.phases ?? []).filter((p) => !p.ways || p.ways.includes(way)).map((p) => p.id), used = new Set(frames.map((f) => f.phase));
+        if (way === first) for (const v in frames[0]?.views ?? {}) begun.add(v);
+        for (const w of check.checkFrames(frames, { phases: id === home ? needed : [] })) no(`${here}: ${w}`);
+        for (const p of page?.phases ?? []) if (p.ways && !p.ways.includes(way) && used.has(p.id)) no(`${here}: the phase “${p.id}” occurs, page.js says it belongs only to ${p.ways.join(', ')}`);
+        if (r.stopped) no(`${here}: the watched run did not end in ${(r.cpu / 1000).toFixed(0)} s of processor time`);
+        if (time > room * 500) (time > room * 1000 ? no : (t) => notes.push(t))(`${here}: the watched run takes ${(time / 1000).toFixed(1)} s, aim at less than ${room / 2}`);
+      }
+    }
+    for (const v of page?.stage?.views ?? []) if (v !== 'values' && !begun.has(v)) no(`page.stage.views names ${v}, no first frame of any set has it`);
+    facts.push(`${runs} watched runs, slowest ${most.toFixed(0)} ms`);
+  });
+
+  await part('grads', async () => {
+    if (typeof model.grads !== 'function') { if (typeof model.grads !== 'string') no('grads is missing in model.js'); return; }
+    if (!ready) return;
+    let worst = 0, count = 0;
+    for (const way of ways) {
+      const rng = makeRng(5), small = some(main, 24), given = small && small.d > 6 && !(small.picture || small.shape) ? { ...small, d: 6, X: Float64Array.from({ length: small.n * 6 }, (_, i) => small.X[Math.floor(i / 6) * small.d + (i % 6)]), columns: small.columns.slice(0, 6) } : small;
+      const parts = given && given.n ? scaled(given) : given, input = parts ? inputOf(parts) : inputOf(null);
+      for (const { name, start, f } of model.grads({ ...input, params: cleanParams(model, stageParams), way, rng })) {
+        const n = start.length, x = Float64Array.from(start), g = new Float64Array(n), other = new Float64Array(n), value = f(x, g), list = n > 40 ? rng.some(n, 40) : Array.from({ length: n }, (_, i) => i);
+        if (!Number.isFinite(value) || g.some((v) => !Number.isFinite(v))) { no(`gradient “${name}” (${way}) is not finite at the start`); continue; }
+        for (const i of list) {
+          let best = Infinity, num = 0;
+          for (const h of [1e-5, 1e-6, 1e-4]) {                // a second and third step length, in case of a corner nearby
+            const e = h * Math.max(1, Math.abs(x[i])), keep = x[i];
+            x[i] = keep + e; const up = f(x, other); x[i] = keep - e; const down = f(x, other); x[i] = keep;
+            const slope = (up - down) / (2 * e), off = Math.abs(slope - g[i]) / (Math.abs(slope) + Math.abs(g[i]) + 1e-3 * (1 + Math.abs(value)));
+            if (off < best) { best = off; num = slope; }
+            if (best < 1e-6) break;
+          }
+          count++; worst = Math.max(worst, best);
+          if (best > 1e-4) { no(`gradient “${name}” (${way}), entry ${i}: model.js says ${g[i]}, finite differences say ${num}`); break; }
+        }
+      }
+    }
+    if (count) facts.push(`gradients ${worst.toExponential(0)} off`);
+  });
+  function scaled(data) { const { X, n, d } = data, out = Float64Array.from(X); for (let j = 0; j < d; j++) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(X[i * d + j])); if (m > 10) for (let i = 0; i < n; i++) out[i * d + j] /= m; } return { ...data, X: out }; }
+
+  /* how two answers are compared: gives the distance, and complains when it is above `near` */
+  const compare = (got, should, same, near, where, scoreName) => {
+    if (got === undefined || got === null) { no(`${where}: model.js gives nothing under this name`); return NaN; }
+    if (same === 'score') {
+      const up = { ...SCORES, ...model.scoreNames }[scoreName]?.better !== 'down', off = up ? should - got : got - should;
+      if (!(off <= near)) no(`${where}: ${got}, it must be at least as good as ${should} (within ${near})`);
+      return Math.max(0, off);
+    }
+    const a = flat(got), b = flat(should);
+    if (a.length !== b.length) { no(`${where}: ${a.length} numbers, the reference has ${b.length}`); return NaN; }
+    if (same === 'labels') { const off = 1 - adjustedRand(a, b); if (!(off <= near)) no(`${where}: the groups differ, adjusted Rand index ${(1 - off).toFixed(6)}`); return off; }
+    const size = 1 + b.reduce((m, v) => Math.max(m, Math.abs(v)), 0), cols = Array.isArray(should) && Array.isArray(should[0]) ? should[0].length : 1, rows = b.length / cols;
+    let off = 0, place = 0;
+    const see = (v, i) => { if (!(v <= off)) { off = v; place = i; } };
+    if (same === 'sign') for (let c = 0; c < cols; c++) { let s = 0; for (let r = 0; r < rows; r++) s += a[r * cols + c] * b[r * cols + c]; for (let r = 0; r < rows; r++) see(Math.abs((s < 0 ? -1 : 1) * a[r * cols + c] - b[r * cols + c]), r * cols + c); }
+    else if (same === 'rows') { const left = new Set(Array.from({ length: rows }, (_, r) => r)); for (let r = 0; r < rows; r++) { let best = Infinity, who = -1; for (const q of left) { let m = 0; for (let c = 0; c < cols; c++) m = Math.max(m, Math.abs(a[q * cols + c] - b[r * cols + c])); if (m < best) { best = m; who = q; } } left.delete(who); see(best, r * cols); } }
+    else for (let i = 0; i < b.length; i++) see(Math.abs(a[i] - b[i]), i);
+    if (!(off <= near * size)) no(`${where}: number ${place} is ${a[place]}, the reference says ${b[place]} (greatest distance ${off.toExponential(2)}, allowed ${(near * size).toExponential(2)})`);
+    return off / size;
+  };
+  const labels = { ...SCORES, ...model.scoreNames };
+  const askFor = (r, name, X, n) => {
+    if (name === 'predict') return r.predict(X, n);
+    if (name === 'proba') return r.proba?.(X, n);
+    if (name === 'space') return model.space?.(r.state, X, n);
+    return name.split('.').reduce((v, k) => v?.[k], r.save());
+  };
+  const wordsOf = (same, name) => (typeof same === 'string' ? same : same?.[name] ?? 'exact');
+  const tableOf = (rows, y, classes, more = {}) => { const n = rows?.length ?? 0, d = n ? (Array.isArray(rows[0]) ? rows[0].length : 1) : 0; return { X: Float64Array.from((rows ?? []).flat()), y: y ? Float64Array.from(y.flat()) : null, n, d, classes: classes ?? null, columns: null, ...more }; };
+
+  await part('ref', async () => {
+    const file = at(`scripts/ml/ref/${slug}.json`);
+    if (!existsSync(file)) return no(`scripts/ml/ref/${slug}.json is missing (make it with ${slug}.py, see AUTHORS.md)`);
+    if (!existsSync(file.replace(/json$/, 'py'))) no(`scripts/ml/ref/${slug}.py is missing`);
+    const { made, cases } = JSON.parse(readFileSync(file, 'utf8'));
+    let worst = 0;
+    for (const c of cases) {
+      const data = c.X ? tableOf(c.X, c.y, c.classes, { columns: c.columns ?? null, ...c.data }) : c.data ? { ...worldSet({ id: 'ref', title: 'ref' }), ...c.data } : main, where = `reference “${c.name}”`;
+      let r;
+      try { r = await go(data, { params: c.params, way: c.way ?? ways[0], seed: c.seed ?? 1, share: 0, scoreTrain: true }); } catch (e) { no(`${where}: ${e.message}`); continue; }
+      const T = c.test ? tableOf(c.test) : data;
+      for (const key in c.expect) {
+        const score = key.startsWith('score.') ? key.slice(6) : null;
+        const off = compare(score ? r.scores.train[score] : askFor(r, key, T?.X, T?.n), c.expect[key], wordsOf(c.same, key), typeof c.near === 'object' ? c.near[key] ?? 1e-6 : c.near ?? 1e-6, `${where}, ${key}`, score);
+        if (off > worst) worst = off;
+      }
+    }
+    facts.push(`${cases.length} cases of ${made}, at most ${worst.toExponential(0)} off`);
+  });
+
+  await part('seed', async () => {
+    if (!ready) return;
+    const sum = (d) => (d?.X ? d.X.reduce((a, v, i) => a + v * ((i % 97) + 1), 0) + (d.y ? d.y.reduce((a, v, i) => a + v * ((i % 89) + 1), 0) : 0) : 0), before = sum(main);
+    for (const way of ways) {
+      const o = { way, params: stageParams, seed: 7 }, a = await go(main, o, long(20000)), b = await go(main, o, long(20000)), c = await go(main, { ...o, look: true, show: page?.stage?.show }, long(60000));
+      if (a.stopped || b.stopped || c.stopped) { notes.push(`${way}: too slow to compare two whole runs`); continue; }
+      if (JSON.stringify(a.save()) !== JSON.stringify(b.save())) no(`${way}: two runs with the same seed differ`);
+      const x = flat(a.save()), y = flat(c.save());
+      if (x.length !== y.length || x.some((v, i) => Math.abs(v - y[i]) > 1e-9 * (1 + Math.abs(v)))) no(`${way}: a watched run (look = true) ends with another result than one that nobody watches. Chance must be drawn in the same order in both`);
+    }
+    if (main && sum(main) !== before) no('a run changes its input X or y');
+  });
+
+  await part('save', async () => {
+    if (!ready) return;
+    for (const way of ways) {
+      const r = await go(main, { way, params: stageParams }, long(20000)), json = JSON.stringify(r.save()), back = model.load(JSON.parse(json));
+      finite(JSON.parse(json), `${way}: save()`);
+      for (const s of Object.keys({ ...r.scores.test, ...model.score?.(r.state, { X: main?.X, y: main?.y, n: main?.n ?? 0, d: main?.d ?? 0, classes: main?.classes?.length ?? 0 }) })) if (!labels[s]) no(`score “${s}” has no label: give it in model.scoreNames { ${s}: { label, better, form } }`);
+      const X = main?.X, n = main?.n ?? 0;
+      if (json.length > 5e6) notes.push(`${way}: save() is ${(json.length / 1e6).toFixed(1)} MB for ${n} rows`);
+      if (JSON.stringify(model.save(back)) !== json) no(`${way}: save(load(save(state))) is not the same as save(state)`);
+      if (!n) continue;
+      const p = r.predict(X, n), q = model.predict(back, X, n);
+      if (!(p instanceof Float64Array) || p.length !== n) no(`${way}: predict gives ${p?.constructor?.name} of ${p?.length}, it must be a Float64Array of ${n}`);
+      finite(p, `${way}: predict`);
+      if (p.some((v, i) => v !== q[i] && !(Math.abs(v - q[i]) <= 1e-12 * (1 + Math.abs(v))))) no(`${way}: after save and load the predictions differ`);
+      const aim = aimOf(model, main), k = main.classes?.length ?? 0;
+      if (aim === 'class' && p.some((v) => !Number.isInteger(v) || v < 0 || v >= k)) no(`${way}: predict gives something that is not one of the ${k} classes`);
+      if (model.proba && aim === 'class') {
+        const P = r.proba(X, n);
+        if (!(P instanceof Float64Array) || P.length !== n * k) { no(`${way}: proba gives ${P?.length} numbers, ${n} × ${k} are ${n * k}`); continue; }
+        for (let i = 0; i < n; i++) { let s = 0, top = 0; for (let c = 0; c < k; c++) { const v = P[i * k + c]; s += v; if (v > P[i * k + top]) top = c; if (!(v >= -1e-12 && v <= 1 + 1e-12)) { no(`${way}: proba of row ${i} is ${v}`); i = n; break; } } if (i < n && Math.abs(s - 1) > 1e-9) { no(`${way}: the probabilities of row ${i} add up to ${s}`); break; } if (i < n && P[i * k + top] - P[i * k + p[i]] > 1e-9) { no(`${way}: row ${i} is called class ${p[i]}, but class ${top} has a greater probability`); break; } }
+      }
+      for (const q of way === first ? model.ask ?? [] : []) {
+        const values = cleanParams({ params: q.fields }, {}), given = q.answer(r.state, values, { rng: makeRng(3), params: r.params }), list = typeof given?.next === 'function' ? [...given] : [await given];
+        for (const a of list) { if (a.text !== undefined && (typeof a.text !== 'string' || /\bNaN\b|undefined|\[object/.test(a.text))) no(`ask “${q.id}”: the text is ${JSON.stringify(a.text)?.slice(0, 80)}`); for (const v in a.views ?? {}) for (const w of check.checkView(v, a.views[v], `ask “${q.id}”: views.${v}`)) no(w); }
+        if (!list.length) no(`ask “${q.id}” gives no answer`);
+      }
+      if (model.whole) continue;
+      const one = r.predict(X.subarray(0, main.d), 1)[0];
+      if (!(Math.abs(one - p[0]) <= 1e-9 * (1 + Math.abs(one)))) no(`${way}: a row alone is predicted as ${one}, among others as ${p[0]}`);
+    }
+  });
+
+  await part('ends', async () => {
+    if (!ready) return;
+    const small = some(main, 120), budget = 12000 * slow(), began = cpu();
+    let runs = 0, left = 0;
+    for (const p of model.params) {
+      const values = p.kind === 'choice' ? p.choices.map(([id]) => id) : p.kind === 'switch' ? [true, false] : p.kind === 'text' ? ['x', 'q? 7 é z '.repeat(14).slice(0, p.most)] : [p.min, p.max];
+      for (const way of ways) {
+        if (p.ways && !p.ways.includes(way)) continue;
+        for (const v of values) {
+          if (cpu() - began > budget) { left++; continue; }
+          const where = `${p.id} = ${v}, ${way}`;
+          try {
+            const r = await go(small, { way, params: { ...stageParams, [p.id]: v } }, 1500 * slow(), (f) => { for (const k in f.values) if (!Number.isFinite(f.values[k])) { f.values[k] = 0; no(`${where}: values.${k} is not a finite number in step ${f.step}`); } });
+            runs++;
+            finite(r.save(), `${where}: save()`);
+            if (small?.n) finite(r.predict(small.X, small.n), `${where}: predict`);
+          } catch (e) { no(`${where}: ${e.code && e.code !== 'model' ? `a run with few rows is refused: ${e.message}` : e.stack?.split('\n').slice(0, 2).join(' ')}`); }
+        }
+      }
+    }
+    if (left) notes.push(`${left} ends of sliders were left out, the runs before took all the time`);
+    facts.push(`${runs} ends of sliders`);
+  });
+
+  await part('stop', async () => {
+    if (!ready) return;
+    for (const way of ways) for (const look of [false, true]) for (const after of [1, 4]) {
+      try {
+        const r = await go(main, { way, look, params: stageParams }, 20000, (f, run, count) => { if (count === after) run.stop(); });
+        if (main?.n) finite(r.predict(main.X, Math.min(main.n, 50)), `stopped after ${after} frames (${way}): predict`);
+        finite(r.save(), `stopped after ${after} frames (${way}): save()`);
+      } catch (e) { no(`stopped after ${after} frames (${way}, look ${look}): ${e.message} Write “if (yield frame) break;” and return the state so far`); }
+    }
+  });
+
+  await part('strange', async () => {
+    if (!model.needs || !ready) return;
+    const aim = aimOf(model, main), k = main.classes?.length ?? 0, low = Math.max(model.needs.rows[0], 2), wide = Math.min(500, model.needs.features[1]), rng = makeRng(9);
+    const d = Math.min(Math.max(2, model.needs.features[0]), model.needs.features[1]), most = model.needs.rows[1];
+    const make = (n, cols, value, y) => ({ X: Float64Array.from({ length: n * cols }, (_, i) => value(Math.floor(i / cols), i % cols)), y: aim === 'none' ? null : Float64Array.from({ length: n }, (_, i) => (y ? y(i) : aim === 'class' ? i % k : rng.normal())), n, d: cols, classes: aim === 'class' ? main.classes : null, columns: null });
+    const n = Math.min(Math.max(low, 30), most), few = Math.max(low, aim === 'class' ? 2 : 2), kinds = {
+      'all rows equal': make(n, d, () => 1.5), 'a column without spread': make(n, d, (i, j) => (j ? rng.normal() : 4)), [`only ${few} rows`]: make(few, d, () => rng.normal()),
+      [`${n} rows with ${wide} columns`]: make(n, wide, () => rng.normal()), 'two columns that are the same': make(n, d, (i) => Math.sin(i * 12.9)), 'numbers around a million': make(n, d, () => 1e6 * (1 + 0.1 * rng.normal())), 'numbers around a millionth': make(n, d, () => 1e-6 * rng.normal()),
+      ...(aim === 'number' ? { 'the same answer in every row': make(n, d, () => rng.normal(), () => 3) } : aim === 'class' ? { 'one class in all rows': make(n, d, () => rng.normal(), () => 0), 'a class with a single row': make(n, d, () => rng.normal(), (i) => (i ? 0 : 1)) } : {}),
+    };
+    if (main.picture || main.shape) { delete kinds[`${n} rows with ${wide} columns`]; if (d !== main.d) return; }
+    for (const name in kinds) for (const way of ways) for (const share of [0, 0.2]) {
+      const data = kinds[name];
+      if (problemWith(model, data)) continue;
+      try {
+        const r = await go(data, { way, share, params: stageParams, look: share === 0 }, 3000 * slow(), (f) => { for (const key in f.values) if (!Number.isFinite(f.values[key])) { f.values[key] = 0; no(`${name} (${way}): values.${key} is not a finite number in step ${f.step}`); } });
+        finite(r.save(), `${name} (${way}): save()`); finite(r.predict(data.X, data.n), `${name} (${way}): predict`);
+        if (r.proba && aim === 'class') finite(r.proba(data.X, data.n), `${name} (${way}): proba`);
+      } catch (e) { if (!/^[A-Z].*[.]$/.test(e.message) || e instanceof TypeError || e instanceof RangeError || e instanceof ReferenceError) no(`${name} (${way}): ${e.stack?.split('\n').slice(0, 2).join(' ')}`); }
+    }
+  });
+
+  // made rows for the two checks of size: a few groups, and a weighted sum of the columns as the answer
+  const bulk = (n, d) => {
+    const rng = makeRng(11), aim = aimOf(model, main), k = main?.classes?.length ?? 0, X = new Float64Array(n * d), y = aim === 'none' ? null : new Float64Array(n);
+    for (let i = 0; i < n; i++) { const g = rng.int(4); let s = 0; for (let j = 0; j < d; j++) { const v = rng.normal() + 2.5 * (((g >> (j & 1)) & 1) - 0.5) * 2; X[i * d + j] = v; s += (j % 3 ? 0.5 : -1) * v; } if (y) y[i] = aim === 'class' ? Math.min(k - 1, Math.max(0, Math.floor((s / (d ** 0.5 * 4) + 0.5) * k))) : s + rng.normal(); }
+    return { X, y, n, d, classes: aim === 'class' ? main.classes : null, columns: null };
+  };
+  const odd = !model.needs || main?.picture || main?.shape || ['sequence', 'recommend', 'generation', 'pictures', 'control'].includes(model.task);
+  await part('cost', async () => {
+    if (!ready) return;
+    const cases = odd ? [main] : [main, bulk(Math.min(8000, model.needs.rows[1]), Math.min(Math.max(10, model.needs.features[0]), model.needs.features[1]))];
+    for (const way of ways) for (const data of cases) {
+      globalThis.gc(); const use = () => { const m = process.memoryUsage(); return m.heapUsed + m.arrayBuffers; }, base = use(), speed = slow();
+      let peak = 0, seen = 0;
+      const r = await go(data, { way, params: stageParams, share: 0 }, 2500 * speed, () => { if (++seen < 6 || seen % 50 === 0) { globalThis.gc(); peak = Math.max(peak, use() - base); } });
+      const where = `cost (${way}, ${data?.n ?? 0} rows)`, timed = r.stopped ? null : await go(data, { way, params: stageParams, share: 0 }, 3000 * speed), time = timed && !timed.stopped ? timed.cpu / speed : null;
+      if (peak > r.cost.bytes + 1e6) no(`${where}: says ${(r.cost.bytes / 1e6).toFixed(1)} MB, the run holds ${(peak / 1e6).toFixed(1)} MB`);
+      if (time === null) { notes.push(`${where}: the run takes more than ${(r.cpu / speed / 1000).toFixed(0)} s, its steps were not compared`); continue; }
+      const work = time - 40;                              // the engine needs some 40 ms to make quick code of it, that is no step of the model
+      if (work * 1e6 > r.cost.ops) no(`${where}: says ${r.cost.ops.toExponential(1)} steps, but the run takes ${time.toFixed(0)} ms. One step is one nanosecond of this processor, so at least ${(work * 1e6).toExponential(1)}`);
+      if (time > 30 && r.cost.ops > time * 1e6 * 60) notes.push(`${where}: says ${r.cost.ops.toExponential(1)} steps for ${time.toFixed(0)} ms, that is ${(r.cost.ops / time / 1e6).toFixed(0)} times too much and may refuse runs that are possible`);
+    }
+  });
+
+  await part('large', async () => {
+    if (odd) return;
+    const n = Math.min(200000, model.needs.rows[1]), d = Math.min(Math.max(20, model.needs.features[0]), model.needs.features[1]), data = bulk(n, d), told = [];
+    for (const way of ways) {
+      const speed = slow(), r = await go(data, { way, params: stageParams, share: 0.02 }, 2500 * speed).catch((e) => { no(`${n} rows × ${d} (${way}): ${e.message}`); return null; });
+      if (!r) continue;
+      const gap = r.gap / speed;
+      if (gap > 1500) no(`${n} rows × ${d} (${way}): ${(gap / 1000).toFixed(1)} s pass between two frames, it can't be stopped in between. Yield inside the long loop`);
+      else if (gap > 500) notes.push(`${n} rows × ${d} (${way}): ${gap.toFixed(0)} ms between two frames, aim at 250`);
+      told.push(`${way} ${r.stopped ? 'over 2.5 s' : `${(r.cpu / speed / 1000).toFixed(2)} s`}`);
+    }
+    facts.push(`${n.toLocaleString('en')} × ${d}: ${told.join(', ')}`);
+  });
+
+  await part('code', async () => {
+    if (!page?.code) return;
+    if (!existsSync(PYTHON)) { notes.push(`no Python at ${PYTHON}, the code of the page was not run`); return; }
+    const done = await python([{ name: 'numpy', code: page.code.numpy }, { name: 'library', code: page.code.library }]);
+    const { way = ways[0], params = {}, same, near = 1e-6, gives = 'predict' } = page.code, off = [];
+    for (const r of done) {
+      const where = `code.${r.name}`;
+      if (r.error) { no(`${where}: ${r.error}`); continue; }
+      for (const w of r.warnings) no(`${where}: Python warns “${w}”`);
+      const like = same ?? (model.task === 'clustering' ? 'labels' : 'exact'), classes = r.y && model.needs?.y !== 'number' && (model.needs?.y === 'class' || model.task === 'classification') ? Array.from({ length: Math.max(...r.y) + 1 }, (_, i) => `class ${i + 1}`) : null;
+      const data = r.X ? tableOf(r.X, r.y && !Array.isArray(r.y[0]) ? r.y : null, classes) : main;
+      if (!r.X && model.needs) { no(`${where}: the code makes no X`); continue; }
+      let run;
+      try { run = await go(data, { way, params, share: 0, scoreTrain: true }, 120000); } catch (e) { no(`${where}: model.js can't learn from the X of this code: ${e.message}`); continue; }
+      off.push(like === 'score' && typeof r.answer === 'number' ? compare(run.scores.train[gives], r.answer, 'score', near, `${where}, ${gives}`, gives) : compare(askFor(run, gives, data?.X, data?.n), r.answer, like, near, `${where}, ${gives}`, gives));
+      if (r.seconds > 20) notes.push(`${where} takes ${r.seconds.toFixed(0)} s`);
+    }
+    if (off.length) facts.push(`code ${Math.max(...off).toExponential(0)} off`);
+  });
+  return finish();
+  function finish() { process.send({ wrong, notes, facts, shown }, () => process.exit(0)); return new Promise(() => {}); }
+}
+
+function python(pieces) {
+  return new Promise((done) => {
+    const kid = spawn(PYTHON, ['-X', 'utf8', at('scripts/ml/code.py')], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, OMP_NUM_THREADS: '2', OPENBLAS_NUM_THREADS: '2', MKL_NUM_THREADS: '2', PYTHONDONTWRITEBYTECODE: '1' } });
+    let out = '', err = '';
+    kid.stdout.on('data', (d) => { out += d; }); kid.stderr.on('data', (d) => { err += d; });
+    kid.on('exit', () => { try { done(JSON.parse(out.trim().split('\n').pop())); } catch { done(pieces.map((p) => ({ name: p.name, error: `Python ended early: ${err.trim().slice(-400)}` }))); } });
+    kid.stdin.end(JSON.stringify(pieces));
+  });
+}
+
+/* ── core itself ── */
+async function core() {
+  const wrong = [], ok = (is, what) => { if (!is) wrong.push(what); };
+  const [L, D, M, O, F, R, C, { makeRng }] = await Promise.all(['linalg', 'data', 'metrics', 'optim', 'fit', 'run', 'check', 'rng'].map((f) => load(`src/ml/core/${f}.js`)));
+  const r = makeRng(7), rnd = (n) => Float64Array.from({ length: n }, () => r.normal()), far = (a, b) => a.reduce((m, v, i) => Math.max(m, Math.abs(v - b[i])), 0);
+  const a = makeRng('x'), b = makeRng('x'); a.next(); ok(a.fork('y').next() === b.fork('y').next(), 'rng: a fork depends on what was drawn before'); ok(makeRng(1).next() !== makeRng(2).next(), 'rng: two seeds give the same');
+  ok(new Set(r.some(50, 20)).size === 20 && new Set(r.order(50)).size === 50, 'rng: some or order repeats numbers');
+  for (const [m, n] of [[8, 5], [5, 8], [60, 40], [1, 1], [3, 1], [1, 4], [40, 40]]) {
+    const A = rnd(m * n), { U, s, Vt, k } = L.svd(A, m, n), q = L.qr(A, m, n);
+    ok(far(L.matMul(U, Float64Array.from(Vt, (v, i) => v * s[Math.floor(i / n)]), m, k, n), A) < 1e-12 && far(L.gram(U, m, k), L.eye(k)) < 1e-12, `svd ${m} × ${n}`);
+    ok(far(L.matMul(q.Q, q.R, m, q.k, n), A) < 1e-12 && far(L.gram(q.Q, m, q.k), L.eye(q.k)) < 1e-12, `qr ${m} × ${n}`);
+  }
+  for (const n of [1, 2, 5, 40]) {
+    const A = L.gram(rnd(3 * n * n), 3 * n, n), v = rnd(n), { values, vectors } = L.eigSym(A, n);
+    ok(far(L.matMul(L.transpose(vectors, n, n), Float64Array.from(vectors, (x, i) => x * values[Math.floor(i / n)]), n, n, n), A) < 1e-11 * (1 + values[0]), `eigSym ${n}`);
+    ok(far(L.matVec(A, L.solveSpd(A, v, n), n, n), v) < 1e-9 && far(L.matVec(A, L.solve(A, v, n), n, n), v) < 1e-9 && far(L.matMul(A, L.inverse(A, n), n, n, n), L.eye(n)) < 1e-9, `solve ${n}`);
+    ok(Math.abs(L.logDet(A, n) - values.reduce((t, x) => t + Math.log(x), 0)) < 1e-9, `logDet ${n}`);
+  }
+  ok(L.cholesky(Float64Array.of(1, 2, 2, 1), 2) === null, 'cholesky accepts a matrix that is not positive definite');
+  { const A = rnd(150), y = rnd(50); for (let i = 0; i < 50; i++) A[i * 3 + 1] = 2 * A[i * 3]; const s = L.lstsq(A, y, 50, 3); ok(s.rank === 2 && Math.abs(s.x[1] - 2 * s.x[0]) < 1e-12, 'lstsq with dependent columns is not the shortest answer'); }
+  for (const [m, n] of [[30, 501], [24, 501], [3, 90]]) { const A = rnd(m * n), y = rnd(m), s = L.lstsq(A, y, m, n); ok(s.rank === m && s.rss >= 0 && s.rss < 1e-20 && far(L.matVec(A, s.x, m, n), y) < 1e-11, `lstsq with ${m} rows and ${n} columns: rank ${s.rank}, rss ${s.rss}`); }
+  { const A = rnd(900), y = rnd(300), q = L.gather(3), one = L.gather(3); one.add(A, y, 200); one.add(A, y, 100, 200); q.add(A, y, 200); const on = L.gather(3, { triangle: Array.from(q.triangle()), rows: q.rows }); on.add(A, y, 100, 200); ok(on.rows === 300 && on.solve().x.every((v, i) => v === one.solve().x[i]), 'gather does not go on with the same bits after a pause'); }
+  for (const by of [null, Float64Array.from({ length: 103 }, (_, i) => +(i % 10 === 0))]) {
+    const s = D.split({ n: 103, share: 0.2, rng: r, by }); ok(s.train.length + s.test.length === 103 && s.test.length === 21 && new Set([...s.train, ...s.test]).size === 103, 'split loses rows');
+    ok(D.folds({ n: 103, k: 5, rng: r, by }).flatMap((f) => [...f.test]).sort((x, y) => x - y).every((v, i) => v === i), 'folds lose rows');
+  }
+  ok(M.rocAuc([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8]) === 0.75 && M.rocAuc([0, 1, 0, 1], [1, 1, 1, 1]) === 0.5, 'rocAuc'); ok(M.adjustedRand([0, 0, 1, 1], [1, 1, 0, 0]) === 1 && Math.abs(M.adjustedRand([0, 0, 1, 1], [0, 0, 1, 2]) - 0.5714285714285714) < 1e-15, 'adjustedRand');
+  const rosen = ([x, y], g) => { const e = y - x * x; g[0] = -2 * (1 - x) - 400 * x * e; g[1] = 200 * e; return (1 - x) ** 2 + 100 * e * e; };
+  ok(Math.abs(O.last(O.lbfgs(rosen, Float64Array.of(-1.2, 1), { rounds: 200, tol: 1e-10 })).theta[0] - 1) < 1e-8, 'lbfgs does not find the lowest point of Rosenbrock');
+  for (const id of ['gd', 'momentum', 'nesterov', 'adagrad', 'rmsprop', 'adam', 'adamw']) {
+    const walk = (pause) => { let step = O.makeOptimiser(id, { rate: 0.05, decay: 0.01 }, 3); const x = Float64Array.of(3, -2, 1); for (let i = 0; i < 40; i++) { if (i === pause) { const kept = JSON.parse(JSON.stringify(step.keep(), (_, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v))); step = O.makeOptimiser(id, { rate: 0.05, decay: 0.01 }, 3).back(kept); } step(x, x.map((v, j) => v * (j + 1))); } return x; };
+    ok(far(walk(17), walk(-1)) === 0, `optimiser ${id} does not go on the same way after a pause`);
+  }
+  for (const of of [5, 200, 5000, 100000]) { const keep = F.thin(of, 160); let c = 0; for (let i = 0; i <= of; i++) if (keep(i)) c++; ok(c <= 160 && keep(0) && keep(of), `thin(${of}) shows ${c} steps`); }
+  ok(JSON.stringify(F.mergeViews({ plane: { points: { x: [1], y: [2] }, lit: [0] } }, { plane: { points: { c: [3] }, lit: null } })) === '{"plane":{"points":{"x":[1],"y":[2],"c":[3]}}}', 'mergeViews');
+  for (const columns of [['width', 'height'], [{ name: 'width', kind: 'number' }, { name: 'height', kind: 'number' }]]) {
+    const data = { X: Float64Array.of(1, NaN), n: 1, d: 2, columns, target: { name: 'price', kind: 'number' }, y: Float64Array.of(1), classes: null }, { columns: c, target } = R.inputOf(data);
+    ok(c.join() === 'width,height' && target === 'price' && R.problemWith({ needs: { y: 'number', rows: [1, 9], features: [1, 9] } }, data) === 'Row 1 has no number in column height.', 'run.js does not read the names of columns');
+  }
+  for (const v of [0.000123456, 0.000658, 0.0123456, 1.23456789, 98.7654321, 123456.789, 7.7e-9]) ok(!C.checkFrame({ phase: 'a', step: 0, of: 1, values: {}, say: `It is ${F.say(v)}.` }).wrong.length, `check.js refuses the number ${F.say(v)} that say() makes`);
+  for (const t of ['0.00012345678', '1.2345678', '0.1234567']) ok(C.checkFrame({ phase: 'a', step: 0, of: 1, values: {}, say: `It is ${t}.` }).wrong.length === 1, `check.js lets ${t} pass`);
+  ok(C.checkView('plane', { points: { x: [1], y: [NaN] }, axes: { x: 'a', y: 'b' } }).length === 1 && C.checkView('nothing', {}).length === 1, 'check.js lets a wrong view pass');
+  return wrong;
+}
