@@ -29,7 +29,7 @@ export default {
   examples: [
     { in: { text: 'layoutidea', k: 4 }, out: 3, why: 'The piece “ayou” has a, o and u. “outi” and “idea” have three vowels as well, and no piece has four.' },
     { in: { text: 'crispyonion', k: 5 }, out: 3, why: 'In “onion” the vowels are o, i and o. The same vowel may count more than once.' },
-    { in: { text: 'crypt', k: 4 }, out: 0, why: 'The word has no a, e, i, o or u at all, so every piece has 0.' },
+    { in: { text: 'crypt', k: 2 }, out: 0, why: 'The word has no a, e, i, o or u at all, so every piece has 0.' },
   ],
   limits: [
     { is: '1 to 200,000 letters, k from 1 to their number', so: 'Reading every piece from its first to its last letter can take 10 billion looks.', met: ({ text, k }) => text.length === 200000 && k === 100000 },
@@ -343,7 +343,7 @@ function mostVowels(text, k) {
     },
   ],
   mistakes: [
-    { title: 'The leaving letter is never taken off', text: 'Without `count--` the count only grows and ends at all vowels of the text. In “baaaab” with k = 3 it reaches 4, more than three letters can hold.' },
+    { title: 'The leaving letter is never taken off', text: 'Without `count--` the count only grows and ends at all vowels of the text. In “zoazzuez” with k = 4 it reaches 4, but no piece of four letters has more than two.', wrong: 'Never lets a letter go', shows: { text: 'zoazzuez', k: 4 } },
     { title: 'Looking for vowels side by side', text: 'The piece has to be without gaps, but the vowels in it need not touch. In “banana” no two vowels stand together, and “anana” still has three of them.', wrong: 'Looks for vowels side by side', shows: { text: 'banana', k: 5 } },
     { title: 'Counting each vowel once', text: 'A set of the vowels in the window says how many different ones there are. For “baaaab” that is 1, but the window “aaa” has three.', wrong: 'Counts different vowels', shows: { text: 'baaaab', k: 3 } },
     { title: 'A window that is one letter too wide', text: 'When the letter at place `i` comes in, the one at place `i − k` has to go. With `i − k − 1` the window holds k + 1 letters.', wrong: 'Makes the window one too wide', shows: { text: 'zoazzuez', k: 4 } },
