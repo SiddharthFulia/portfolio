@@ -13,26 +13,34 @@ const ROWS = 800, COLUMNS = 30
 const pearsonAbs = (x, p) => { const { r } = A.pearson(x, p); return Number.isFinite(r) ? Math.abs(r) : 0 }
 
 /** The rows the questions are asked about, and the columns that are shuffled. */
-function ground(f) {
+export function ground(f) {
   const { data, at } = f, step = Math.max(1, at.n / ROWS), on = Array.from({ length: Math.min(at.n, ROWS) }, (_, i) => Math.floor(i * step)), rows = Int32Array.from(on, (i) => at.rows[i]), X = Float64Array.from(takeRows(data.X, data.d, rows)), n = rows.length, d = data.d
   const columns = d <= (data.picture ? 100 : COLUMNS) ? null : Array.from({ length: d }, (_, j) => [j, pearsonAbs(Float64Array.from({ length: n }, (__, i) => X[i * d + j]), on.map((i) => at.p[i]))]).sort((a, b) => b[1] - a[1]).slice(0, COLUMNS).map((e) => e[0])
   return { X, n, d, y: Float64Array.from(on, (i) => at.y[i]), columns }
 }
 
+/** What the model loses with each column shuffled, as a walk for drive(). G: ground(f) */
+export const shuffled = (f, run, G) => A.importanceOf({ ...G, ask: async (X, n) => (await run.predict(X, n)).values, repeats: G.n * G.d > 40000 ? 3 : 5, seed: f.result.seed ?? 1,
+  score: (p) => { let s = 0; for (let i = 0; i < G.n; i++) s += f.k ? +(p[i] === G.y[i]) : -Math.abs(p[i] - G.y[i]); return s / G.n } })
+/** Columns that go together so closely that one can stand in for the other. */
+export function twinsOf(m, G) {
+  if (!m || m.columns.length < 2) return []
+  const top = m.columns.slice(0, 6).map((c) => c.j), col = (j) => Float64Array.from({ length: G.n }, (_, i) => G.X[i * G.d + j]), out = []
+  for (let a = 0; a < top.length; a++) for (let b = a + 1; b < top.length; b++) { const v = pearsonAbs(col(top[a]), col(top[b])); if (v >= 0.9) out.push({ a: top[a], b: top[b], v }) }
+  return out.sort((a, b) => b.v - a.v)
+}
+/** [height, width] when the columns are the places of a picture. */
+export const photoOf = (f, G) => (f.data.picture && f.data.picture[0] * f.data.picture[1] === G.d && !G.columns ? f.data.picture : null)
+/** How much is lost, in few words. */
+export const lost = (f) => (v) => (f.k ? S.points(Math.max(0, v)).replace('points', 'pts').replace('point', 'pt').replace('less than', 'under') : S.value(Math.max(0, v), f.target))
+
 export default function Influence({ f, run }) {
   const G = useMemo(() => ground(f), [f]), kind = f.k ? 'class' : 'number', [pick, setPick] = useState(null)
-  const w = useWork(() => A.importanceOf({ ...G, ask: async (X, n) => (await run.predict(X, n)).values, repeats: G.n * G.d > 40000 ? 3 : 5, seed: f.result.seed ?? 1,
-    score: (p) => { let s = 0; for (let i = 0; i < G.n; i++) s += f.k ? +(p[i] === G.y[i]) : -Math.abs(p[i] - G.y[i]); return s / G.n } }), G)
-  const m = w.value, twins = useMemo(() => {
-    if (!m || m.columns.length < 2) return []
-    const top = m.columns.slice(0, 6).map((c) => c.j), col = (j) => Float64Array.from({ length: G.n }, (_, i) => G.X[i * G.d + j]), out = []
-    for (let a = 0; a < top.length; a++) for (let b = a + 1; b < top.length; b++) { const v = pearsonAbs(col(top[a]), col(top[b])); if (v >= 0.9) out.push({ a: top[a], b: top[b], v }) }
-    return out.sort((a, b) => b.v - a.v)
-  }, [m, G])
-  const list = m?.columns ?? w.now?.now ?? [], top = Math.max(...list.map((c) => c.mean + c.sd), 1e-12), at = pick ?? m?.columns[0]?.j ?? null, unit = (v) => (f.k ? S.points(Math.max(0, v)).replace('points', 'pts').replace('point', 'pt').replace('less than', 'under') : S.value(Math.max(0, v), f.target))
+  const w = useWork(() => shuffled(f, run, G), G), m = w.value, twins = useMemo(() => twinsOf(m, G), [m, G])
+  const list = m?.columns ?? w.now?.now ?? [], top = Math.max(...list.map((c) => c.mean + c.sd), 1e-12), at = pick ?? m?.columns[0]?.j ?? null, unit = lost(f)
   const title = f.columns.length > 1 ? 'What it looks at' : 'What it makes of the column'
   if (w.state === 'failed') return <Chapter title={title} say="The model could not be asked again, so this part stays empty." aside={<Button className="mla-start !min-h-[44px]" onClick={w.start}>Try again</Button>} />
-  const many = f.columns.length > 1, photo = f.data.picture && f.data.picture[0] * f.data.picture[1] === G.d && !G.columns ? f.data.picture : null
+  const many = f.columns.length > 1, photo = photoOf(f, G)
   if (photo && m) return <Chapter title="Where it looks" say={S.pixels(m, photo)} note="The stronger a place is lit, the more right answers are lost when it is shuffled."><Heat m={m} size={photo} /></Chapter>
   return (
     <Chapter wide={many} title={title} say={m && f.columns.length > 1 ? S.importance(m, f, kind, twins) : m ? 'The model has one column to go by. This is what it makes of it.' : 'One column after the other is shuffled, so that it says nothing any more. What the model loses shows how much it leans on it.'}
