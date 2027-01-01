@@ -7,16 +7,16 @@
 import { useId, useMemo } from 'react'
 import { Input, Select, Switch, Tooltip } from 'antd'
 import { Slider } from '../../../components/ui'
+import { readable, say as inWords } from '../../core/fit.js'
 import Tex from './Tex'
 
-/** 0.00012 → "0.00012", 1234567 → "1,234,567", 0.1 + 0.2 → "0.3" */
+/** 0.00012 → "0.00012", −1234567 → "−1,234,567", 0.1 + 0.2 → "0.3". To be read, not to calculate with. */
 export function shown(v, digits = 3) {
   if (typeof v !== 'number') return String(v ?? '')
-  if (!Number.isFinite(v)) return Number.isNaN(v) ? 'not a number' : v > 0 ? '∞' : '-∞'
-  if (Number.isInteger(v)) return v.toLocaleString('en-US')
-  const a = Math.abs(v)
-  if (a < 1e-4 || a >= 1e6) return v.toExponential(1).replace('e', ' · 10^').replace('+', '').replace(/\^(-?\d+)/, (_, n) => [...n].map((c) => (c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[c])).join(''))
-  return String(+v.toPrecision(digits))
+  if (!Number.isFinite(v)) return Number.isNaN(v) ? 'not a number' : v > 0 ? '∞' : '−∞'
+  if (Number.isInteger(v)) return readable(v.toLocaleString('en-US'))
+  if (Math.abs(v) < 1e-4 || Math.abs(v) >= 1e6) return inWords(v, 2)
+  return readable(+v.toPrecision(digits))
 }
 
 /** The start values of a list of params. */
@@ -30,7 +30,7 @@ export default function Param({ of: p, value = p.def, onChange, say = false, acc
   const words = p.say && !say ? <Tooltip title={p.say} placement="topLeft" mouseEnterDelay={0.4}>{name}</Tooltip> : name
   const note = say && p.say && <small>{p.say}</small>
 
-  if (p.kind === 'switch') return <div className="ml-param">{words}<Switch checked={!!value} onChange={onChange} disabled={disabled} aria-labelledby={id} />{note}</div>
+  if (p.kind === 'switch') return <label className="ml-param ml-param-switch">{words}<Switch checked={!!value} onChange={onChange} disabled={disabled} aria-labelledby={id} />{note}</label>
   if (p.kind === 'choice') return (
     <div className="ml-param">{words}
       <Select value={value} onChange={onChange} disabled={disabled} aria-labelledby={id} size="large" popupMatchSelectWidth={false} options={p.choices.map(([v, label]) => ({ value: v, label }))} />{note}
