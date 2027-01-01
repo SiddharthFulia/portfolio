@@ -119,6 +119,7 @@ async function one(slug, only, showAll) {
     if (!ready) return;
     let runs = 0, most = 0;
     const begun = new Set();                             // views in the first frames of any set
+    const { marked, signsOf } = await load('src/ml/stage/tex.js'), puts = new Map(); // every sign of `put`: does it stand in the formula at work?
     const list = [...new Set([home, ...(page?.stage?.sets ?? [])])];
     for (const id of list.length ? list : [undefined]) {
       let data = id === home ? main : await open(id);
@@ -130,6 +131,8 @@ async function one(slug, only, showAll) {
           frames.push(f);
           const { wrong: w, views } = check.checkFrame(f, context);
           context.before = views; context.step = f.step; said.push(...w);
+          const formula = f.put && page?.math?.find((m) => m.id === f.eq);
+          if (formula) for (const sign of signsOf(f.put, formula.signs)) { const key = `${sign.key} in “${f.eq}”`; if (!puts.has(key)) puts.set(key, marked(formula.tex, [sign]).includes('\\htmlData')); }
           if (showAll && id === home && way === first) shown.push(`${String(f.step).padStart(5)} ${f.phase.padEnd(10)} ${f.say}`);
         });
         runs++; const time = r.cpu / slow(); most = Math.max(most, time);
@@ -145,6 +148,8 @@ async function one(slug, only, showAll) {
       }
     }
     for (const v of page?.stage?.views ?? []) if (v !== 'values' && !begun.has(v)) no(`page.stage.views names ${v}, no first frame of any set has it`);
+    const outside = [...puts].filter(([, stands]) => !stands).map(([key]) => key);
+    if (outside.length) notes.push(`put shows signs that do not stand in the formula (AUTHORS.md, trap 11): ${outside.slice(0, 8).join(', ')}${outside.length > 8 ? ` and ${outside.length - 8} more` : ''}`);
     facts.push(`${runs} watched runs, slowest ${most.toFixed(0)} ms`);
   });
 
