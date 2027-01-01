@@ -243,6 +243,14 @@ export function calibrationOf(yes, p, { bins = 10, by = 'width', n = p.length } 
   return out;
 }
 
+/** How often a model whose probabilities are perfectly honest would look at least as bad as `error` on these rows: 1 = always, below 0.05 = hardly by luck. */
+export function calibrationLuck(p, error, { bins = 10, by = 'width', tries = 400, rng = makeRng(1), most = 4000 } = {}) {
+  const q = p.length > most ? Float64Array.from(rng.some(p.length, most), (i) => p[i]) : p, hit = new Uint8Array(q.length);
+  let worse = 0;
+  for (let t = 0; t < tries; t++) { for (let i = 0; i < q.length; i++) hit[i] = rng.next() < q[i] ? 1 : 0; if (calibrationOf(hit, q, { bins, by }).error >= error) worse++; }
+  return worse / tries;
+}
+
 /** What somebody does who never looks at the rows: the most common class, or the mean, of the rows the model learned from. */
 export function guessOf(y, rows, k = 0) {
   const n = rows ? rows.length : y.length, at = (i) => y[rows ? rows[i] : i];

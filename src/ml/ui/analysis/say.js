@@ -1,0 +1,349 @@
+// The sentences of the analysis: what a picture says about these data, made from its numbers (src/ml/core/analysis.js).
+// Plain strings. Names of columns stand in “ ”, names of classes only where they would be misread (a number, a letter, yes and no).
+// A sentence never says more than its numbers: where there are too few rows to tell, it says that.
+// Tests: scripts/ml/analysis-say.mjs
+import { num } from '../../stage/fmt.js'
+
+const ok = Number.isFinite
+const big = (n) => Math.round(n).toLocaleString('en-US')
+/** 1 row, 3 rows, 1,204 rows */
+export const count = (n, one = 'row', many = `${one}s`) => `${big(n)} ${n === 1 ? one : many}`
+/** 0.985 → 98.5%. Never 100% when something is missing, and never 0% when there is something. */
+export function percent(v, digits = 1) {
+  if (!ok(v)) return 'unknown'
+  const p = v * 100, by = 10 ** digits, r = Math.round(p * by) / by
+  if (r >= 100 && v < 1) return `${(100 - 1 / by).toFixed(digits)}%`
+  if (r <= 0 && v > 0) return `under ${1 / by}%`
+  return `${Math.abs(p) >= 10 && Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r) : r}%`
+}
+/** A difference of two shares: 0.125 → 12.5 points, 0.01 → 1 point */
+export const points = (v) => { const r = Math.round(Math.abs(v) * 1000) / 10; return r === 0 && v !== 0 ? 'less than 0.1 points' : `${r} ${r === 1 ? 'point' : 'points'}` }
+/** a, b and c — at most `most` of them, then “and 4 more”. */
+export function listOf(names, most = 3) {
+  const all = names.length, some = all > most + 1 ? names.slice(0, most) : names
+  if (some.length < all) return `${some.join(', ')} and ${big(all - some.length)} more`
+  return some.length < 2 ? some.join('') : `${some.slice(0, -1).join(', ')} and ${some.at(-1)}`
+}
+const UNIT = /\s*[([]([^()[\]]{1,12})[)\]]\s*$/
+/** body mass (g) → body mass */
+export const bare = (name) => String(name ?? '').replace(UNIT, '').trim() || String(name ?? '')
+/** body mass (g) → g */
+export const unitOf = (name) => String(name ?? '').match(UNIT)?.[1] ?? ''
+export const column = (name) => `“${bare(name)}”`
+const AMBIGUOUS = new Set(['yes', 'no', 'true', 'false', 'none', 'other', 'others', 'the', 'a', 'and', 'or', 'not', 'all', 'usual', 'left', 'right', 'up', 'down', 'high', 'low', 'good', 'bad'])
+/** The name of a class inside a sentence. */
+export const named = (name) => { const s = String(name ?? '').trim(); return s === '' ? 'the class without a name' : /^[\d.,+−-]+$/.test(s) || s.length < 3 || AMBIGUOUS.has(s.toLowerCase()) ? `“${s}”` : s }
+/** A value with its unit: 312 g */
+export const value = (v, name) => { const u = unitOf(name); return `${num(v)}${u ? (u === '%' ? u : ` ${u}`) : ''}` }
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
+const verb = (n, one, many) => (n === 1 ? one : many)
+/** x of n as words: all 12, none of the 12, 3 of 12 */
+const of = (x, n) => (x === n ? (n === 1 ? 'the only one' : `all ${big(n)}`) : x === 0 ? `none of the ${big(n)}` : `${big(x)} of ${big(n)}`)
+const join = (...parts) => parts.filter(Boolean).join(' ')
+
+/* ── How much one may believe ── */
+
+/** One sentence when the held-out part is small, else nothing. */
+export function small(n, { classes = false } = {}) {
+  if (!n) return 'No rows were held back, so these numbers say nothing about new rows.'
+  if (n < 10) return `Only ${count(n, 'row was', 'rows were')} held back. That is too few to judge a model.`
+  if (n < 50) return classes ? `Only ${big(n)} rows were held back, and one mistake more or less is ${points(1 / n)}. Take the numbers as a rough hint.` : `Only ${big(n)} rows were held back. Take the numbers as a rough hint.`
+  return ''
+}
+export const sample = (rows, n, { counted = false } = {}) => (rows < n ? `Worked out on ${big(rows)} of ${big(n)} rows, picked by chance.${counted ? ' Rows, classes and missing values are counted in all of them.' : ''}` : '')
+
+/* ── The answer in one sentence ── */
+
+/** Classes: how many are right, against always saying the most common one. c: confusionOf, d: duel(model, guess), guess: its class. */
+export function headClasses(c, d, guess, { classes }, { seen = false } = {}) {
+  if (!c.n) return { head: 'There are no answers to look at.', note: '' }
+  const rows = seen ? count(c.n) : `${count(c.n)} the model has not seen`, them = c.n === 1 ? 'it' : 'them'
+  const head = c.hits === c.n ? (c.n === 1 ? `The one row ${seen ? '' : 'the model has not seen '}is named right.` : `All ${rows} are named right.`) : c.hits === 0 ? `Of ${rows}, none is named right.` : `Of ${rows}, it names ${big(c.hits)} right.`
+  return { head, note: d && ok(d.b) ? againstGuess(d, classes[guess], them) : '' }
+}
+function againstGuess(d, name, them) {
+  const other = `Always answering ${named(name)} would get ${d.b === d.n ? `all of ${them}` : d.b === 0 ? `none of ${them}` : big(d.b)} right`
+  if (d.a === d.b) return `${other}, as many as the model. It is no better than that.`
+  if (d.a < d.b) return `${other}, which is ${d.b - d.a === 1 ? 'one more' : `${big(d.b - d.a)} more`}. ${d.sure ? 'The model is worse than that.' : 'The model is no better than that.'}`
+  return d.sure ? `${other}.` : `${other}. With so few rows a difference of ${big(d.a - d.b)} can be luck.`
+}
+/** Numbers: how far off on average, against always saying the mean. r: residualsOf, g: the same for the guess, d: duel. */
+export function headNumbers(r, g, d, { target }, { seen = false } = {}) {
+  if (!r.n) return { head: 'There are no answers to look at.', note: '' }
+  const rows = seen ? count(r.n) : `${count(r.n)} the model has not seen`, off = (v) => value(v, target)
+  if (r.mae === 0) return { head: `On ${rows}, every answer is exactly right.`, note: 'That is rare with real data. Check that no column holds the answer itself.' }
+  const head = `On ${rows}, it is off by ${off(r.mae)} on average.`, other = `Always answering the mean would be off by ${off(g?.mae)}`
+  if (!g || !ok(g.mae)) return { head, note: '' }
+  if (g.mae <= r.mae) return { head, note: `${other}. The model is no better than that.` }
+  return { head, note: d && !d.sure ? `${other}. With so few rows the difference can be luck.` : `${other}.` }
+}
+export function headGroups(s, { thing = 'group' } = {}) {
+  const k = s.groups.length, all = s.n
+  if (!k) return { head: `No ${thing} was found in ${count(all)}.`, note: s.noise ? 'All of them count as strays. Larger distances or smaller groups may change that.' : '' }
+  if (k === 1) return { head: all - s.noise === 1 ? `The ${thing} has one row.` : `All ${big(all - s.noise)} rows are in one ${thing}.`, note: 'There is nothing to compare it with.' }
+  return { head: `The model found ${count(k, thing)} in ${count(all)}.`, note: join(apart(s.mean), s.noise ? `${cap(count(s.noise, 'row belongs', 'rows belong'))} to none of them.` : '') }
+}
+const apart = (v) => (!ok(v) ? '' : v >= 0.7 ? 'They are clearly apart.' : v >= 0.5 ? 'They are apart, with some rows in between.' : v >= 0.25 ? 'They touch or overlap in many places.' : 'They overlap so much that other borders would be as good.')
+export function headStrays(marked, n) {
+  return marked === 0 ? `None of the ${big(n)} rows stands out.` : `${cap(count(marked, 'row'))} of ${big(n)} ${verb(marked, 'stands', 'stand')} out.`
+}
+/** What to expect on other rows. */
+export const range = ([low, high], what = 'right') => `On other rows like these, expect between ${percent(low, 0)} and ${percent(high, 0)} ${what}.`
+export const explained = (r2, target) => (!ok(r2) ? '' : r2 <= 0 ? `It explains nothing of why ${column(target)} differs from row to row.` : `It explains ${percent(r2, 0)} of the differences in ${column(target)}.`)
+
+/* ── Classes ── */
+
+export function mixups(c, { classes }) {
+  if (!c.n) return 'There are no answers to compare.'
+  const gone = c.each.map((e, i) => (e.rows ? -1 : i)).filter((i) => i >= 0), left = gone.length ? `No row here is ${listOf(gone.map((i) => named(classes[i])), 2)}, so nothing can be said about ${gone.length === 1 ? 'that class' : 'those classes'}.` : ''
+  if (!c.pairs.length) return join(c.n === 1 ? 'The only row is in the right class.' : `No mix-up: all ${big(c.n)} rows are in the right class.`, left)
+  if (c.n - c.hits === 1) { const p = c.pairs[0]; return join(`There is one mistake: a row that is ${named(classes[p.real])} was taken for ${named(classes[p.said])}.`, left) }
+  const { real } = c.pairs[0], e = c.each[real], others = c.pairs.filter((p) => p.real === real), miss = e.rows - e.hit
+  const to = others.length === 1 ? named(classes[others[0].said]) : listOf(others.map((p) => `${named(classes[p.said])} (${big(p.count)})`), 3)
+  const text = e.hit === 0
+    ? `None of the ${count(e.rows)} that ${verb(e.rows, 'is', 'are')} ${named(classes[real])} was found: ${e.rows === 1 ? 'it was' : 'they were'} taken for ${to}.`
+    : `Of ${count(e.rows)} that are ${named(classes[real])}, ${big(e.hit)} ${verb(e.hit, 'was', 'were')} found; the ${miss === 1 ? 'other one was' : `${big(miss)} others were`} taken for ${to}.`
+  return join(text, left)
+}
+export function classScores(c, { classes }) {
+  const there = c.each.map((e, i) => ({ ...e, i })).filter((e) => e.rows)
+  if (!there.length) return 'There are no rows to score.'
+  if (there.every((e) => e.recall === 1 && !(e.precision < 1))) return there.length === 1 ? 'Only one class is in these rows, and all of it is found.' : 'Every class is found completely, and no answer is wrong.'
+  const low = [...there].sort((a, b) => a.recall - b.recall)[0], doubt = [...there].filter((e) => e.said).sort((a, b) => a.precision - b.precision)[0]
+  const first = low.recall < 1 ? `Hardest to find is ${named(classes[low.i])}: ${of(low.hit, low.rows)} ${verb(low.rows, 'row', 'rows')}.` : ''
+  const second = doubt && doubt.precision < 1 ? `When the model says ${named(classes[doubt.i])}, it is right in ${of(doubt.hit, doubt.said)} ${verb(doubt.said, 'case', 'cases')}.` : ''
+  return join(first, second)
+}
+export function roc(T, name) {
+  const who = named(name)
+  if (!T.P || !T.N) return `${T.P ? 'All' : 'None'} of these rows ${T.P ? 'are' : 'is'} ${who}, so there is nothing to tell apart.`
+  const pair = `Take one row that is ${who} and one that is not.`
+  if (T.auc === 1) return `${pair} The right one always gets the higher probability.`
+  if (T.auc < 0.45) return `${pair} The right one gets the higher probability in only ${big(T.auc * 100)} of 100 such pairs, which is worse than a coin.`
+  if (T.auc < 0.55) return `${pair} Which one gets the higher probability is like throwing a coin (${big(T.auc * 100)} of 100).`
+  return `${pair} In ${big(Math.min(99, T.auc * 100))} of 100 such pairs the right one gets the higher probability.`
+}
+/** What happens at the threshold that is set. */
+export function atCut(a, name) {
+  const who = named(name), says = a.tp + a.fp, at = Number(a.cut.toFixed(2))
+  const first = says === 0 ? `At ${at} the model never says ${who}.` : `At ${at} the model says ${who} for ${count(says)}: ${a.fp === 0 ? `${says === 1 ? 'it is right' : 'all are right'}` : a.tp === 0 ? `${says === 1 ? 'it is wrong' : 'all are wrong'}` : `${big(a.tp)} ${verb(a.tp, 'is', 'are')} right, ${big(a.fp)} ${verb(a.fp, 'is', 'are')} not`}.`
+  const all = a.tp + a.fn
+  return join(first, !all ? `No row here really is ${who}.` : a.fn === 0 ? `It misses none of the ${big(all)}.` : `It misses ${big(a.fn)} of ${big(all)}.`)
+}
+/** q: calibrationOf, luck: how often a perfectly honest model would look as bad on these rows. */
+export function calibration(q, luck) {
+  if (!q.n) return 'This model gives no probabilities.'
+  if (q.n < 30) return `With ${count(q.n)} nobody can tell whether its probabilities are honest.`
+  const top = [...q.bins].sort((a, b) => b.n - a.n)[0]
+  if (!(luck < 0.05)) return `Nothing speaks against its probabilities: promise and truth differ by ${points(q.error)} on average, which is no more than chance makes with ${count(q.n)}.`
+  const seen = `Where it says about ${percent(top.mean, 0)}, it is right in ${big(top.share * 100)} of 100 cases.`
+  return `${seen} ${Math.abs(q.over) < q.error / 2 ? `Its probabilities are off by ${points(q.error)} on average, sometimes too high and sometimes too low.` : q.over > 0 ? 'It is surer than it should be.' : 'It is more careful than it has to be.'}`
+}
+
+/* ── Numbers ── */
+
+export function againstReal(r, y, p, rowName, { target }) {
+  if (r.n === 1) return `The real value is ${value(y[0], target)}, the model says ${value(p[0], target)}.`
+  if (r.mae === 0) return 'Every point lies on the line: each answer is exactly right.'
+  return `The nearer a point is to the line, the better the answer. Farthest off is ${rowName(r.far)}: really ${value(y[r.far], target)}, answered ${value(p[r.far], target)}.`
+}
+export function errors(r, { target }) {
+  if (r.n < 2) return 'One row has no distribution.'
+  const half = r.n < 10 ? '' : `Half of the answers are off by less than ${value(r.half, target)}, nine of ten by less than ${value(r.most, target)}.`
+  const t = r.sd > 0 ? Math.abs(r.mean) / (r.sd / Math.sqrt(r.n)) : 0
+  return join(half, r.n >= 10 && t > 2.6 ? `On the whole they are ${value(Math.abs(r.mean), target)} too ${r.mean > 0 ? 'low' : 'high'}.` : half ? 'Too high and too low about balance out.' : 'These are too few rows to see a shape.')
+}
+export function normal(q) {
+  if (q.n < 30) return `With ${count(q.n)} nobody can tell what shape the errors have.`
+  if (!ok(q.chance)) return 'All errors are the same, so they have no shape.'
+  if (q.chance >= 0.05) return `The points follow the line: nothing speaks against errors that are spread like a normal distribution.`
+  if (q.kurtosis > 1) return `The ends leave the line: very large errors come more often than in a normal distribution.${Math.abs(q.skew) > 1 ? ` Most of them are answers that were too ${q.skew > 0 ? 'low' : 'high'}.` : ''}`
+  if (Math.abs(q.skew) > 0.4) return `The points bend away from the line: the errors reach further on the side where answers were too ${q.skew > 0 ? 'low' : 'high'}.`
+  return 'The points do not follow the line: the errors are not spread like a normal distribution.'
+}
+/** a: errorsAlong, tests: how many columns were looked at (the more, the more often chance finds something). */
+export function along(a, name, { target, classes = null }, tests = 1) {
+  const col = column(name)
+  if (a.parts.length < 2) return `${cap(col)} has too few different values to see anything along it.`
+  if (!(a.chance * tests < 0.01)) return `Along ${col} the errors stay around 0. Nothing is left to learn from it that one could see here.`
+  const far = [...a.parts].sort((x, y) => Math.abs(y.mean) * Math.sqrt(y.n) - Math.abs(x.mean) * Math.sqrt(x.n))[0]
+  const where = classes ? `Where ${col} is ${named(classes[Math.round(far.x)])}` : `Around ${value(far.x, name)} of ${col}`
+  return `${where} the answers are ${value(Math.abs(far.mean), target)} too ${far.mean > 0 ? 'low' : 'high'} on average. The model has not learned something there.`
+}
+
+/* ── Mistakes, columns, rows ── */
+
+export function worst(list, { classes, target }, rowName, wrong = list.length) {
+  if (!list.length) return 'There is no mistake to show.'
+  const w = list[0]
+  if (!classes) return `${cap(rowName(w.i))} is the worst: really ${value(w.real, target)}, answered ${value(w.said, target)}.`
+  const sure = ok(w.sure) ? `, and was ${percent(w.sure, 0)} sure` : ''
+  return `${wrong === 1 ? 'The only mistake' : ok(w.sure) ? 'The mistake it was surest of' : 'One of the mistakes'}: ${rowName(w.i)} is ${named(classes[w.real])}, the model said ${named(classes[w.said])}${sure}.`
+}
+/** m: importanceOf. kind: 'class' (points of accuracy) or 'number' (how far the answers are off). twins: pairs of columns that say nearly the same. */
+export function importance(m, { columns, target }, kind, twins = []) {
+  const real = (c) => c.mean > 2 * c.sd && c.mean > (kind === 'class' ? 0.005 : Math.abs(m.base) * 0.01), top = m.columns[0], some = m.columns.filter(real), rest = m.columns.length - some.length
+  const pair = twins.length ? ` ${cap(column(columns[twins[0].a]))} and ${column(columns[twins[0].b])} say nearly the same: when only one is shuffled, the other helps out, and both look less important than they are.` : ''
+  if (!top) return 'There are no columns to compare.'
+  if (!some.length) return `No single column matters much: shuffling any of them changes hardly anything.${pair}`
+  const lead = kind === 'class' ? `The model leans most on ${column(columns[top.j])}: with that column shuffled it loses ${points(top.mean)} of accuracy.` : `The model leans most on ${column(columns[top.j])}: with that column shuffled its answers are off by ${value(top.mean - m.base, target)} instead of ${value(-m.base, target)}.`
+  return `${lead}${rest > 0 ? ` ${rest === m.columns.length - 1 && rest === 1 ? 'The other one hardly matters.' : rest === 1 ? 'One column hardly matters.' : `${big(rest)} columns hardly matter.`}` : ''}${pair}`
+}
+/** dep: dependenceOf, name: the column, about: a class (then the numbers are probabilities) or null. */
+export function dependence(dep, name, { target, options = null }, about = null, out = 0) {
+  const m = dep.means[out], n = m.length
+  if (n < 2) return `${cap(column(name))} never changes, so it can't change the answer.`
+  let lo = 0, hi = 0
+  for (let i = 1; i < n; i++) { if (m[i] < m[lo]) lo = i; if (m[i] > m[hi]) hi = i }
+  const write = (v) => (about !== null ? percent(v, 0) : value(v, target)), what = about !== null ? `the probability of ${named(about)}` : `the answer`, at = (i) => (options ? named(options[Math.round(dep.at[i])]) : value(dep.at[i], name))
+  const spread = m[hi] - m[lo], base = about !== null ? 1 : Math.max(Math.abs(m[hi]), Math.abs(m[lo]))
+  if (spread < 0.02 * base) return `Whatever ${column(name)} is, ${what} stays about the same.`
+  if (options) return `${cap(what)} is highest for ${at(hi)} (${write(m[hi])}) and lowest for ${at(lo)} (${write(m[lo])}).`
+  let back = 0
+  for (let i = 1; i < n; i++) back += Math.max(0, (m[i - 1] - m[i]) * (m[n - 1] >= m[0] ? 1 : -1))
+  if (back <= 0.05 * spread) return `When ${column(name)} goes from ${at(0)} to ${at(n - 1)} and nothing else changes, ${what} ${m[n - 1] > m[0] ? 'rises' : 'falls'} from ${write(m[0])} to ${write(m[n - 1])} on average.`
+  return `${cap(what)} is highest where ${column(name)} is ${at(hi)} (${write(m[hi])} on average) and lowest where it is ${at(lo)} (${write(m[lo])}).`
+}
+/** points: learningCurve. form: 'percent' or 'number'. up: more is better. noise: how much the last score moves by chance alone. */
+export function learning(list, { form = 'percent', up = true, noise = 0, score = 'accuracy' } = {}) {
+  const pts = list.filter((p) => ok(p.test)), write = (v) => (form === 'percent' ? percent(v) : num(v))
+  if (pts.length < 2) return 'Two sizes at least are needed for a curve.'
+  const a = pts[0], z = pts.at(-1), half = [...pts].reverse().find((p) => p.size <= z.size * 0.62) ?? pts.at(-2), gain = (z.test - half.test) * (up ? 1 : -1), gap = (z.train - z.test) * (up ? 1 : -1)
+  const wide = Math.max(noise, half.testSd ?? 0), first = `With ${count(a.size)} the ${score} on new rows is ${write(a.test)}, with ${big(z.size)} it is ${write(z.test)}.`
+  const more = gain > wide ? 'It was still getting better at the end, so more rows would probably help.' : 'The last rows brought no clear gain. More rows like these would hardly help; other columns or another model might.'
+  return join(first, more, ok(gap) && gap > Math.max(3 * noise, form === 'percent' ? 0.05 : Math.abs(z.train) * 0.5) ? `On the rows it learned from it reaches ${write(z.train)}: it knows them better than it understands the rest.` : '')
+}
+/** The main curve over the training, and the same on held-out rows when the model measured it. */
+export function curves({ steps, loss, held = null, settled, best, name = 'loss' }) {
+  const v = Array.from(loss).filter(ok)
+  if (v.length < 2) return 'This training has one step, so there is no curve.'
+  const fell = v.at(-1) < v[0], end = steps[settled] < steps.at(-1) * 0.8 && settled > 0, first = `The ${name} ${v.at(-1) === v[0] ? `is ${num(v[0])} at both ends` : `${fell ? 'fell' : 'rose'} from ${num(v[0])} to ${num(v.at(-1))}`}${end ? `, and hardly changes after step ${big(steps[settled])} of ${big(steps.at(-1))}` : ''}.`
+  if (!held || best < 0) return join(first, !end && fell && v.length > 4 && v.at(-1) < v.at(-2) ? 'It was still falling when the training ended: more steps may help.' : '')
+  return join(first, steps[best] < steps.at(-1) * 0.9 ? `On held-out rows step ${big(steps[best])} was best. After it the model only got better on rows it already knew.` : 'On held-out rows it was best at the end, so it did not learn too long.')
+}
+
+/* ── Groups ── */
+
+export const group = (id, { groups = null, thing = 'Group' } = {}) => groups?.[id] ?? `${thing} ${big(id + 1)}`
+export function silhouette(s, names) {
+  const list = s.groups.filter((g) => ok(g.mean))
+  if (s.groups.length < 2 || !ok(s.mean)) return 'With one group there is no other one to be nearer to.'
+  const best = [...list].sort((a, b) => b.mean - a.mean)[0], worst = [...list].sort((a, b) => a.mean - b.mean)[0], below = list.reduce((a, g) => a + g.values.filter((v) => v < 0).length, 0)
+  const first = `${group(best.id, names)} hangs together best (${num(best.mean, 2)}), ${group(worst.id, names)} least (${num(worst.mean, 2)}).`
+  return join(first, below ? `${cap(count(below))} ${verb(below, 'is', 'are')} nearer to another group than to ${verb(below, 'its', 'their')} own.` : 'Every row is nearest to its own group.')
+}
+export function sizes(s, names) {
+  const g = [...s.groups].sort((a, b) => b.n - a.n)
+  if (!g.length) return 'There are no groups.'
+  if (g.length === 1) return `${group(g[0].id, names)} has ${count(g[0].n)}.`
+  const even = g.at(-1).n >= g[0].n * 0.8
+  return join(g.at(-1).n === g[0].n ? `Every group has ${count(g[0].n)}.` : even ? `The groups are about equally large, ${big(g.at(-1).n)} to ${big(g[0].n)} rows.` : `The largest is ${group(g[0].id, names)} with ${count(g[0].n)}, the smallest ${group(g.at(-1).id, names)} with ${count(g.at(-1).n)}.`, s.noise ? `${cap(count(s.noise))} ${verb(s.noise, 'belongs', 'belong')} to none.` : '')
+}
+/** ks: the numbers of groups, e: elbowOf, sil: the silhouette of each (or null). */
+export function elbow(ks, e, sil = null) {
+  const top = sil ? sil.reduce((b, v, i) => (ok(v) && (b < 0 || v > sil[b]) ? i : b), -1) : -1
+  const bend = e.at > 0 && e.bend >= 0.25 ? `The curve bends at ${count(ks[e.at], 'group')}: beyond that, more groups bring little.` : 'The curve has no clear bend, so it does not say how many groups there are.'
+  if (top < 0) return bend
+  return join(bend, e.at > 0 && e.bend >= 0.25 && top === e.at ? 'The silhouette is highest there too.' : `The silhouette is highest at ${count(ks[top], 'group')} (${num(sil[top], 2)}).`)
+}
+export function groupTraits(m, { columns }, names, g = 0) {
+  const d = columns.length, list = m.top[g].map((j) => ({ j, v: m.values[g * d + j] })).filter((t) => Math.abs(t.v) >= 0.5).slice(0, 2)
+  const who = group(m.ids[g], names)
+  if (!list.length) return `${who} is average in every column.`
+  const word = (t) => `${Math.abs(t.v) >= 1 ? 'very ' : ''}${t.v > 0 ? 'high' : 'low'} ${column(columns[t.j])}`
+  return `${who} stands out by ${listOf(list.map(word))}.`
+}
+
+/* ── The table before the training ── */
+
+export function table(L) {
+  const numbers = L.columns.filter((c) => c.kind === 'number').length, classes = L.d - numbers, t = L.target
+  const what = classes === 0 ? `${count(numbers, 'column')} of numbers` : numbers === 0 ? `${count(classes, 'column')} of classes` : `${count(numbers, 'column')} of numbers and ${big(classes)} of classes`
+  const gone = L.columns.reduce((a, c) => a + c.missing, 0)
+  return join(`${count(L.n)} and ${what}.`, t ? (t.kind === 'class' ? `The answer is ${column(t.name)}, one of ${count(L.balance.k, 'class', 'classes')}.` : `The answer is ${column(t.name)}, a number${ok(t.min) ? ` from ${num(t.min)} to ${value(t.max, t.name)}` : ''}.`) : 'There is no answer to predict, only rows to compare.', gone ? `${cap(count(gone, 'value is', 'values are'))} missing.` : 'Nothing is missing.')
+}
+export function balance(L) {
+  const b = L.balance, c = L.target.classes, list = [...b.counts].map((n, i) => ({ n, i })).filter((e) => e.n).sort((x, y) => y.n - x.n)
+  if (list.length < 2) return list.length ? `All rows are ${named(c[list[0].i])}. There is nothing to tell apart.` : 'No row has a class.'
+  const even = b.least >= b.most * 0.8
+  return join(list.length === 2 && !even ? `${percent(b.share, 0)} of the rows are ${named(c[list[0].i])}, ${percent(b.least / L.n, 0)} ${named(c[list[1].i])}.` : even ? `The ${list.length === 2 ? 'two classes have' : `${big(list.length)} classes have`} about equally many rows.` : `Most common is ${named(c[list[0].i])} with ${percent(b.share, 0)} of the rows, rarest ${named(c[list.at(-1).i])} with ${percent(b.least / L.n, 0)}.`, `Always answering ${named(c[list[0].i])} would be right in ${percent(b.share, 0)} of the rows. A model has to beat that.`)
+}
+export function spread(c) {
+  if (!c.n) return 'This column is empty.'
+  if (c.kind === 'class') { const top = [...c.counts].reduce((b, v, i, a) => (v > a[b] ? i : b), 0); return c.constant ? `Always ${named(c.classes?.[top])}.` : `${count(c.distinct, 'class', 'classes')}. Most common is ${named(c.classes?.[top])}, ${percent(c.counts[top] / c.n, 0)}.` }
+  if (c.constant) return `Always ${value(c.min, c.name)}.`
+  if (c.q1 === c.q3) return `From ${num(c.min)} to ${value(c.max, c.name)}. At least half of the values are ${num(c.q1)}.`
+  return `From ${num(c.min)} to ${value(c.max, c.name)}. Half of the values lie between ${num(c.q1)} and ${num(c.q3)}.`
+}
+export function bonds(L) {
+  const { shown, values, signed } = L.bonds, s = shown.length
+  if (s < 2) return 'With one column there is nothing to compare.'
+  let best = null
+  for (let a = 0; a < s; a++) for (let b = a + 1; b < s; b++) { const v = values[a * s + b]; if (ok(v) && (!best || Math.abs(v) > Math.abs(best.v))) best = { a: shown[a], b: shown[b], v, sign: signed[a * s + b] } }
+  if (!best) return 'None of these columns can be compared: they never change.'
+  const A = column(L.columns[best.a].name), B = column(L.columns[best.b].name), a = Math.abs(best.v), size = num(a, a > 0.99 ? 4 : 2)
+  if (a < 0.05) return 'Between the columns there is no link to be seen.'
+  if (a < 0.2) return `No two columns have much to do with each other. The closest are ${A} and ${B} (${size}).`
+  const how = best.sign ? (best.v > 0 ? 'rise together' : 'move against each other') : 'go together'
+  return `${A} and ${B} ${how} ${a >= 0.9 ? 'almost exactly' : a >= 0.6 ? 'clearly' : 'a little'} (${best.sign && best.v < 0 ? '−' : ''}${size}).${a < 0.9 && s > 2 ? ' That is the strongest pair.' : ''}`
+}
+export function toAnswer(L) {
+  const list = L.toTarget.filter((t) => ok(t.value)).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)), t = column(L.target?.name)
+  if (!list.length) return 'No column can be compared with the answer.'
+  const top = list[0], v = Math.abs(top.value)
+  return v < 0.15 ? (L.d === 1 ? `${column(L.columns[top.j].name)} says hardly anything about ${t}.` : `No column alone says much about ${t}. Together they still may.`) : L.d === 1 ? `${column(L.columns[top.j].name)} and ${t} go together ${v >= 0.9 ? 'almost exactly' : v >= 0.6 ? 'clearly' : 'a little'} (${num(v, 2)} on a scale up to 1).` : `Of all columns ${column(L.columns[top.j].name)} says most about ${t} (${num(v, 2)} on a scale up to 1).`
+}
+
+/**
+ * Worth knowing before the training, the most important first: [{ id, weight: 'stop' | 'care' | 'hint', title, advice, columns: [j], act: 'drop' | 'scale' | null }].
+ * Nothing found: an empty list.
+ */
+export function notes(L) {
+  const out = [], col = (j) => column(L.columns[j].name), add = (id, weight, columns, title, advice, act = null) => out.push({ id, weight, title, advice, columns, act })
+  const c = L.columns, t = L.target, many = (list, one, more) => (list.length === 1 ? one(list[0]) : more(listOf(list.map((x) => col(x.j ?? x)))))
+
+  if (t?.constant) add('one-answer', 'stop', [], `Every row has the same answer${t.kind === 'class' ? '' : `, ${value(t.min, t.name)}`}.`, 'There is nothing to learn. Choose another column as the answer, or add rows with other answers.')
+  for (const l of L.leaks) add(`leak-${l.j}`, 'stop', [l.j], `${col(l.j)} alone ${t.kind === 'class' ? `gives the right answer for ${percent(l.alone)} of the rows` : `says nearly exactly what ${column(t.name)} will be`}.`, `Would you know it before you know ${column(t.name)}? If not, leave it out: the model would look perfect here and fail later.`, 'drop')
+  const empty = c.filter((x) => !x.n)
+  if (empty.length) add('empty', 'stop', empty.map((x) => x.j), many(empty, (x) => `${col(x.j)} has no values at all.`, (l) => `${big(empty.length)} columns have no values at all: ${l}.`), empty.length === 1 ? 'Leave it out.' : 'Leave them out.', 'drop')
+  const still = c.filter((x) => x.n && x.constant)
+  if (still.length) add('constant', 'care', still.map((x) => x.j), many(still, (x) => `${col(x.j)} has the same value in every row.`, (l) => `${big(still.length)} columns never change: ${l}.`), still.length === 1 ? 'No model can learn from it. Leave it out.' : 'No model can learn from them. Leave them out.', 'drop')
+  const id = c.filter((x) => x.rowNumber && !(L.d === 1))
+  if (id.length) add('row-number', 'care', id.map((x) => x.j), many(id, (x) => `${col(x.j)} counts the rows.`, (l) => `${l} count the rows.`), 'A model can learn the order of your file from it, and that says nothing about new rows. Leave it out, unless it is a time.', 'drop')
+  const twins = L.same.filter((p) => !c[p.a].constant)
+  if (twins.length) add('same', 'care', [...new Set(twins.map((p) => p.b))], twins.length === 1 ? `${col(twins[0].a)} and ${col(twins[0].b)} say exactly the same.` : `${big(twins.length)} pairs of columns say exactly the same, for example ${col(twins[0].a)} and ${col(twins[0].b)}.`, 'One of them is enough.', 'drop')
+  if (L.n < 50 || (t && L.n < 5 * L.d)) add('few-rows', 'care', [], L.n < 50 ? `There ${verb(L.n, 'is', 'are')} only ${count(L.n)}.` : `There are ${big(L.n)} rows for ${big(L.d)} columns.`, L.n < 50 ? 'A few rows more or less will change the result. Look at the range of a score, not only at the score.' : 'A model can find patterns in so many columns that are only chance. Take fewer columns, or a model with a penalty.')
+  if (L.balance && !t.constant) {
+    const b = L.balance, names = t.classes, top = [...b.counts].indexOf(b.most), rare = [...b.counts].map((n, i) => ({ n, i })).filter((e) => e.n > 0 && e.n < 10)
+    if (b.share >= 0.8) add('balance', 'care', [], `${percent(b.share, 0)} of the rows are ${named(names[top])}.`, `A model that always says ${named(names[top])} is already right that often. Judge it by how many of the others it finds.`)
+    if (rare.length) add('rare', 'care', [], rare.length === 1 ? `Only ${count(rare[0].n, 'row is', 'rows are')} ${named(names[rare[0].i])}.` : `${big(rare.length)} classes have fewer than 10 rows each.`, 'That is too few to learn from and to test on. Add rows, or join small classes into one.')
+    if (b.empty) add('no-rows', 'hint', [], `${count(b.empty, 'class has', 'classes have')} no rows.`, 'The model can never answer with a class it has not seen.')
+  }
+  const holes = c.filter((x) => x.n && x.missing).sort((a, b) => b.missing - a.missing), filled = c.filter((x) => x.filled).sort((a, b) => b.filled - a.filled)
+  if (holes.length) add('missing', 'care', holes.map((x) => x.j), many(holes, (x) => `${col(x.j)} has no value in ${count(x.missing)} of ${big(L.n)}.`, (l) => `${big(holes.length)} columns have gaps: ${l}.`), 'Most models need a number everywhere. Fill the gaps with the middle value, or leave out the rows or the column.')
+  if (filled.length) add('filled', 'hint', filled.map((x) => x.j), many(filled, (x) => `${col(x.j)} had ${count(x.filled, 'gap', 'gaps')} that ${verb(x.filled, 'was', 'were')} filled.`, (l) => `Gaps were filled in ${big(filled.length)} columns: ${l}.`), 'The filled values are guesses. Where there are many, trust that column less.')
+  if (L.repeated && L.d >= 3) add('repeated', 'hint', [], L.repeated === 1 ? 'One row is an exact copy of another one.' : `${big(L.repeated)} rows are exact copies of others.`, 'A copy among the held-out rows makes the score look a little too good.')
+  const s = L.scales
+  if (s && s.times >= 20) add('scales', 'hint', [s.small, s.large], `${col(s.large)} is spread ${s.times >= 1e4 ? 'many thousand' : `about ${big(Number(s.times.toPrecision(1)))}`} times as wide as ${col(s.small)}.`, 'Models that measure distances or go downhill need columns of similar size. Scale them. Trees do not mind.', 'scale')
+  const tail = c.filter((x) => x.kind === 'number' && !x.constant && x.far > 0 && Math.abs(x.skew) < 2 && !x.rowNumber)
+  if (tail.length) add('far', 'hint', tail.map((x) => x.j), many(tail, (x) => `${col(x.j)} has ${count(x.far, 'value', 'values')} far away from all others.`, (l) => `${big(tail.length)} columns have values far away from all others: ${l}.`), 'Check that they are no typing mistakes. Straight-line models let such rows pull them away.')
+  const skew = c.filter((x) => x.kind === 'number' && !x.constant && Math.abs(x.skew) >= 2 && x.distinct > 10).sort((a, b) => Math.abs(b.skew) - Math.abs(a.skew))
+  if (skew.length) add('skew', 'hint', skew.map((x) => x.j), many(skew, (x) => `Most values of ${col(x.j)} are ${x.skew > 0 ? 'small, and a few are very large' : 'large, and a few are very small'}.`, (l) => `${big(skew.length)} columns have a long tail: ${l}.`), skew.every((x) => x.min > 0) ? `The logarithm of ${skew.length === 1 ? 'it' : 'them'} often works better.` : 'A model that compares sizes may be led by these few rows.')
+  const close = L.strong.filter((p) => Math.abs(p.value) >= 0.95)
+  if (close.length) add('close', 'hint', [...new Set(close.flatMap((p) => [p.a, p.b]))], close.length === 1 ? `${col(close[0].a)} and ${col(close[0].b)} say almost the same.` : `${big(close.length)} pairs of columns say almost the same, for example ${col(close[0].a)} and ${col(close[0].b)}.`, 'The weights of a linear model can\'t be read then. Trees and networks cope with it.')
+  const order = { stop: 0, care: 1, hint: 2 }
+  return out.sort((a, b) => order[a.weight] - order[b.weight])
+}
+export const noNotes = 'Nothing stands out. These data are ready for a training.'
+
+/* ── Runs side by side ── */
+
+/** best, next: { name, score }, d: duel or twoShares of the two, same: measured on the same rows. form as in SCORES. */
+export function bestRun(best, next, d, { form = 'percent', same = true, label = 'accuracy' } = {}) {
+  const write = (v) => (form === 'percent' ? percent(v) : num(v))
+  if (!best) return 'None of these runs has a score on held-out rows.'
+  if (!next) return `Only “${best.name}” has a score on held-out rows.`
+  if (best.score === next.score) return `“${best.name}” and “${next.name}” are equally good, ${label} ${write(best.score)}.`
+  const first = `“${best.name}” is best with ${label} ${write(best.score)}, before “${next.name}” with ${write(next.score)}.`
+  return join(first, !d ? 'Whether that is more than luck can\'t be told from the scores alone.' : d.sure ? 'The difference is larger than chance explains.' : 'A difference this small can be luck. Choose the simpler or quicker one.', same ? '' : 'They were not measured on the same rows; the same seed and share make the comparison fairer.')
+}
