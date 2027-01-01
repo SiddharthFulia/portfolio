@@ -89,7 +89,7 @@ export default function CloudinaryTab() {
     Modal.confirm({
       title: ids.length === 1 ? `Delete this ${one[0]}?` : `Delete ${ids.length} ${one[1]}?`,
       content: `${ids.length === 1 ? 'It is' : 'They are'} gone from Cloudinary for good, there is no trash. Pages that show ${ids.length === 1 ? 'it' : 'them'} will have a gap.`,
-      okText: 'Delete', cancelText: 'Keep', okButtonProps: { danger: true, style: { minHeight: 44 } }, cancelButtonProps: { style: { minHeight: 44 } }, autoFocusButton: 'cancel', centered: true,
+      okText: 'Delete', cancelText: 'Keep', okButtonProps: { danger: true, style: { minHeight: 44 } }, cancelButtonProps: { style: { minHeight: 44 } }, focusable: { autoFocusButton: 'cancel' }, centered: true,
       onOk: async () => {
         setDeleting(true)
         const { data, error } = await adminCloudinaryDelete({ publicIds: ids, resourceType: type })
@@ -122,7 +122,7 @@ export default function CloudinaryTab() {
         </Pad>
       </Box>
       {picked.length > 0 && (
-        <div className="cr-dock" role="region" aria-label="What was chosen">
+        <div className="cr-dock" data-own-corner role="region" aria-label="What was chosen">
           <div className="cr-pick">
             <p aria-live="polite"><b>{count(picked.length, ...one)} chosen</b>, {size(picked.reduce((n, f) => n + (f.bytes || 0), 0))}{picked.length > AT_ONCE && `. The first ${AT_ONCE} go at once, then the next.`}</p>
             <div><Button variant="ghost" onClick={() => setChosen(new Set())}>Choose none</Button><Button variant="danger" loading={deleting} icon={<DeleteOutlined />} onClick={remove}>Delete {Math.min(picked.length, AT_ONCE)}</Button></div>
