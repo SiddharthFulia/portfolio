@@ -62,7 +62,7 @@ export default {
     { in: { needed: 'MR', people: ['M', 'R', 'MR'] }, out: 1, why: 'The third person can do both.' },
   ],
   limits: [
-    { is: '1 to 60 people', so: 'They can form 2⁶⁰ teams, more than a million million million. Nobody can look at all of them.' },
+    { is: '1 to 60 people', so: 'They can form 2⁶⁰ teams, more than a billion billion. Nobody can look at all of them.' },
     { is: '1 to 14 needed skills', so: 'There are only 2¹⁴ = 16,384 different sets of skills, no matter how many people apply.' },
     { is: 'Each person has at least one of the needed skills and no others', met: ({ people: words }) => words.some((w) => w.length === 1) },
   ],
@@ -107,7 +107,7 @@ export default {
       id: 'every-team',
       name: 'Try every team, small ones first',
       time: 'O(n · 2ⁿ)', space: 'O(n)',
-      cost: 'n is the number of people. Each of them comes along or not, so there are 2ⁿ teams, and for each team the skills of up to n people are put together. 60 people make a million million million teams: with a billion each second you would need more than 30 years.',
+      cost: 'n is the number of people. Each of them comes along or not, so there are 2ⁿ teams, and for each team the skills of up to n people are put together. 60 people make a billion billion teams: with a billion each second you would need more than 30 years.',
       idea: [
         'Begin with teams of one person. If nobody has all the skills alone, look at all pairs, then at all teams of three, and so on.',
         'For a team, throw all its skills together and count the different ones. If there are as many as needed, this is the answer.',

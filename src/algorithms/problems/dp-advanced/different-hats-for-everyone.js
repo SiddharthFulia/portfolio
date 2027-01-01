@@ -48,7 +48,7 @@ export default {
   ],
   limits: [
     { is: '1 to 10 people', so: 'That makes 2¹⁰ = 1,024 different sets of people.' },
-    { is: 'Hats with numbers from 1 to 40', so: 'The hats form 2⁴⁰ sets, more than a million million. A table over these is out of reach.' },
+    { is: 'Hats with numbers from 1 to 40', so: 'The hats form 2⁴⁰ sets, more than a trillion. A table over these is out of reach.' },
     { is: 'At least one hat suits each person, at most all 40', so: 'If all hats suit all ten, the count is 40 · 39 · 38 and so on, ten factors. That has 16 digits.', met: ({ likes }) => likes.some((list) => list.length === 40) },
   ],
   hints: [
@@ -517,7 +517,7 @@ function waysToDress(likes) {
     { title: 'Using 32 bits', text: 'Ten people who like all forty hats can be dressed in 3,075,990,524,006,400 ways. In Java and C++ the cells of the table need 64 bits, not only the answer.' },
   ],
   questions: [
-    { q: 'How do I see which side the table should be about?', a: 'Ask for both sides what you would have to remember, and count the sets. Hats: 2⁴⁰, more than a million million. People: 2¹⁰, a thousand. The table goes over the smaller side and the walk along the larger one, never the other way round.' },
+    { q: 'How do I see which side the table should be about?', a: 'Ask for both sides what you would have to remember, and count the sets. Hats: 2⁴⁰, more than a trillion. People: 2¹⁰, a thousand. The table goes over the smaller side and the walk along the larger one, never the other way round.' },
     { q: 'Why may I forget which hats are gone?', a: 'Because you visit each hook once. When you leave it, the matter of this hat is settled, and no later step asks for it again. Going from person to person, everybody could want any hat, so there you would have to know.' },
     { q: 'Does it matter in which order the hats come?', a: 'No. Every order gives the same answer, since a way is only a statement about who wears what. Hats that suit nobody can be left out altogether.' },
     { q: 'What if there are more people than hats?', a: 'Then somebody goes without, and the answer is 0. The table finds that by itself: each hat dresses one person at most, so the last cell stays 0.' },

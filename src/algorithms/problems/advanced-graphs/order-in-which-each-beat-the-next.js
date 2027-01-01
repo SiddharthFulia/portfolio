@@ -45,7 +45,7 @@ export default {
     { in: { won: ['0000', '1000', '1100', '1110'] }, out: [3, 2, 1, 0], why: 'Here 3 has beaten everybody, 2 all but 3, and so on. Then there is only this one row.' },
   ],
   limits: [
-    { is: '1 to 400 people', so: 'For 15 people there are more than a million million rows. Trying them is out of the question.' },
+    { is: '1 to 400 people', so: 'For 15 people there are more than a trillion rows. Trying them is out of the question.' },
     { is: 'Each pair has exactly one winner', so: 'If a has not beaten b, then b has beaten a. This is the only thing you know, but it is enough.', met: ({ won }) => won.length > 1 },
   ],
   hints: [

@@ -46,7 +46,7 @@ export default {
     { in: { prices: [[8]] }, out: 8, why: 'One helper and one job.' },
   ],
   limits: [
-    { is: '1 to 100 helpers and as many jobs', so: 'Already 20 helpers can share the jobs in more than two million million million ways. The sets of 100 jobs are too many as well.', met: ({ prices }) => prices.length === 100 },
+    { is: '1 to 100 helpers and as many jobs', so: 'Already 20 helpers can share the jobs in more than two billion billion ways. The sets of 100 jobs are too many as well.', met: ({ prices }) => prices.length === 100 },
     { is: 'Prices from 0 to 1,000 euros', so: 'So the answer is at most 100,000.', met: ({ prices }) => prices.flat().includes(1000) },
   ],
   hints: [
@@ -85,7 +85,7 @@ export default {
       id: 'every-way-to-share',
       name: 'Try every way to share',
       time: 'O(n!)', space: 'O(n)',
-      cost: 'n is the number of helpers. The first one has n jobs to choose from, the next one n − 1, and so on. For 9 helpers that is 362,880 ways, for 15 already more than a million million.',
+      cost: 'n is the number of helpers. The first one has n jobs to choose from, the next one n − 1, and so on. For 9 helpers that is 362,880 ways, for 15 already more than a trillion.',
       idea: [
         'Let the helpers choose one after the other. The first one takes any job, the second one any of those that are left. When all have chosen, the sum is known.',
         'Go through all choices and keep the lowest sum.',

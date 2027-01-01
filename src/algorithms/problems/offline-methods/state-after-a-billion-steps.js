@@ -81,7 +81,7 @@ export default {
       id: 'second-by-second',
       name: 'Go through every second',
       time: 'O(n · k)', space: 'O(n)', growth: false,
-      cost: 'k is the number of seconds and n the number of lamps. A million seconds are no trouble, a thousand million million are out of reach.',
+      cost: 'k is the number of seconds and n the number of lamps. A million seconds are no trouble, a million billion are out of reach.',
       idea: ['Do what the rule says, as often as it is asked for. Build the next row from the row now, look at both neighbours of every lamp, and put the new row in the place of the old one.'],
       right: 'It follows the rule word by word. The next row is a list of its own, so while it is built, all lamps still see the old state of their neighbours, as if they switched at the same moment.',
       use: 'As long as the number of steps is small. It is also the part that every faster way needs: one correct step.',
@@ -530,7 +530,7 @@ function lampsAfter(lamps, seconds) {
     { q: 'How long does it take until a row comes back?', a: 'It can be far less than 2ⁿ. With this rule and up to 12 lamps no round is longer than 126 seconds, and at most 7 seconds pass before the circle begins. Another rule may use many more of the 4,096 rows.' },
     { q: 'Why does the start sometimes never come back?', a: 'Because two different rows can turn into the same next row. At most one of them lies in the circle, any other only leads into it. If every row had exactly one row before it, each start would lie in its circle.' },
     { q: 'Can a step be done for all lamps at once?', a: 'Yes. Write the row as the bits of one number `s`. Then `(s << 1) ^ (s >> 1)`, cut to n bits, is the next row, because each lamp takes in its left and its right neighbour with an exclusive or. The number is also a short name for the row in the list.' },
-    { q: 'What if there are a hundred lamps?', a: 'Then the circle can be too long to walk. This rule has another way out: it is a matrix of zeros and ones, and a high power of a matrix is found by squaring it again and again. 50 squarings are enough for a thousand million million seconds.' },
+    { q: 'What if there are a hundred lamps?', a: 'Then the circle can be too long to walk. This rule has another way out: it is a matrix of zeros and ones, and a high power of a matrix is found by squaring it again and again. 50 squarings are enough for a million billion seconds.' },
     { q: 'Which of the two fast ways should I take?', a: 'The list is easier to get right and needs the fewest steps. The mark walks up to a few times further but keeps only two rows, however long the way is.' },
   ],
 }

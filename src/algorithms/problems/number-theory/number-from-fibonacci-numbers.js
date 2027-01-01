@@ -77,7 +77,7 @@ export default {
       id: 'try-the-selections',
       name: 'Try one selection after the other',
       time: 'O(n)', space: 'O(log n)',
-      cost: 'Before the right one there are n others. For the longest jetty these are 1,000 million million, which takes about four months at 100 million a second.',
+      cost: 'Before the right one there are n others. For the longest jetty these are 1,000 trillion, which takes about four months at 100 million a second.',
       idea: [
         'Go through the planks from the longest to the shortest. Leave each one out first. If that leads to nothing, take it and jump over its neighbour. At the end of the list, look whether the length is right.',
         'Write down the lengths in the order in which they come up: 0, 1, 2, 3, 4 and so on. No length is missing, and none comes twice. So exactly one selection is right for each `n`.',

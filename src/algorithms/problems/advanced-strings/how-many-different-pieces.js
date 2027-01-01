@@ -42,7 +42,7 @@ export default {
     { in: { text: 'mmmmm' }, out: 5, why: 'All pieces of one length are equal here, so each of the lengths 1 to 5 gives one stamp.' },
   ],
   limits: [
-    { is: '1 to 20,000 letters from a to z', so: 'Such a text can be cut in 200 million ways. Written out, the pieces would take a million million letters.' },
+    { is: '1 to 20,000 letters from a to z', so: 'Such a text can be cut in 200 million ways. Written out, the pieces would take a trillion letters.' },
   ],
   hints: [
     'Pieces of different lengths are always different. So how would you count those of one length?',

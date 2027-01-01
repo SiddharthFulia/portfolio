@@ -37,7 +37,7 @@ export default {
     { in: { piles: [7] }, out: 0, why: 'There is only one pile already.' },
   ],
   limits: [
-    { is: '1 to 1,000 piles', so: 'Twenty piles can already be raked together in more than 100,000 million million orders. But a row of 1,000 has only 500,500 different parts.', met: ({ piles }) => piles.length === 1000 },
+    { is: '1 to 1,000 piles', so: 'Twenty piles can already be raked together in more than 100,000 trillion orders. But a row of 1,000 has only 500,500 different parts.', met: ({ piles }) => piles.length === 1000 },
     { is: '1 to 1,000 kilos in each pile', so: 'Every leaf is moved fewer than 1,000 times, so the effort stays below 1,000 million and fits into an `int`.', met: ({ piles }) => piles.includes(1000) },
   ],
   hints: [

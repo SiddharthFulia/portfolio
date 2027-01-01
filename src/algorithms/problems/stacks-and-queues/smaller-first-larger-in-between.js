@@ -40,7 +40,7 @@ export default {
     { in: { heights: [5, 8, 5] }, out: false, why: 'It sinks back to exactly 5, so the last height is not above the first one.' },
   ],
   limits: [
-    { is: '0 to 50,000 heights', so: 'That is more than 20 million million ways to choose three of them. Even all pairs are over a billion.' },
+    { is: '0 to 50,000 heights', so: 'That is more than 20 trillion ways to choose three of them. Even all pairs are over a billion.' },
     { is: 'Heights from 0 to 1,000,000,000', so: 'Too many to mark each height in a table. All that counts is which of two is higher.' },
   ],
   hints: [

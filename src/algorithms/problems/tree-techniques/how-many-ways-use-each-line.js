@@ -105,7 +105,7 @@ export default {
       id: 'follow-every-talk',
       name: 'Follow every talk',
       time: 'O(n² · d)', space: 'O(n)',
-      cost: 'There are about n² / 2 talks, and each uses up to d strings, the length of the longest way. In one long row with 20,000 children that makes more than a million million steps.',
+      cost: 'There are about n² / 2 talks, and each uses up to d strings, the length of the longest way. In one long row with 20,000 children that makes more than a trillion steps.',
       idea: [
         'Do what the question says. Take each pair of children `a` and `b` once, find the way between them, and add 1 in `talks` for each string on it.',
         'To find the ways from `a`, search outwards: first its neighbours, then their neighbours. `waiting` lists the children that were reached. For each of them `before` says who came before, and `by` over which string.',

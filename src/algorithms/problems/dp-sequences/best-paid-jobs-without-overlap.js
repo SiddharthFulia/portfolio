@@ -79,7 +79,7 @@ export default {
       id: 'take-it-or-turn-it-down',
       name: 'Take it or turn it down',
       time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'If no jobs overlap, all selections are allowed: over a thousand million for 30 jobs. The space is for the calls that wait.',
+      cost: 'If no jobs overlap, all selections are allowed: over a billion for 30 jobs. The space is for the calls that wait.',
       idea: [
         'Sort the jobs by their start and decide one after the other. If you turn a job down, go on with the next one.',
         'If you take it, all jobs that begin before its end drop out. Because of the sorting they stand right behind it, so go on with the first one that begins at its end or later.',

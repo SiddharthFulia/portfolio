@@ -66,7 +66,7 @@ export default {
       id: 'try-every-fence',
       name: 'Try every fence',
       time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'A fence that is a zigzag already can have the most selections: for 30 planks over 20 million, for 60 over 200 million million.',
+      cost: 'A fence that is a zigzag already can have the most selections: for 30 planks over 20 million, for 60 over 200 trillion.',
       idea: [
         'Begin with any plank. Then try each later plank as the next one, if the step to it goes the other way than the step before. After the first plank both directions are allowed.',
         'Go on from there in the same way until no plank fits any more, and remember the longest fence you have built.',

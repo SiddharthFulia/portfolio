@@ -73,7 +73,7 @@ export default {
       id: 'go-through-every-strip',
       name: 'Go through every strip',
       time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'If the towers get taller all the time, every choice of photos is a strip: over a million million for 40 photos. The space is for the strip in hand.',
+      cost: 'If the towers get taller all the time, every choice of photos is a strip: over a trillion for 40 photos. The space is for the strip in hand.',
       idea: [
         'Begin a strip with any photo. Then try each later photo of a taller tower as the next one, and go on from there in the same way.',
         'For each strip look at its length. If it is longer than all before, the count begins again with 1. If it is just as long as the longest, count one more.',

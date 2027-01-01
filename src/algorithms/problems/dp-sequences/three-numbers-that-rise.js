@@ -25,7 +25,7 @@ export default {
     { in: { trees: [6, 9, 3, 4] }, out: false, why: '6, 9 rises and 3, 4 rises. No third tree is taller than the second one of a pair.' },
   ],
   limits: [
-    { is: '1 to 100,000 trees', so: 'There are more than 100 million million ways to choose three of them. One walk along the path has to do.' },
+    { is: '1 to 100,000 trees', so: 'There are more than 100 trillion ways to choose three of them. One walk along the path has to do.' },
     { is: 'Heights from 1 to 1,000,000', so: 'Only taller or not taller matters.' },
   ],
   hints: [

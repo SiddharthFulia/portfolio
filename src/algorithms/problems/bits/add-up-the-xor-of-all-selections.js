@@ -40,7 +40,7 @@ export default {
     { in: { levers: [5] }, out: 5, why: 'There are only two settings: nothing flows with the lever up, 5 litres with the lever down.' },
   ],
   limits: [
-    { is: '1 to 100,000 levers', so: 'Every further lever doubles the number of settings. With 40 levers there are already more than a million million.' },
+    { is: '1 to 100,000 levers', so: 'Every further lever doubles the number of settings. With 40 levers there are already more than a trillion.' },
     { is: 'Numbers from 0 to 1,000,000', so: 'These are at most 20 nozzles, the largest one lets out 524,288 litres a minute.' },
   ],
   hints: [

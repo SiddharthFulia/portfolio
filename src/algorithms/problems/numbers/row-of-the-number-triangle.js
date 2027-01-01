@@ -78,7 +78,7 @@ export default {
       id: 'ask-the-two-above',
       name: 'Ask the two places above',
       time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'Every question leads to two more in the row above. For the whole last row that is about 2 · 2ⁿ questions, and for 50 rows over a thousand million million.',
+      cost: 'Every question leads to two more in the row above. For the whole last row that is about 2 · 2ⁿ questions, and for 50 rows over a million billion.',
       idea: [
         'A ball in slot 2 of a row came from slot 1 of the row above, by a bounce to the right, or from slot 2, by a bounce to the left. So the number of ways is the sum of these two numbers.',
         'Write that down as a function that asks itself. It stops at the edge: to the outermost places on both sides leads only one way.',

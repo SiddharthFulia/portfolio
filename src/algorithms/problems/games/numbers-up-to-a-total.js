@@ -36,7 +36,7 @@ export default {
     { in: { largest: 4, pumpkin: 3 }, out: true, why: 'Put on the 3 or the 4, and the game is over at once.' },
   ],
   limits: [
-    { is: 'Weights up to 16 kilos', so: 'There are over 20 million million orders of 16 weights. But each weight is only in the box or not in the box, and that makes 65,536 different boxes.' },
+    { is: 'Weights up to 16 kilos', so: 'There are over 20 trillion orders of 16 weights. But each weight is only in the box or not in the box, and that makes 65,536 different boxes.' },
     { is: 'A pumpkin of 1 to 200 kilos', so: 'All 16 weights together are 136 kilos. So there are pumpkins that nobody can win.' },
   ],
   hints: [
