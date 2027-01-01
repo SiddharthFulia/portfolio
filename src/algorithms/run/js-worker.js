@@ -36,7 +36,27 @@ self.onmessage = (first) => {
 
   // ── What the code may print ──
   let printed = '', room = 0
-  const show = (v) => { if (typeof v === 'string') return v; try { return stringify(v) ?? String(v) } catch { return String(v) } }
+  // As Node writes it on our server (code/judge/js.js), everything in one line.
+  const quoted = (s) => { const mark = !s.includes("'") ? "'" : !s.includes('"') ? '"' : !s.includes('`') ? '`' : "'"; return mark + stringify(s).slice(1, -1).replaceAll('\\"', '"').replaceAll(mark === "'" ? "'" : '\0', "\\'") + mark }
+  const nameOf = (v) => { const p = Object.getPrototypeOf(v); return p ? p.constructor?.name || 'Object' : '[Object: null prototype]' }
+  const written = (v, above) => {
+    if (typeof v === 'string') return quoted(v)
+    if (typeof v === 'bigint') return `${v}n`
+    if (typeof v === 'function') return /^class\b/.test(Function.prototype.toString.call(v)) ? `[class ${v.name || '(anonymous)'}]` : v.name ? `[Function: ${v.name}]` : '[Function (anonymous)]'
+    if (v === null || typeof v !== 'object') return Object.is(v, -0) ? '-0' : String(v)
+    if (v instanceof Error) return above.length ? `[${v.name}: ${v.message}]` : `${v.name}: ${v.message}`
+    if (v instanceof Date || v instanceof RegExp) return v instanceof Date ? v.toISOString() : String(v)
+    if (above.includes(v)) return '[Circular *1]'
+    const name = nameOf(v), list = Array.isArray(v), view = ArrayBuffer.isView(v) && !(v instanceof DataView)
+    if (above.length > 2) return list ? '[Array]' : `[${name}]`
+    const inner = (x) => written(x, [...above, v]), all = (items, one) => { const some = []; for (const x of items) { if (some.length === 100) break; some.push(one(x)) } return some }
+    const more = (n) => (n > 100 ? [`... ${n - 100} more item${n === 101 ? '' : 's'}`] : []), put = (head, [open, close], parts) => `${head}${open}${parts.length ? ` ${parts.join(', ')} ` : ''}${close}`
+    if (list || view) return put(view || name !== 'Array' ? `${name}(${v.length}) ` : '', '[]', [...all(v, inner), ...more(v.length)])
+    if (v instanceof Map) return put(`${name}(${v.size}) `, '{}', [...all(v, ([k, x]) => `${inner(k)} => ${inner(x)}`), ...more(v.size)])
+    if (v instanceof Set) return put(`${name}(${v.size}) `, '{}', [...all(v, inner), ...more(v.size)])
+    return put(name === 'Object' ? '' : `${name} `, '{}', Object.keys(v).map((k) => `${/^[a-zA-Z_][a-zA-Z_0-9]*$/.test(k) ? k : quoted(k)}: ${inner(v[k])}`))
+  }
+  const show = (v) => { if (typeof v === 'string') return v; try { return written(v, []) } catch { return String(v) } }
   const line = (...all) => {
     const text = `${all.map(show).join(' ')}\n`
     if (text.length > room) { printed += text.slice(0, Math.max(0, room)); room = -1; throw new Loud() }
@@ -50,6 +70,9 @@ self.onmessage = (first) => {
   // ── How much memory it may take ── objects, lists and texts have a limit in every browser, the
   // bytes of typed arrays have none. So those of one call are added up. What the code has let go
   // of counts too, since only the browser knows about that: four times the limit of a task is room enough.
+  // Lists, objects, texts, maps and sets are held only by the browser's own limit and by the clock: neither the page nor
+  // the frame nor the worker can see how much a worker holds (performance.memory stays at 1 MB, and
+  // measureUserAgentSpecificMemory is not there for a page that isn't cross-origin isolated).
   const MOST = 4 * 256 * 1024 * 1024
   let bytes = 0
   class Full extends Error {}
@@ -93,7 +116,7 @@ self.onmessage = (first) => {
     if (e instanceof RangeError && /call stack|recursion/i.test(e.message)) return { fault: 'deep', line: lineOf(e, 1) }
     if (e instanceof RangeError && /array length|buffer|allocation|string length|(map|set) maximum/i.test(e.message)) return { fault: 'memory', line: lineOf(e) }
     let text
-    try { text = e instanceof Error ? `${e.name}: ${e.message}` : `Thrown: ${show(e)}` } catch { text = 'An error that cannot be shown' }
+    try { text = e instanceof Error ? `${e.name}: ${e.message}` : `Thrown: ${typeof e === 'string' ? e : stringify(e)}` } catch { text = 'An error that cannot be shown' }
     return { fault: 'error', text: text.slice(0, 600), line: lineOf(e) }
   }
 
@@ -106,7 +129,7 @@ self.onmessage = (first) => {
   })
 
   port.onmessage = async (e) => {
-    const { token, code, guard, support, call, inputs, limit, most, output, answer, careful, fine } = apply(read, e, [])
+    const { token, code, guard, support, call, inputs, limit, most, output, answer, careful, fine, submit } = apply(read, e, [])
     const say = (m) => send({ token, ...m })
     const global = eval
     let given, plain, it, again
@@ -157,6 +180,8 @@ self.onmessage = (first) => {
         try { room = output; timed(again().run); first.ms = Math.min(ms, spent) } catch { /* it was too slow the first time */ }
       }
       if (first.ms > limit && first.fault !== 'deep') { say({ kind: 'done', i, printed: first.printed, line: first.line, ms: first.ms, fault: 'slow' }); break }
+      // A Submit ends here, as on our server: the tests behind it are larger.
+      if (submit && /^(memory|loud)$/.test(out.fault)) { say(first); break }
       if (!fine || out.fault || ms >= FINE) { say(first); continue }
       say({ ...first, more: true })
       // Browsers round their clock to a tenth of a millisecond, so what is shorter is timed many at once.

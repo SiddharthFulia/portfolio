@@ -25,6 +25,8 @@ ${kit}
   process.on("exit", pour)
   Object.defineProperty(process, "stdout", { value: out, configurable: true })
   Object.defineProperty(process, "stderr", { value: err, configurable: true })
+  // Everything in one line, like the page writes it when the code runs in the browser (run/js-worker.js).
+  globalThis.console = new (require("console").Console)({ stdout: out, stderr: err, inspectOptions: { compact: true, breakLength: Infinity } })
   let held = Buffer.alloc(0), over = false
   const room = Buffer.alloc(65536)
   const next = () => {

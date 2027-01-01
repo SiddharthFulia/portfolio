@@ -18,7 +18,7 @@ import { JUDGED, reader, timeOf } from '../src/algorithms/code/judged.js'
 import { starter } from '../src/algorithms/code/starters.js'
 import { sameAnswer } from '../src/algorithms/code/values.js'
 import { FIXTURES } from './algorithms/fixtures.mjs'
-import { CLOCK, ECHO, FAULTS, HABITS, MEMORY, MISSING, PRINTS, SPELLING, TASKS } from './algorithms/judged-cases.mjs'
+import { CLOCK, ECHO, FAULTS, HABITS, MEMORY, MISSING, PRINTS, SPELLING, TASKS, VALUES } from './algorithms/judged-cases.mjs'
 import { runInRoom } from './algorithms/judged-room.mjs'
 import { canRun, checksTypes, runJudged } from './algorithms/judged-run.mjs'
 
@@ -27,7 +27,7 @@ const ROOM = process.env.ROOM && await import(pathToFileURL(path.resolve(process
 const langs = (asked ?? LANGUAGES.map((l) => l.id)).filter((l) => JUDGED.includes(l)), ready = (l) => (ROOM ? state.ok && state.languages[l]?.length > 0 : canRun(l)), away = langs.filter((l) => !ready(l)), here = langs.filter(ready)
 // undefined stands for the usual version
 const named = args.find((a) => a.startsWith('--version'))?.split('=')[1]?.split(','), versions = (l) => (named ?? (ROOM && args.includes('--versions') ? state.languages[l] : [])).filter((v) => !ROOM || state.languages[l].includes(v))
-const FEW = /^(echo-(string|long|double|int\[\]\[\]|string\[\]|char)|mirror|front|ring|shelf|fixture-stays( spoils)?|faults|spelling|missing|memory-50|clock|prints|habit-.*)$/
+const FEW = /^(echo-(string|long|double|int\[\]\[\]|string\[\]|char)|mirror|front|ring|shelf|fixture-stays( spoils)?|faults|spelling|missing|memory-50|clock|prints|values|habit-.*)$/
 const begin = performance.now(), jobs = [], bad = []
 const add = (job) => { if (!only || job.key.includes(only)) jobs.push(job) }
 const right = (p, skip = () => false) => (r, i) => (r.error === undefined && (skip(i) || sameAnswer(p, r.out, p.examples[i].out, p.examples[i].in)) ? null : `test ${i + 1} should give ${JSON.stringify(p.examples[i].out)}`)
@@ -41,14 +41,19 @@ for (const lang of here) for (const version of [undefined, ...versions(lang)]) {
     if (code) put({ key: p.slug, p, code, inputs, want: right(p) })
     if (p.spoils?.[lang]) put({ key: `${p.slug} spoils`, p, code: p.spoils[lang], inputs, want: (r) => (r.changed ? null : 'an argument has changed, and nobody says so') })
   }
-  // What a program holds for a few milliseconds only may be seen a little too small.
-  if (ROOM) MEMORY.sizes.forEach((mb) => put({ key: `memory-${mb}`, p: MEMORY.p, code: MEMORY.code[lang], inputs: [{ mb }], want: (r) => (mb > 256 ? (r.fault === 'memory' ? null : 'should be too much memory') : r.out !== mb ? 'should fit' : r.memory < mb * 0.95 - 5 || r.memory > mb * 1.25 + 4 ? `should need about ${mb} MB` : null) }))
+  // What a program holds for a few milliseconds only may be seen a little too small. And JavaScript really holds more than
+  // the program asked for until it sweeps: 79 MB were seen for 50.
+  const more = /^(js|ts)$/.test(lang) ? 35 : 4
+  if (ROOM) MEMORY.sizes.forEach((mb) => put({ key: `memory-${mb}`, p: MEMORY.p, code: MEMORY.code[lang], inputs: [{ mb }], want: (r) => (mb > 256 ? (r.fault === 'memory' ? null : 'should be too much memory') : r.out !== mb ? 'should fit' : r.memory < mb * 0.95 - 5 || r.memory > mb * 1.25 + (mb ? more : 4) ? `should need about ${mb} MB` : null) }))
   // A busy computer may hold a program up. In the room the processor's time says so, and is asked as well:
-  // a program that looks at the clock for 40 ms had the processor for 33 to 40 of them, and that is what counts.
+  // a program that looks at the clock for 40 ms had the processor for 30 to 40 of them, and that is what counts.
   // It is some milliseconds however long a call takes, so 150 ms and a whole second are as exact as they should be.
-  put({ key: 'clock', p: CLOCK.p, code: CLOCK.code[lang], inputs: CLOCK.times.map((ms) => ({ ms })), want: (r, i) => (r.out === CLOCK.times[i] && r.ms > CLOCK.times[i] * 0.97 - (ROOM ? 8 : 1) && r.ms < CLOCK.times[i] * 1.03 + (ROOM ? 5 : 40) ? null : `should take ${CLOCK.times[i]} ms`) })
+  put({ key: 'clock', p: CLOCK.p, code: CLOCK.code[lang], inputs: CLOCK.times.map((ms) => ({ ms })), want: (r, i) => (r.out === CLOCK.times[i] && r.ms > CLOCK.times[i] * 0.97 - (ROOM ? 12 : 1) && r.ms < CLOCK.times[i] * 1.03 + (ROOM ? 5 : 40) ? null : `should take ${CLOCK.times[i]} ms`) })
+  // What takes 0.9 of its time is in time and what takes 1.3 of it is not, every time.
+  if (!version) put({ key: 'limit', p: CLOCK.p, code: CLOCK.code[lang], inputs: [900, 1300, 900, 1300, 900, 1300].map((ms) => ({ ms })), ms: 1000, want: (r, i) => (i % 2 ? (r.fault === 'slow' ? null : '1.3 seconds should be too slow') : r.out === 900 ? null : '0.9 seconds should be in time') })
   // In the room what was printed before the end is there too, also when the time ran out.
   put({ key: 'faults', p: FAULTS.p, code: FAULTS.code[lang], inputs: FAULTS.inputs, ms: 1500, want: (r, i) => (!FAULTS.wants[i](r, (r) => !ROOM || /caf\u00e9/.test(r.printed)) ? `kind ${i} is told wrongly` : i === 1 && FAULTS.line[lang] && r.line !== FAULTS.line[lang] ? `the mistake is in line ${FAULTS.line[lang]}` : i === 1 && lang === 'csharp' && (r.line || !/BreakIt/.test(r.text)) ? 'should name the method' : null) })
+  if (lang === 'js') put({ key: 'values', p: PRINTS.p, code: `${VALUES.code}\nfunction tellAll(n) { showAll(); return n }`, inputs: [{ n: 0 }], want: (r) => (r.printed?.trim() === VALUES.text ? null : `should print ${VALUES.text}`) })
   put({ key: 'prints', p: PRINTS.p, code: PRINTS.code[lang], inputs: PRINTS.sizes.map((n) => ({ n })), want: (r, i) => (r.out !== PRINTS.sizes[i] ? 'does not come to its end' : r.printed?.replace(/\r/g, '') !== PRINTS.text(r.out) ? `${PRINTS.sizes[i]} lines do not arrive as they were printed` : null) })
   put({ key: 'spelling', p: FAULTS.p, code: SPELLING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'compile' && r.line === 3 ? null : 'should be a mistake in line 3') })
   if (ROOM || checksTypes(lang)) put({ key: 'missing', p: FAULTS.p, code: MISSING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'missing' || (r.fault === 'compile' && (r.ours || r.line === undefined)) ? null : 'should say that the function is missing') })
@@ -83,7 +88,7 @@ for (const key of [...wrong].slice(0, 25)) console.log(`✗ ${bad.find((t) => t.
 console.log(`${jobs.length} programs in ${here.length} languages (${here.join(', ')}), ${answers} answers, ${((performance.now() - begin) / 1000).toFixed(1)} s`)
 const mid = (list) => [...list].sort((a, b) => a - b)[list.length >> 1] ?? 0
 console.log(here.flatMap((l) => [undefined, ...versions(l)].map((v) => { const of = jobs.filter((j) => j.lang === l && j.version === v).map((j) => got.get(j.key)); return `${l}${v ? ` ${v}` : ''}: ${of.length} programs, compiled in ${Math.round(mid(of.map((g) => g.compileMs)))} ms (the middle of all)${ROOM ? ` with ${Math.round(Math.max(...of.map((g) => g.compileMemory)))} MB, ready after ${Math.round(mid(of.flatMap((g) => g.starts)))} ms, a program has ${mid(of.flatMap((g) => g.map((r) => r.memory).filter(Boolean))).toFixed(1)} MB` : ''}` })).join('\n'))
-const wide = jobs.filter((j) => j.p === PRINTS.p).map((j) => `${j.key.replace(' prints', '')} ${got.get(j.key)[1]?.ms?.toFixed?.(1)}`)
+const wide = jobs.filter((j) => j.key.endsWith(' prints')).map((j) => `${j.key.replace(' prints', '')} ${got.get(j.key)[1]?.ms?.toFixed?.(1)}`)
 if (wide.length) console.log(`${PRINTS.sizes[1]} printed lines, ms: ${wide.join(' · ')}`)
 if (away.length) console.log(`Not on this machine: ${away.join(', ')}`)
 // A room without its languages, or a name that fits nothing, must not look like a proof.

@@ -173,6 +173,11 @@ export const CLOCK = {
 }
 
 /** A solution that prints n lines in the way a beginner does, and returns n. All of it has to arrive in the right order, and may not take much time. */
+/** What console.log makes of values: the same words in the browser and on the server. */
+export const VALUES = {
+  code: "class Point { constructor(x) { this.x = x; this.next = null } }\nconst showAll = () => console.log([1, 2, 3, 4, 5, 6, 7, 8], { a: 1, 'b c': [[1, [2, [3]]]] }, new Map([[1, 'a']]), new Set(['x', 2]), new Point(1), new Int32Array([1, 2]), null, undefined, -0, 5n, 'a text', ['a text', \"it's\"], () => 1)",
+  text: `[ 1, 2, 3, 4, 5, 6, 7, 8 ] { a: 1, 'b c': [ [ 1, [Array] ] ] } Map(1) { 1 => 'a' } Set(2) { 'x', 2 } Point { x: 1, next: null } Int32Array(2) [ 1, 2 ] null undefined -0 5n a text [ 'a text', "it's" ] [Function (anonymous)]`,
+}
 export const PRINTS = {
   p: { slug: 'prints', call: { name: 'tellAll', takes: { n: { type: 'int' } }, gives: 'int' } },
   sizes: [3, 10000],
