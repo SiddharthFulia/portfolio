@@ -10,22 +10,9 @@ import useQueryState from '../../../hooks/useQueryState'
 import { FAMILIES, LEVELS } from '../../families.js'
 import { MODELS } from '../../list.js'
 import Level from '../parts/Level'
+import { search } from './search.js'
 
 const files = import.meta.glob('./drawings/*.js'), kept = {}
-const TASKS = { regression: 'predict a number', classification: 'sort into classes predict a class', clustering: 'find groups', reduction: 'fewer columns map', anomaly: 'odd rows outliers strays', sequence: 'time text forecast', pictures: 'images', generation: 'make new', control: 'games reward', recommend: 'films ratings taste', lesson: 'how training works' }
-const plain = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim()
-const KINDS = new Map(MODELS.map((m) => [m.slug, ` ${plain(`${FAMILIES.find((f) => f.id === m.family).name} ${TASKS[m.task] ?? ''}`)} `]))
-const WORDS = new Map(MODELS.map((m) => [m.slug, plain([m.title, m.slug, ...m.also, m.about, KINDS.get(m.slug)].join(' '))]))
-const NAMES = new Map(MODELS.map((m) => [m.slug, [m.title, ...m.also].map((n) => ` ${plain(n)} `)]))
-
-/** The models for these words: first the one that is called so, then whole words of a name, words that begin so, the kind of model, and pieces. */
-function found(words) {
-  const whole = plain(words), q = whole.split(' ').filter(Boolean)
-  if (!q.length) return MODELS
-  const worth = (names, w) => (names.some((n) => n.includes(` ${w} `)) ? 3 : names.some((n) => n.includes(` ${w}`)) ? 2 : names.some((n) => n.includes(w)) ? 1 : 0)
-  const score = (m) => { const all = WORDS.get(m.slug), names = NAMES.get(m.slug); return q.every((w) => all.includes(w)) ? 1 + q.reduce((sum, w) => sum + Math.max(worth(names, w), KINDS.get(m.slug).includes(` ${w} `) ? 1.5 : 0), 0) + (names.includes(` ${whole} `) ? 20 : names.some((n) => n.startsWith(` ${whole}`)) ? 5 : 0) : 0 }
-  return MODELS.map((m) => [score(m), m]).filter(([s]) => s).sort((a, b) => b[0] - a[0]).map(([, m]) => m)
-}
 
 function useDrawings(family, seen) {
   const [all, setAll] = useState(kept[family])
@@ -77,7 +64,7 @@ export default function Shelf() {
   // a link from the page of a model leads to its family: /ml?family=trees#models
   useEffect(() => { if (window.location.hash !== '#models') return undefined; const id = requestAnimationFrame(() => document.getElementById('models')?.scrollIntoView()); return () => cancelAnimationFrame(id) }, [])
 
-  const hits = useMemo(() => found(words), [words])
+  const { list: hits, as } = useMemo(() => search(words), [words])
   const ofLevel = useMemo(() => hits.filter((m) => !level || m.level === level), [hits, level])
   const list = family === 'all' ? ofLevel : ofLevel.filter((m) => m.family === family)
   const counts = (key) => (key === 'all' ? ofLevel.length : ofLevel.filter((m) => m.family === key).length)
@@ -89,11 +76,13 @@ export default function Shelf() {
     <section id="models" className="ml-part" aria-labelledby="models-title" tabIndex={-1}>
       <h2 id="models-title" className="text-h2">Every model, by <span className="serif-accent text-grad">family</span></h2>
       <div className="mlh-bar">
-        <Input size="large" allowClear value={typed} onChange={(e) => setTyped(e.target.value)} prefix={<Search size={18} aria-hidden />} placeholder="Search, for example “groups” or “forest”" aria-label="Search the models" enterKeyHint="search" onPressEnter={(e) => e.target.blur()} />
+        <Input size="large" allowClear value={typed} onChange={(e) => setTyped(e.target.value)} prefix={<Search size={18} aria-hidden />} placeholder="Try “forest” or “groups”" aria-label="Search the models" enterKeyHint="search" onPressEnter={(e) => e.target.blur()} />
         <CategoryRail kind="filter" label="Difficulty" options={levels} value={level} onChange={setLevel} marks={false} />
       </div>
       <div className="mlh-families"><CategoryRail kind="filter" label="Family" unit={['model', 'models']} options={families} value={family} onChange={setFamily} /></div>
-      <div className="mlh-rows" aria-live="polite">
+      <p className="sr-only" role="status">{words || level || family !== 'all' ? `${list.length} ${list.length === 1 ? 'model' : 'models'}${as && list.length ? ` for ${as}` : ''}` : ''}</p>
+      <div className="mlh-rows">
+        {as && list.length > 0 && <p className="ml-small mlh-as">Nothing is called “{words}”. These are for <b>{as}</b>.</p>}
         {words && list.length > 0 ? (
           <Hits list={list} />
         ) : shown.map((f) => { const mine = list.filter((m) => m.family === f.id); return mine.length > 0 && <Row key={f.id} family={f} models={mine} /> })}
