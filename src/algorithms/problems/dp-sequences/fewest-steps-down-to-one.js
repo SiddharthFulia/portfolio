@@ -101,10 +101,10 @@ def fewest_presses(start):
     fewest = [0] * (start + 1)                         #@ begin
     for n in range(2, start + 1):
         best = fewest[n - 1]                           #@ less
-        if n % 2 == 0 and fewest[n // 2] < best:
-            best = fewest[n // 2]                      #@ half
-        if n % 3 == 0 and fewest[n // 3] < best:
-            best = fewest[n // 3]                      #@ third
+        if n % 2 == 0:
+            best = min(best, fewest[n // 2])           #@ half
+        if n % 3 == 0:
+            best = min(best, fewest[n // 3])           #@ third
         fewest[n] = best + 1                           #@ write
     return fewest[start]                               #@ end
 `,
@@ -183,7 +183,7 @@ int fewestPresses(int start) {
         for (const { id, ways, fresh, ring, until } of plan) {
           const known = ways.filter((m) => !fresh.includes(m)), from = cells[id]
           const good = fresh.includes(1) ? [place.get(1)] : []
-          yield draw(['less', ...(from % 2 ? [] : ['half']), ...(from % 3 ? [] : ['third']), ...(fresh.length ? ['new'] : [])], `From ${from} a key leads to ${spoken(ways)}. ${known.length ? `${spoken(known)} ${known.length === 1 ? 'was' : 'were'} there before. ` : ''}${fresh.length ? `${spoken(fresh)} ${fresh.length === 1 ? 'goes' : 'go'} into ring ${ring}.` : 'So nothing is new.'}`, { rings: ring }, until, { now: [id], pair: fresh.filter((m) => m !== 1).map((m) => place.get(m)), good, kept: range(0, until).filter((i) => i !== id && !fresh.includes(cells[i])) })
+          yield draw(['less', ...(from % 2 ? [] : ['half']), ...(from % 3 ? [] : ['third']), ...(fresh.length ? ['new'] : [])], `From ${from} a key leads to ${spoken(ways)}. ${known.length ? `${spoken(known)} ${known.length === 1 ? 'was' : 'were'} there before. ` : ''}${fresh.length ? `${spoken(fresh)} ${fresh.length === 1 ? 'goes' : 'go'} into ring ${ring}.` : 'So nothing is new.'}`, { n: from, rings: ring - 1 }, until, { now: [id], pair: fresh.filter((m) => m !== 1).map((m) => place.get(m)), good, kept: range(0, until).filter((i) => i !== id && !fresh.includes(cells[i])) })
         }
         const rings = plan.length ? plan.at(-1).ring : 0, way = []
         for (let at = place.get(1); at !== undefined; at = kids.findIndex((list) => list.includes(at))) { if (at < 0) break; way.unshift(at) }
