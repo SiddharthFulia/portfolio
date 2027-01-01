@@ -322,7 +322,7 @@ vector<int> closeOneHut(int n, const vector<vector<int>>& slopes) {
       id: 'moving-curtain',
       name: 'A curtain that moves from hut to hut',
       time: 'O((n + m) log n)', space: 'O(n + m)',
-      cost: 'Each hut and each slope goes into the bag once and out of it once. With a heap each of these 300,000 moves takes up to 18 steps.',
+      cost: 'Each hut goes into the bag twice, with what begins and with what ends there, and comes out once. Each slope goes in once and out once. That is at most 200,000 lengths in and 150,000 out, and each push or pop in a heap takes up to 18 steps.',
       idea: [
         'Put the huts in a row in which each slope leads to the right. For each hut find the longest run that **ends** there, going from left to right, and the longest that **begins** there, going from right to left. The longest run over a slope from a to b is then what ends at a, plus 1, plus what begins at b.',
         'Hang a curtain at the closed hut. A run that is left lies wholly in front of the curtain, wholly behind it, or it passes the curtain over exactly one slope. Keep one length for each of these in a bag: what ends at each hut in front, what begins at each hut behind, and the longest run over each passing slope.',
