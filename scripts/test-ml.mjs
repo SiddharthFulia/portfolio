@@ -350,6 +350,8 @@ async function one(slug, only, showAll) {
 
   // made rows for the two checks of size: a few groups, and a weighted sum of the columns as the answer
   const bulk = (n, d, plain = false) => {                  // plain: nothing to find in it, neither groups nor an answer, so loops that end by themselves go on for long
+    // a text stays a text: rows of the page's own set over and over, or in an order by chance. Numbers made here would be a language of ten words
+    if (main?.text || main?.texts) { const rng = makeRng(11), rows = Int32Array.from({ length: Math.min(n, Math.floor(1e7 / main.d)) }, (_, i) => (plain ? rng.int(main.n) : i % main.n)), i = inputOf(main, rows); return { ...main, X: i.X, y: i.y, n: rows.length }; }
     const rng = makeRng(11), aim = aimOf(model, main), k = main?.classes?.length ?? 0, X = new Float64Array(n * d), y = aim === 'none' ? null : new Float64Array(n);
     for (let i = 0; i < n; i++) { const g = rng.int(4); let s = 0; for (let j = 0; j < d; j++) { const v = rng.normal() + (plain ? 0 : 2.5 * (((g >> (j & 1)) & 1) - 0.5) * 2); X[i * d + j] = v; s += plain ? 0 : (j % 3 ? 0.5 : -1) * v; } if (y) y[i] = aim === 'class' ? plain ? rng.int(k) : Math.min(k - 1, Math.max(0, Math.floor((s / (d ** 0.5 * 4) + 0.5) * k))) : answer(s + rng.normal()); }
     return { X, y, n, d, classes: aim === 'class' ? main.classes : null, columns: null };
@@ -388,14 +390,14 @@ async function one(slug, only, showAll) {
     if (odd) return;
     const n = Math.min(200000, model.needs.rows[1]), d = Math.min(Math.max(20, model.needs.features[0]), model.needs.features[1]), data = bulk(n, d), told = [];
     for (const way of ways) {
-      const speed = slow(), r = await go(data, { way, params: stageParams, share: 0.02 }, 2500 * speed).catch((e) => { no(`${n} rows × ${d} (${way}): ${e.message}`); return null; });
+      const speed = slow(), r = await go(data, { way, params: stageParams, share: 0.02 }, 2500 * speed).catch((e) => { no(`${data.n} rows × ${data.d} (${way}): ${e.message}`); return null; });
       if (!r) continue;
       const gap = r.gap / speed;
-      if (gap > 1500) no(`${n} rows × ${d} (${way}): ${(gap / 1000).toFixed(1)} s pass between two frames, it can't be stopped in between. Yield inside the long loop`);
-      else if (gap > 500) notes.push(`${n} rows × ${d} (${way}): ${gap.toFixed(0)} ms between two frames, aim at 250`);
+      if (gap > 1500) no(`${data.n} rows × ${data.d} (${way}): ${(gap / 1000).toFixed(1)} s pass between two frames, it can't be stopped in between. Yield inside the long loop`);
+      else if (gap > 500) notes.push(`${data.n} rows × ${data.d} (${way}): ${gap.toFixed(0)} ms between two frames, aim at 250`);
       told.push(`${way} ${r.stopped ? 'over 2.5 s' : `${(r.cpu / speed / 1000).toFixed(2)} s`}`);
     }
-    facts.push(`${n.toLocaleString('en')} × ${d}: ${told.join(', ')}`);
+    facts.push(`${data.n.toLocaleString('en')} × ${data.d}: ${told.join(', ')}`);
   });
 
   /** Are the columns of a page's X the points of pictures? Then model.js must know it, as it does on the page: some models keep one scale for all points. */
