@@ -5,6 +5,7 @@
 // vault modal, which a visitor to the chat must never see.
 import { createFrameParser } from '../components/swarm/lib/sse';
 import { noAnswer } from '../lib/plainError';
+import { placeOrder } from './order';
 
 const BASE = `${import.meta.env.VITE_BE_URL || 'http://localhost:4001'}/api/swarm`;
 
@@ -77,18 +78,22 @@ async function errorFrom(res) {
   });
 }
 
-async function call(method, path, { body, signal, timeout = 20_000 } = {}) {
+//   ordered   it costs work: it goes out under a key, and again when a restart was in the way (lib/order.js).
+//             Which press this was: in a chat one says "yes" twice and means two things
+async function call(method, path, { body, signal, timeout = 20_000, ordered } = {}) {
   const ctrl = new AbortController();
   const cancel = () => ctrl.abort();
   const timer = setTimeout(cancel, timeout);
   signal?.addEventListener('abort', cancel);
   try {
-    const res = await fetch(BASE + path, {
+    const text = body ? JSON.stringify(body) : undefined;
+    const ask = (key) => fetch(BASE + path, {
       method,
-      headers: headers(body ? { 'Content-Type': 'application/json' } : undefined),
-      body: body ? JSON.stringify(body) : undefined,
+      headers: headers({ ...(body && { 'Content-Type': 'application/json' }), ...key }),
+      body: text,
       signal: ctrl.signal,
     });
+    const res = ordered ? await placeOrder(`/api/swarm${path}`, [text, String(ordered)], ask, { signal: ctrl.signal, patience: timeout, ownKey: true }) : await ask();
     if (!res.ok) throw await errorFrom(res);
     return (await res.json()).data;
   } catch (err) {
@@ -104,7 +109,8 @@ const id = encodeURIComponent;
 
 export const getStatus = () => call('GET', '/status');
 
-export const sendMessage = (message) => call('POST', '/messages', { body: message, timeout: 90_000 });
+/** `press`: the same for "Try again" below the same message, another for every other message. */
+export const sendMessage = (message, press) => call('POST', '/messages', { body: message, timeout: 90_000, ordered: press ?? 'one' });
 export const listChats = () => call('GET', '/chats');
 export const getChat = (chatId, signal) => call('GET', `/chats/${id(chatId)}`, { signal });
 export const updateChat = (chatId, patch) => call('PATCH', `/chats/${id(chatId)}`, { body: patch });

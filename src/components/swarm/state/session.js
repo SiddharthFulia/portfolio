@@ -178,7 +178,7 @@ async function deliver(threadId, message) {
       text: draft.text,
       ...(draft.image && { imageDataUrl: draft.image.dataUrl }),
       ...(draft.docs.length && { docs: draft.docs.map(({ name, text }) => ({ name, text })) }),
-    });
+    }, `${localKey} ${message.createdAt}`);
     noteServerTime(toMs(run.createdAt));
     sent.set(saved.messageId, draft);
     chatOfThread.set(threadId, chat.chatId);
