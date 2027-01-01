@@ -39,6 +39,7 @@ export const LEFT_OUT = {
   'perf.slow': 'that this device is slow',
   'gl.none': 'that this browser draws no 3D',
   'sid-hints': 'which hints for fingers were shown on this device',
+  'sid-orders': 'this visit only: the keys of orders that have no answer yet',
   'sid-theme': 'light or dark',
   'sid-vault-token': 'the vault, nothing to do with players',
   'sid-own-*': 'which works were made in this browser, so that they are shown as one\'s own',
