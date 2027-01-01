@@ -7,13 +7,14 @@
 //        { type: 'pause' | 'resume' | 'stop' | 'drop', id }
 //        { type: 'predict', id, ask, X, n, proba }   { type: 'save', id, ask }   { type: 'piece', id, ask, pass, part }
 //   out  { type: 'report', id, report }   { type: 'frames', id, frames }   { type: 'keep', id, keep }
+//        { type: 'place', place }: the text of a packed file lies on the disk there, to be deleted when the page is closed
 //        { type: 'rests', id }: after a pause, once nothing moves any more and `keep` (if there is one in this phase) is out
 //        { type: 'opened', id, classes }: the names behind the numbers of the target in the order of this run, null for a number
 //        { type: 'settled', id, settled }: what openFile found out with a pass of its own
 //        { type: 'result', id, result }   { type: 'answer', id, ask, … }   { type: 'error', id, ask?, message, code, reason, friendly }
 import { planOf, problemOf, runStream } from '../core/stream.js'
 import { pack, squeeze } from '../ui/run/pack.js'
-import { openFrom, survey } from './pieces.js'
+import { hearPlaces, openFrom, survey } from './pieces.js'
 import { crc32 } from './crc.js'
 
 let models = {}
@@ -113,6 +114,7 @@ export function serve(port, load = loadModel) {
     else if (type === 'survey') post('result', id, { result: await survey(m.file, { control, onReport, asked: m.asked ?? {} }) })
     else if (type === 'write') { const { write } = await import('./samples-large.js'); post('result', id, { result: await write(m.sample, { control, onPart: (part) => onReport({ part }) }) }) }
   }
+  hearPlaces((place) => port.postMessage({ type: 'place', place }))
   port.onmessage = ({ data }) => { handle(data).catch((e) => { if (data.ask !== undefined || jobs.has(data.id)) fail(data.id, data.ask, e) }) }
 }
 if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) serve(globalThis)

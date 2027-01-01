@@ -10,18 +10,21 @@
 // An error has `reason` (FILE, OTHER, EMPTY …) and `friendly` beside message and code. One worker for all of it, made when it is first needed.
 export { printOf, samePrint } from './pieces.js'
 
-let worker = null, count = 0
+let worker = null, count = 0, places = []
 const ears = new Map()
 const EAR = { report: ['onReport', 'report'], frames: ['onFrames', 'frames'], keep: ['onKeep', 'keep'], rests: ['onRest'], opened: ['onOpen', 'classes'], settled: ['onSettled', 'settled'] }
 
 function wake() {
   if (worker) return worker
   worker = new Worker(new URL('./pieces-worker.js', import.meta.url), { type: 'module' })
-  worker.onmessage = ({ data }) => ears.get(data.id)?.(data)
+  worker.onmessage = ({ data }) => { if (data.type === 'place') places.push(data.place); else ears.get(data.id)?.(data) }
   worker.onerror = (e) => { const all = [...ears]; quit(); for (const [id, hear] of all) hear({ type: 'error', id, message: e.message || 'The calculation could not start.', code: 'worker' }) }
   return worker
 }
-function quit() { worker?.terminate(); worker = null; ears.clear() }
+function quit() { worker?.terminate(); worker = null; ears.clear(); clear() }
+/** What was unpacked onto the disk goes with the worker. A page that may come back from the memory of the browser keeps it. */
+function clear() { for (const { folder, name } of places) folder.removeEntry(name).catch(() => {}); places = [] }
+globalThis.addEventListener?.('pagehide', (e) => { if (!e.persisted) clear() })
 
 const errorOf = ({ message, code, reason = null, friendly = false }) => Object.assign(new Error(message), { code, reason, friendly })
 

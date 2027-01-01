@@ -5,16 +5,17 @@
 //   openMade({ id, rows | bytes, seed, noise })        → the same out of rows that are made from a seed on the spot
 //   openRows(data)                                     → the same out of a data set in memory
 //   printOf(file), samePrint(a, b)                     → to know a file again
+// A packed file (files/index.js) becomes a text first, once, and that text lies on the disk of the visitor for as long as this worker lives. Marks and places are those of the text.
 // control: { stopped, wait() } lets the caller stop, or hold on between two parts. No DOM: a web worker or Node (fs.openAsBlob).
 import { dateIn, dateText, dayPlace, isMissing, isShortYear, kindOf, namesOf, numberIn, sniff, unitOf } from './cells.js'
 import { cellText, makeDates, makeScanner, makeWords, numberCell, plainDate, units, wideReader } from './bytes.js'
 import { LIMITS, friendly, many } from './limits.js'
-import { columnsFrom, encodingOf } from './reading.js'
+import { columnsFrom, encodingOf, packedAs } from './reading.js'
 import { columnsOf, makeSpread, wishOf } from './recipe.js'
 import { PIECE, blocksOf, rowsSource, scaleOf } from '../core/stream.js'
 import { makeRng } from '../core/rng.js'
+import { MB, bytesOf, lost } from './files/source.js'
 
-const MB = 1024 * 1024
 const CHUNK = 4 * MB                  // read at once in the survey
 const HEAD = 256 * 1024               // enough to see how a table is written
 const ROW = 16 * MB                   // one row may be as long as this
@@ -23,8 +24,6 @@ const GROUP = 16                      // a mixed piece is put together from so m
 const clock = () => performance.now()
 const free = { stopped: false, wait: null }
 
-const lost = (e) => (e?.friendly || e?.code === 'stopped' ? e : friendly('The file can\'t be read any more. It was changed, moved or taken away since it was chosen. Please choose it again.', 'FILE'))
-const bytesOf = async (blob, from, to) => { try { return new Uint8Array(await blob.slice(from, to).arrayBuffer()) } catch (e) { throw lost(e) } }
 const ended = () => Object.assign(new Error('The reading was stopped.'), { code: 'stopped' })
 
 // ── knowing a file again ──
@@ -76,15 +75,41 @@ const brokenRow = (row, at, sc, last) => {
 }
 const tooLong = (row) => friendly(`Row ${many(row)} is longer than 16 million letters. This is not a table with one row in each line.`, 'ROW')
 
+// ── a file that is no text becomes one ──
+const plains = new Map(), PLAINS = 3
+let onPlace = null
+/** Says where a text lies on the disk, so that the page can delete it when it is closed: { folder, name }. */
+export const hearPlaces = (hear) => { onPlace = hear }
+/** The text in a packed file, or null for a file that is a text already. part: which of its tables. */
+async function plainOf(blob, part, { control = free, onReport = null } = {}) {
+  if (!blob.size || !packedAs(await bytesOf(blob, 0, 16))) return null
+  const key = JSON.stringify([blob.name, blob.size, blob.lastModified, part ?? null]), known = plains.get(key)
+  if (known) return known
+  const begin = async () => {
+    const files = await import('./files/index.js'), tell = surveyReporter(onReport, blob.size, { phase: 'unpack' })
+    let number = -1
+    const onRead = (bytes, rows = 0) => { if (number >= 0) tell.done(number, rows); tell.part({ number: ++number, bytes, state: 'ready' }); tell.at(number) }
+    const plain = await files.open(blob, { name: blob.name, part, most: Infinity, disk: true, control, onRead })
+    if (number >= 0) tell.done(number, plain.rows ?? 0)
+    if (plain.place) onPlace?.(plain.place)
+    return plain
+  }
+  const made = begin()
+  plains.set(key, made)
+  made.catch(() => plains.delete(key))
+  if (plains.size > PLAINS) { const [old, gone] = plains.entries().next().value; plains.delete(old); gone.then((p) => p.drop?.(), () => {}) }
+  return made
+}
+
 /** How the table is written, from its first bytes. asked: what the visitor has set by hand ({ separator, decimal, header }). */
-export async function formOf(blob, asked = {}) {
+export async function formOf(blob, asked = {}, name = blob.name ?? '') {
   if (!blob.size) throw friendly('There is nothing in here. Choose a file with a table, or paste one.', 'EMPTY')
-  const head = await bytesOf(blob, 0, HEAD), whole = blob.size <= HEAD, letters = encodingOf(head, blob.name, whole), wide = letters.startsWith('utf-16')
+  const head = await bytesOf(blob, 0, HEAD), whole = blob.size <= HEAD, letters = encodingOf(head, name, whole), wide = letters.startsWith('utf-16')
   const start = head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf ? 3 : wide && (head[0] === 0xff || head[0] === 0xfe) ? 2 : 0
   const text = new TextDecoder(letters).decode(head.subarray(start), { stream: !whole })
   if (!text.trim()) throw friendly('There is nothing in here but empty lines.', 'EMPTY')
   if (/^\s*<(?:!doctype|html|\?xml|table|svg)/i.test(text)) throw friendly('This is a web page or XML, not a table. Mark the table on the page, copy it and paste it here.', 'NOT_A_TABLE')
-  if (/^\s*[[{]/.test(text) && /\.(json|ndjson|jsonl|geojson)$/i.test(blob.name ?? '')) throw friendly(`JSON can be read up to ${LIMITS.fileBytes / MB} MB. Save a larger table as CSV, then it can be read at any size.`, 'FORMAT')
+  if (/^\s*[[{]/.test(text) && /\.(json|ndjson|jsonl|geojson)$/i.test(name ?? '')) throw friendly(`JSON can be read up to ${LIMITS.fileBytes / MB} MB. Save a larger table as CSV, then it can be read at any size.`, 'FORMAT')
   const s = sniff(text, { whole, asked }), { width } = s
   if (width > LIMITS.columns) throw friendly(`This table has more than ${many(LIMITS.columns)} columns. That is the most that can be read.`, 'COLUMNS')
   const names = s.names.length === width - 1 ? ['row', ...s.names] : s.names, lines = Math.max(1, text.split('\n').length - 1)
@@ -95,10 +120,12 @@ export async function formOf(blob, asked = {}) {
  * The first pass. Survey: { v, name, print, bytes, form, n, every, marks, columns, notes, sample, seconds }, plain data.
  * columns and notes are those that readTable gives for a small file, each column with `number` and `day` ({ n, mean, spread, min, max }) and `words` ([[text, rows] …], null when over 200) beside them.
  * marks: the place in the file of every `every`-th row. sample: { rows: texts of some rows for the table, numbers: which ones, raw, at, number: the whole sample as bytes }
- * asked: { separator, decimal, header, kinds: { [column]: kind } }, what the visitor has set by hand
+ * asked: { separator, decimal, header, part, kinds: { [column]: kind } }, what the visitor has set by hand
+ * form.plain: of a packed file how many bytes its text has, form.part and form.notes: which of its tables this is, and what there is to say about it
  */
-export async function survey(blob, { onReport = null, control = free, asked = {}, seed = 1, sample: wanted = SAMPLE, chunk = CHUNK } = {}) {
-  const begin = clock(), print = await printOf(blob), form = await formOf(blob, asked), tell = surveyReporter(onReport, blob.size)
+export async function survey(file, { onReport = null, control = free, asked = {}, seed = 1, sample: wanted = SAMPLE, chunk = CHUNK } = {}) {
+  const begin = clock(), print = await printOf(file), plain = await plainOf(file, asked.part, { control, onReport }), blob = plain ? plain.blob : file, form = await formOf(blob, asked, plain?.name), tell = surveyReporter(onReport, blob.size)
+  if (plain) Object.assign(form, { plain: blob.size, part: plain.part, notes: plain.notes })
   const w = walk(blob, form, { chunk, onPart: tell.part }), dec = form.decimal.charCodeAt(0), { width, typical } = form, sc = makeScanner(form), again = makeScanner(form)
   let rows = 0, line = 0, toSkip = form.skip + (form.header ? 1 : 0), short = 0, long = 0, where = 0, blank = 0, before = -1, tail = ''
   const rng = makeRng(seed).fork('sample'), marks = [], N = () => new Float64Array(width), list = (f) => Array.from({ length: width }, f)
@@ -244,12 +271,12 @@ export async function survey(blob, { onReport = null, control = free, asked = {}
     sample.rows.push(Array.from({ length: width }, (_, j) => cellText(box, sc, j).slice(0, 200))); sample.numbers.push(sample.number[i])
   }
   tell.end(rows)
-  return withKinds({ v: 1, name: String(blob.name ?? 'table').slice(0, 120), print, bytes: blob.size, form, n: rows, short, long, where, blank, tail, every, marks: Float64Array.from(marks), profiles, sample, seconds: (clock() - begin) / 1000 }, asked.kinds)
+  return withKinds({ v: 1, name: String(file.name ?? 'table').slice(0, 120), print, bytes: file.size, form, n: rows, short, long, where, blank, tail, every, marks: Float64Array.from(marks), profiles, sample, seconds: (clock() - begin) / 1000 }, asked.kinds)
 }
 
 /** The same survey with other kinds of columns, { [column]: 'number' | 'class' | 'date' | 'text' | 'id' }, without reading the file again. */
 export function withKinds(table, kinds = null) {
-  const { form, n, short, long, where, blank, tail, profiles } = table, { width, doubt } = form, notes = [], own = []
+  const { form, n, short, long, where, blank, tail, profiles } = table, { width, doubt } = form, notes = [...(form.notes ?? [])], own = []
   const names = namesOf(form.names, width), each = profiles.map((p) => ({ end(name) {
     const counts = { name, n, missing: p.missing, numbers: p.numbers, whole: p.whole, dates: p.dates, distinct: p.words ? p.words.length : null, rising: p.rising, spaces: p.spaces, alike: p.alike, coded: p.coded }
     return { ...counts, kind: kindOf(counts), values: new Map(p.words ?? []), large: p.large, odd: p.odd, examples: p.examples, order: p.order, unsure: p.unsure, lost: p.lost, brief: p.brief, signs: p.signs, spread: p.number }
@@ -475,9 +502,11 @@ async function measure(blob, table, p, { onReport, control }) {
  * A file as a source for runStream. wish or recipe: the choices of the visitor (recipe.js). pieceBytes: smaller pieces for a slow line.
  * The numbers of the recipe (means, spreads) are always those of the whole file. settled: what an earlier openFile gave as .settled, saves the second look when rows fall away.
  */
-export async function openFile(blob, { survey: table = null, recipe = null, wish = recipe, pieceBytes = PIECE.bytes, onReport = null, control = free, settled = null, asked, seed } = {}) {
-  table ??= await survey(blob, { onReport, control, asked, seed })
-  if (blob.size !== table.print.size) throw friendly('This is another file than the one that was looked through before.', 'OTHER')
+export async function openFile(file, { survey: table = null, recipe = null, wish = recipe, pieceBytes = PIECE.bytes, onReport = null, control = free, settled = null, asked, seed } = {}) {
+  table ??= await survey(file, { onReport, control, asked, seed })
+  if (file.size !== table.print.size) throw friendly('This is another file than the one that was looked through before.', 'OTHER')
+  const blob = table.form.plain === undefined ? file : (await plainOf(file, table.form.part, { control, onReport })).blob
+  if (table.form.plain !== undefined && blob.size !== table.form.plain) throw lost()
   let now = settled
   if (!now) {
     const p = plan(table, wish)

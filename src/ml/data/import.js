@@ -1,6 +1,7 @@
 // A visitor's own table: read it, look at it, choose what to learn from. The page uses this file; reading.js does the work in a worker.
 //
-//   readTable(source, { onPiece, onProgress, signal, name, header, separator, decimal }) -> Promise<table>      source: File, Blob or text
+//   readTable(source, { onPiece, onProgress, signal, name, header, separator, decimal, part, large }) -> Promise<table>      source: File, Blob or text
+//       part    which of table.tables, when the file holds several. large: true: of a file too large to be held its beginning comes, with table.large
 //   changeKind(table, at, kind) -> Promise<table>          reads again, with this column as 'number' 'class' 'date' 'text' 'id'
 //   cells(table, from, to) -> rows of texts                for a picture of the table
 //   withColumns(table, [{ name, values }], { onProgress, signal }) -> Promise<Blob>      the file as it was, with these columns behind it
@@ -15,15 +16,19 @@ export { LIMITS, tooBigFor } from './limits.js'
 export { columnsOf, fillRow, prepare, rowOf, wishOf } from './recipe.js'
 export { KINDS }
 
-// What belongs to a table but is not part of its data: where it came from, and what was chosen by hand.
-const keep = (table, source, asked) => Object.defineProperties(table, { source: { value: source }, asked: { value: asked } })
+// What belongs to a table but is not part of its data: where it came from, what was chosen by hand, and the text that came out of a packed file.
+function keep(table, source, asked) {
+  const { plain = null } = table
+  delete table.plain
+  return Object.defineProperties(table, { source: { value: source }, asked: { value: asked }, plain: { value: plain } })
+}
 
-export async function readTable(source, { onPiece, onProgress, signal, name, header, separator, decimal, kinds } = {}) {
+export async function readTable(source, { onPiece, onProgress, signal, name, header, separator, decimal, kinds, part, large, plain } = {}) {
   const blob = typeof source === 'string' ? new Blob([source]) : source
   if (!(blob instanceof Blob)) throw friendly('Choose a file or paste a table.', 'EMPTY')
-  const asked = { name: name ?? blob.name ?? 'Pasted table', header, separator, decimal, kinds }
+  const asked = { name: name ?? blob.name ?? 'Pasted table', header, separator, decimal, kinds, part, large }
   const piece = onPiece && ((t) => onPiece(keep(t, blob, asked)))
-  return keep(await work({ blob, options: asked }, { signal, onProgress, onPiece: piece }), blob, asked)
+  return keep(await work({ blob, options: plain ? { ...asked, plain } : asked }, { signal, onProgress, onPiece: piece }), blob, asked)
 }
 
 // One job in a worker of its own, which ends with it. Without workers (Node, tests) it is done right here.
@@ -50,14 +55,14 @@ function work({ blob, options, job = 'read' }, { signal, onProgress, onPiece }) 
 export function withColumns(table, added, { onProgress, signal } = {}) {
   const list = added.map(({ name, values }) => ({ name, values: Array.isArray(values) || ArrayBuffer.isView(values) ? values : Array.from(values) })), { asked, source } = table
   const about = { n: table.n, names: table.columns.map((c) => c.name), separator: source ? table.separator : ',', decimal: source ? table.decimal : '.' }
-  const { header, separator, decimal } = asked ?? {}, options = source ? { name: table.name, header, separator, decimal, encoding: table.encoding } : { header: true, separator: ',' }
+  const { header, separator, decimal, part, large } = asked ?? {}, options = source ? { name: table.name, header, separator, decimal, encoding: table.encoding, part, large, plain: table.plain } : { header: true, separator: ',' }
   return work({ blob: source ?? new Blob([toCsv(table)]), options: { ...options, table: about, added: list }, job: 'write' }, { onProgress, signal })
 }
 
 export function changeKind(table, at, kind) {
   if (!KINDS.includes(kind) || !table.columns[at]) return Promise.reject(friendly('This column can\'t be changed that way.', 'KIND'))
   const source = table.source ?? new Blob([toCsv(table)]), asked = table.asked ?? { name: table.name }
-  return readTable(source, { ...asked, kinds: { ...asked.kinds, [at]: kind } })
+  return readTable(source, { ...asked, kinds: { ...asked.kinds, [at]: kind }, plain: table.plain })
 }
 
 const textOf = (table, c, i) => {

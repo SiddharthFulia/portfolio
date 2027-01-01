@@ -1,7 +1,11 @@
 // Reads a table out of a file or a text: CSV, TSV, other separators, JSON. Runs in the worker of import.js and in Node, without DOM.
 // The file goes through twice, a megabyte at a time: first only counting (what is in each column), then the numbers are written down.
+// A packed file becomes a text first (files/index.js, only fetched when one comes).
 //
-// table { name, n, d, whole, bytes, read, format, separator, decimal, encoding, header, notes, columns, values, slots, texts }
+// table { name, n, d, whole, bytes, read, format, separator, decimal, encoding, header, notes, columns, values, slots, texts, tables, part, large, more }
+//   tables   the names of all tables when the file holds several, else null. part: the one that this is
+//   large    null, or { rows, bytes, about }: the file is too large to be held, and this is its beginning (only when `large` was asked for)
+//   more     null, or the same for a table that was cut at the most rows
 //   columns  every column of the file: { name, at, kind, use, missing, count, classes?, order?, min, max, mean, example, note?, slot }
 //   values   n × slots, NaN = missing; `slot` is the place of a column in there, -1 when it is not held as numbers
 import { CODE, dateIn, dateText, dayPlace, isMissing, isShortYear, kindOf, makeCutter, namesOf, numberIn, sniff, sortClasses, unitOf } from './cells.js'
@@ -9,6 +13,7 @@ import { LIMITS, friendly, many } from './limits.js'
 import { makeSpread } from './recipe.js'
 
 const HEAD = 262144, PIECE = 1048576, KEPT = 2000, SMALL = 5 * 1024 * 1024
+const BEGIN = 4 * 1024 * 1024       // so much of a file is shown that is too large to be held
 export const KINDS = ['number', 'class', 'date', 'text', 'id', 'constant', 'empty']
 const count = (n, one, more = `${one}s`) => `${many(n)} ${n === 1 ? one : more}`
 const quoted = (name) => `"${String(name).slice(0, 60)}"`
@@ -17,7 +22,6 @@ const quoted = (name) => `"${String(name).slice(0, 60)}"`
 const SIGNS = [
   [[0xd0, 0xcf, 0x11, 0xe0], 'This is an older Excel file. Open it, choose "Save as" and the type "CSV UTF-8", then import that file.'],
   [[0x25, 0x50, 0x44, 0x46], 'This is a PDF. Copy the table out of it and paste it here, or save it as CSV.'],
-  [[0x1f, 0x8b], 'This file is packed (gzip). Unpack it first, then import the file that comes out.'],
   [[0x42, 0x5a, 0x68], 'This file is packed (bzip2). Unpack it first, then import the file that comes out.'],
   [[0xfd, 0x37, 0x7a], 'This file is packed (xz). Unpack it first, then import the file that comes out.'],
   [[0x37, 0x7a, 0xbc, 0xaf], 'This file is packed (7z). Unpack it first, then import the file that comes out.'],
@@ -32,14 +36,11 @@ const SIGNS = [
   [[0x93, 0x4e, 0x55, 0x4d, 0x50, 0x59], 'This is a NumPy file. Save it as CSV first: numpy.savetxt("table.csv", array, delimiter=",").'],
 ]
 
+/** Is this a file that files/index.js turns into a text? By its first bytes: 'gzip', 'zip' or null. */
+export const packedAs = (b) => (b[0] === 0x1f && b[1] === 0x8b ? 'gzip' : b[0] === 0x50 && b[1] === 0x4b && b[2] < 9 ? 'zip' : null)
+
 // The encoding of the text in these first bytes, or an error that says what the file is instead.
 export function encodingOf(bytes, name = '', whole = true) {
-  if (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] < 9) {
-    const inside = new TextDecoder('latin1').decode(bytes.subarray(0, 65536))
-    if (/\.xls[xmb]$/i.test(name) || /xl\/|xl\\/.test(inside)) throw friendly('This is an Excel file. In Excel choose "Save as" and the type "CSV UTF-8", then import that file. Or mark the cells, copy them and paste them here.', 'EXCEL')
-    if (/\.ods$/i.test(name) || inside.includes('opendocument.spreadsheet')) throw friendly('This is a LibreOffice table. Choose "Save as" and the type "Text CSV", then import that file.', 'EXCEL')
-    throw friendly('This file is packed (zip). Unpack it first, then import the table that comes out.', 'PACKED')
-  }
   for (const [sign, say] of SIGNS) if (sign.every((b, i) => bytes[i] === b)) throw friendly(say, 'NOT_A_TABLE')
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le'
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be'
@@ -251,12 +252,34 @@ function fromJson(text) {
   return { names: ['value'], rows: value, cell: (r) => write(r), width: 1 }
 }
 
+// The beginning of a large file as far as its last whole row: up to a line end that does not stand in quotes.
+async function beginningOf(blob) {
+  const b = new Uint8Array(await blob.slice(0, BEGIN).arrayBuffer()), wide = (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff)
+  let quotes = 0, good = 0, any = 0
+  for (let i = 0; i < b.length; i++) if (b[i] === 34) quotes++; else if (b[i] === 10) { any = wide ? (i | 1) + 1 : i + 1; if (quotes % 2 === 0) good = any }
+  return blob.slice(0, good > any / 2 ? good : any || b.length)                     // a quote that stands for inches throws the counting out
+}
+
 // Looks at the beginning of the file: what is it, how is it cut, what are the columns called. source(onRow) then goes through its rows.
-async function open(blob, { name, onRead, signal, header, separator, decimal, encoding: known }) {
-  const bytes = blob.size
-  if (!bytes) throw friendly('There is nothing in here. Choose a file with a table, or paste one.', 'EMPTY')
-  if (bytes > LIMITS.fileBytes) throw friendly(`This file has ${Math.ceil(bytes / 1048576)} MB. Up to ${LIMITS.fileBytes / 1048576} MB can be read at once.`, 'FILE')
+// plain: what came out of a packed file before, so that it is not unpacked again.
+async function open(given, { name, onRead: tell, signal, header, separator, decimal, encoding: known, part = null, large = false, plain = null }) {
+  let blob = given, rest = null, ready = 0
+  if (!blob.size) throw friendly('There is nothing in here. Choose a file with a table, or paste one.', 'EMPTY')
   const stopped = () => { if (signal?.aborted) throw Object.assign(new Error('Reading was stopped.'), { friendly: true, code: 'stopped' }) }
+  if (!plain && packedAs(new Uint8Array(await given.slice(0, 16).arrayBuffer()))) {
+    const files = await import('./files/index.js')
+    plain = await files.open(given, { name, part, most: large && given.size > LIMITS.fileBytes ? BEGIN : LIMITS.fileBytes, control: { get stopped() { return signal?.aborted } }, onRead: (n) => { ready += n; tell(Math.min(1, ready / given.size) / 2) } })
+  }
+  const first = plain ? 0.5 : 0
+  if (plain) { blob = plain.blob; name = plain.name }
+  if (blob.size > LIMITS.fileBytes || plain?.whole === false) {
+    if (!large) throw friendly(plain ? `Unpacked, this table has more than ${LIMITS.fileBytes / 1048576} MB. That is the most that can be read at once.` : `This file has ${Math.ceil(blob.size / 1048576)} MB. Up to ${LIMITS.fileBytes / 1048576} MB can be read at once.`, 'FILE')
+    rest = { all: plain?.total ?? blob.size, rows: plain?.rows }
+    blob = await beginningOf(blob)
+  }
+  const bytes = blob.size
+  let done = 0
+  const onRead = (n) => { done += n; tell(first + (1 - first) * Math.min(1, done / bytes / 2), done / bytes) }
   const head = new Uint8Array(await blob.slice(0, HEAD).arrayBuffer()), small = bytes <= HEAD
   const file = { encoding: known ?? encodingOf(head, name, small) }
   const decode = (fatal) => new TextDecoder(file.encoding, { fatal: fatal && file.encoding === 'utf-8' })
@@ -306,13 +329,13 @@ async function open(blob, { name, onRead, signal, header, separator, decimal, en
   const names = namesOf(how.names, width)
 
   const most = Math.min(LIMITS.places.browser.rows, Math.floor(LIMITS.places.browser.cells / width))
-  return Object.assign(file, { bytes, small, start, format, how, source, names, width, most, notes })
+  return Object.assign(file, { bytes, small, start, format, how, source, names, width, most, notes, plain, rest, again() { done = 0 } })
 }
 
 // All rows once more, as the texts that stand in the file: onRow(cells, i) for each row that read() took, in the same order.
 export async function eachRow(blob, onRow, { onProgress, ...options } = {}) {
-  let done = 0, n = 0
-  const file = await open(blob, { ...options, onRead: (b) => { done += b; onProgress?.({ read: Math.min(blob.size, done), bytes: blob.size, rows: n }) } }), { width, most } = file
+  let n = 0
+  const file = await open(blob, { ...options, onRead: (share) => onProgress?.({ read: Math.round(blob.size * Math.min(1, share * 2)), bytes: blob.size, rows: n }) }), { width, most } = file
   await file.source((cells, got) => {
     if (n >= most) return false
     onRow(Array.from({ length: width }, (_, j) => (j < got ? cells[j] : '')), n++)
@@ -343,16 +366,17 @@ export async function write(blob, { table, added, ...options }) {
   return new Blob(parts, { type: by === '\t' ? 'text/tab-separated-values' : 'text/csv' })
 }
 
-export async function read(blob, { name = blob.name || 'Pasted table', onPiece, onProgress, signal, header, separator, decimal, kinds } = {}) {
-  let done = 0, seen = 0
-  const tell = () => onProgress?.({ read: Math.min(blob.size, Math.round(done / 2)), bytes: blob.size, rows: seen })
-  const file = await open(blob, { name, signal, header, separator, decimal, onRead: (b) => { done += b; tell() } })
-  const { bytes, small, start, format, how, source, names, width, most, notes } = file
+export async function read(blob, { name = blob.name || 'Pasted table', onPiece, onProgress, signal, kinds, ...asked } = {}) {
+  let seen = 0, pace = null                                                    // pace: so many rows were in so large a part of the text
+  const tell = (share, part) => { if (part && seen) pace = seen / part; onProgress?.({ read: Math.round(blob.size * share), bytes: blob.size, rows: seen }) }
+  const file = await open(blob, { name, signal, ...asked, onRead: tell })
+  const { bytes, small, start, format, how, source, names, width, most, notes, plain, rest } = file
+  let more = null
   const build = async (each, { whole }) => {
     const profiles = Array.from({ length: width }, () => makeProfile(how.decimal)), own = []
     let n = 0, short = 0, long = 0, where = 0, cut = false, tail = ''
     await each((cells, got) => {
-      if (n >= most) { cut = true; return false }
+      if (n >= most) { cut = true; more ??= pace; return false }
       n++; seen = n; tail = cells[0]
       if (got < width) { short++; where ||= n } else if (got > width) { let more = false; for (let j = width; j < Math.min(got, cells.length); j++) if (cells[j] !== '') more = true; if (more) { long++; where ||= n } }
       for (let j = 0; j < width; j++) profiles[j].add(j < got ? cells[j] : '')
@@ -369,9 +393,17 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
     const filler = makeFiller(columns, slots, n, how.decimal, bytes <= SMALL ? Infinity : KEPT)
     await each((cells, got) => { filler.add(cells, got); return true })
     if (!columns.some((c) => c.use)) own.push('No column holds numbers or classes that a model could learn from.')
-    return { n, whole: whole && !cut, notes: own, columns, slots, ...filler.end() }
+    return { n, whole: whole && !cut, cut, notes: own, columns, slots, ...filler.end() }
   }
-  const finish = (made) => ({ name: String(name).slice(0, 120), d: width, bytes, read: made.whole ? bytes : Math.min(bytes, HEAD), format, separator: how.separator, decimal: how.decimal, encoding: file.encoding, header: how.header, ...made, notes: [...notes, ...made.notes] })
+  const about = (rows, digits) => Math.max(rows, Number(rows.toPrecision(digits)))
+  const finish = (made) => {
+    const { n } = made, all = rest?.rows ?? plain?.rows, left = (rows, digits) => (all > n ? { rows: all, bytes: blob.size, about: false } : { rows: about(rows, digits), bytes: blob.size, about: true })
+    return {
+      name: String(name).slice(0, 120), d: width, bytes: blob.size, read: made.whole ? blob.size : Math.min(blob.size, HEAD), format, separator: how.separator, decimal: how.decimal, encoding: file.encoding, header: how.header, ...made,
+      whole: made.whole && !rest, notes: [...(plain?.notes ?? []), ...notes, ...made.notes], tables: plain?.tables ?? null, part: plain?.part ?? null,
+      large: rest && made.whole ? left((n * rest.all) / bytes, 2) : null, more: !rest && made.cut ? left(more ?? n, 3) : null,
+    }
+  }
 
   if (format === 'csv') {
     if (how.skip) notes.push(`${count(how.skip, 'line')} above the table ${how.skip === 1 ? 'is' : 'are'} left out.`)
@@ -391,10 +423,13 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
   let made
   try { made = await build(source, { whole: true }) } catch (e) {
     if (!(e instanceof TypeError) || file.encoding !== 'utf-8') throw e
-    file.encoding = 'windows-1252'; done = 0                                    // a byte further on was not UTF-8 after all
+    file.encoding = 'windows-1252'; file.again()                                // a byte further on was not UTF-8 after all
     made = await build(source, { whole: true })
   }
   if (file.encoding === 'windows-1252') notes.push('The text is not written in UTF-8. It was read as Windows-1252, the usual one of older programs.')
-  done = bytes * 2; tell()
-  return finish(made)
+  tell(1)
+  const { cut: _, ...table } = finish(made)
+  if (!plain) return table
+  const { drop: _1, place: _2, ...text } = plain
+  return Object.assign(table, { plain: text })
 }
