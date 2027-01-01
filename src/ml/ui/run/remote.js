@@ -48,19 +48,21 @@ function make(slug, ears, begun = null) {
   const fail = (error) => { if (gone || over) return; finish(); ears.onError(error) }
   const done = (result) => ears.onDone(told ? { ...result, ...told } : result)
   const place = (e) => ({ position: e.position || null, inLine: e.inLine ?? null, estimateMs: e.estimateMs ?? null })
+  /** A run that stands in the line or rests wants nothing, until it says so again. Events of before, told once more, don't count. */
+  const forget = (e) => { if (!wish || wish.at > e.at) return false; wish = { ...wish, want: [] }; return true }
   const most = (run) => ({ memory: run?.memory ?? null, temperature: run?.temperature ?? null, ms: run?.ms ?? null })
 
   function hear(e) {
     if (gone || over) return
     switch (e.type) {
-      case 'run.queued': tell({ status: 'queued', why: e.why ?? null, ...place(e) }); break
+      case 'run.queued': if (forget(e)) sender?.forget(); tell({ status: 'queued', why: e.why ?? null, ...place(e) }); break
       case 'run.place': tell(place(e)); break
       case 'run.started':
         tell({ status: 'running', position: null, estimateMs: null, why: null, until: null })
         if (e.attempt > 1 && !e.goesOn && drawn) { drawn = 0; known = -1; ears.onClear() }
         break
-      case 'run.feed': { const { type, at, ...feed } = e; wish = feed; tell({ feed }); sender?.want(feed); break }
-      case 'run.paused': sender?.pause(); tell({ status: 'paused', position: null, why: e.why, until: e.until ?? null }); break
+      case 'run.feed': { const { type, at, ...feed } = e; wish = e; tell({ feed }); sender?.want(feed); break }
+      case 'run.paused': forget(e); tell({ status: 'paused', position: null, why: e.why, until: e.until ?? null }); sender?.pause(e.why); break
       case 'run.progress': {
         const list = framesOf(e)
         drawn += list.length
@@ -133,7 +135,7 @@ function make(slug, ears, begun = null) {
       end() { gone = true; link?.stop(); sender?.stop(); away.abort(); model?.then((m) => m.drop(), () => {}) },
       predict: (X, n, how) => trained().then((m) => m.predict(X, n, how)),
       save: () => trained().then((m) => m.state),
-      async hold() { sender?.pause(); await pauseRun(id) },
+      async hold() { sender?.pause(); try { await pauseRun(id) } catch (e) { sender?.resume(); throw e } },
       /** With `file`, the same one again, when the page was closed meanwhile. */
       async goOn(file) {
         const kept = await keptRun(id), ready = sender && !file ? null : await again(kept, file)

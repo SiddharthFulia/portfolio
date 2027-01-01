@@ -44,7 +44,7 @@ export function mostRows(fits, top) {
 export function placeFor(id, job, model, status, speed) {
   const [least, top = 1e7] = model?.needs?.rows ?? [0, 1e7], plain = model?.needs === null, limit = limitOf(id, status)
   const streams = Boolean(job.file || job.large) && Boolean(model?.stream), n = job.rows ?? 0
-  const sent = !job.from && !job.file && !job.large && !job.dataset && !plain
+  const sent = !job.from?.set && !job.dataset && !streams && !plain // as in wordsOf() of run/remote.js: the rows themselves go along, also those of a sample
   const fits = (k) => {
     const c = costOf(model, job, k)
     if (id === 'browser') return c.bytes + held(job, k) <= HERE
@@ -87,8 +87,10 @@ export function placeFor(id, job, model, status, speed) {
           : `It would take longer than the ${time(limit?.ms ?? 0)} a run may have.`
     return most >= Math.max(least, 1) ? not('TOO_BIG', most === top ? why : `${why} ${count(most)} rows would fit.`, { rows: most }) : not('TOO_BIG', `${why} Smaller settings would help.`)
   }
-  if (sample) out.say = `Learns from a fair sample of ${many(sample)} rows out of ${many(n)}.`
-  else if (streams) out.say = id === 'browser' ? 'Reads the file piece by piece. It stays on this device.' : 'Gets the file piece by piece, and keeps none of it.'
+  const here = id === 'browser', fair = sample ? `Learns from a fair sample of ${many(sample)} rows out of ${many(n)}.` : ''
+  if (streams) out.say = here ? 'Reads the file piece by piece. It stays on this device.' : 'The file is sent there piece by piece for this run. The file itself is not kept.'
+  else if (sent) out.say = `${fair} ${here ? 'The rows stay on this device.' : `${sample ? 'These rows' : 'The rows'}, the names of the columns and the name of the table are sent there for this run.`}`.trim()
+  else if (sample) out.say = fair
   return out
 }
 export const placesFor = (job, model, status, speeds) => ['browser', 'server', 'gpu'].map((id) => placeFor(id, job, model, status, speeds[id]))
