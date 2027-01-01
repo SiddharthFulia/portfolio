@@ -113,12 +113,16 @@ export function mergeViews(old = {}, now = {}) {
   return out;
 }
 /**
- * Numbers in a text as a reader wants them: −5 with a real minus, and a comma in the thousands from 10,000 on. Words with a hyphen,
- * dates and years stay. For texts that are written by hand; say() does it by itself. Not for what a machine reads (files, code, fields).
+ * Numbers in a text as a reader wants them: −5 with a real minus, and a comma in the thousands from 1,000 on. Words with a hyphen
+ * and dates stay. years: 1700 to 2099 stay too, for texts that tell of them (pages do, runs never). For texts that are written by hand; say() does it by itself. Not for what a machine reads (files, code, fields).
  */
-export const readable = (text) => String(text)
+export const readable = (text, { years = false } = {}) => String(text)
   .replace(/(^|[^\w.)\]])-(?=\.?\d)/g, '$1−')
-  .replace(/[\d.,]*\d/g, (n) => (/^\d{5,}(\.\d+)?$/.test(n) ? n.replace(/^\d+/, (w) => w.replace(/\B(?=(\d{3})+$)/g, ',')) : n));
+  .replace(/[\d.,]*\d/g, (n, at, all) => {
+    if (!/^\d{4,}(\.\d+)?$/.test(n) || (years && /^(1[7-9]|20)\d\d$/.test(n))) return n;
+    if (/[a-zA-Z_#]/.test(all[at - 1] ?? '') || /^-\d/.test(all.slice(at + n.length, at + n.length + 2))) return n; // row1164, 2027-01-01
+    return n.replace(/^\d+/, (w) => w.replace(/\B(?=(\d{3})+$)/g, ','));
+  });
 /** A number for a sentence: 3 digits that count, no long tails. −0.0776 · 216,000 · 4.21·10⁻⁹. Only to be read, never to calculate with. */
 export function say(v, digits = 3) {
   if (!Number.isFinite(v)) return v > 0 ? 'infinite' : v < 0 ? 'minus infinite' : 'not a number';
