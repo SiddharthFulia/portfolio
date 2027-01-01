@@ -122,8 +122,8 @@ export default function AudioStudio() {
     // SSE-first via watchJob, falls back to a 2s poll. pollTimer stores the
     // watcher's stop() function.
     pollTimer.current = watchJob(jobId, {
-      fetchStatus: async () => {
-        const { data, error: err } = await getAudioStatus(jobId)
+      fetchStatus: async (how) => {
+        const { data, error: err } = await getAudioStatus(jobId, how)
         if (err) throw new Error(err)
         return data
       },

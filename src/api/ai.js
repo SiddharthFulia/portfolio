@@ -1,7 +1,7 @@
 import { get, post, del, patch } from './request';
 import { ENDPOINTS } from './endpoints';
 import { browserKey } from '../lib/browserKey';
-import { plain, UNREADABLE } from '../lib/plainError';
+import { noAnswer, plain, UNREADABLE } from '../lib/plainError';
 import { keepOwn, listOwn, vaultOpen } from '../lib/ownWork';
 
 // Options for what belongs to this browser: the server only shows it to the key that made it.
@@ -43,7 +43,7 @@ const picture = async (endpoint, body) => {
     if (kind || err.status === 400) return { data: null, error: err.message, kind: kind || 'unknown' };
     return err.status
       ? { data: null, error: 'No picture came back. Wait a moment, then try again.', kind: 'unknown' }
-      : { data: null, error: 'No answer came back. Check your connection, then try again.', kind: 'lost' };
+      : { data: null, error: noAnswer(), kind: 'lost' };
   }
 };
 
@@ -155,9 +155,9 @@ export async function enhanceImage(payload = {}) {
   }
 }
 
-export async function getImageStatus(imageId) {
+export async function getImageStatus(imageId, { once } = {}) {
   try {
-    const data = await get(`${ENDPOINTS.IMAGE_ENHANCE_STATUS}/${imageId}`, {}, { timeout: 6000 });
+    const data = await get(`${ENDPOINTS.IMAGE_ENHANCE_STATUS}/${imageId}`, {}, { timeout: 6000, once });
     return { data: data?.data || null, error: null };
   } catch (err) {
     return { data: null, error: err.message };
@@ -214,9 +214,9 @@ export async function listEnhancedImages({ status = 'completed', type, engine, v
   }
 }
 
-export async function getJobStatus(jobId) {
+export async function getJobStatus(jobId, { once } = {}) {
   try {
-    const data = await get(`${ENDPOINTS.AI_VIDEO_STATUS}/${jobId}`, {}, { timeout: 6000 });
+    const data = await get(`${ENDPOINTS.AI_VIDEO_STATUS}/${jobId}`, {}, { timeout: 6000, once });
     return { data: data?.data || null, error: null };
   } catch (err) {
     return { data: null, error: err.message };
@@ -234,7 +234,7 @@ export async function deleteVideo(videoId) {
 
 export async function getVideoProviders() {
   try {
-    const data = await get(ENDPOINTS.AI_VIDEO_PROVIDERS, {}, { timeout: 6000 });
+    const data = await get(ENDPOINTS.AI_VIDEO_PROVIDERS, {}, { timeout: 6000, once: true });
     return { data: data?.data || null, error: null };
   } catch (err) {
     return { data: null, error: err.message };
@@ -301,9 +301,9 @@ export async function submitLipsync(payload = {}) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function getLipsyncStatus(jobId) {
+export async function getLipsyncStatus(jobId, { once } = {}) {
   try {
-    const data = await get(`${ENDPOINTS.LIPSYNC_STATUS}/${jobId}`, {}, { timeout: 6000 });
+    const data = await get(`${ENDPOINTS.LIPSYNC_STATUS}/${jobId}`, {}, { timeout: 6000, once });
     return { data: data?.data || null, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -338,9 +338,9 @@ export async function transcribeAudio({ dataUrl, language = '' } = {}) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function getAudioStatus(jobId) {
+export async function getAudioStatus(jobId, { once } = {}) {
   try {
-    const data = await get(`${ENDPOINTS.AUDIO_STATUS}/${jobId}`, {}, { timeout: 6000 });
+    const data = await get(`${ENDPOINTS.AUDIO_STATUS}/${jobId}`, {}, { timeout: 6000, once });
     return { data: data?.data || null, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -368,9 +368,9 @@ export async function submitCinema(payload = {}) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function getCinemaStatus(projectId) {
+export async function getCinemaStatus(projectId, { once } = {}) {
   try {
-    const data = await get(`${ENDPOINTS.CINEMA_STATUS}/${projectId}`, {}, { timeout: 6000 });
+    const data = await get(`${ENDPOINTS.CINEMA_STATUS}/${projectId}`, {}, { timeout: 6000, once });
     return { data: data?.data || null, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -507,9 +507,9 @@ export async function submitMeshJob(payload = {}) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function getMeshStatus(jobId) {
+export async function getMeshStatus(jobId, { once } = {}) {
   try {
-    const data = await get(`${ENDPOINTS.MESH_STATUS}/${jobId}`, {}, { timeout: 6000 });
+    const data = await get(`${ENDPOINTS.MESH_STATUS}/${jobId}`, {}, { timeout: 6000, once });
     return { data: data?.data || null, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -542,9 +542,9 @@ export async function submitDeepfakeJob(payload = {}) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message, status: err.status }; }
 }
-export async function getDeepfakeStatus(jobId) {
+export async function getDeepfakeStatus(jobId, { once } = {}) {
   try {
-    const data = await get(`${ENDPOINTS.DEEPFAKE_STATUS}/${jobId}`, {}, { timeout: 6000 });
+    const data = await get(`${ENDPOINTS.DEEPFAKE_STATUS}/${jobId}`, {}, { timeout: 6000, once });
     return { data: data?.data || null, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -783,7 +783,7 @@ export async function promptCoach({ idea, family, model } = {}) {
 // Creating and joining send the key, so the finished game is among this browser's saved ones.
 export async function chessCreateMatch(body = {}) { try { const data = await post(ENDPOINTS.CHESS_MATCHES, body, mine('chess', 8000)); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function chessJoinMatch(id, body = {}) { try { const data = await post(`${ENDPOINTS.CHESS_MATCHES}/${id}/join`, body, mine('chess', 8000)); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
-export async function chessGetMatch(id, session) { try { const params = session ? { session } : {}; const data = await get(`${ENDPOINTS.CHESS_MATCHES}/${id}`, params, { timeout: 6000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+export async function chessGetMatch(id, session, { once } = {}) { try { const params = session ? { session } : {}; const data = await get(`${ENDPOINTS.CHESS_MATCHES}/${id}`, params, { timeout: 6000, once }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function chessMatchMove(id, body) { try { const data = await post(`${ENDPOINTS.CHESS_MATCHES}/${id}/move`, body, { timeout: 6000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function chessResignMatch(id, body) { try { const data = await post(`${ENDPOINTS.CHESS_MATCHES}/${id}/resign`, body, { timeout: 6000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 // Takeback flow — requester → opponent approval. Unlimited per match.
@@ -939,7 +939,7 @@ export const adminScoreboards = () => settled(get(ENDPOINTS.ADMIN_SCOREBOARDS, {
 export const adminScoreboardLines = (params) => settled(get(`${ENDPOINTS.ADMIN_SCOREBOARDS}/lines`, params, { timeout: 10000 }));
 export const adminScoreboardRemove = (id) => settled(del(`${ENDPOINTS.ADMIN_SCOREBOARDS}/lines/${id}`, { timeout: 10000 }));
 // Rooms, where people play with each other: Settings → Rooms tab.
-export const adminRooms = () => settled(get(ENDPOINTS.ADMIN_ROOMS, {}, { timeout: 10000 }));
+export const adminRooms = () => settled(get(ENDPOINTS.ADMIN_ROOMS, {}, { timeout: 10000, once: true }));
 export const adminRoomMatches = ({ q, ...list }) => settled(q ? post(`${ENDPOINTS.ADMIN_ROOMS}/matches/search`, { q, ...list }, { timeout: 10000 }) : get(`${ENDPOINTS.ADMIN_ROOMS}/matches`, list, { timeout: 10000 })); // a name stays out of the address, as below
 export const adminRoomDays = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS}/days`, params, { timeout: 10000 }));
 export const adminRoomEnd = (id) => settled(del(`${ENDPOINTS.ADMIN_ROOMS}/${id}`, { timeout: 10000 }));
@@ -960,11 +960,11 @@ const answered = async (asked) => { try { const data = await asked; return { dat
 //   apiUsage    the hours before: 24, or 168 for a week
 export const apiGuide = () => answered(get(ENDPOINTS.ADMIN_API_GUIDE, {}, { timeout: 15000 }));
 export const apiCatalog = () => answered(get(ENDPOINTS.API_CATALOG, {}, { timeout: 15000 }));
-export const apiLive = () => answered(get(ENDPOINTS.ADMIN_API_LIVE, {}, { timeout: 8000 }));
+export const apiLive = () => answered(get(ENDPOINTS.ADMIN_API_LIVE, {}, { timeout: 8000, once: true }));
 export const apiUsage = (hours = 24) => answered(get(ENDPOINTS.ADMIN_API_USAGE, { hours, buckets: hours }, { timeout: 15000 }));
 // Keep-alive queue — fire one message manually + read consumer history.
 export async function adminKeepAliveTrigger() { try { const data = await post(ENDPOINTS.ADMIN_KEEP_ALIVE_TRIGGER, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
-export async function adminKeepAliveStatus()  { try { const data = await get(ENDPOINTS.ADMIN_KEEP_ALIVE_STATUS,  {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+export async function adminKeepAliveStatus()  { try { const data = await get(ENDPOINTS.ADMIN_KEEP_ALIVE_STATUS,  {}, { timeout: 10000, once: true }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 // City-graphs cron — fires the full 10-city Overpass sweep. Takes 90-300s
 // server-side; overlap-guarded on the BE (returns 409 if already running).
 export async function adminCityGraphsCronTrigger() { try { const data = await post(ENDPOINTS.ADMIN_CITY_GRAPHS_CRON_TRIGGER, {}, { timeout: 600000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }

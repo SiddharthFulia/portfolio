@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Play, Square, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui";
 import { finished } from "../../lib/finished";
+import { noAnswer } from "../../lib/plainError";
 import { API, ServerError, fileUrl, toolbox, toolsKey } from "../work/online";
 import DropZone from "./DropZone";
 import Fields from "./Fields";
@@ -59,7 +60,7 @@ function send(path, file, onProgress, signal) {
       try { a = JSON.parse(x.responseText); } catch { /* answered below */ }
       if (x.status < 300 && a.data) ok(a.data); else no(new ServerError(a.message || "The server did not take the file.", a.code, x.status));
     };
-    x.onerror = () => no(new ServerError("The upload was cut off. Check your connection and try again.", "CUT_OFF", 0));
+    x.onerror = () => no(new ServerError(noAnswer(), "CUT_OFF", 0));
     signal.addEventListener("abort", () => { x.abort(); no(new DOMException("", "AbortError")); });
     x.send(file);
   });

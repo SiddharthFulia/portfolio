@@ -72,7 +72,7 @@ export async function startRender(jobId, pickedItems) {
   return body?.data || body;
 }
 
-export async function getRoomStatus(jobId) {
-  const body = await get(`/api/room/status/${jobId}`);
+export async function getRoomStatus(jobId, { once } = {}) {
+  const body = await get(`/api/room/status/${jobId}`, {}, { once });
   return body?.data || body;
 }

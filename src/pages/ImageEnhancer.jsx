@@ -19,6 +19,7 @@ import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import { saveFile } from '../lib/saveFile'
 import { smallerPhoto } from '../lib/smallerPhoto'
+import { plain } from '../lib/plainError'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { Button, WorkerPulse } from '../components/ui'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
@@ -167,8 +168,8 @@ export default function ImageEnhancer() {
     // SSE-first via watchJob — falls back to the original 1.5s poll.
     // pollTimer now stores the watcher's stop() function.
     pollTimer.current = watchJob(imageId, {
-      fetchStatus: async () => {
-        const { data, error: err } = await getImageStatus(imageId)
+      fetchStatus: async (how) => {
+        const { data, error: err } = await getImageStatus(imageId, how)
         if (err) throw new Error(err)
         return data
       },
@@ -255,7 +256,7 @@ export default function ImageEnhancer() {
         setNsfwBlocked(err)
         setVaultLoginOpen(true)
       } else {
-        setError(err)
+        setError(plain(err))
       }
       return
     }

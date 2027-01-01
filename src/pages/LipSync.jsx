@@ -8,6 +8,7 @@ import AudioRecorder from '../components/AudioRecorder'
 import CameraCapture from '../components/CameraCapture'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
+import { plain } from '../lib/plainError'
 import PcOff from '../components/ai/PcOff'
 import { Button, WorkerPulse, WorkerWait } from '../components/ui'
 import DropFile from '../components/aiVideo/DropFile'
@@ -83,8 +84,8 @@ export default function LipSync() {
     // SSE-first via watchJob — falls back to the original 2s poll.
     // pollTimer now stores the watcher's stop() function.
     pollTimer.current = watchJob(jobId, {
-      fetchStatus: async () => {
-        const { data, error: err } = await getLipsyncStatus(jobId)
+      fetchStatus: async (how) => {
+        const { data, error: err } = await getLipsyncStatus(jobId, how)
         if (err) throw new Error(err)
         return data
       },
@@ -280,7 +281,7 @@ export default function LipSync() {
               {error && !working && (
                 <div role="alert" className="mo-unfold rounded-[22px] bg-accent-rose/10 p-5">
                   <p className="text-base font-semibold text-ink-1">That did not work</p>
-                  <p className="mt-1 break-words text-[15px] leading-relaxed text-ink-1">{error}</p>
+                  <p className="mt-1 break-words text-[15px] leading-relaxed text-ink-1">{plain(error)}</p>
                   <Button size="large" className="mt-3" icon={<ReloadOutlined />} onClick={generate}>Try again</Button>
                 </div>
               )}

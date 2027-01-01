@@ -2,6 +2,7 @@
 // the server a moment later, so a reload, a dead battery or a lost connection
 // costs nothing. Two tabs on one project notice each other.
 import { EditorError, getProject, saveProject } from '../../api/editor';
+import { noAnswer } from '../plainError';
 
 const WAIT = 700;
 const LONGEST = 4000;
@@ -168,7 +169,7 @@ export function createSaver({ store, id, unsaved, onNewer, onConflict }) {
       if (dirty()) await save();
       if (running) await running;
       if (dirty()) await save();
-      if (dirty()) throw new Error(blocked ? 'This project was changed in another tab. Choose a version first.' : "Your changes couldn't be saved yet. Check your connection.");
+      if (dirty()) throw new Error(blocked ? 'This project was changed in another tab. Choose a version first.' : `Your changes couldn't be saved yet. ${noAnswer()}`);
     },
     /** What is in the store now is what the server has. */
     settled() { saved = now(); say('saved'); dropDraft(id); },

@@ -37,6 +37,7 @@ import CategoryRail from '../components/redesign/ui/CategoryRail'
 import EmptyState from '../components/redesign/studio/EmptyState'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { bulk } from '../lib/bulk'
+import { plain } from '../lib/plainError'
 import { TOUCH } from '../components/aiVideo/touch'
 import { Result } from '../components/redesign/motion'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
@@ -433,9 +434,9 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
     // the elapsed timer keeps ticking via its own clock.
     const PAUSED = { paused: true }
     pollTimer.current = watchJob(jobId, {
-      fetchStatus: async () => {
+      fetchStatus: async (how) => {
         if (pausedRef.current) return PAUSED
-        const { data, error: err } = await getJobStatus(jobId)
+        const { data, error: err } = await getJobStatus(jobId, how)
         if (err) throw new Error(err)
         return data
       },
@@ -819,7 +820,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           {!loading && error && (
             <div role="alert" className="mo-unfold rounded-[22px] bg-accent-rose/10 p-5">
               <p className="text-base font-semibold text-ink-1">{isPolicy ? 'This prompt was refused' : 'That did not work'}</p>
-              <p className="mt-1 text-sm leading-relaxed text-ink-1 break-words">{error}</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-1 break-words">{plain(error)}</p>
               <Button size="large" className="mt-3" icon={<ReloadOutlined />} onClick={generate}>Try again</Button>
             </div>
           )}

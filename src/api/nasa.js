@@ -244,7 +244,7 @@ export function fetchFireballs(params = {}, options = {}) {
 // ── ISS Position (no cache) ──
 export async function fetchISS(options = {}) {
   try {
-    const data = await get(ENDPOINTS.ISS, {}, { timeout: 5000, ...options });
+    const data = await get(ENDPOINTS.ISS, {}, { timeout: 5000, once: true, ...options });
     return { data, error: null };
   } catch (err) {
     return { data: null, error: err.message };

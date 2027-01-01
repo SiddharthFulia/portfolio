@@ -56,7 +56,7 @@ const ANSWERS = [
   { name: 'the limit', reply: { status: 429, json: { status: false, code: 'RATE_MINUTE', message: 'That was 10 runs in a minute, which is the limit. Try again in a minute.', data: null } }, want: /10 runs in a minute/ },
   { name: 'a pause of the sandbox', reply: { status: 503, json: { status: false, code: 'SANDBOX_PAUSED', message: 'The sandbox cannot be reached right now. The next try is possible in 4 minutes.', data: { stdout: '', stderr: 'x' } } }, want: /possible in 4 minutes/ },
   { name: 'no answer', reply: 'never', want: /No answer came within 30 seconds/, most: 40_000 },
-  { name: 'no connection', reply: null, want: /Could not reach the code runner/ },
+  { name: 'no connection', reply: null, want: /The server did not answer\. Try again in a moment\./ },
   { name: 'code of a megabyte', code: 'int main(){}\n//'.padEnd(1_000_000, 'x'), reply: result(), want: /20 KB/, unasked: true },
   { name: 'a paste of five megabytes', code: 'int x;\n'.repeat(700_000), reply: result(), want: /20 KB/, unasked: true },
 ]

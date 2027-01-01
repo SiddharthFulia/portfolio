@@ -11,6 +11,7 @@ import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import { submitDeepfakeJob, getDeepfakeStatus, listDeepfakeJobs, fileToDataUrl } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
+import { plain } from '../lib/plainError'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { AutoLoad, Bone, WorkerPulse, WorkerWait, useAutoLoad } from '../components/ui'
@@ -90,8 +91,8 @@ function DeepfakeInner() {
     // SSE-first via watchJob — falls back to the original 1.5s poll.
     // pollRef now stores the watcher's stop() function.
     pollRef.current = watchJob(jobId, {
-      fetchStatus: async () => {
-        const { data, error: err } = await getDeepfakeStatus(jobId)
+      fetchStatus: async (how) => {
+        const { data, error: err } = await getDeepfakeStatus(jobId, how)
         if (err) throw new Error(err)
         return data
       },
@@ -371,7 +372,7 @@ function DeepfakeInner() {
               type="error"
               showIcon
               title="Deepfake failed"
-              description={error}
+              description={plain(error)}
               action={
                 <button onClick={generate}
                   className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-accent-rose hover:bg-accent-rose/20 inline-flex items-center gap-1">

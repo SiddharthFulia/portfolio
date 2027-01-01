@@ -17,9 +17,12 @@ const PARSERS = [
   /\b(?:Expecting|Extra data|Unterminated string|Invalid)\b[^\n]*?\(char \d+\)/, // Python on the server
 ]
 
+/** Nobody answered. The connection is only named when the browser knows that there is none. */
+export const noAnswer = () => (globalThis.navigator?.onLine === false ? 'No answer came back. Check your connection, then try again.' : 'The server did not answer. Try again in a moment.')
+
 const BROWSER = [
-  [/(^|: )(?:Failed to fetch|NetworkError when attempting to fetch resource|Load failed|network error)\.?$/, 'No answer came back. Check your connection, then try again.'],
-  [/(^|: )(?:signal timed out|The operation timed out|The operation was aborted due to timeout)\.?$/, 'That took too long. Try again in a minute.'],
+  [/(^|: )(?:Failed to fetch|NetworkError when attempting to fetch resource|Load failed|network error)\.?$/, noAnswer],
+  [/(^|: )(?:signal timed out|The operation timed out|The operation was aborted due to timeout)\.?$/, () => 'That took too long. Try again in a minute.'],
 ]
 
 // What request.js and some pages say when the server gave no reason of its own.
@@ -39,8 +42,8 @@ export function unparsed(text) {
 /** For everything that is shown as an error. */
 export function plain(text) {
   if (typeof text !== 'string') return text
-  const said = BROWSER.reduce((s, [words, sentence]) => s.replace(words, `$1${sentence}`), unparsed(text))
-  return said.replace(/\b(?:Request failed:|HTTP|Server returned) (\d{3})$/, (_, status) => STATUS[status] || 'The server did not answer properly. Try again in a minute.')
+  const said = BROWSER.reduce((s, [words, sentence]) => s.replace(words, (_, before) => before + sentence()), unparsed(text))
+  return said.replace(/\b(?:Request failed:|HTTP|Server returned) (\d{3})$/, (_, status) => STATUS[status] || (/50[234]/.test(status) && noAnswer()) || 'The server did not answer properly. Try again in a minute.')
 }
 
 /** res.json() for people: a web page or half an answer fails with a sentence. */

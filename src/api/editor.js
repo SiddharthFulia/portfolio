@@ -3,6 +3,7 @@
 // Same workspace key as the agent chat: each browser owns its own projects and
 // files. Errors are EditorError with { code, status, data, retryAfterMs }.
 import { getWorkspaceKey } from './swarm';
+import { noAnswer } from '../lib/plainError';
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 const BASE = `${BE_URL}/api/editor`;
@@ -15,7 +16,7 @@ export class EditorError extends Error {
   }
 }
 
-const offline = () => new EditorError("Can't reach the server. Check your connection.", { code: 'NETWORK' });
+const offline = () => new EditorError(noAnswer(), { code: 'NETWORK' });
 const id = encodeURIComponent;
 
 const fromBody = (status, body, retryAfter) => new EditorError(body?.message || 'The server had a problem. Try again in a moment.', {

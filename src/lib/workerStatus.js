@@ -150,7 +150,7 @@ const queue = createFeed(['local', 'cloud', 'zsky'], async () => {
 })
 
 const sentinel = createFeed(['sentinel'], async () => {
-  const res = await get(ENDPOINTS.SENTINEL_STATUS, {}, { timeout: 6000 })
+  const res = await get(ENDPOINTS.SENTINEL_STATUS, {}, { timeout: 6000, once: true })
   return { sentinel: word((res?.data ?? res)?.workerOnline) }
 })
 

@@ -174,7 +174,7 @@ export default function RoomDesign() {
   const beginRenderPoll = (id) => {
     if (pollRef.current) pollRef.current();
     pollRef.current = watchJob(id, {
-      fetchStatus: () => getRoomStatus(id),
+      fetchStatus: (how) => getRoomStatus(id, how),
       pollMs: 4000,
       maxMs: 12 * 60 * 1000,
       timeoutMessage: "The video took longer than 12 minutes, so we stopped waiting. Try again.",
@@ -267,7 +267,7 @@ export default function RoomDesign() {
   const beginAnalyzePoll = (id) => {
     if (pollRef.current) pollRef.current();
     pollRef.current = watchJob(id, {
-      fetchStatus: () => getRoomStatus(id),
+      fetchStatus: (how) => getRoomStatus(id, how),
       pollMs: 1500,
       maxMs: 90 * 1000,
       timeoutMessage: 'Reading your room took too long. Try again.',

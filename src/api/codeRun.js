@@ -16,7 +16,7 @@
 
 import { post } from './request'
 import { ENDPOINTS } from './endpoints'
-import { plain } from '../lib/plainError'
+import { noAnswer, plain } from '../lib/plainError'
 import { stopAfter } from '../lib/stopAfter'
 
 const MOST_CODE = 20 * 1024     // bytes, as on the server
@@ -76,7 +76,7 @@ export async function runCode({ language, code, stdin = '', own, signal } = {}) 
     if (signal?.aborted) return no(null, { aborted: true })
     if (stop.aborted) return no('No answer came within 30 seconds. Try again in a minute.')
     // A dead connection throws TypeError('Failed to fetch').
-    if (err instanceof TypeError) return no('Could not reach the code runner. Check your connection and try again.')
+    if (err instanceof TypeError) return no(noAnswer())
     return no(plain(err?.message) || 'The code could not be run just now. Try again in a minute.', { code: err?.code, retryAfterMs: err?.retryAfterMs })
   }
 }

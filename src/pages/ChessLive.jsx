@@ -115,8 +115,8 @@ export default function ChessLive() {
 
   // ?session= tells the server this side is still here; without it the match
   // is closed after a minute of silence.
-  const fetchState = useCallback(async () => {
-    const { data, error: err } = await chessGetMatch(matchId, session)
+  const fetchState = useCallback(async (how) => {
+    const { data, error: err } = await chessGetMatch(matchId, session, how)
     if (err) {
       if (/not found/i.test(err)) setNotFoundAttempts(n => n + 1)
       else if (!matchRef.current) setError(err)
@@ -141,7 +141,7 @@ export default function ChessLive() {
   const over = status === 'completed' || status === 'aborted'
   useEffect(() => {
     if (!waiting && !active) return
-    const id = setInterval(fetchState, POLL_MS)
+    const id = setInterval(fetchState, POLL_MS, { once: true })
     return () => clearInterval(id)
   }, [waiting, active, fetchState])
 

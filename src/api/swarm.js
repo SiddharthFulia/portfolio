@@ -4,6 +4,7 @@
 // its own fetch wrapper because request.js drops those fields and opens the
 // vault modal, which a visitor to the chat must never see.
 import { createFrameParser } from '../components/swarm/lib/sse';
+import { noAnswer } from '../lib/plainError';
 
 const BASE = `${import.meta.env.VITE_BE_URL || 'http://localhost:4001'}/api/swarm`;
 
@@ -53,7 +54,7 @@ export class SwarmError extends Error {
   }
 }
 
-const offline = () => new SwarmError("Can't reach the server. Check your connection and try again.", { code: 'NETWORK' });
+const offline = () => new SwarmError(noAnswer(), { code: 'NETWORK' });
 
 function headers(extra) {
   const h = { 'X-Workspace-Key': getWorkspaceKey(), ...extra };

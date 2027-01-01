@@ -81,9 +81,9 @@ export default function JobDetailPage({
     const PAUSED = { paused: true }
 
     pollTimer.current = watchJob(id, {
-      fetchStatus: async () => {
+      fetchStatus: async (how) => {
         if (pausedRef.current) return PAUSED
-        const { data, error: err } = await getStatus(id)
+        const { data, error: err } = await getStatus(id, how)
         if (err && /not found/i.test(err)) return null // no point retrying a wrong or deleted id
         if (err) throw new Error(err)
         return data

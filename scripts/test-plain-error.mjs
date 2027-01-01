@@ -1,7 +1,7 @@
 // Tests of the sentences a visitor reads instead of a parser's: node --test scripts/test-plain-error.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { plain, readAnswer, UNREADABLE, unparsed } from '../src/lib/plainError.js';
+import { noAnswer, plain, readAnswer, UNREADABLE, unparsed } from '../src/lib/plainError.js';
 
 console.warn = () => {};
 const BROKEN = ['', '{', '{"a"', '{"a":1 "b":2}', '{a:1}', '[1 2]', '[1,2', '[1,]', '<!DOCTYPE html><html>', '"abc', '{"a":"b\nc"}', '"\\x"', '"\\u12"', '-', '1.', '1e', '{} {}', 'nope', 'tru', '{"a":[{"b":1}'];
@@ -24,7 +24,13 @@ test('Firefox, Safari and Python', () => {
 });
 
 test('no connection, no time, no reason', () => {
-  for (const words of ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed']) assert.match(plain(words), /^No answer came back/);
+  const NONE = ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed', 'Request failed: 502', 'HTTP 503', 'Server returned 504'], AWAY = 'The server did not answer. Try again in a moment.';
+  for (const words of NONE) { assert.equal(plain(words), AWAY); assert.equal(plain(`Delete failed: ${words}`), `Delete failed: ${AWAY}`); }
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+  for (const words of NONE) assert.match(plain(words), /^No answer came back\. Check your connection/, 'only without a connection is it the connection');
+  if (real) Object.defineProperty(globalThis, 'navigator', real); else delete globalThis.navigator;
+  assert.equal(noAnswer(), AWAY);
   assert.match(plain('signal timed out'), /took too long/);
   assert.equal(plain('Delete failed: Request failed: 404'), 'Delete failed: It is no longer there.');
   assert.match(plain('HTTP 500'), /did not answer properly/);

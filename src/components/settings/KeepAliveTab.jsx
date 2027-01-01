@@ -259,7 +259,7 @@ function CityGraphsCronCard() {
   const wasRunning = useRef(false)
   const loadSweep = async () => {
     let next
-    try { next = await get('/api/admin/city-graphs/cron/status', {}, { timeout: 10000 }) } catch { return }
+    try { next = await get('/api/admin/city-graphs/cron/status', {}, { timeout: 10000, once: true }) } catch { return }
     setSweep(next)
     if (wasRunning.current && !next.running) {
       const ok = next.ok?.length ?? 0

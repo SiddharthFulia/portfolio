@@ -10,11 +10,16 @@
 // as "something changed" signals; the status GET stays the source of truth.
 //
 // URLs are built from VITE_BE_URL.
+import { noAnswer, plain } from './plainError.js';
 
 const BE = import.meta.env.VITE_BE_URL || '';
 
 const SSE_EVENTS = ['progress', 'complete', 'failed', 'requeued'];
 const DEBOUNCE_MS = 250;
+const PATIENCE_MS = 30_000;   // this long without an answer, then it gives up
+const SLOWEST_MS = 4000;      // and meanwhile it asks less and less often, down to this
+const ONE_TRY_MS = 12_000;    // more than this between two misses was a sleeping computer, not the server
+const ONCE = { once: true };  // it asks again by itself, so each question goes out once
 
 export const sseSupported = () =>
   typeof window !== 'undefined' && typeof window.EventSource === 'function';
@@ -89,7 +94,8 @@ export function pollBeside(subs, fn, fastMs, slowMs) {
  * watchJob(jobId, opts) → stop()
  *
  * opts:
- *   fetchStatus    — async () => job row (authoritative). Throw on error.
+ *   fetchStatus    — async (how) => job row (authoritative). Throw on error.
+ *                    `how` is { once: true }: hand it on to the lookup.
  *   onUpdate(job)  — called with every fresh row (including the initial one).
  *   onError(message, kind) — kind: 'timeout' | 'fetch'. Called once, after
  *                    which the watcher is stopped.
@@ -99,7 +105,8 @@ export function pollBeside(subs, fn, fastMs, slowMs) {
  *   isTerminal(job)— stop (after delivering the final onUpdate) when true.
  *
  * Failure semantics: transient fetchStatus failures are silent (like the old
- * pollers); 5+ consecutive failures → onError(msg, 'fetch') and stop.
+ * pollers); 30 s without an answer → onError(msg, 'fetch') and stop. Meanwhile
+ * it asks less often, and at once when the stream is back.
  * stop() is idempotent; no callbacks fire after stop.
  */
 export function watchJob(jobId, {
@@ -117,7 +124,10 @@ export function watchJob(jobId, {
   let debounceId = null;
   let ceilingId = null;
   let everOpened = false;
-  let failures = 0;
+  let silent = 0;      // ms without an answer so far
+  let since = 0;       // when that was last counted
+  let pause = 0;       // ms until the next try after a miss; 0 while answers come
+  let retryId = null;
   let inFlight = false;
   let rerun = false;
 
@@ -127,6 +137,7 @@ export function watchJob(jobId, {
     if (es) { try { es.close(); } catch { /* already closed */ } es = null; }
     if (intervalId) { clearInterval(intervalId); intervalId = null; }
     if (debounceId) { clearTimeout(debounceId); debounceId = null; }
+    if (retryId) { clearTimeout(retryId); retryId = null; }
     if (ceilingId) { clearTimeout(ceilingId); ceilingId = null; }
   };
 
@@ -139,27 +150,32 @@ export function watchJob(jobId, {
   const refetch = async () => {
     if (stopped) return;
     if (inFlight) { rerun = true; return; } // coalesce — rerun when done
+    if (retryId) { clearTimeout(retryId); retryId = null; }
     inFlight = true;
+    if (!pause) since = Date.now();
     let job;
     try {
-      job = await fetchStatus();
+      job = await fetchStatus(ONCE);
     } catch (err) {
       inFlight = false;
       if (stopped) return;
-      failures += 1;
-      if (failures >= 5) {
-        fail(err?.message || "Can't reach the server — it may be briefly offline.", 'fetch');
+      const now = Date.now();
+      silent += Math.min(now - since, ONE_TRY_MS);
+      since = now;
+      if (silent >= PATIENCE_MS) {
+        fail(plain(err?.message) || noAnswer(), 'fetch');
         return;
       }
-      // transient — keep going silently like the old pollers
-      if (rerun) { rerun = false; refetch(); }
-      // an open stream never re-asks by itself, so the retry has to come from here
-      else if (!intervalId) setTimeout(refetch, pollMs);
+      // transient — keep going silently like the old pollers, only slower
+      rerun = false;
+      pause = Math.min(Math.max(pollMs, SLOWEST_MS), pause ? pause * 1.5 : pollMs);
+      retryId = setTimeout(refetch, pause);
       return;
     }
     inFlight = false;
     if (stopped) return;
-    failures = 0;
+    silent = 0;
+    pause = 0;
     try { onUpdate?.(job); } catch { /* caller error isn't fatal */ }
     let terminal = false;
     try { terminal = !!isTerminal(job); } catch { terminal = false; }
@@ -169,7 +185,7 @@ export function watchJob(jobId, {
 
   const startPollingFallback = () => {
     if (stopped || intervalId) return;
-    intervalId = setInterval(refetch, pollMs);
+    intervalId = setInterval(() => { if (!pause) refetch(); }, pollMs);
   };
 
   const openStream = () => {
@@ -186,7 +202,10 @@ export function watchJob(jobId, {
       if (debounceId) clearTimeout(debounceId);
       debounceId = setTimeout(() => { debounceId = null; refetch(); }, DEBOUNCE_MS);
     };
-    es.onopen = () => { everOpened = true; };
+    es.onopen = () => {
+      if (everOpened || pause) onEvt(); // back after a break: whatever happened meanwhile was not heard
+      everOpened = true;
+    };
     es.addEventListener('hello', () => { everOpened = true; });
     SSE_EVENTS.forEach((type) => es.addEventListener(type, onEvt));
     es.onerror = () => {

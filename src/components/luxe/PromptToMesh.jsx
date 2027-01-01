@@ -219,8 +219,8 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
     // SSE-first watcher — refetches the status GET on job events, falls back
     // to the original POLL_MS interval when SSE is unavailable.
     pollRef.current = watchJob(id, {
-      fetchStatus: async () => {
-        const { data, error: pollErr } = await getMeshStatus(id)
+      fetchStatus: async (how) => {
+        const { data, error: pollErr } = await getMeshStatus(id, how)
         if (pollErr) throw new Error(pollErr)
         return data
       },

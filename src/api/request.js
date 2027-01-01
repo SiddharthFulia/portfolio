@@ -1,6 +1,7 @@
 import { requireVaultUnlock } from '../contexts/VaultContext';
 import { readAnswer, unparsed } from '../lib/plainError';
 import { keyFor } from '../lib/browserKey';
+import { askAgain } from '../lib/askAgain';
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 
@@ -48,6 +49,16 @@ async function withVaultRetry(runRequest) {
   return runRequest();              // retry with the freshly-stored token
 }
 
+// Whoever leaves the page ends its requests: that is no reason to ask again.
+let left = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => { left = true; });
+  window.addEventListener('pageshow', () => { left = false; });
+}
+const useless = () => left || navigator.onLine === false;
+
+// A lookup without an answer is asked twice more before anybody hears of it. `once: true` is for
+// those who ask at intervals or want to know at once.
 export async function get(endpoint, params = {}, options = {}) {
   const url = new URL(endpoint, BE_URL);
   Object.entries(params).forEach(([key, value]) => {
@@ -62,7 +73,7 @@ export async function get(endpoint, params = {}, options = {}) {
     signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
   });
 
-  const res = await withVaultRetry(runRequest);
+  const res = await withVaultRetry(options.once ? runRequest : () => askAgain(runRequest, { signal: options.signal, useless }));
 
   if (!res.ok) {
     // Try to read the error message from JSON body
