@@ -140,10 +140,12 @@ export function atCut(a, name) {
 export function calibration(q, luck) {
   if (!q.n) return 'This model gives no probabilities.'
   if (q.n < 30) return `With ${count(q.n)} nobody can tell whether its probabilities are honest.`
-  const top = [...q.bins].sort((a, b) => b.n - a.n)[0]
   if (!(luck < 0.05)) return `Nothing speaks against its probabilities: promise and truth differ by ${points(q.error)} on average, which is no more than chance makes with ${count(q.n)}.`
+  // The example is the group of rows that weighs most in what the sentence then says.
+  const way = Math.abs(q.over) < q.error / 2 ? 0 : Math.sign(q.over), weight = (b) => b.n * (way ? way * (b.mean - b.share) : Math.abs(b.mean - b.share))
+  const top = q.bins.filter((b) => b.n > 0).sort((a, b) => weight(b) - weight(a))[0]
   const seen = `Where it says about ${percent(top.mean, 0)}, it is right in ${big(top.share * 100)} of 100 cases.`
-  return `${seen} ${Math.abs(q.over) < q.error / 2 ? `Its probabilities are off by ${points(q.error)} on average, sometimes too high and sometimes too low.` : q.over > 0 ? 'It is surer than it should be.' : 'It is more careful than it has to be.'}`
+  return `${seen} ${!way ? `Its probabilities are off by ${points(q.error)} on average, sometimes too high and sometimes too low.` : way > 0 ? 'It is surer than it should be.' : 'It is more careful than it has to be.'}`
 }
 
 /* ── Numbers ── */

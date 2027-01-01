@@ -120,8 +120,9 @@ const told = (text, tex = null) => String(text ?? '').split(/\$([^$]+)\$/).map((
 
 const fact = (name, value) => (value === null || value === undefined || value === '' ? '' : html`<div><dt>${name}</dt><dd>${value}</dd></div>`)
 /** What was asked, in one line. */
-const asked = ({ facts: f, data: t, page }) => {
+const asked = ({ facts: f, data: t, page, result }) => {
   const own = S.ownColumns(t?.columns).length || f.columns.length, from = t?.picture ? `the ${big(own)} brightness values of a picture` : S.count(own, 'column')
+  if (!own && f.kind === 'class' && result?.d) return `To be predicted: one of ${big(f.k)} classes, from ${S.count(result.d, 'column')}.` // the rows lie where it was trained
   if (!own || (f.kind !== 'class' && f.kind !== 'number' && f.kind !== 'groups')) return readable(page?.about ?? '', { years: true })
   return f.kind === 'groups' ? `To be found: groups of rows that are alike, by ${from}.` : S.bare(f.target) && `To be predicted: “${S.bare(f.target)}”${S.unitOf(f.target) ? ` in ${S.unitOf(f.target)}` : ''}, from ${from}.`
 }

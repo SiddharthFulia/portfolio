@@ -12,9 +12,9 @@ const tone = (i) => 'abcdefgh'[i % 8], big = (n) => n.toLocaleString('en-US'), E
 
 /** The table of mix-ups: rows are what is true, columns what the model said. It is a real table, so it needs no other one behind it. */
 function Crossing({ c, names }) {
-  const { k } = c, tight = k > 7, long = big(Math.max(...c.counts)).length, moves = tight || 149 + 3 * k + k * Math.min(56, long * 10 + 4) > 288 // as in analysis.css, on a page of 320 px
+  const { k } = c, tight = k > 7, upright = tight && names.some((n) => String(n).split(/[\s-]/).some((w) => w.length > 4)), long = big(Math.max(...c.counts)).length, moves = tight || 149 + 3 * k + k * Math.min(56, long * 10 + 4) > 288 // as in analysis.css, on a page of 320 px
   return (
-    <div className="mla-cross" data-tight={tight || undefined} data-mix={!tight || undefined} tabIndex={moves ? 0 : undefined} role={moves ? 'region' : undefined} aria-label={moves ? 'Table of mix-ups' : undefined}>
+    <div className="mla-cross" data-tight={tight || undefined} data-upright={upright || undefined} data-mix={!tight || undefined} tabIndex={moves ? 0 : undefined} role={moves ? 'region' : undefined} aria-label={moves ? 'Table of mix-ups' : undefined}>
       <table style={{ '--k': k, '--long': long }}>
         <caption className="sr-only">Rows are the true classes, columns what the model said</caption>
         <thead>
