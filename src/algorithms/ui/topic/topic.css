@@ -89,7 +89,7 @@
 @container tp (min-width: 560px) { .tp-learn[data-n='3'] li:last-child { grid-column: 1 / -1; } }
 
 /* ── Choosing: the parts and the levels ── */
-.tp-choice { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
+.tp-choice { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .tp-choice > button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border-radius: 12px; background-color: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.9375rem; font-weight: 500; line-height: 1.25; text-align: left; color: rgb(var(--ink-1-c)); transition: background-color 160ms, box-shadow 160ms; }
 .tp-choice > button:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
 .tp-choice > button:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
@@ -97,21 +97,10 @@
 .tp-choice > button[aria-checked='true'] { background-color: color-mix(in srgb, var(--hue) 24%, rgb(var(--surface-1-c))); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hue) 70%, rgb(var(--ink-1-c) / 0.4)); }
 .tp-choice > button[aria-checked='true'] small { color: rgb(var(--ink-1-c)); }
 .tp-choice > button[data-none] { color: rgb(var(--ink-2-c)); }
-.tp-choice i { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--hue); }
-.tp-choice[data-small] { gap: 4px; }
-.tp-choice[data-small] > button { min-height: 36px; padding: 4px 12px; border-radius: 10px; background-color: transparent; box-shadow: none; }
-.tp-choice[data-small] > button:hover { background-color: rgb(var(--ink-1-c) / 0.05); }
-.tp-choice[data-small] > button[aria-checked='true'] { background-color: rgb(var(--ink-1-c) / 0.1); }
-@media (pointer: coarse) { .tp-choice > button, .tp-choice[data-small] > button { min-height: 44px; } }
+@media (pointer: coarse) { .tp-choice > button { min-height: 44px; } }
 @container tp (max-width: 559px) {
   .tp-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .tp-choice > button { justify-content: space-between; min-width: 0; min-height: 44px; padding: 4px 11px; font-size: 0.875rem; line-height: 1.2; text-wrap: balance; }
-  /* Four in one line from 360 px. How many there are at all stands in the row above. */
-  .tp-choice[data-small] { display: flex; justify-content: flex-start; width: 100%; gap: 0; }
-  .tp-choice[data-small] > button { flex: 1 0 auto; justify-content: center; gap: 5px; padding: 4px 6px; }
-  .tp-choice[data-small] > button:first-child > small { display: none; }
-  .tp-choice[data-small] small { font-size: 0.8125rem; }
-  .tp-choice i { margin-right: 5px; }
 }
 /* A phone held sideways: heading and lessons side by side, so that the parts are on the first screen. */
 @media (max-height: 480px) and (max-width: 1023px) {
@@ -127,30 +116,27 @@
     .tp-learn.tp-learn a { min-height: 44px; }
   }
 }
-.tp-levels { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-top: 10px; }
-.tp-levels:empty { display: none; }
-.tp-done { display: flex; align-items: center; gap: 14px; font-size: 0.9375rem; white-space: nowrap; color: rgb(var(--ink-2-c)); }
-.tp-done > .alg-done { width: 130px; flex: none; }
 
 /* ── The problems ── */
 .tp-parts { min-height: calc(100vh - 110px); margin-top: 18px; }
 .tp-wait { min-height: 100vh; }
 .tp-parts > section + section { margin-top: 30px; }
-.tp-part { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-bottom: 10px; }
-.tp-part h2 { font-size: 1.1875rem; font-weight: 600; line-height: 1.35; }
-.tp-part p { font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
-.tp-tally { margin-left: auto; font-size: 0.9375rem; white-space: nowrap; color: rgb(var(--ink-2-c)); }
+.tp-part-about { margin-bottom: 14px; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.tp-rest { margin-top: 10px; }
 .tp-rows { overflow: hidden; border-radius: 18px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); }
 .tp-rows > li + li { border-top: 1px solid var(--line); }
+.tp-line { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; transition: background-color 160ms; }
+.tp-line:hover { background: rgb(var(--ink-1-c) / 0.045); }
+.tp-line > .am-star { margin-right: 10px; }
 .tp-row { display: grid; grid-template-columns: 22px auto minmax(0, 1fr); align-items: center; gap: 3px 14px; min-height: 58px; padding: 8px 16px; transition: background-color 160ms; }
-.tp-row:hover { background: rgb(var(--ink-1-c) / 0.045); }
 .tp-row:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: -3px; border-radius: 18px; }
 .tp-row > .alg-mark { width: 20px; height: 20px; }
 .tp-name { grid-column: 2 / -1; min-width: 0; font-size: 1rem; line-height: 1.35; }
 .tp-name b { font-weight: 600; }
 .tp-name small { display: block; margin-top: 2px; font-size: 0.90625rem; line-height: 1.45; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
 .tp-row > .alg-level { grid-column: 2; line-height: 1.4; font-size: 0.875rem; font-weight: 500; }
-.tp-row > code { font-family: var(--font-mono); font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.tp-row > code { grid-column-end: span 1; font-family: var(--font-mono); font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.tp-rows[data-plain] .tp-row > code { grid-column: 2 / -1; }
 .tp-none { display: grid; justify-items: start; gap: 14px; padding-block: 28px; font-size: 1.0625rem; }
 
 /* On a phone everything above the problems is lower, so that the first of them is on the first screen. */
@@ -166,11 +152,10 @@
   .tp-learn:not([data-n='1']) .tp-lesson { font-size: 0.875rem; line-height: 1.2; }
   .tp-learn:not([data-n='1']) code { margin-top: 2px; font-size: 0.75rem; }
   .tp-learn[data-n='3'] li:last-child { grid-column: 1 / -1; }
-  .tp-levels { margin-top: 6px; }
-  .tp-parts { margin-top: 12px; }
-  .tp-part { margin-bottom: 8px; }
-  .tp-part p { font-size: 0.875rem; line-height: 1.4; text-wrap: pretty; }
+  .tp-parts { margin-top: 14px; }
+  .tp-rest { width: 100%; }
   .tp-row { column-gap: 11px; padding: 8px 12px; }
+  .tp-row > .alg-mark { align-self: start; margin-top: 2px; }
   .tp-name small { font-size: 0.875rem; line-height: 1.4; }
 }
 @media (max-width: 639px) { .tp-over { margin-bottom: 3px; } }
@@ -193,10 +178,17 @@
 .tp-groups [open] > summary > svg { rotate: 180deg; }
 .tp-groups [open] > .tp-rows { margin-block: 4px 14px; }
 
+/* On a phone the star stands at the end of the line with the level. */
+@container tp (max-width: 559px) {
+  .tp-line { grid-template-columns: minmax(0, 1fr); }
+  .tp-line > .am-star { position: absolute; right: 4px; bottom: 1px; margin: 0; }
+  .tp-row > :is(.alg-level, code) { min-height: 28px; display: flex; align-items: center; }
+}
 @container tp (min-width: 560px) {
-  .tp-row { grid-template-columns: 22px minmax(0, 1fr) 72px var(--cost, 6.25rem); column-gap: 16px; padding-inline: 18px; }
+  .tp-row { grid-template-columns: 22px minmax(0, 1fr) 6.75rem var(--cost, 6rem); column-gap: 14px; padding-inline: 18px 8px; }
+  .tp-rows[data-plain] .tp-row { grid-template-columns: 22px minmax(0, 1fr) var(--cost, 6rem); }
   .tp-row > :is(.tp-name, .alg-level) { grid-column: auto; }
-  .tp-row > code { text-align: right; font-size: 0.875rem; }
+  .tp-row > code, .tp-rows[data-plain] .tp-row > code { grid-column: auto; text-align: right; font-size: 0.875rem; }
 }
 @container tp (min-width: 820px) { .tp-row { --cost: 8.75rem; } }
 
