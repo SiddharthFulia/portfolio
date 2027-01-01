@@ -21,7 +21,7 @@ function Field({ column: c, value, along, onChange }) {
     <div className="ml-param mlst-field">{label}
       {c.kind === 'date' ? <output>{Number.isFinite(v) ? dateText(v) : '–'}</output> : <InputNumber className="mlst-number" value={round(v, c.places)} step={step} onChange={(x) => x !== null && onChange(x)} aria-label={`${c.name}, as a number`} controls={false} />}
       <Along of={along} at={(v - c.min) / (c.max - c.min || 1)} />
-      <Slider min={c.min} max={c.max} step={c.whole ? 1 : (c.max - c.min) / 1000 || 1} value={Number.isFinite(v) ? Math.min(c.max, Math.max(c.min, v)) : c.min} onChange={(x) => onChange(round(x, c.places))} tooltip={{ open: false }} aria-label={c.name} />
+      <Slider min={c.min} max={c.max} step={step * Math.max(1, Math.round((c.max - c.min) / 200 / step))} value={Number.isFinite(v) ? Math.min(c.max, Math.max(c.min, v)) : c.min} onChange={(x) => onChange(round(x, c.places))} tooltip={{ open: false }} aria-label={c.name} />
     </div>
   )
 }

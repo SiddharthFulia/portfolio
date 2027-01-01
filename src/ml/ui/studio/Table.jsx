@@ -26,7 +26,7 @@ export function Spread({ table, column, high = 26 }) {
 function About({ plan, column: c, close }) {
   const { table, target, off } = plan, asked = target === c.at, used = !off.has(c.at), sure = (c.slot ?? 0) >= 0
   return (
-    <div className="mlst-about">
+    <div className="mlst-about" onKeyDown={(e) => { if (e.key === 'Escape' && !e.currentTarget.querySelector('[aria-expanded="true"]')) { e.stopPropagation(); close() } }}>
       <h3 className="text-h3">{c.name}</h3>
       <Spread table={table} column={c} high={44} />
       <p className="ml-small">
@@ -44,12 +44,12 @@ function About({ plan, column: c, close }) {
 }
 
 function Head({ plan, column: c, style, index }) {
-  const [open, setOpen] = useState(false), asked = plan.target === c.at, asks = plan.facts.asks
+  const [open, setOpen] = useState(false), name = useRef(null), asked = plan.target === c.at, asks = plan.facts.asks
   const state = asked ? (asks ? 'The answer' : 'Kept aside') : plan.off.has(c.at) ? 'Left out' : null
   return (
     <div role="columnheader" aria-colindex={index + 2} className="mlst-th" style={style} data-asked={(asked && asks) || undefined} data-off={(plan.off.has(c.at) && !asked) || undefined}>
-      <Popover open={open} onOpenChange={setOpen} trigger="click" placement="bottomLeft" destroyOnHidden content={<About plan={plan} column={c} close={() => setOpen(false)} />} classNames={{ root: 'mlst-pop' }}>
-        <Button variant="bare" aria-expanded={open} aria-label={`${c.name}, ${KINDS[c.kind]}${state ? `, ${state}` : ''}${c.missing ? `, ${plural(c.missing, 'value')} missing` : ''}. Change it`}>
+      <Popover open={open} onOpenChange={setOpen} trigger="click" placement="bottomLeft" destroyOnHidden content={<About plan={plan} column={c} close={() => { setOpen(false); name.current?.focus({ preventScroll: true }) }} />} classNames={{ root: 'mlst-pop' }}>
+        <Button ref={name} variant="bare" aria-expanded={open} aria-label={`${c.name}, ${KINDS[c.kind]}${state ? `, ${state}` : ''}${c.missing ? `, ${plural(c.missing, 'value')} missing` : ''}. Change it`}>
           <span className="mlst-th-name"><b>{c.name}</b><ChevronDown size={15} aria-hidden /></span>
           <span className="mlst-th-kind">{state ?? KINDS[c.kind]}{c.missing > 0 && <em>{many(c.missing)} missing</em>}</span>
           <Spread table={plan.table} column={c} />
