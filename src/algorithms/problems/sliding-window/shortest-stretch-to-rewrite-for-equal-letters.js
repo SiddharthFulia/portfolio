@@ -60,7 +60,7 @@ export default {
     },
   },
   hidden: [
-    { name: 'Equal already', in: { lights: 'GRYB' }, breaks: 'Starting with the smallest piece of one lamp. Nothing has to be cut out here.', catches: ['Never returns 0'] },
+    { name: 'Equal already', in: { lights: 'GGYRBRYB' }, breaks: 'Starting with the smallest piece of one lamp. Nothing has to be cut out here.', catches: ['Never returns 0'] },
     { name: 'One colour only', in: { lights: 'BBBB' }, breaks: 'Sharing the lamps out among the colours that occur. All four have to occur, also the three that are missing.', catches: ['Shares among the colours that occur'] },
     { name: 'Two colours, far apart', in: { lights: 'RRRBYGGG' }, breaks: 'Adding up what is too much. One red and one green are too many, but between them stand two other lamps.', catches: ['Adds up the surplus', 'Looks at the most frequent colour only'] },
     { name: 'The short piece comes last', in: { lights: 'RRBYBRGRRRRG' }, breaks: 'Giving back one lamp at most each time. The first piece that works has eight lamps, and such a window never shrinks to the four reds near the end.', catches: ['Gives back one lamp at most'] },
@@ -581,7 +581,7 @@ function shortestPiece(lights) {
     { title: 'Counting what has to go', text: 'One red and one green too many make two lamps, but the piece has to hold them both. Everything that stands between them goes out as well, even if its colour is fine.', wrong: 'Adds up the surplus', shows: { lights: 'RRRBYGGG' } },
     { title: 'Caring for one colour only', text: 'The piece with enough lamps of the most frequent colour may miss the second colour that is too frequent. All four counters have to be fine at the same time.', wrong: 'Looks at the most frequent colour only', shows: { lights: 'RRRBYGGG' } },
     { title: 'Trimming one side after the other', text: 'The longest front that may stay uses up the lamps that are allowed outside, and nothing is left for the back. The best piece can lie in between, so both ends have to move together.', wrong: 'Trims the left end first, then the right', shows: { lights: 'RRRRGBRYGBYR' } },
-    { title: 'Forgetting the row that is fine already', text: 'If each colour occurs equally often from the start, the answer is 0. Ask that before the window begins, because a window with one lamp would be a wrong answer there.', wrong: 'Never returns 0', shows: { lights: 'GRYB' } },
+    { title: 'Forgetting the row that is fine already', text: 'If each colour occurs equally often from the start, the answer is 0. Ask that before the window begins, because a window with one lamp would be a wrong answer there.', wrong: 'Never returns 0', shows: { lights: 'GGYRBRYB' } },
   ],
   questions: [
     { q: 'Why is it enough that no colour is too frequent outside?', a: 'The piece has as many places as the other colours are short of in total. Each colour gets as many new lamps as it is missing up to a quarter, and with that all places are used.' },
