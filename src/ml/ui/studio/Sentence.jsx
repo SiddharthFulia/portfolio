@@ -1,0 +1,28 @@
+// The heart of the studio: the plan as one sentence. Each part that can be changed is a button in the sentence and unfolds below it.
+import { Button } from '../../../components/ui'
+import { many, plural } from './facts.js'
+
+export const PLACES = { browser: 'this browser', server: 'the server', gpu: 'the graphics card' }
+const short = (text, most = 26) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text)
+
+function Part({ id, tone, plan, children, title }) {
+  const on = plan.open === id
+  return (
+    <Button variant="bare" className="mlst-part" style={{ '--hue': `var(--ml-${tone})` }} title={title} aria-expanded={on} aria-controls={on ? 'mlst-open' : undefined} data-part={id}
+      onClick={() => plan.put({ open: on ? null : id })}>{children}</Button>
+  )
+}
+
+export default function Sentence({ plan }) {
+  const { source, facts, task, entry, where } = plan, { answer, used, asks } = facts
+  const question = <Part id="question" tone="main" plan={plan} title={answer?.name}>{asks ? short(answer?.name ?? 'a column') : { clustering: 'find groups', anomaly: 'find unusual rows', reduction: 'make fewer columns' }[task]}</Part>
+  return (
+    <p className="mlst-sentence">
+      Take <Part id="data" tone="a" plan={plan} title={source.name}>{short(source.name.replace(/\.(csv|tsv|txt|json|data|dat)$/i, ''))}</Part> and {asks && 'predict '}{question}{' '}
+      {asks ? 'from' : task === 'reduction' ? 'out of' : 'by'} <Part id="columns" tone="d" plan={plan}>{used.length === 1 ? 'one column' : `${many(used.length)} columns`}</Part>{' '}
+      with <Part id="model" tone="c" plan={plan}>{entry ? short(entry.title) : 'no model yet'}</Part>{' '}
+      in <Part id="where" tone="h" plan={plan}>{PLACES[where]}</Part>.
+    </p>
+  )
+}
+export const rowsText = (table) => `${plural(table.n, 'row')}, ${plural(table.d ?? table.columns.length, 'column')}`
