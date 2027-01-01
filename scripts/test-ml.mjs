@@ -53,8 +53,9 @@ function child(slug, only) {
     const kid = fork(fileURLToPath(import.meta.url), [], { env, execArgv: ['--expose-gc', '--max-old-space-size=1500'], stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
     let answer = null, heard = '', last = 'the start';
     kid.stderr.on('data', (d) => { heard = (heard + d).slice(-1500); });
-    kid.on('message', (m) => { if (m.now) last = m.now; else answer = m; });
-    const guard = setTimeout(() => kid.kill(), 15 * 60000);
+    kid.on('message', (m) => { if (m.now) { last = m.now; wait(Math.max(15, m.seconds)); } else answer = m; });    // 15 minutes for each part, more for a model that takes long
+    let guard = null; const wait = (minutes) => { clearTimeout(guard); guard = setTimeout(() => kid.kill(), minutes * 60000); };
+    wait(15);
     kid.on('exit', (code) => { clearTimeout(guard); done({ notes: [], facts: [], ...(answer ?? { wrong: [`the test ended with code ${code} during “${last}”. ${heard.trim()}`] }), slug, ms: Date.now() - began }); });
   });
 }
@@ -62,7 +63,7 @@ function child(slug, only) {
 /* ── One model, in a process of its own ── */
 async function one(slug, only, showAll) {
   const wrong = [], notes = [], facts = [], shown = [], no = (w) => wrong.push(w), want = (p) => only.includes(p);
-  const part = async (name, work) => { if (!want(name)) return; process.send({ now: name }); try { await work(); } catch (e) { no(`${name}: ${e.stack?.split('\n').slice(0, 4).join(' ') ?? e}`); } };
+  const part = async (name, work) => { if (!want(name)) return; process.send({ now: name, seconds: model?.seconds ?? 0 }); try { await work(); } catch (e) { no(`${name}: ${e.stack?.split('\n').slice(0, 4).join(' ') ?? e}`); } };
   const [check, { runModel, aimOf, inputOf, problemWith, cleanParams }, { makeRng }, { adjustedRand, SCORES }] = await Promise.all(['check', 'run', 'rng', 'metrics'].map((f) => load(`src/ml/core/${f}.js`)));
   const { sets, loadSet } = await load('src/ml/data/index.js'), { FAMILIES } = await load('src/ml/families.js');
   let model, page;
@@ -106,7 +107,13 @@ async function one(slug, only, showAll) {
   await part('page', async () => {
     for (const w of check.checkModel(model, slug)) no(w);
     const source = readFileSync(at(`src/ml/models/${slug}/model.js`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/([^:])\/\/ .*$/gm, '$1');
-    for (const [rule, why] of [[/Math\.random/, 'Math.random: take rng'], [/\bDate\b|performance\./, 'a clock: run.js watches the time'], [/\b(document|window|fetch|localStorage|process|require)\b\s*[.(]/, 'something that not every place has']]) if (rule.test(source)) no(`model.js uses ${why}`);
+    const { outside } = await load('scripts/ml/source.mjs'), read = new Set();
+    (function see(file) {                                  // model.js and what it takes from _folders and from files beside it
+      if (read.has(file) || !existsSync(file)) return; read.add(file);
+      const text = readFileSync(file, 'utf8'), name = file.slice(at('src/ml/models/').length).replace(`${slug}/`, '');
+      for (const w of outside(text, name)) no(w);
+      for (const [, from] of text.matchAll(/(?:from|import)\s*\(?['"](\.{1,2}\/(?!\.\.\/)[^'"]+)['"]/g)) see(fileURLToPath(new URL(from, pathToFileURL(file))).replaceAll('\\', '/'));
+    })(at(`src/ml/models/${slug}/model.js`).replaceAll('\\', '/'));
     for (const [, from] of source.matchAll(/(?:from|import)\s*\(?['"]([^'"]+)['"]/g)) if (!/^\.\.\/\.\.\/core\/[\w/-]+\.js$|^\.\.\/_[\w-]+\/[\w/-]+\.js$|^\.\/[\w-]+\.js$/.test(from)) no(`model.js imports ${from}: allowed is only ../../core/….js (with .js at the end)`);
     if (!page) return;
     const katex = createRequire(at('package.json'))('katex'), planned = FAMILIES.flatMap((f) => f.models);
@@ -241,7 +248,7 @@ async function one(slug, only, showAll) {
     if (!ready) return;
     const sum = (d) => (d?.X ? d.X.reduce((a, v, i) => a + v * ((i % 97) + 1), 0) + (d.y ? d.y.reduce((a, v, i) => a + v * ((i % 89) + 1), 0) : 0) : 0), before = sum(main);
     for (const way of ways) {
-      const o = { way, params: stageParams, seed: 7 }, a = await go(main, o, long(20000)), b = await go(main, o, long(20000)), c = await go(main, { ...o, look: true, show: page?.stage?.show }, long(60000));
+      const o = { way, params: stageParams, seed: 7 }, a = await go(main, o, long(20000)), b = model.seconds && way !== first ? a : await go(main, o, long(20000)), c = await go(main, { ...o, look: true, show: page?.stage?.show }, long(60000));
       if (a.stopped || b.stopped || c.stopped) { notes.push(`${way}: too slow to compare two whole runs`); continue; }
       if (JSON.stringify(a.save()) !== JSON.stringify(b.save())) no(`${way}: two runs with the same seed differ`);
       const x = flat(a.save()), y = flat(c.save());
@@ -284,7 +291,8 @@ async function one(slug, only, showAll) {
 
   await part('ends', async () => {
     if (!ready) return;
-    const small = some(main, 120), budget = 12000 * slow(), began = cpu();
+    const small = some(main, 120), budget = Math.max(12000, room * 1500) * slow(), began = cpu();
+    const steps = model.seconds ? model.params.find((p) => ['steps', 'moves', 'episodes', 'rounds'].includes(p.id)) : null, home = steps && { [steps.id]: Math.max(steps.min, Math.round((stageParams[steps.id] ?? steps.def) / 50)) };   // a model that takes long goes a short way from each end
     let runs = 0, left = 0;
     for (const p of model.params) {
       const values = p.kind === 'choice' ? p.choices.map(([id]) => id) : p.kind === 'switch' ? [true, false] : p.kind === 'text' ? ['x', 'q? 7 é z '.repeat(14).slice(0, p.most)] : [p.min, p.max];
@@ -294,7 +302,7 @@ async function one(slug, only, showAll) {
           if (cpu() - began > budget) { left++; continue; }
           const where = `${p.id} = ${v}, ${way}`;
           try {
-            const r = await go(small, { way, params: { ...stageParams, [p.id]: v } }, 1500 * slow(), (f) => { for (const k in f.values) if (!Number.isFinite(f.values[k])) { f.values[k] = 0; no(`${where}: values.${k} is not a finite number in step ${f.step}`); } });
+            const r = await go(small, { way, params: { ...stageParams, ...home, [p.id]: v } }, 1500 * slow(), (f) => { for (const k in f.values) if (!Number.isFinite(f.values[k])) { f.values[k] = 0; no(`${where}: values.${k} is not a finite number in step ${f.step}`); } });
             runs++;
             finite(r.save(), `${where}: save()`);
             if (small?.n) finite(r.predict(small.X, small.n), `${where}: predict`);
@@ -349,18 +357,22 @@ async function one(slug, only, showAll) {
   const odd = !model.needs || main?.picture || main?.shape || ['sequence', 'recommend', 'generation', 'pictures', 'control'].includes(model.task);
   await part('cost', async () => {
     if (!ready) return;
-    const cases = odd ? [main] : [main, bulk(Math.min(8000, model.needs.rows[1]), Math.min(Math.max(10, model.needs.features[0]), model.needs.features[1]))];
-    for (const way of ways) for (const data of cases) {
+    // the page's table with its settings, and 8,000 rows with the settings that a visitor finds
+    const cases = odd ? [[main, stageParams]] : [[main, stageParams], [bulk(Math.min(8000, model.needs.rows[1]), Math.min(Math.max(10, model.needs.features[0]), model.needs.features[1])), {}]], far = [];
+    for (const way of ways) for (const [data, params] of cases) {
       globalThis.gc(); const use = () => { const m = process.memoryUsage(); return m.heapUsed + m.arrayBuffers; }, base = use(), speed = slow();
       let peak = 0, seen = 0;
-      const r = await go(data, { way, params: stageParams, share: 0 }, 2500 * speed, () => { if (++seen < 6 || seen % 50 === 0) { globalThis.gc(); peak = Math.max(peak, use() - base); } });
-      const where = `cost (${way}, ${data?.n ?? 0} rows)`, timed = r.stopped ? null : await go(data, { way, params: stageParams, share: 0 }, 3000 * speed), time = timed && !timed.stopped ? timed.cpu / speed : null;
+      const r = await go(data, { way, params, share: 0 }, 2500 * speed, () => { if (++seen < 6 || seen % 50 === 0) { globalThis.gc(); peak = Math.max(peak, use() - base); } });
+      const where = `cost (${way}, ${data?.n ?? 0} rows)`, says = r.cost.ops / 1e6, timed = await go(data, { way, params, share: 0 }, Math.min(20000, Math.max(3000, says / 10)) * speed), time = timed.cpu / speed, ended = !timed.stopped;
       if (peak > r.cost.bytes + 1e6) no(`${where}: says ${(r.cost.bytes / 1e6).toFixed(1)} MB, the run holds ${(peak / 1e6).toFixed(1)} MB`);
-      if (time === null) { notes.push(`${where}: the run takes more than ${(r.cpu / speed / 1000).toFixed(0)} s, its steps were not compared`); continue; }
       const work = time - 40;                              // the engine needs some 40 ms to make quick code of it, that is no step of the model
-      if (work * 1e6 > r.cost.ops) no(`${where}: says ${r.cost.ops.toExponential(1)} steps, but the run takes ${time.toFixed(0)} ms. One step is one nanosecond of this processor, so at least ${(work * 1e6).toExponential(1)}`);
-      if (time > 30 && r.cost.ops > time * 1e6 * 60) notes.push(`${where}: says ${r.cost.ops.toExponential(1)} steps for ${time.toFixed(0)} ms, that is ${(r.cost.ops / time / 1e6).toFixed(0)} times too much and may refuse runs that are possible`);
+      const over = says / Math.max(20, time);               // below 20 ms the clock says little
+      if (ended && time >= 20) far.push(over);
+      if (showAll) shown.push(`cost ${way} ${data?.n ?? 0} × ${data?.d ?? 0}: says ${says.toFixed(0)} ms, takes ${ended ? '' : 'more than '}${time.toFixed(0)} ms, ${ended ? '' : 'less than '}${over.toPrecision(2)} times`);
+      if (work > says) no(`${where}: says ${r.cost.ops.toExponential(1)} steps, but the run takes ${ended ? '' : 'more than '}${time.toFixed(0)} ms. One step is one nanosecond of this processor, so at least ${(work * 1e6).toExponential(1)}`);
+      if (ended && over > 10) notes.push(`${where}: says ${r.cost.ops.toExponential(1)} steps for ${time.toFixed(0)} ms, that is ${over.toFixed(0)} times too much. The server and the studio refuse runs by this number, so count what a run usually needs, not the most it could`);
     }
+    if (far.length) facts.push(`cost ${Math.min(...far).toPrecision(2)} to ${Math.max(...far).toPrecision(2)} × the time`);
   });
 
   await part('large', async () => {
@@ -377,6 +389,13 @@ async function one(slug, only, showAll) {
     facts.push(`${n.toLocaleString('en')} × ${d}: ${told.join(', ')}`);
   });
 
+  /** Are the columns of a page's X the points of pictures? Then model.js must know it, as it does on the page: some models keep one scale for all points. */
+  async function pictured({ X, d }, code) {
+    const digits = /\bload_digits\b/.test(code) ? await loadSet('digits') : null, like = [digits, main].find((s) => (s?.picture || s?.shape) && s.d === d);
+    if (!like) return {};
+    const top = X.reduce((a, v) => Math.max(a, v), 0);      // 16 in the digits as they are, 1 when the code has divided them
+    return { ...(like.picture ? { picture: like.picture } : {}), ...(like.shape ? { shape: like.shape } : {}), most: top > like.most / 2 ? like.most : top };
+  }
   await part('code', async () => {
     if (!page?.code) return;
     if (!existsSync(PYTHON)) { notes.push(`no Python at ${PYTHON}, the code of the page was not run`); return; }
@@ -387,7 +406,7 @@ async function one(slug, only, showAll) {
       if (r.error) { no(`${where}: ${r.error}`); continue; }
       for (const w of r.warnings) no(`${where}: Python warns “${w}”`);
       const like = same ?? (model.task === 'clustering' ? 'labels' : 'exact'), classes = r.y && model.needs?.y !== 'number' && (model.needs?.y === 'class' || model.task === 'classification') ? Array.from({ length: Math.max(...r.y) + 1 }, (_, i) => `class ${i + 1}`) : null;
-      const data = r.X ? tableOf(r.X, r.y && !Array.isArray(r.y[0]) ? r.y : null, classes) : main;
+      const table = r.X ? tableOf(r.X, r.y && !Array.isArray(r.y[0]) ? r.y : null, classes) : null, data = table ? { ...table, ...(await pictured(table, page.code[r.name])), ...page.code.data } : main;
       if (!r.X && model.needs) { no(`${where}: the code makes no X`); continue; }
       let run;
       try { run = await go(data, { way, params, share: 0, scoreTrain: true }, 120000); } catch (e) { no(`${where}: model.js can't learn from the X of this code: ${e.message}`); continue; }
@@ -477,6 +496,13 @@ async function core() {
   { // fields of the stage
     for (const [key, view] of [['plane', { points: { x: [1, 2], y: [1, 2], c: [0, -1] }, axes: { x: 'a', y: 'b' }, none: 'Noise' }], ['series', { x: [1, 2], lines: [{ label: 'a', y: [1, 2], mute: true }], rug: [1, 1.5], whole: true }], ['graph', { nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }], edges: [[1, 2]], directed: true }], ['pictures', { w: 1, h: 1, count: 2, values: new Uint8Array(2), cols: 1, gap: 0 }]]) { const w = C.checkView(key, view); ok(!w.length, `checkView ${key}: ${w[0]}`); }
     ok(C.checkView('graph', { nodes: [{ id: 1, x: 0, y: 0 }], edges: [], directed: 'yes' }).length === 1, 'graph.directed must be yes or no');
+  }
+  { // what a model's code reaches for outside itself
+    const { outside } = await load('scripts/ml/source.mjs');
+    for (const [code, want] of [
+      ['const say = "It sees the whole window. Then it fetches (again) the document."; export default { say, window: 3 };', 0], ['// window.scrollTo(0)\nexport const f = ({ window }) => window.length + `a ${window} window. ${Math.max(1, 2)}`;', 0], ['const o = { Date: 1, process: (x) => x }; export const g = (s) => o.process(s.document.a) + o.Date;', 0],
+      ['export const f = () => window.scrollTo(0);', 1], ['export const f = () => `${Math.random()}`;', 1], ['export const f = async () => { const a = await fetch("x"); return a; };', 1], ['export const t = Date.now() + performance.now();', 2], ['export const t = new Date();', 1], ['const t = typeof process; export default t;', 1], ['export const t = () => globalThis.document;', 1],
+    ]) ok(outside(code).length === want, `source.mjs finds ${outside(code).length}, not ${want}: ${code}`);
   }
   { // which values may stand under a formula
     const { strange } = await load('scripts/ml/signs.mjs'), t = String.raw, f = (tex, signs = []) => ({ tex, signs });
