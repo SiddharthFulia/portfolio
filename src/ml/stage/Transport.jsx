@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, SkipForward } from '
 import { Button, Slider } from '../../components/ui'
 import { readable } from '../core/fit.js'
 import { told, words } from './fmt.js'
-import { frameOf, useRead, useSaid } from './read.js'
+import { frameOf, placeOf, useRead, useSaid } from './read.js'
 import './stage.css'
 
 const SPEEDS = [1, 2, 4, 0.25, 0.5]
@@ -32,10 +32,10 @@ const Speed = memo(function Speed({ run }) {
   return <Button variant="subtle" className="mls-btn mls-speed" onClick={() => run.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label={`Speed ${speed}, press to change`} title="Speed">{speed}×</Button>
 })
 function Line({ run }) {
-  const [at, count, live] = useRead(run, (r) => [Math.min(r.at, Math.max(0, r.count - 1)), r.count, r.state === 'running'], 90), held = useRef(false)
+  const [at, count, live] = useRead(run, (r) => [placeOf(r), r.count, r.state === 'running'], 90), held = useRef(false)
   const last = Math.max(0, count - 1), f = frameOf(run, useSaid(run))
   // The steps of the model, as the sentence says them, and not the places in the list: a step can have several frames, and some have none.
-  const step = f?.step ?? run.at, end = (live ? f?.of : null) ?? frameOf(run, last)?.step ?? last, whole = Math.max(step, end)
+  const step = f?.step ?? at, end = (live ? f?.of : null) ?? frameOf(run, last)?.step ?? last, whole = Math.max(step, end)
   const drag = (i) => { if (run.playing) { held.current = true; run.pause() } run.seek(i) }
   const let_go = () => { if (held.current && run.at < run.count - 1) run.play(); held.current = false }
   return (

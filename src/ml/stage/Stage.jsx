@@ -10,7 +10,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, use
 import { Button } from '../../components/ui'
 import { still } from '../../components/redesign/motion'
 import { Fold, Player } from './player.js'
-import { useRead } from './read.js'
+import { placeOf, useRead } from './read.js'
 import { Phases, restart, Say, toEnd, toggle, Transport } from './Transport.jsx'
 import Tabs from './Tabs.jsx'
 import { Head, Numbers, Screen, useLegend } from './View.jsx'
@@ -47,19 +47,15 @@ function useRun(given, auto) {
   return run
 }
 
-const NOTHING = { ids: new Set(), start: new Set(), lead: null, of: null }
-/**
- * Gives every picture its data when the run moves on: how long it glides follows the pace. And says which pictures there are, `has`:
- * their ids now, those of the start, the one that leads, and the first frame, which tells one run from the next. It stays as it was until a new run sends something.
- */
+/** Gives every picture its data when the run moves on: how long it glides follows the pace. `has`: the ids of those that have come, as they were until a new run sends something. */
 function usePictures(run, parts) {
-  const screens = useRef(new Map()).current, fold = useRef(new Fold()).current, [has, setHas] = useState(NOTHING)
+  const screens = useRef(new Map()).current, fold = useRef(new Fold()).current, [has, setHas] = useState(() => new Set())
   useLayoutEffect(() => {
     let at = -1, frames = null, count = 0, over = null
     const shown = new Map()
     const draw = () => {
       if (!run.count) return
-      const to = Math.min(run.at, run.count - 1), fresh = run.frames !== frames, over2 = `${run.state}`
+      const to = placeOf(run), fresh = run.frames !== frames, over2 = `${run.state}`
       if (!fresh && to === at && count === run.count && over === over2) return
       const gap = 1000 / (run.pace || 4), flat = run.playing && gap < 420
       const ms = fresh && frames === null ? 0 : run.playing ? clamp(gap * 1.06, 16, 640) : Math.abs(to - at) < 2 ? 420 : 240
@@ -73,17 +69,12 @@ function usePictures(run, parts) {
         shown.set(id, view); screen.show(view, ms, flat)
       }
       at = to; frames = run.frames; count = run.count; over = over2
-      const of = run.frames[0]
-      setHas((old) => {
-        const anew = old.of !== of
-        if (!anew && old.ids.size === more.size && [...more].every((id) => old.ids.has(id))) return old
-        return { ids: more, start: anew ? more : old.start, lead: !anew && more.has(old.lead) ? old.lead : parts.find((p) => more.has(p.id))?.id ?? null, of }
-      })
+      setHas((old) => (old.size === more.size && [...more].every((id) => old.has(id)) ? old : more))
     }
     draw()
     return run.subscribe(draw)
   }, [run, parts, screens, fold])
-  const view = useCallback((id) => (!run.count ? undefined : kindOf(id) === 'values' ? { frames: run.frames, count: run.count, at: Math.min(run.at, run.count - 1) } : fold.at(run.frames, Math.min(run.at, run.count - 1))[id]), [run, fold])
+  const view = useCallback((id) => (!run.count ? undefined : kindOf(id) === 'values' ? { frames: run.frames, count: run.count, at: placeOf(run) } : fold.at(run.frames, placeOf(run))[id]), [run, fold])
   return { screens, has, view }
 }
 
@@ -120,11 +111,11 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
   const run = useRun(given, auto)
   const key = JSON.stringify(views), parts = useMemo(() => (typeof key === 'string' ? JSON.parse(key) : []).map((v) => (typeof v === 'string' ? { id: v } : v)).filter((v) => v?.id), [key])
   const { screens, has, view } = usePictures(run, parts)
-  const any = useRead(run, (r) => r.count > 0), wait = !any && !has.ids.size // before the first frame nobody knows which pictures there will be: their names keep their place and are not shown
+  const any = useRead(run, (r) => r.count > 0), wait = !any && !has.size // before the first frame nobody knows which pictures there will be: their names keep their place and are not shown
   const error = useRead(run, (r) => (r.state === 'failed' ? r.error || 'The run stopped with an error.' : ''))
-  // A part that the run has no picture for has no name either. One that comes later joins at its place, and what is looked at stays.
-  const there = parts.filter((p) => has.ids.has(p.id)), shown = there.length ? there : parts, first = shown.find((p) => p.id === has.lead) ?? shown[0], others = shown.filter((p) => p !== first)
-  const root = useRef(null), deck = useRef(null), words = useRef(null), [wide, setWide] = useState(null), [room, setRoom] = useState(0), [tab, setTab] = useState({}), looked = useRef({})
+  // A part that the run has no picture for has no name either. One that comes later joins at its place: what was chosen stays, and until then the first one leads.
+  const there = parts.filter((p) => has.has(p.id)), shown = there.length ? there : parts, [first, ...others] = shown
+  const root = useRef(null), deck = useRef(null), words = useRef(null), [wide, setWide] = useState(null), [room, setRoom] = useState(0), [tab, setTab] = useState({})
 
   useLayoutEffect(() => {
     const el = root.current, me = { el, run }
@@ -154,18 +145,13 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
   // place goes to the large picture, which has tabs then.
   const side = wide === 'wide', needs = (p) => LEAST[kindOf(p.id)] ?? 240
   // On a telephone up to two stand below the words; more would be a long way to scroll, so they get tabs too.
-  const fits = (list) => (side ? list.reduce((n, p) => n + needs(p) + 12, -12) <= room : list.length <= 2)
-  const beside = others.filter((p) => !side || needs(p) <= room), early = beside.filter((p) => has.start.has(p.id))
-  const deckOf = early.length > 1 && fits(early) && !fits(beside) ? early : beside // pictures that stand under each other stay so: what comes later and has no room there goes to the large one
-  const mainOf = shown.filter((p) => !deckOf.includes(p)), stacked = fits(deckOf)
+  const deckOf = others.filter((p) => !side || needs(p) <= room), mainOf = [first, ...others.filter((p) => !deckOf.includes(p))].filter(Boolean)
+  const stacked = side ? deckOf.reduce((n, p) => n + needs(p) + 12, -12) <= room : deckOf.length <= 2
   const nameOf = (p) => p.title ?? names?.views?.[p.id] ?? (kindOf(p.id) === 'values' ? null : view(p.id)?.title) ?? NAMES[kindOf(p.id)] ?? p.id
   // Each panel carries the tabs, so the focus goes along to the panel that comes.
   const choose = (area) => (id) => { setTab((t) => ({ ...t, [area]: id })); requestAnimationFrame(() => root.current?.querySelector(`.mls-panel[data-area=${area}]:not([hidden]) [role=tab][aria-selected=true]`)?.focus({ preventScroll: true })) }
-  const now = { of: has.of }
-  useLayoutEffect(() => { looked.current = now })
   const panels = (area, list, all) => {
-    const on = list.find((p) => p.id === tab[area]) ?? (looked.current.of === has.of ? list.find((p) => p.id === looked.current[area]) : undefined) ?? (list.includes(first) ? first : list[0])
-    now[area] = on?.id
+    const on = list.find((p) => p.id === tab[area]) ?? list[0]
     const tabs = !all && list.length > 1 ? <Tabs list={list.map((p) => ({ id: p.id, name: nameOf(p) }))} on={list.indexOf(on)} onChoose={choose(area)} /> : undefined
     return list.map((p) => <Panel key={p.id} part={p} run={run} names={names} screens={screens} view={view} high={side ? 'fill' : 'auto'} area={area} hidden={(!all && p !== on) || undefined} tabs={tabs} />)
   }

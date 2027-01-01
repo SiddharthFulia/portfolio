@@ -236,14 +236,15 @@ try {
         const side = (marks) => { box.host.show({ box: [-1, 1, -1, 1], marks }, 0); return JSON.stringify(box.host.pane.marks.find((m) => m.label === 'watched').side) }; out.push([side([main, ...others]), side([...others, main])]) }
       return out })
     if (watched.some(([a, b]) => a !== b) || watched.filter(([a]) => a !== 'null').length < 12) fail('the name of the watched mark', JSON.stringify(watched)); else good++
-    // Pictures that a run never sends have no tab, those that come later join without taking the place of what is looked at
+    // Pictures that a run never sends have no tab, those that come later join at their place without moving what was chosen
     const parts = async (wide) => page.evaluate(async (wide) => {
       const run = new window.Player(), wait = (ms = 260) => new Promise((f) => setTimeout(f, ms)), frame = (...ids) => ({ phase: 'a', say: 'Step.', values: { loss: 1 }, views: Object.fromEntries(ids.map((id) => [id, id.startsWith('bars') ? { title: id, items: [{ label: 'a', value: run.count }] } : { title: id, axes: { x: 'x' }, lines: [{ name: 'a', y: [1, 2, run.count] }] }])) })
       const look = () => { const el = document.querySelector('.mls'), of = (area) => [...el.querySelectorAll(`.mls-panel[data-area=${area}]:not([hidden])`)]; return { names: getComputedStyle(el.querySelector('.mls-head')).visibility, main: of('main').map((e) => e.ariaLabel), deck: of('deck').map((e) => e.ariaLabel), tabs: [...new Set([...el.querySelectorAll('.mls-tabs-all span')].map((e) => e.textContent))], high: of('main')[0].offsetHeight, plot: of('main')[0].querySelector('.mls-plot').offsetHeight } }
       document.querySelector('#root').style.width = `${wide}px`
-      window.tell({ key: `parts ${wide}`, frames: run, views: ['series:lead', 'cells', 'bars:early', 'bars:one', 'bars:two', 'bars:three', 'pictures'], phases: [] }); await wait(500); const out = { empty: look() }
-      run.push(frame('series:lead', 'bars:one', 'bars:two', 'bars:three')); await wait(); run.pause(); run.seek(0); await wait(); out.first = look()
+      window.tell({ key: `parts ${wide}`, frames: run, views: ['series:lead', 'cells', 'bars:early', 'bars:one', 'bars:two', 'bars:three', 'bars:four', 'bars:five', 'pictures'], phases: [] }); await wait(500); const out = { empty: look() }
+      run.push(frame('series:lead', 'bars:one', 'bars:two', 'bars:three', 'bars:four', 'bars:five')); await wait(); run.pause(); run.seek(0); await wait(); out.first = look()
       run.push(frame('bars:one')); run.seek(1); await wait(); out.second = look()
+      const two = [...document.querySelectorAll('.mls-panel[data-area=deck]:not([hidden]) [role=tab]')].find((e) => e.textContent.trim() === 'bars:two'); two?.click(); await wait(); out.chosen = look()
       run.push(frame('bars:early')); run.seek(2); await wait(); out.joined = look()
       run.seek(0); await wait(); out.back = look(); document.querySelector('#root').style.width = ''; return out }, wide)
     for (const wide of [360, 1200]) { const p = await parts(wide), at = `parts at ${wide}`, text = JSON.stringify(p)
@@ -251,8 +252,18 @@ try {
       if (p.empty.plot < 100 || Math.abs(p.empty.high - p.first.high) > 2) fail(at, `the large picture jumps from ${p.empty.high} to ${p.first.high} px`); else good++
       if (/Grid|Pictures/.test(JSON.stringify([p.first, p.second, p.joined]))) fail(at, 'a part without a picture has a name', text); else good++
       same(`${at}: nothing came, nothing moves`, p.second, p.first)
-      if (!/early/.test(JSON.stringify(p.joined)) || JSON.stringify([p.joined.main, p.joined.deck, p.joined.high]) !== JSON.stringify([p.first.main, p.first.deck, p.first.high])) fail(at, 'a picture that comes later moves what is looked at', text); else good++
-      same(`${at}: back before it came`, p.back, p.first) }
+      if (!/early/.test(JSON.stringify(p.joined)) || JSON.stringify([p.joined.main, p.joined.deck, p.joined.high]) !== JSON.stringify([p.first.main, ['bars:two'], p.first.high])) fail(at, 'a picture that comes later moves what was chosen', text); else good++
+      same(`${at}: back before it came`, p.back, p.chosen) }
+    // Until somebody chooses, the first picture of the list is the large one: when the first frame has only curves, and when a clock ran ahead of the first frame
+    const leads = await page.evaluate(async () => {
+      const wait = (ms = 300) => new Promise((f) => setTimeout(f, ms)), out = [], views = () => ({ 'series:lead': { title: 'The lead', x: [0, 1], lines: [{ label: 'a', y: [0, 1] }] }, 'bars:one': { title: 'One', items: [{ label: 'a', value: 1 }] } })
+      const look = () => { const e = document.querySelector('.mls-panel[data-area=main]:not([hidden])'); return `${e.ariaLabel}${e.querySelector('.mls-box')?.host?.view ? '' : ', empty'}` }
+      for (const wide of [360, 1000]) for (const way of ['curves first', 'before the first frame']) {
+        document.querySelector('#root').style.width = `${wide}px`; const run = new window.Player(); window.tell({ key: `leads ${wide} ${way}`, frames: run, views: ['series:lead', 'cells', 'bars:one', 'values'], phases: [] }); await wait(400); run.pause()
+        if (way === 'curves first') { run.push({ step: 0, say: 'Zero.', values: { loss: 2 } }); await wait(); run.push({ step: 1, say: 'One.', values: { loss: 1 }, views: views() }); run.seek(1) } else { run.at = -1; run.push({ step: 0, say: 'Zero.', values: { loss: 2 }, views: views() }) }
+        await wait(); out.push(look()) }
+      document.querySelector('#root').style.width = ''; return out })
+    same('the large picture is the first of the list', leads, Array(4).fill('The lead'))
     // A picture that never rests is described all the same, and its description keeps up with it
     const heard = await page.evaluate(async () => {
       window.tell({ key: 'never at rest', id: 'bars', high: 260, view: { items: [{ label: 'a', value: 0 }] } }); await new Promise((f) => setTimeout(f, 60))

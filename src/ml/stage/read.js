@@ -16,7 +16,9 @@ export function useRead(run, pick, ms = 0) {
   }, [run, ms])
   return value
 }
-export const frameOf = (run, at = run.at) => run.frames[Math.min(at, run.count - 1)]
+/** Where a run stands, as a number of a frame: a clock that runs before the first frame has come may say −1. */
+export const placeOf = (run) => Math.max(0, Math.min(Math.round(run.at) || 0, run.count - 1))
+export const frameOf = (run, at = placeOf(run)) => run.frames[Math.min(at, run.count - 1)]
 
 // All words of a run speak of the same frame: the count, the sentence, the phase and the formula change together, and while it goes
 // quickly only about twice a second, or nobody could read them.
@@ -26,10 +28,10 @@ function clockOf(run) {
   if (c) return c
   const ears = new Set()
   let leave = null, timer = 0, last = 0
-  const now = () => { clearTimeout(timer); timer = 0; last = performance.now(); const at = Math.max(0, Math.min(run.at, run.count - 1)); if (at === c.at && run.frames === c.frames && run.count > 0 === c.any) return; c.at = at; c.frames = run.frames; c.any = run.count > 0; c.version++; for (const ear of ears) ear() }
+  const now = () => { clearTimeout(timer); timer = 0; last = performance.now(); const at = placeOf(run); if (at === c.at && run.frames === c.frames && run.count > 0 === c.any) return; c.at = at; c.frames = run.frames; c.any = run.count > 0; c.version++; for (const ear of ears) ear() }
   const hear = () => { const left = run.playing && (run.pace ?? 4) > 2.2 ? PAUSE - (performance.now() - last) : 0; if (left <= 0) now(); else if (!timer) timer = setTimeout(now, left) }
   c = {
-    at: Math.max(0, Math.min(run.at, run.count - 1)), frames: run.frames, any: run.count > 0, version: 0,
+    at: placeOf(run), frames: run.frames, any: run.count > 0, version: 0,
     now: () => c.version,
     subscribe(ear) { ears.add(ear); if (!leave) { leave = run.subscribe(hear); hear() } return () => { ears.delete(ear); if (!ears.size) { leave(); leave = null; clearTimeout(timer); timer = 0 } } },
   }
