@@ -11,24 +11,51 @@ const DAYS = 14 * 86_400_000
 let opened = null
 
 const open = () => (opened ??= new Promise((yes, no) => {
-  const ask = indexedDB.open('sid-ml', 1)
-  ask.onupgradeneeded = () => ask.result.createObjectStore('runs', { keyPath: 'id' })
-  ask.onsuccess = () => yes(ask.result)
+  const ask = indexedDB.open('sid-ml', 2)
+  ask.onupgradeneeded = () => { const db = ask.result, there = db.objectStoreNames; if (!there.contains('runs')) db.createObjectStore('runs', { keyPath: 'id' }); if (!there.contains('facts')) db.createObjectStore('facts') }
+  ask.onsuccess = () => { ask.result.onversionchange = () => { ask.result.close(); opened = null }; yes(ask.result) }
   ask.onerror = () => no(ask.error)
 }).catch((e) => { opened = null; throw e }))
 const work = (mode, act) => open().then((db) => new Promise((yes, no) => {
-  const t = db.transaction('runs', mode), ask = act(t.objectStore('runs'))
+  const t = db.transaction(['runs', 'facts'], mode), ask = act(t.objectStore('runs'), t.objectStore('facts'))
   t.oncomplete = () => yes(ask?.result)
   t.onerror = () => no(t.error)
   t.onabort = () => no(t.error)
 }))
 
-export const keepRun = (entry) => work('readwrite', (s) => s.put({ ...entry, at: Date.now() })).then(() => true, () => false)
-export const dropRun = (id) => work('readwrite', (s) => s.delete(id)).catch(() => {})
+// What the looks at the file gave is large (up to 24 MB of sampled rows) and never changes: it stands apart and is written once.
+// What the model has learned changes every 20 seconds.
+const FACTS = ['survey', 'settled'], keyOf = (id, fact) => `${id}/${fact}`
+const written = new WeakMap() // a survey → for which run it stands there
+let drops = 0                 // after one was dropped everything is written again
+const mark = (id) => `${id} ${drops}`
+
+export async function keepRun({ from, ...entry }) {
+  const { id } = entry, { survey, settled, ...way } = from ?? {}, all = { survey, settled }, mine = mark(id)
+  const fresh = FACTS.filter((f) => all[f] && written.get(all[f]) !== mine)
+  for (const f of fresh) written.set(all[f], mine)
+  try {
+    await work('readwrite', (runs, facts) => {
+      for (const f of fresh) facts.put(all[f], keyOf(id, f))
+      if (!from) for (const f of FACTS) facts.delete(keyOf(id, f))
+      return runs.put({ ...entry, ...(from && { from: way }), at: Date.now() })
+    })
+    return true
+  } catch { for (const f of fresh) written.delete(all[f]); return false }
+}
+export const dropRun = (id) => { drops++; return work('readwrite', (runs, facts) => { for (const f of FACTS) facts.delete(keyOf(id, f)); return runs.delete(id) }).catch(() => {}) }
 /** It is over: only what its columns mean is still of use. */
 export const leaveRun = (id) => keptRun(id).then((e) => (e?.told ? keepRun({ id, where: e.where, slug: e.slug, name: e.name, told: e.told }) : dropRun(id)))
-export const keptRun = (id) => work('readonly', (s) => s.get(id)).catch(() => undefined)
-/** All of them, the newest first. Old ones go. */
+export async function keptRun(id) {
+  const found = {}
+  try {
+    const entry = await work('readonly', (runs, facts) => { for (const f of FACTS) { const ask = facts.get(keyOf(id, f)); ask.onsuccess = () => { if (ask.result) found[f] = ask.result } } return runs.get(id) })
+    if (!entry?.from) return entry
+    for (const f in found) written.set(found[f], mark(id))
+    return { ...entry, from: { ...entry.from, ...found } }
+  } catch { return undefined }
+}
+/** All of them, the newest first, without what the looks at their files gave. Old ones go. */
 export async function keptRuns() {
   const all = await work('readonly', (s) => s.getAll()).catch(() => [])
   const [fresh, old] = [[], []]
@@ -49,6 +76,6 @@ export async function again(kept, file) {
   const { printOf, samePrint } = await reader()
   let print
   try { print = await printOf(file) } catch { throw not('FILE_UNREADABLE', 'This file can’t be read.') }
-  if (samePrint(kept.from.survey.print, print) === 'other') throw not('OTHER_FILE', 'This is another file than the one this run began with.')
+  if (samePrint(kept.from.survey?.print ?? kept.print, print) === 'other') throw not('OTHER_FILE', 'This is another file than the one this run began with.')
   return { from: { ...kept.from, file } }
 }

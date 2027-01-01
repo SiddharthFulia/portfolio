@@ -1,0 +1,109 @@
+// How much goes over the line, and how much to the disk? Counted for a run with a large file: nothing is sent that was not asked for, and what
+// never changes is written once. The server and the disk are played in here. node scripts/ml/test-bytes.mjs
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { deserialize, serialize } from 'node:v8'
+import { build } from 'esbuild'
+
+const root = fileURLToPath(new URL('../..', import.meta.url)), src = (p) => join(root, 'src', p), MB = 1048576
+let good = 0, bad = 0
+const ok = (what, yes, more = '') => { if (yes) good += 1; else { bad += 1; console.log(`RED  ${what}${more === '' ? '' : `: ${typeof more === 'string' ? more : JSON.stringify(more)}`}`) } }
+const rest = (ms) => new Promise((go) => { setTimeout(go, ms) }), until = async (f, ms = 30_000) => { for (const t = Date.now(); Date.now() - t < ms; await rest(10)) if (f()) return true; return false }
+
+/* ── A disk that counts ── */
+const disk = { bytes: 0, stores: new Map() }
+const ask = (act) => { const r = {}; queueMicrotask(() => { r.result = act(); r.onsuccess?.() }); return r }
+const storeOf = (name) => { const all = disk.stores.get(name); return {
+  put(v, key) { const b = serialize(v); disk.bytes += b.length; return ask(() => { all.set(key ?? v.id, b) }) },
+  get: (key) => ask(() => (all.has(key) ? deserialize(all.get(key)) : undefined)), getAll: () => ask(() => [...all.values()].map((b) => deserialize(b))), delete: (key) => ask(() => { all.delete(key) }),
+} }
+const db = { objectStoreNames: { contains: (n) => disk.stores.has(n) }, createObjectStore: (n) => disk.stores.set(n, new Map()), transaction() { const t = { objectStore: storeOf }; setTimeout(() => t.oncomplete?.(), 1); return t } }
+globalThis.indexedDB = { open() { const r = { result: db }; setTimeout(() => { r.onupgradeneeded?.(); r.onsuccess?.() }, 1); return r } }
+
+/* ── A server with a line and a window, as in services/ml/window.js of sid-be, only quicker ── */
+const PARTS = 12, PASSES = 3, SIZE = 40_000, ALL = PARTS * PASSES, LINE = 3600
+const s = { next: 0, here: new Set(), places: 0, status: 'queued', ears: new Set(), kept: [], seq: 0, wish: '', saidAt: 0, sent: 0, puts: 0, refused: 0, lost: 0, unasked: 0, rests: 0, way: 0 }
+const pair = (k) => [Math.floor(k / PARTS), k % PARTS], open = () => s.places > 0
+const feed = () => (open() ? { want: Array.from({ length: Math.min(ALL, s.next + s.places) - s.next }, (_, i) => s.next + i).filter((k) => !s.here.has(k)).map(pair), pass: pair(s.next)[0], part: pair(s.next)[1], parts: PARTS, passes: PASSES, window: {}, until: null } : null)
+const say = (type, fields = {}, stored = true) => { const e = `data: ${JSON.stringify({ ...(stored ? { seq: ++s.seq } : {}), type, at: Date.now(), ...fields })}\n\n`; if (stored) s.kept.push(e); for (const r of s.ears) r.write(e) }
+const shout = () => { const f = feed(), wish = JSON.stringify(f?.want); if (!f || (wish === s.wish && Date.now() - s.saidAt < 250)) return; s.wish = wish; s.saidAt = Date.now(); say('run.feed', f, false) }
+const close = () => { s.lost += s.here.size + s.way; s.here.clear(); s.places = 0 }
+const inLine = async (why) => { s.status = 'queued'; say('run.queued', { why, position: 2 }); await rest(LINE); if (s.status !== 'queued') return; s.places = 4; shout(); await rest(60); if (s.status !== 'queued') return; s.status = 'running'; s.places = 16; say('run.started', { attempt: 1, goesOn: true }); shout() }
+const learn = setInterval(() => {
+  if (open()) shout()
+  if (s.status !== 'running' || !s.here.delete(s.next)) return
+  s.next++; say('run.progress', { step: s.next, of: ALL, pieces: [pair(s.next - 1)], points: [{ step: s.next, loss: 1 }] })
+  if (s.next === ALL) { s.status = 'done'; close(); say('run.done', { run: {}, result: { scores: { train: {}, test: null } } }) } else if (s.next === 24 && s.rests < 2) { s.rests = 2; close(); inLine('slice') }
+}, 12)
+const server = createServer(async (req, res) => {
+  const end = (status, data, code) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(code ? { code, message: code, data } : { data })) }
+  const run = () => ({ id: 'r', model: 'x', where: 'server', status: s.status, feed: feed() })
+  if (req.method === 'PUT') {
+    const [pass, part] = req.url.split('/').slice(-2).map(Number), k = pass * PARTS + part, size = Number(req.headers['content-length']), asks = () => open() && k >= s.next && k < s.next + s.places && !s.here.has(k)
+    s.puts++; s.sent += size
+    if (!asks()) { if (open() && k < s.next + s.places) { s.unasked++; req.resume(); end(200, { taken: false, have: true }); return } s.refused++; req.resume(); end(409, { feed: feed() }, 'NOT_WANTED'); return }
+    s.way++; for await (const b of req) void b; await rest(15); s.way--
+    if (!asks()) { s.refused++; end(409, { feed: feed() }, 'NOT_WANTED'); return }
+    s.here.add(k); end(200, { taken: true }); shout(); return
+  }
+  for await (const b of req) void b
+  if (req.url.includes('/events')) { res.writeHead(200, { 'Content-Type': 'text/event-stream' }); for (const e of s.kept) res.write(e); s.ears.add(res); s.wish = ''; shout(); return }
+  if (req.url.endsWith('/pause')) { s.status = 'paused'; close(); say('run.paused', { why: 'visitor' }); end(200, { run: run() }); return }
+  if (req.url.endsWith('/resume')) { inLine('resumed'); end(200, { run: run() }); return }
+  if (req.method === 'POST') { inLine('new'); end(202, { run: run() }); return }
+  end(404, null, 'NOT_FOUND')
+})
+await new Promise((go) => { server.listen(0, '127.0.0.1', go) })
+
+/* ── The code of the page; only the worker that reads the file is played ── */
+globalThis.window = globalThis
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {}, removeItem() {} }, configurable: true })
+globalThis.addEventListener ??= () => {}; globalThis.removeEventListener ??= () => {}
+globalThis.noFiles = () => ({})
+globalThis.played = {
+  handle: ({ type }) => ({ result: Promise.resolve(type === 'open' ? { file: { rows: ALL * 100, parts: PARTS, print: { size: 1, modified: 1, sum: 'a' } }, stats: {}, whole: PARTS * SIZE } : null), ask: async ({ pass, part }) => ({ piece: { bytes: new Uint8Array(SIZE), gzip: true, check: `${pass}${part}`, rows: 100, size: SIZE } }), drop() {}, pause() {}, resume() {}, stop() {} }),
+  surveyFile: () => ({ result: Promise.resolve(played.survey), drop() {} }),
+  startStream: (slug, from, options, ears) => { played.run = { from, options, ears }; return { pause() {}, resume() {}, stop() {}, drop() {} } },
+  printOf: async (file) => file.print, samePrint: (a, b) => (a.sum === b.sum ? 'same' : 'other'),
+}
+const { outputFiles } = await build({
+  stdin: { contents: ['ml/ui/run/remote.js', 'ml/ui/run/here.js', 'ml/ui/run/kept.js'].map((p) => `export * from ${JSON.stringify(src(p))}`).join('\n'), resolveDir: root },
+  bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', define: { 'import.meta.env': JSON.stringify({ VITE_BE_URL: `http://127.0.0.1:${server.address().port}` }), 'import.meta.glob': 'noFiles' },
+  plugins: [{ name: 'played', setup(b) {
+    b.onLoad({ filter: /pieces-client\.js$/ }, () => ({ contents: 'export const handle = (...a) => played.handle(...a)' }))
+    b.onLoad({ filter: /run[\\/]stream\.js$/ }, () => ({ resolveDir: src('ml/ui/run'), contents: `import * as send from ${JSON.stringify(process.env.ML_SEND ?? src('ml/data/send.js'))}; export const sender = async () => send; export const reader = async () => played` }))
+  } }],
+})
+const it = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`)
+
+/* ── Over the line ── */
+const seen = [], ears = { onRemote: (c) => seen.push(c), onReport() {}, onFrames() {}, onClear() {}, onDone: () => { ears.done = true }, onError: (e) => { ears.error = e } }
+const run = it.startRemote({ slug: 'x', where: 'server', large: { id: 'm', rows: 1, seed: 1 }, params: {}, seed: 1, name: 'n' }, ears)
+ok('it begins', await until(() => s.next >= 10), s); await run.hold(); await rest(40); const before = s.puts
+await rest(700); ok('nothing is sent while it rests', s.puts === before, `${before} ${s.puts}`); await run.goOn(); await rest(LINE - 100); ok('and nothing while it waits in the line', s.puts === before && s.status === 'queued', `${before} ${s.puts} ${s.status}`)
+ok('it goes on and ends', await until(() => ears.done || ears.error, 40_000) && !ears.error, ears.error?.message); clearInterval(learn)
+const whole = ALL * SIZE, factor = s.sent / (PARTS * SIZE)
+ok('each byte of the file goes out once for each pass, and once more what the server threw away when the run lost its place', s.sent <= whole + s.lost * SIZE, { factor, puts: s.puts, lost: s.lost })
+ok('that is less than one window each time', s.sent <= whole + 2 * 16 * SIZE, factor); ok('nothing that it has already', s.unasked === 0, s.unasked); ok('refused are only those that were on their way', s.refused <= 8, s.refused)
+console.log(`     line: ${factor.toFixed(2)} times the file for ${PASSES} passes, with a pause and a place given back; ${s.puts} pieces, ${s.lost} thrown away, ${s.refused} refused`)
+server.closeAllConnections(); server.close()
+
+/* ── To the disk: ten minutes in this browser ── */
+const sample = new Float64Array(3 * MB); sample[7] = 42; played.survey = { print: { size: 9, modified: 9, sum: 'f' }, n: 5, sample: { X: sample } }
+disk.bytes = 0
+let id = null; const here = await it.startHere({ slug: 'x', file: { name: 'f.csv', print: played.survey.print }, params: {}, seed: 1, name: 'n' }, { ...ears, onRemote: (c) => { id ??= c.id } })
+await until(() => played.run && disk.bytes > 20 * MB, 3000); const first = disk.bytes; ok('the look at the file is kept as soon as it is made', first >= 24 * MB && first < 25 * MB, first)
+played.run.ears.onSettled({ marks: new Float64Array(5000) }); await rest(20); const marks = disk.bytes - first; ok('what it settled is kept without the rows', marks < 0.2 * MB, marks)
+let step = 0; const start = disk.bytes, KEEP = 200_000
+for (let i = 1; i <= 30; i++) { for (let k = 0; k < 100; k++) played.run.ears.onFrames([{ phase: 'train', step: ++step, of: 3000, values: { loss: 1 / step, rate: 0.1 } }]); played.run.ears.onKeep({ at: [0, i], model: 'm'.repeat(KEEP) }); await rest(6) }
+const minute = (disk.bytes - start) / 10; ok('every 20 seconds only what changed', minute <= 3 * (KEEP + 200_000), minute)
+console.log(`     disk: ${(first / MB).toFixed(1)} MB once, then ${(minute / MB).toFixed(2)} MB a minute, ${((3 * KEEP) / MB).toFixed(2)} of it the model`)
+const back = await it.keptRun(id); ok('all of it is found again', back.from.survey.sample.X[7] === 42 && back.from.settled.marks.length === 5000 && back.keep.at[1] === 30 && back.curve.length > 100, Object.keys(back.from))
+const list = await it.keptRuns(); ok('the list does without the rows', list.length === 1 || list.every((e) => !e.from?.survey), list.length)
+const was = disk.bytes, again = await it.startHere({ slug: 'x', where: 'browser', name: 'n' }, { ...ears, onRemote() {} }, back); await again.goOn({ name: 'f.csv', print: back.print }); played.run.ears.onKeep({ at: [1, 0], model: 'm' }); await rest(20)
+ok('going on another day does not write it again', disk.bytes - was < 0.5 * MB, disk.bytes - was); ok('and begins where it was', played.run.options.resume.at[1] === 30 && played.run.from.survey.sample.X[7] === 42)
+await it.keepRun({ ...(await it.keptRun(id)) }); again.stop(); await rest(20); ok('a run that is ended leaves nothing behind', !disk.stores.get('facts').size && ![...disk.stores.get('runs').keys()].includes(id), [...disk.stores.get('facts').keys()])
+
+console.log(`${bad ? `${bad} red, ` : ''}${good} checks are green`)
+process.exit(bad ? 1 : 0)

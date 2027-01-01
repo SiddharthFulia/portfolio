@@ -1,6 +1,6 @@
 // A run in this browser out of a file that is too large to be held, or out of rows that are
 // made while it runs (src/ml/data/pieces-client.js). It can rest, and go on another day with
-// the same file: what the model has learned is kept every 20 seconds (kept.js).
+// the same file: the look at the file is kept once, what the model has learned every 20 seconds (kept.js).
 import { orderId } from '../../../api/ml.js'
 import { again, dropRun, keepRun } from './kept.js'
 import { reader } from './stream.js'
@@ -26,12 +26,13 @@ export async function startHere(job, ears, kept = null) {
     const survey = await run.result
     run.drop()
     from = { ...from, survey }
+    if (!over && !gone) keepRun(entry())
   }
   function begin() {
     const mine = startStream(job.slug, from, { ...options, resume: keep ?? undefined }, {
       onFrames: (list) => { if (run !== mine || gone) return; learn(list); if (!rests) tell({ status: 'running', why: null }); ears.onFrames(list, { old: false }) },
       onReport: (report) => { if (run === mine && !gone) ears.onReport(report) },
-      onSettled: (settled) => { from = { ...from, settled } },
+      onSettled: (settled) => { if (run !== mine || over) return; from = { ...from, settled }; keepRun(entry()) },
       onKeep: (now) => { if (run !== mine || over) return; keep = now; keepRun(entry()) },
       onResult: (result) => { if (run !== mine || gone) return; over = true; dropRun(id); tell({ status: 'over' }); ears.onDone(result) },
       onError: (error) => { if (run !== mine || gone || over) return; over = true; tell({ status: 'over' }); ears.onError(error) },
