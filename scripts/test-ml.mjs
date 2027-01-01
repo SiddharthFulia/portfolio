@@ -547,6 +547,11 @@ async function core() {
     const again = await wait((m) => m.ask === 4);
     ok(heard.some((m) => m.type === 'frames') && one.answer?.length === 2 && one.answer[1].text === '13' && JSON.stringify(one.answer) === JSON.stringify(again.answer) && none.type === 'error', `worker: ${JSON.stringify([one, again, none])}`);
   }
+  { // what a run says that was ended early: only a sentence that came after the end was asked for
+    const R = await load('src/ml/core/run.js'), plain = { slug: 'x', needs: null, params: [], split: 'none', predict: () => null, save: () => null }, walk = (close) => ({ ...plain, * train() { for (let i = 0; i < 9; i++) if (yield { phase: 'a', step: i, of: 9, values: {}, say: `Step ${i}.` }) break; if (close) yield { phase: 'done', step: 9, of: 9, values: {}, say: 'It ended early.' }; return 1; } });
+    const end = async (close, at) => { const run = R.runModel(walk(close)); let k = 0; for await (const _ of run) if (++k === at) run.stop(); const { stopped, words } = await run.result; return `${stopped} ${words}`; };
+    const got = [await end(true, 3), await end(false, 3), await end(true, 99)]; ok(got.join(' | ') === 'user It ended early. | user null | null null', `result.words: ${got.join(' | ')}`);
+  }
   { // the least answer a model can take
     const R = await load('src/ml/core/run.js'), m = { needs: { y: 'number', low: 0, rows: [2, 9], features: [1, 9] } }, of = (...y) => R.problemWith(m, { X: Float64Array.of(1, 2), y: Float64Array.from(y), n: 2, d: 1 });
     ok(of(0, 2) === null && of(3, -1) === 'Row 2 has the answer -1. This model takes only numbers from 0 upwards.', `needs.low: ${of(0, 2)} | ${of(3, -1)}`);

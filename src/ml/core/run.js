@@ -154,12 +154,13 @@ export function runModel(model, { data = null, params = {}, way = null, seed = 1
     const before = memoryNow(), begin = clock();
     const at = [Math.min(show[0], Math.max(0, input.d - 1)), Math.min(show[1] ?? 1, Math.max(0, input.d - 1))];
     const walk = model.train({ ...input, params: settings, way: chosen, rng: rng.fork('train'), look, show: at });
-    let count = 0, steps = 0, values = null, last = begin, checked = begin, state, asked = 0;
+    let count = 0, steps = 0, values = null, words = null, last = begin, checked = begin, state, asked = 0;
     for (;;) {
-      const { done, value } = walk.next(why !== null);
+      const ending = why !== null, { done, value } = walk.next(ending);
       if (done) { state = value; break; }
       if (why !== null && ++asked > 2) { walk.return(); break; }       // it was asked to end and goes on: then without a state
       count++; steps = value.step; if (value.values) values = value.values;
+      if (ending && value.say) words = value.say;                       // what the model says about its early end
       const now = clock();
       if (!why && now - begin > ms) why = 'time';
       if (!why && bytes < Infinity && now - checked > 50) { checked = now; if (memoryNow() - before > bytes) why = 'memory'; }
@@ -175,7 +176,7 @@ export function runModel(model, { data = null, params = {}, way = null, seed = 1
     const most = Math.min(input.n, 20000);                           // the training rows need no more for a fair look
     const train = scoreTrain ? await judge(model, state, input.n > most ? inputOf(data, parts ? parts.train.subarray(0, most) : Int32Array.from({ length: most }, (_, i) => i)) : input, scoring) : null;
     settle({
-      slug: model.slug, way: chosen, params: settings, seed, stopped: why, ms: took, steps, frames: count, values,
+      slug: model.slug, way: chosen, params: settings, seed, stopped: why, words, ms: took, steps, frames: count, values,
       n: { train: input.n, test: held?.n ?? 0 }, d: input.d, classes: input.classes, cost, state,
       rows: { train: cut ? parts.train : Int32Array.from({ length: whole.n }, (_, i) => i), test: cut ? parts.test : new Int32Array(0) },
       scores: { train: train?.scores ?? {}, test: test?.scores ?? null }, scored: { train: train?.rows ?? 0, test: test?.rows ?? 0 },
