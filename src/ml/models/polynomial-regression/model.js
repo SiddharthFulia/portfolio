@@ -162,7 +162,7 @@ function conditionOf(T, m) {
 function profileOf({ X, y, n, d, low, high }, shape, ridge) {
   const top = d === 1 ? 30 : Math.max(shape.q, greatestDegree(d, 30, Math.min(150, room(d, n)))), s = shapeOf({ basis: ridge > 0 ? shape.basis : 'chebyshev', d, degree: top, n, low, high });
   const { m, degree } = s.terms, rows = someRows(n, Math.min(5000, Math.max(200, Math.floor(3e8 / (m * m))))), N = rows.length, c = m + 1, T = triangleOf(s, X, y, n, rows, ridge).triangle();
-  const Q = s.q, seen = new Float64Array(Q + 1), left = new Float64Array(Q + 1), alone = new Uint8Array(Q + 1), worst = new Float64Array(Q + 1), who = new Int32Array(Q + 1);
+  const Q = s.q, seen = new Float64Array(Q + 1), left = new Float64Array(Q + 1), alone = new Uint8Array(Q + 1), worst = new Float64Array(Q + 1), miss = new Float64Array(Q + 1), who = new Int32Array(Q + 1);
   const part = new Float64Array(d), phi = new Float64Array(m), q = new Float64Array(m), free = new Uint8Array(m);
   for (let t = 0; t < m; t++) { let len = 0; for (let i = 0; i <= t; i++) len += T[i * c + t] ** 2; free[t] = Math.abs(T[t * c + t]) > 1e-10 * Math.sqrt(len) ? 1 : 0; }
   for (let i = 0; i < N; i++) {
@@ -176,7 +176,7 @@ function profileOf({ X, y, n, d, low, high }, shape, ridge) {
       const g = degree[t], e = y[rows[i]] - fit, out = e / (1 - h);
       seen[g] += (e * e) / N;
       if (h > 1 - 1e-9) alone[g] = 1;                     // the curve goes through this row whatever its value is: nothing to measure
-      else { left[g] += (out * out) / N; if (Math.abs(out) > worst[g]) { worst[g] = Math.abs(out); who[g] = rows[i]; } }
+      else { left[g] += (out * out) / N; if (Math.abs(out) > worst[g]) { worst[g] = Math.abs(out); miss[g] = out; who[g] = rows[i]; } }
     }
   }
   let end = Q + 1;
@@ -186,7 +186,7 @@ function profileOf({ X, y, n, d, low, high }, shape, ridge) {
   const limit = 4 * (left[0] || 1e-12);
   let shown = 0;
   while (shown < end && left[shown] <= limit) shown++;
-  return { seen, left, best, who, worst, end, rows: N, view: (at) => ({
+  return { seen, left, best, who, worst, miss, end, rows: N, view: (at) => ({
     title: `Mean squared error for every degree${N < n ? `, on ${N} of the rows` : ''}`, x: Array.from({ length: Q + 1 }, (_, g) => g), at: Math.min(at, Q),
     lines: [{ label: 'on the rows of the fit', y: Array.from(seen), tone: 'a' }, { label: 'on a row that was left out', y: Array.from(left.subarray(0, shown)), tone: 'b' }],
   }) };
@@ -256,7 +256,7 @@ function* train(input) {
   let middle = 0, first = 0, over = false, step = 0;
   for (let i = 0; i < n; i++) middle += y[i] / n;
   for (let i = 0; i < n; i++) first += (walk ? y[i] * y[i] : (y[i] - middle) ** 2) / n;
-  const begin = new Float64Array(m);
+  const begin = new Float64Array(m), word = ridge > 0 ? 'loss' : 'mean squared error', plainly = ridge > 0 ? 'loss' : 'error';         // with the ridge part J is more than the error
   if (!walk) begin[0] = middle;
 
   // rows come in parts. QR keeps a triangle of them, the other two ways the sums G = ΦᵀΦ/n and g = Φᵀy/n
@@ -289,8 +289,9 @@ function* train(input) {
     paint = painter(input, shape, low, high); profile = profileOf(world, shape, ridge);
     const views = { plane: paint.plane(begin, true), series: profile.view(Q), 'bars:weights': paint.weights(begin), 'bars:condition': conditions(world, shape, kappa), 'series:terms': paint.terms(), matrix: alike(walk ? G : new Float64Array(m * m), m, paint.labels) };
     if (walk) { scene = landscape(G, g, squares, m, begin, { labels: paint.labels, params }); scene.add(begin); Object.assign(views, { surface: scene.surface(true), flow: scene.flow(true) }); }
-    over = yield { phase: 'start', step, of, eq: 'objective', put: { J: say(first), n }, values: { loss: first }, views, say: walk ? `All weights start at 0. The mean squared error is ${say(first)}.` : `Degree 0 is a flat line at the mean of ${short(input.target)}, ${say(middle)}. Its mean squared error is ${say(first)}.` };
+    over = yield { phase: 'start', step, of, eq: 'objective', put: { J: say(first), n }, values: { loss: first }, views, say: walk ? `All weights start at 0. The ${word} is ${say(first)}.` : `Degree 0 is a flat line at the mean of ${short(input.target)}, ${say(middle)}. Its mean squared error is ${say(first)}.` };
     if (!over) over = yield { phase: 'terms', step: ++step, of, eq: 'condition', put: { '\\kappa': say(kappa), m }, values: { loss: first }, say: shape.cut ? cutWords(shape, params.degree, d, n) : `${d === 1 ? `The column ${short(columns[0])} becomes` : `The ${d} columns become`} ${m} terms. Their condition number is ${say(kappa)}.` };
+    if (walk && !over) over = yield { phase: 'rows', step, of, eq: 'normal', put: { n, m }, values: { loss: first }, say: `All ${n} rows are added up in a table of ${m} × ${m} sums. Every slope on the way is read off from it, so a round costs the same for any number of rows.` };
     if (!walk) for (let at = 0; at < n && !over;) {
       const from = at;
       at = add(at);
@@ -316,7 +317,7 @@ function* train(input) {
       const loss = errorOf(pack(w), X, y, n) + ridge * sizeOf(w);
       over = yield {
         phase: 'grow', step: ++step, of, eq: 'triangle', put: { k, w: say(w[terms - 1]) }, values: { loss },
-        say: `Degree ${k} has ${terms} terms. The mean squared error is ${say(loss)}${k < profile.end ? `, and ${say(profile.left[k])} on rows that were left out.` : '. There are too few rows to leave one out.'}`,
+        say: `Degree ${k} has ${terms} terms. The ${word} is ${say(loss)}${k < profile.end ? `, and ${say(profile.left[k])} on rows that were left out.` : '. There are too few rows to leave one out.'}`,
         views: { plane: paint.plane(w), series: { at: k }, 'bars:weights': paint.weights(w) },
       };
     }
@@ -327,20 +328,20 @@ function* train(input) {
     if (!look) { yield { phase: 'done', step: of, of, values: { loss: Math.max(0, squares + dot(w, matG(G, w, m)) - 2 * dot(w, g)) } }; return pack(w); }
     for (let k = m - 1; L && k >= 1 && back && !over; k--) {
       const part = w.slice().fill(0, 0, k);
-      over = yield { phase: 'solve', step: ++step, of, eq: 'back', put: { i: k + 1, w: say(w[k]) }, values: { loss: first }, views: { 'bars:weights': paint.weights(part), matrix: { lit: k < 13 ? [[k, k]] : null } }, say: `${k === m - 1 ? 'The last row has one unknown' : `Row ${k + 1} has one unknown left`}: the weight of ${paint.labels[k]} is ${say(w[k])}.` };
+      over = yield { phase: 'solve', step: ++step, of, eq: 'back', put: { k: k + 1, w_k: say(w[k]) }, values: { loss: first }, views: { 'bars:weights': paint.weights(part), matrix: { lit: k < 13 ? [[k, k]] : null } }, say: `${k === m - 1 ? 'The last row has one unknown' : `Row ${k + 1} has one unknown left`}: the weight of ${paint.labels[k]} is ${say(w[k])}.` };
     }
     const loss = errorOf(pack(w), X, y, n) + ridge * sizeOf(w), exact = triangleOf(shape, X, y, n, null, ridge).solve({ tol }).x, a = predict(pack(w), X, n), b = predict(pack(exact), X, n);
     let gap = 0;
     for (let i = 0; i < n; i++) gap = Math.max(gap, Math.abs(a[i] - b[i]));
     least = errorOf(pack(exact), X, y, n) + ridge * sizeOf(exact); step = parts + back + 1;
-    if (!over) over = yield { phase: 'solve', step: ++step, of, eq: 'normal', put: { J: say(loss) }, values: { loss }, say: L ? `All weights are known. The curve is at most ${say(gap, 2)} away from the one QR finds.` : `Rounding has spoiled the table. What is left of it gives a curve that is up to ${say(gap, 2)} away from the one QR finds.`, views: { plane: paint.plane(w), 'bars:weights': paint.weights(w), matrix: { lit: null } } };
+    if (!over) over = yield { phase: 'solve', step: ++step, of, eq: 'objective', put: { J: say(loss) }, values: { loss }, say: L ? `All weights are known. The curve is at most ${say(gap, 2)} away from the one QR finds.` : `Rounding has spoiled the table. What is left of it gives a curve that is up to ${say(gap, 2)} away from the one QR finds.`, views: { plane: paint.plane(w), 'bars:weights': paint.weights(w), matrix: { lit: null } } };
   } else {
     const top = 2 * greatestEigen(G, m), keep = look ? thin(params.rounds, 110) : () => true;
     let loss = first, kept = begin;
     for (const now of downhill(G, g, squares, begin, { first, top, ...params })) {
       const { round, slopes: r, slope, lost, end } = now;
       if (now.before) {
-        if (look && round <= 3) over = yield { phase: 'slope', step, of, eq: 'slope', put: { 'dJ/dw': say(r[1]) }, values: { loss }, say: `The error changes by ${say(r[1])} per unit of the weight of ${paint.labels[1]}${m > 2 ? `, and by ${say(r[m - 1])} for ${paint.labels[m - 1]}` : ''}.` };
+        if (look && round <= 3) over = yield { phase: 'slope', step, of, eq: 'slope', put: { '\\partial J / \\partial w_t': say(r[1]) }, values: { loss }, say: `The ${plainly} changes by ${say(r[1])} per unit of the weight of ${paint.labels[1]}${m > 2 ? `, and by ${say(r[m - 1])} for ${paint.labels[m - 1]}` : ''}.` };
         if (over) break;
         continue;
       }
@@ -350,7 +351,7 @@ function* train(input) {
       if (!look) { if (end || round % 64 === 0) over = yield { phase: 'step', step, of, values }; } else if (round <= 3 || keep(round) || end) {
         over = yield {
           phase: 'step', step, of, eq: 'step', put: { '\\rho': params.rate, L: say(top) }, values,
-          say: lost ? 'The steps are too long: the error grows instead of falling. The best weights so far are kept.' : `Round ${round}: the error is ${say(loss)}. The smallest possible one is ${say(scene.low)}.`,
+          say: lost ? `The steps are too long: the ${plainly} grows instead of falling. The best weights so far are kept.` : `Round ${round}: the ${plainly} is ${say(loss)}. The smallest possible one is ${say(scene.low)}.`,
           views: lost ? { plane: paint.plane(kept), 'bars:weights': paint.weights(kept) } : { plane: paint.plane(now.w), 'bars:weights': paint.weights(now.w), surface: scene.surface(false), flow: scene.flow(false) },
         };
       }
@@ -364,14 +365,14 @@ function* train(input) {
   const state = pack(w), loss = errorOf(state, X, y, n) + ridge * sizeOf(w), g1 = Math.min(Q, profile.end - 1), row = profile.who[g1], { best } = profile, behind = way !== 'qr' && loss > 1.01 * least + 1e-12 * (first + squares);
   if (over) return state;
   over = yield {
-    phase: 'errors', step: ++step, of, eq: 'left', put: { i: row + 1, e: say(profile.worst[g1]) }, values: { loss }, views: { series: profile.view(Q), plane: { ...paint.plane(w), lit: [paint.shown(row)] } },
+    phase: 'errors', step: ++step, of, eq: 'left', put: { i: row + 1, 'e_{(i)}': say(profile.miss[g1]) }, values: { loss }, views: { series: profile.view(Q), plane: { ...paint.plane(w), lit: [paint.shown(row)] } },
     say: profile.end <= Q ? `With ${n} rows and ${m} terms the curve can go through points. No row can be left out to test it.` : `Without the row at ${short(columns[show[0]])} = ${say(X[row * d + show[0]])} the best curve of degree ${Q} misses it by ${say(profile.worst[Q])}, the most of all rows.`,
   };
   if (over) return state;
   yield {
     phase: 'done', step: ++step, of, eq: 'objective', put: { J: say(loss) }, values: { loss }, views: { plane: { ...paint.plane(w), lit: null }, 'bars:weights': paint.weights(w) },
-    say: behind ? `The error is ${say(loss)}, and the best curve of degree ${Q} has ${say(least)}. Take ${walk ? 'more rounds' : 'QR'}, or terms with a smaller condition number.`
-      : profile.end <= Q ? `The error on the rows of the fit is ${say(loss)}. Take a lower degree or more rows.` : `Each row left out once, the error is ${say(profile.left[Q])} at degree ${Q}. ${best === Q ? 'No other degree does better.' : `Degree ${best} is the best with ${say(profile.left[best])}.`}`,
+    say: behind ? `The ${plainly} is ${say(loss)}, and the best curve of degree ${Q} has ${say(least)}. Take ${walk ? 'more rounds' : 'QR'}, or terms with a smaller condition number.`
+      : profile.end <= Q ? `The ${plainly} on the rows of the fit is ${say(loss)}. Take a lower degree or more rows.` : `Each row left out once, the error is ${say(profile.left[Q])} at degree ${Q}. ${best === Q ? 'No other degree does better.' : `Degree ${best} is the best with ${say(profile.left[best])}.`}`,
   };
   return state;
 }
@@ -466,6 +467,7 @@ const stream = {
     if (s.n && (last || m <= 60)) s.w = answerOf(s, !last);
     if (before !== null && n) s.loss = before; else if (s.w && n) s.loss = Math.max(0, lossFrom(s));       // the error on new rows, before they are taken in
     const frame = { phase: 'rows', values: { loss: s.loss } };
+    if (!n && look) frame.say = 'All rows of this part are held back for the test, so there is nothing new to learn from.';
     if (!look || !n) return frame;
     const few = Math.min(n, 800);
     s.paint ??= painter({ X: X.slice(0, few * shape.d), y: y.slice(0, few), n: few, d: shape.d, columns: L.columns, target: L.target, show: L.show }, shape, L.low, L.high);
@@ -516,10 +518,10 @@ export default {
   ],
   where: ['browser', 'server'],
   cost({ n, d, params, way, look }) {
-    const q = greatestDegree(d, params.degree, room(d, n)), m = countOf(d, q) + 1, pictures = look ? 4e7 + 6 * Math.min(n, 5000) * m * m + 200 * m * m * m * (m < 125 ? 1 : 0.2) + 150 * (n * (m + d * q) * 0.2 + 161 * (m + d * q) * 4) : 0;
-    const table = n * (6 * d * q + 4 * m), walk = params.rounds * (8 * m * m + 20 * m) + 60 * m * m * m + 400 * m * m;
+    const q = greatestDegree(d, params.degree, room(d, n)), m = countOf(d, q) + 1, pictures = look ? 1.6e8 + (way === 'qr' ? 0 : 1.5 * n * m * m) + 6 * Math.min(n, 5000) * m * m + 200 * m * m * m * (m < 125 ? 1 : 0.2) + 300 * (n * (m + d * q) * 0.2 + 161 * (m + d * q) * 4) : 0;
+    const table = n * (12 * d * q + 8 * m + 20), walk = params.rounds * (2 * m * m + 10 * m) + 12 * m * m * m + 100 * m * m;
     return {
-      ops: table + pictures + 1e5 + (way === 'qr' ? 9 * n * m * m + 60 * m * m * m : 3 * n * m * m + 40 * m * m * m + (way === 'descent' ? walk : 0)),
+      ops: table + pictures + 1e5 + (way === 'qr' ? 2.2 * n * m * m + 16 * m * m * m : n * m * m + 12 * m * m * m + (way === 'descent' ? walk : 0)),
       bytes: 2e6 + 8 * (900000 + 40 * m * m + 10 * n) + (look ? 1e7 + 80 * n + 3000 * 8 * m : 0),
     };
   },
