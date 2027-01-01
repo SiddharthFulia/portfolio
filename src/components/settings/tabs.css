@@ -9,7 +9,7 @@
 .hs-lead > .hs-top:has(.ov-host) { margin-bottom: 26px; }
 .vz > .hs-lead > .hs-top { margin-bottom: 16px; }
 .ov-two > * { min-width: 0; }
-.ov-table { min-height: 44px; margin-block: -7px; text-align: left; overflow-wrap: anywhere; border-radius: 8px; }
+.ov-table { min-width: 44px; min-height: 44px; margin-block: -7px; text-align: left; overflow-wrap: anywhere; border-radius: 8px; }
 @media (hover: hover) { .ov-table:hover { color: rgb(var(--accent-words-c)); text-decoration: underline; text-underline-offset: 4px; } }
 @media (min-width: 1024px) {
   .ov-server { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); align-items: end; }

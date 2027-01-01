@@ -290,6 +290,7 @@ function SettingsInner() {
   const refreshEvery = (fastest = 0) => (
     <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2 sm:justify-end">
       <span>Refresh every</span>
+      <span className="flex gap-2">
       <InputNumber
         aria-label="Refresh every"
         value={pollValue}
@@ -309,6 +310,7 @@ function SettingsInner() {
         ]}
         className="!w-[4.5rem]"
       />
+      </span>
       {pollMs < fastest && <span>Here every {fastest / 1000} s, never faster</span>}
     </div>
   )

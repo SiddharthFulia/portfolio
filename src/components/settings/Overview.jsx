@@ -52,7 +52,7 @@ export function DatabasePanel({ data, loading }) {
     <Box title="Database" note={data && (tables.length ? `${size(data.sizeBytes)} with ${count(all, 'row', 'rows')} in ${count(tables.length, 'table', 'tables')}` : size(data.sizeBytes))}>
       {!data ? <Pad><Waiting loading={loading} what="The numbers of the database" high="h-80" /></Pad> : (
         <Table
-          label="Tables of the database" rows={tables} id={(t) => t.name} start={['rows', 'desc']} tall={447} first={10} cards={520} empty="The database has no tables."
+          label="Tables of the database" rows={tables} id={(t) => t.name} start={['rows', 'desc']} tall={449} first={10} cards={520} empty="The database has no tables."
           columns={[
             { key: 'name', name: 'Table', sort: true, cell: (t) => <Button variant="bare" className="ov-table" title="See its rows" onClick={() => navigate({ search: '?tab=database' }, { state: { table: t.name, over: !wide } })}>{t.name}</Button> },
             { key: 'share', name: 'Against the largest', card: false, width: '32%', cell: (t) => <Meter part={t.rows / most} /> },
