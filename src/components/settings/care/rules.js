@@ -73,6 +73,14 @@ export function upFor(since, now = Date.now()) {
   return s < 60 ? 'under a minute' : s < 5400 ? count(Math.round(s / 60), 'minute', 'minutes') : s < 172800 ? count(Math.round(s / 3600), 'hour', 'hours') : count(Math.round(s / 86400), 'day', 'days')
 }
 
+/** One line while there is little room left, null: there is enough, or nobody knows. */
+export function fullSays(disk) {
+  const left = disk?.freeBytes
+  if (left == null || left >= 2 * GB) return null
+  const end = 'Clean something before it is full: a full disk takes the site down.'
+  return left <= 0 ? 'The disk is full. Clean something: a full disk takes the site down.' : left < MB ? `Less than 1 MB is free. ${end}` : `Only ${size(left)} ${/^1 /.test(size(left)) ? 'is' : 'are'} free. ${end}`
+}
+
 /* ── What can be cleaned ── */
 /** Worth a line: what is empty isn't, and a size nobody knows is. */
 export const worth = (item) => item.sizeBytes !== 0
@@ -166,15 +174,19 @@ export function jobTitle(job, items) {
 /** What the codes at the end of scripts/care.sh mean. The rest is said by the kind of the job. */
 const BY_CODE = {
   NOTHING_NEW: 'There was nothing newer to deploy', WENT_BACK: 'The deploy went back to the version from before',
-  NOT_READY: 'Nothing was deployed', NO_ROOM: 'Nothing was deployed, the disk is too full', NOT_FETCHED: 'Nothing was deployed, GitHub didn\'t answer',
-  NOT_ALL: 'Not all of it worked', DOWN: 'The server doesn\'t answer as it should',
+  NOT_FETCHED: 'Nothing was deployed, GitHub didn\'t answer',
+  NOT_ALL: 'Not all of it worked', NOT_UP: 'Not everything came up again', DOWN: 'The server doesn\'t answer as it should',
 }
+/** A deploy or a restart that changed nothing. */
+const UNTOUCHED = { NOT_READY: '', NO_ROOM: ', the disk is too full' }
+const byCode = ({ code, kind }) => (Object.hasOwn(UNTOUCHED, code) && ['deploy', 'restart'].includes(kind) ? `Nothing was ${kind}ed${UNTOUCHED[code]}` : Object.hasOwn(BY_CODE, code) ? BY_CODE[code] : null)
 /** Did it end in the middle, and not by coming to an end that is bad? */
-export const brokeOff = (job) => ['DIED', 'TOO_LONG', 'STOPPED', 'BROKE'].includes(job.code)
+export const brokeOff = (job) => ['DIED', 'TOO_LONG', 'STOPPED'].includes(job.code) || (job.code === 'BROKE' && job.kind !== 'deploy') // there it means: the way back didn't work out whole
 /** The one sentence over a job that is over. */
 export function jobEnd(job, items) {
   const got = job.freedBytes > 0 ? `${size(job.freedBytes)} got free` : null, one = job.ids?.length === 1 && job.ids[0] !== 'all'
-  if (BY_CODE[job.code]) return got ? `${BY_CODE[job.code]}, ${got}` : BY_CODE[job.code]
+  const code = byCode(job)
+  if (code) return got ? `${code}, ${got}` : code
   if (job.end === 'done') {
     switch (job.kind) {
       case 'clean': case 'empty-trash': return got ? `Done, ${got}` : 'Done, but no room got free'

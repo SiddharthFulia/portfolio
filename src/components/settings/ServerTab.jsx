@@ -1,11 +1,12 @@
 // Settings → Server tab: the version that runs and the newest one, the processes, and what
 // was done from here before. Deploying and restarting ask first, and the job they start
 // stands at the lower edge with its steps (care/Dock.jsx), also while the server is away.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { DownOutlined, ReloadOutlined } from '@ant-design/icons'
 import { openVault, readJob } from '../../api/care'
 import { Bone, Button } from '../ui'
 import Dock from './care/Dock'
+import Full from './care/Full'
 import Question from './care/Question'
 import { count, day, deployOrder, DOES, jobDid, moment, playingSays, restartOrder, size, statusOf, took, trouble, unsure, upFor, wellOf } from './care/rules'
 import Steps from './care/Steps'
@@ -82,6 +83,13 @@ function Processes({ care, job, away, busy, onAsk }) {
   )
 }
 
+/** Nothing has come yet. Takes it long, the server is at work, and that is said. */
+function Waiting() {
+  const [long, setLong] = useState(false)
+  useEffect(() => { const t = setTimeout(setLong, 6000, true); return () => clearTimeout(t) }, [])
+  return <><section className="hs-panel sv-wait"><Bone className="h-56" /><p role="status">{long && 'The server is still looking. While it works hard, this can take up to a minute.'}</p></section><Bone className="h-72" /><Bone className="h-40" /></>
+}
+
 /** One job of before. Its steps are only fetched when somebody opens it. */
 function Past({ job, items }) {
   const [lines, setLines] = useState(null), [wrong, setWrong] = useState(null)
@@ -117,7 +125,8 @@ function Before({ jobs, items }) {
   )
 }
 
-export default function ServerTab() {
+//   onStorage()   leads to the tab where the disk can be cleaned
+export default function ServerTab({ onStorage }) {
   const state = useCare(), { care, error, jobs, job, gone } = state, [order, setOrder] = useState(null), [mine, setMine] = useState(false), [asking, setAsking] = useState(false)
   const again = async () => { setAsking(true); await look(); setAsking(false) }
   const busy = !!(job && !job.end && !gone) || !!care?.busy, onAsk = (next) => { setMine(false); setOrder(next) }
@@ -125,10 +134,11 @@ export default function ServerTab() {
   const shut = error?.code === 'VAULT'
   return (
     <div className="hs">
+      <Full disk={care?.disk} onClean={care?.supported ? onStorage : null} />
       {shut && !care ? alone(<div role="alert" className="hs-state"><p className="hs-state-head">The vault is closed</p><p>Open it again to look after the server.</p><Button size="large" onClick={async () => { if (await openVault()) again() }}>Open the vault</Button></div>)
         : error?.code === 'OLD' ? alone(<Nothing head="This server can't do that yet">It can be deployed and restarted from here as soon as its next version runs.</Nothing>)
           : error && !care ? alone(<NoAnswer status={error.status === 404 ? 0 : error.status} what="These things" onAgain={again} />)
-            : !care ? <><Bone className="h-64" /><Bone className="h-72" /><Bone className="h-40" /></>
+            : !care ? <Waiting />
               : !care.supported ? alone(<Nothing head="Only on the Linux server">{care.why || 'The machine that answers here isn\'t the Linux server, so there is nothing to look after.'}</Nothing>)
                 : <>
                   <Lead care={care} error={state.away === null ? error : null} busy={busy} asking={asking} onAsk={onAsk} onAgain={again} />

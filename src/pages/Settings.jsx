@@ -17,6 +17,7 @@ import ScoreboardsTab from '../components/settings/ScoreboardsTab'
 import PlayersTab from '../components/settings/PlayersTab'
 import GamesTab from '../components/settings/GamesTab'
 import DiskUsage from '../components/settings/DiskUsage'
+import Full from '../components/settings/care/Full'
 import useCleaning from '../components/settings/care/useCleaning'
 import ApisTab from '../components/settings/ApisTab'
 import LabCopies from '../components/settings/LabCopies'
@@ -410,7 +411,7 @@ function SettingsInner() {
               key: 'storage',
               children: <div className="space-y-4">{refreshEvery()}<StorageCard data={diskStats} loading={diskLoading} onAsk={fetchDisk} /></div>,
             },
-            { key: 'server', children: <Suspense fallback={<CardSkeleton rows={6} />}><ServerTab /></Suspense> },
+            { key: 'server', children: <Suspense fallback={<CardSkeleton rows={6} />}><ServerTab onStorage={() => setTab('storage')} /></Suspense> },
             {
               key: 'visualize',
               children: <VisualizeTab pollMs={pollMs} refresh={refreshEvery(VISUALIZE_MIN_MS)} />,
@@ -925,7 +926,7 @@ const BUCKET_ICON = {
 }
 
 function StorageCard({ data, loading, onAsk }) {
-  const { cleaning, foot } = useCleaning({ usage: data?.usage, onAsk })
+  const { cleaning, disk: room, foot } = useCleaning({ usage: data?.usage, onAsk })
   if (!data) {
     return (
       <div className="space-y-4">
@@ -958,6 +959,7 @@ function StorageCard({ data, loading, onAsk }) {
                 <div className="text-sm font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] mt-0.5">{fmtBytes(disk.freeBytes)}</div>
               </div>
             </div>
+            <Full disk={room} />
             <DiskUsage disk={disk} usage={usage} size={fmtBytes} onAsk={onAsk} care={cleaning} />
           </div>
         ) : (

@@ -59,5 +59,5 @@ export default function useCleaning({ usage, onAsk }) {
       <Question order={order} onDone={() => { setMine(true); setChosen(new Set()) }} onClose={() => setOrder(null)} />
     </>
   )
-  return { foot, cleaning: on ? { items, gone, chosen, choose, busy, turn: ended, ask: (some) => ask(cleanOrder(some)), order: ask } : null }
+  return { foot, disk: care?.disk, cleaning: on ? { items, gone, chosen, choose, busy, turn: ended, ask: (some) => ask(cleanOrder(some)), order: ask } : null }
 }

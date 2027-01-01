@@ -2,6 +2,11 @@
    Calm rows with one button each, and the job at work at the lower edge. */
 :root, [data-theme="dark"] { --cr-good: color-mix(in srgb, var(--cat-game) 52%, rgb(var(--ink-1-c))); --cr-bad: color-mix(in srgb, var(--rose) 55%, rgb(var(--ink-1-c))); }
 
+/* ── Nearly full ── */
+.cr-full { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--cr-bad) 45%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--cr-bad) 9%, transparent); font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-1-c)); }
+.cr-full svg { flex: none; color: var(--cr-bad); }
+.cr-full p { flex: 1 1 14rem; }
+
 /* ── What can go, in its row ── */
 .cr-lines { margin-top: 8px; }
 .cr-lines > li + li { border-top: 1px solid var(--line); }
@@ -127,5 +132,7 @@
 .sv-steps { padding: 0 0 12px 26px; }
 @media (min-width: 640px) { .sv-process dl { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .sv-process { grid-template: "name status facts do" auto / minmax(0, 4fr) 8.25rem minmax(0, 6fr) auto; gap: 12px 24px; } }
+.sv-wait { padding: 20px; }
+.sv-wait p { min-height: 1.5em; margin-top: 12px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 .sv-shut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 20px; }
 .sv-shut .ant-btn.ant-btn { min-height: 44px; margin: 0; }
