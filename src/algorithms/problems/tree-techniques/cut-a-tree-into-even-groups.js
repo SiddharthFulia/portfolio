@@ -50,7 +50,7 @@ export default {
   },
   examples: [
     { in: { ropes: [[5, 2], [0, 5], [1, 0], [5, 6], [1, 4], [3, 6], [7, 1]] }, out: 2, why: 'Untie 5 and 6 and also 0 and 5. The groups are 3 and 6, then 2 and 5, and the other four. Four groups of two are not possible: 4 and 7 both hang on climber 1 alone.' },
-    { in: { ropes: [[1, 0], [1, 2]] }, out: -1, why: 'Three climbers never fall into even groups.' },
+    { in: { ropes: [[3, 5], [5, 0], [0, 6], [6, 2], [0, 4], [1, 4]] }, out: -1, why: 'Seven climbers never fall into even groups, however they are tied together.' },
     { in: { ropes: [[2, 0], [2, 1], [2, 3]] }, out: 0, why: 'Whoever unties climber 0, 1 or 3 leaves that one alone. But the four together are an even group already.' },
   ],
   limits: [
@@ -448,7 +448,7 @@ function mostUntied(ropes) {
   ],
   mistakes: [
     { title: 'Half the climbers, less one', text: 'Groups of two would be best, but the ropes decide whether that works. Two climbers who hang on the same one can never be in two groups of two with that one.', wrong: 'Takes it for granted that pairs are possible', shows: { ropes: [[2, 0], [2, 1], [2, 3]] } },
-    { title: 'Forgetting the odd party', text: 'With five climbers there are ropes with two behind them, and the count is not 0. But on the other side three are left, and no cut mends that. Look at the whole number first.', wrong: 'Does not ask whether the number is odd', shows: { ropes: [[1, 0], [1, 2]] } },
+    { title: 'Forgetting the odd party', text: 'With five climbers there are ropes with two behind them, and the count is not 0. But on the other side three are left, and no cut mends that. Look at the whole number first.', wrong: 'Does not ask whether the number is odd', shows: { ropes: [[0, 2], [2, 4], [0, 1], [0, 3]] } },
     { title: 'Counting climber 0 as well', text: 'With an even party the number of climber 0 is even too. But there is no rope above this one. Count only the others, or take one off in the end.', wrong: 'Counts one rope too many', shows: { ropes: [[1, 0]] } },
     { title: 'Being afraid of the order', text: 'Somebody unties a rope and then counts everybody anew, because the numbers above have changed. They have, but only by an even number. Whether they are odd or even stays as it was.' },
   ],
