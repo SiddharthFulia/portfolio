@@ -258,6 +258,17 @@ def random_walk(i, seed, noise):
     return i[:, None], hidden + noise * Chance(seed, 'noise').normal(i), ['time'], None, hidden
 
 
+def track(i, seed, noise):
+    u, w = Chance(seed, 'push').normal(i), Chance(seed, 'drift').normal(i)
+    place, speed, hidden = 0.0, 2.0, np.zeros((len(i), 2))
+    for t in range(len(i)):
+        if t:
+            place += speed + 0.3 * (0.5 * u[t] + w[t] * 0.28867513459481287)
+            speed += 0.3 * u[t]
+        hidden[t] = place, speed
+    return i[:, None], hidden[:, 0] + noise * Chance(seed, 'noise').normal(i), ['second'], None, hidden
+
+
 def weather(i, seed, noise):
     change, show = [[0.8, 0.15, 0.05], [0.3, 0.5, 0.2], [0.15, 0.35, 0.5]], [[0.7, 0.25, 0.05], [0.3, 0.45, 0.25], [0.05, 0.25, 0.7]]
     s, o = Chance(seed, 'state').even(i), Chance(seed, 'seen').even(i)
@@ -268,6 +279,54 @@ def weather(i, seed, noise):
             at = draw(s[t], change[at])
         X[t, 0], y[t] = draw(o[t], show[at]), at
     return X, y, ['what a friend did'], ['sun', 'clouds', 'rain']
+
+
+def dice(i, seed, noise):
+    s, o = Chance(seed, 'state').even(i), Chance(seed, 'seen').even(i)
+    loaded, y = 0, np.zeros(len(i))
+    for t in range(len(i)):
+        if t:
+            loaded = (0 if s[t] < 0.1 else 1) if loaded else int(s[t] < 0.05)
+        y[t] = loaded
+    return np.where(y == 1, np.where(o < 0.5, 5, np.floor((o - 0.5) * 10)), np.floor(6 * o))[:, None], y, ['roll'], ['fair', 'loaded']
+
+
+FIELDS = {
+    'spiral': (['x', 'y'], [[2, 0], [0, 1.5], [-1, -1], [1.2, -1.6]], lambda x, y: (-0.15 * x - 1.2 * y, 1.2 * x - 0.15 * y)),
+    'pendulum': (['angle', 'speed'], [[0.6, 0], [1.4, 0], [-2.2, 0], [2.8, 0]], lambda x, y: (y, -1.5 * sin_turn(x / TWO_PI) - 0.15 * y)),
+    'predator-prey': (['prey', 'predators'], [[2, 1.4], [2, 1], [3, 2], [4, 1.5]], lambda x, y: (x - 0.5 * x * y, 0.4 * x * y - 0.8 * y)),
+}
+
+
+def _paths(field):
+    names, starts, change = FIELDS[field]
+
+    def maker(i, seed, noise):
+        n = len(i)
+        per = -(-n // 4)
+        gap = 12 / (per - 1)
+        h = gap / 20
+        half, sixth = 0.5 * h, h / 6
+        x, y = np.array(starts, dtype=np.float64).T
+        at = np.empty((per, 4, 2))
+        for k in range(per):
+            for _ in range(20 if k else 0):
+                a1, b1 = change(x, y)
+                a2, b2 = change(x + half * a1, y + half * b1)
+                a3, b3 = change(x + half * a2, y + half * b2)
+                a4, b4 = change(x + h * a3, y + h * b3)
+                x, y = x + sixth * (a1 + 2 * a2 + 2 * a3 + a4), y + sixth * (b1 + 2 * b2 + 2 * b3 + b4)
+            at[k] = np.stack([x, y], 1)
+        k, p = i % per, i // per
+        hidden = at[k, p]
+        X = np.stack([k * gap, hidden[:, 0] + noise * Chance(seed, 'a').normal(i), hidden[:, 1] + noise * Chance(seed, 'b').normal(i)], 1)
+        return X, p, ['time', *names], ['path 1', 'path 2', 'path 3', 'path 4'], hidden
+    return maker
+
+
+def ring_of_eight(i, seed, noise):
+    k = i % 8
+    return np.stack([2 * cos_turn(k / 8) + noise * Chance(seed, 'a').normal(i), 2 * sin_turn(k / 8) + noise * Chance(seed, 'b').normal(i)], 1), k, ['x', 'y'], _letters(8)
 
 
 def ratings(i, seed, noise):
@@ -306,7 +365,9 @@ MADE = {
     'counts': (counts, 200, 0), 'flats': (flats, 60, 120), 'blobs': (blobs, 300, 1), 'blobs-stretched': (blobs_stretched, 300, 0.8), 'blobs-density': (blobs_density, 300, 1),
     'strays': (strays, 300, 1), 'moons': (moons, 300, 0.1), 'circles': (circles, 300, 0.06), 'spirals': (spirals, 500, 0.02), 'xor': (xor, 300, 0.05),
     'swiss-roll': (swiss_roll, 800, 0.2), 's-curve': (s_curve, 800, 0.03), 'mixed-signals': (mixed_signals, 500, 0.05), 'series': (series, 192, 2),
-    'random-walk': (random_walk, 200, 1.5), 'weather': (weather, 300, 0), 'ratings': (ratings, 900, 0.3), 'line-large': (line_large, 10000, 1),
+    'random-walk': (random_walk, 200, 1.5), 'track': (track, 200, 6), 'weather': (weather, 300, 0), 'dice': (dice, 600, 0), 'ring-of-eight': (ring_of_eight, 400, 0.1),
+    'spiral-path': (_paths('spiral'), 240, 0.05), 'pendulum': (_paths('pendulum'), 240, 0.05), 'predator-prey': (_paths('predator-prey'), 240, 0.05),
+    'ratings': (ratings, 900, 0.3), 'line-large': (line_large, 10000, 1),
     'moons-large': (moons, 10000, 0.15), 'blobs-large': (blobs_large, 10000, 1), 'mixture-large': (mixture_large, 10000, 1),
 }
 

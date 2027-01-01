@@ -40,8 +40,9 @@ export const sets = [
   made('blobs-stretched', 'Stretched blobs', 'clustering', 300, 2, 3, 0.8, 'Three long, leaning groups. Methods that measure plain distance cut them across.', { also: ['classification'] }),
   made('blobs-density', 'Blobs of different density', 'clustering', 300, 2, 3, 1, 'A tight group, a middle one and a wide one. No single distance suits all three.', { also: ['classification', 'anomaly'] }),
   made('strays', 'Two groups with strays', 'anomaly', 300, 2, 2, 1, 'Two groups, and one point in twenty thrown anywhere. The label says which points are strays.', { also: ['clustering'] }),
-  made('moons', 'Two moons', 'classification', 300, 2, 2, 0.1, 'Two half circles that reach into each other. No straight line can separate them.', { also: ['clustering'] }),
+  made('moons', 'Two moons', 'classification', 300, 2, 2, 0.1, 'Two half circles that reach into each other. No straight line can separate them.', { also: ['clustering', 'generation'] }),
   made('circles', 'Two rings', 'classification', 300, 2, 2, 0.06, 'A ring inside a ring. Easy as soon as the distance to the middle is known.', { also: ['clustering', 'reduction'] }),
+  made('ring-of-eight', 'Ring of eight groups', 'generation', 400, 2, 8, 0.1, 'Eight small groups on a circle. The usual test whether a model that makes things forgets some of the groups.', { also: ['clustering', 'classification'] }),
   made('spirals', 'Two spirals', 'classification', 500, 2, 2, 0.02, 'Two arms wound around each other. A hard test for a border that has to bend many times.', { also: ['clustering'] }),
   made('xor', 'Four corners (XOR)', 'classification', 300, 2, 2, 0.05, 'Opposite corners belong together. One straight line is right only half of the time.'),
   // Shapes folded into three dimensions, and mixed signals
@@ -51,7 +52,12 @@ export const sets = [
   // One after the other in time
   made('series', 'Season and trend', 'sequence', 192, 1, 0, 2, 'Sixteen years of monthly visitors: a slow rise, a yearly rhythm and noise.', { also: ['regression'] }),
   made('random-walk', 'Noisy walk', 'sequence', 200, 1, 0, 1.5, 'Something wanders, and every measurement of its place is off. The true places are in `hidden`.'),
+  made('track', 'Noisy track', 'sequence', 200, 1, 0, 6, 'Something moves at a speed that changes by chance, measured every second. True place and speed are in `hidden`.'),
   made('weather', 'Hidden weather', 'sequence', 300, 1, 3, 0, 'What a friend did each day, from which the weather is to be guessed. y holds the true weather.'),
+  made('dice', 'Fair die and loaded die', 'sequence', 600, 1, 2, 0, 'Rolls of a die that is secretly exchanged for a loaded one now and then. y says which die it was.', { rowsFrom: 50 }),
+  made('spiral-path', 'Four points on a spiral', 'sequence', 240, 3, 4, 0.05, 'Four points that turn around the middle and fall towards it. Time jumps back to 0 where a new path begins.', { rowsFrom: 40, rowsTo: 5000 }),
+  made('pendulum', 'A pendulum with friction', 'sequence', 240, 3, 4, 0.05, 'Angle and speed of a pendulum, let go from four heights. The true states are in `hidden`.', { rowsFrom: 40, rowsTo: 5000 }),
+  made('predator-prey', 'Predators and prey', 'sequence', 240, 3, 4, 0.05, 'Two kinds of animals: more prey feeds more predators, more predators leave less prey. Four starts.', { rowsFrom: 40, rowsTo: 5000 }),
   // People and films
   made('ratings', 'Film ratings', 'recommend', 900, 2, 0, 0.3, 'Sixty people gave stars to some of forty invented films. Two hidden tastes explain most of it.', { rowsFrom: 200, rowsTo: 2400 }),
   // The same in large

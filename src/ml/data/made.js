@@ -17,11 +17,13 @@ function rows(n, d, put) {
 
 // Groups in the plane. Each group: middle x, y, then the 2 × 2 table that turns a round cloud into its shape.
 // `of`: which group row i belongs to; the groups take turns, so any part of the set holds all of them.
-function groups(n, seed, noise, list, of) {
+// truth.groups: the mixture itself, for comparing: the share of the rows, the middle and the covariance of each group.
+function groups(n, seed, noise, list, of, shares = list.map(() => 1 / list.length)) {
   const a = chance(seed, 'a'), b = chance(seed, 'b')
   return {
     columns: ['x', 'y'],
     target: oneOf('group', letters(list.length)),
+    truth: { groups: list.map(([x, y, a1, a2, b1, b2], k) => { const s = noise * noise, c = s * (a1 * b1 + a2 * b2); return { share: shares[k], mean: [x, y], cov: [[s * (a1 * a1 + a2 * a2), c], [c, s * (b1 * b1 + b2 * b2)]] } }) },
     ...rows(n, 2, (i, row) => {
       const k = of(i), g = list[k], u = a.normal(i) * noise, v = b.normal(i) * noise
       row[0] = g[0] + (g[2] * u + g[3] * v)
@@ -42,6 +44,35 @@ const WEIGHTS = [3, -2, 0, 0, 1.5, 0, -0.5, 0, 0.8, 0.25]
 
 // Three columns say how large a flat is, three how far away, one how old, and five say nothing about its rent.
 const FLAT = ['floor area (m²)', 'rooms', 'windows', 'minutes to the centre', 'minutes to work', 'stops to the centre', 'age of the house', 'storey', 'house number', 'letters in the street name', 'day of the advert', 'photos in the advert']
+
+// Movements by a differential equation: names of the two states, how they change, and where the four paths begin.
+const FIELDS = {
+  'spiral-path': { names: ['x', 'y'], truth: { field: 'spiral', fall: 0.15, turn: 1.2 }, starts: [[2, 0], [0, 1.5], [-1, -1], [1.2, -1.6]], change: (x, y) => [-0.15 * x - 1.2 * y, 1.2 * x - 0.15 * y] },
+  pendulum: { names: ['angle', 'speed'], truth: { field: 'pendulum', pull: 1.5, friction: 0.15 }, starts: [[0.6, 0], [1.4, 0], [-2.2, 0], [2.8, 0]], change: (x, y) => [y, -1.5 * sinTurn(x / 6.283185307179586) - 0.15 * y] },
+  'predator-prey': { names: ['prey', 'predators'], truth: { field: 'predator-prey', birth: 1, eaten: 0.5, fed: 0.4, death: 0.8 }, starts: [[2, 1.4], [2, 1], [3, 2], [4, 1.5]], change: (x, y) => [x - 0.5 * x * y, 0.4 * x * y - 0.8 * y] },
+}
+// Four paths one after the other, 12 units of time each, worked out with 20 steps of Runge and Kutta between two points.
+function paths(id, n, seed, noise) {
+  const { names, truth, starts, change } = FIELDS[id], a = chance(seed, 'a'), b = chance(seed, 'b')
+  const per = Math.ceil(n / 4), gap = 12 / (per - 1), h = gap / 20, half = 0.5 * h, sixth = h / 6
+  const hidden = new Float64Array(2 * n)
+  let x = 0, y = 0
+  const made = rows(n, 3, (i, row) => {
+    const k = i % per, p = Math.floor(i / per)
+    if (!k) [x, y] = starts[p]
+    else {
+      for (let s = 0; s < 20; s++) {
+        const [a1, b1] = change(x, y), [a2, b2] = change(x + half * a1, y + half * b1), [a3, b3] = change(x + half * a2, y + half * b2), [a4, b4] = change(x + h * a3, y + h * b3)
+        x += sixth * (a1 + 2 * a2 + 2 * a3 + a4)
+        y += sixth * (b1 + 2 * b2 + 2 * b3 + b4)
+      }
+    }
+    hidden[2 * i] = x; hidden[2 * i + 1] = y
+    row[0] = k * gap; row[1] = x + noise * a.normal(i); row[2] = y + noise * b.normal(i)
+    return p
+  })
+  return { columns: ['time', ...names], target: oneOf('path', ['path 1', 'path 2', 'path 3', 'path 4']), hidden, truth, ...made }
+}
 
 const PEOPLE = ('Aarav Ada Amina Anders Anika Arjun Astrid Ayo Beatriz Bilal Carla Chen Chidi Clara Dana Diego Elif Emil Esra Farah Finn Freya Gita Hana '
   + 'Hugo Ines Ivan Jaya Jonas Jun Kavya Kofi Lars Leila Linh Lucia Mads Maya Mei Milan Nadia Nils Noor Olga Omar Paulo Priya Quinn Rafael Ravi '
@@ -109,8 +140,16 @@ const MAKERS = {
   },
   blobs: (n, seed, noise) => groups(n, seed, noise, THREE, (i) => i % 3),
   'blobs-stretched': (n, seed, noise) => groups(n, seed, noise, LONG, (i) => i % 3),
-  'blobs-density': (n, seed, noise) => groups(n, seed, noise, DENSE, (i) => (i % 10 < 4 ? 0 : i % 10 < 7 ? 1 : 2)),
+  'blobs-density': (n, seed, noise) => groups(n, seed, noise, DENSE, (i) => (i % 10 < 4 ? 0 : i % 10 < 7 ? 1 : 2), [0.4, 0.3, 0.3]),
   'blobs-large': (n, seed, noise) => groups(n, seed, noise, SIX, (i) => i % 6),
+  'ring-of-eight': (n, seed, noise) => {
+    const a = chance(seed, 'a'), b = chance(seed, 'b')
+    return {
+      columns: ['x', 'y'], target: oneOf('group', letters(8)),
+      truth: { groups: letters(8).map((_, k) => ({ share: 0.125, mean: [2 * cosTurn(k / 8), 2 * sinTurn(k / 8)], cov: [[noise * noise, 0], [0, noise * noise]] })) },
+      ...rows(n, 2, (i, row) => { const k = i % 8; row[0] = 2 * cosTurn(k / 8) + noise * a.normal(i); row[1] = 2 * sinTurn(k / 8) + noise * b.normal(i); return k }),
+    }
+  },
   strays: (n, seed, noise) => {
     const a = chance(seed, 'a'), b = chance(seed, 'b')
     return {
@@ -227,6 +266,22 @@ const MAKERS = {
     const made = rows(n, 1, (i, row) => { at += 0.5 * s.normal(i); hidden[i] = at; row[0] = i; return at + noise * e.normal(i) })
     return { columns: ['time'], target: number('measured place'), hidden, truth: { step: 0.5, noise }, ...made }
   },
+  // A speed that is pushed at random moves a place. The two pushes of a step are those of the exact solution: covariance push² [[1/3, 1/2], [1/2, 1]].
+  track: (n, seed, noise) => {
+    const a = chance(seed, 'push'), b = chance(seed, 'drift'), e = chance(seed, 'noise')
+    const hidden = new Float64Array(2 * n), push = 0.3
+    let place = 0, speed = 2
+    const made = rows(n, 1, (i, row) => {
+      if (i) {
+        const u = a.normal(i)
+        place += speed + push * (0.5 * u + b.normal(i) * 0.28867513459481287)
+        speed += push * u
+      }
+      hidden[2 * i] = place; hidden[2 * i + 1] = speed; row[0] = i
+      return place + noise * e.normal(i)
+    })
+    return { columns: ['second'], target: number('measured place, metres'), hidden, truth: { push, noise }, ...made }
+  },
   weather: (n, seed) => {
     const s = chance(seed, 'state'), o = chance(seed, 'seen')
     const change = [[0.8, 0.15, 0.05], [0.3, 0.5, 0.2], [0.15, 0.35, 0.5]], show = [[0.7, 0.25, 0.05], [0.3, 0.45, 0.25], [0.05, 0.25, 0.7]]
@@ -236,6 +291,20 @@ const MAKERS = {
     return {
       columns: [oneOf('what a friend did', seen)], target: oneOf('weather', states), truth: { start: [1, 0, 0], change, show },
       ...rows(n, 1, (i, row) => { if (i) at = draw(s.even(i), change[at]); row[0] = draw(o.even(i), show[at]); return at }),
+    }
+  },
+  dice: (n, seed) => {
+    const s = chance(seed, 'state'), o = chance(seed, 'seen')
+    let loaded = 0
+    return {
+      columns: [oneOf('roll', ['1', '2', '3', '4', '5', '6'])], target: oneOf('die', ['fair', 'loaded']),
+      truth: { start: [1, 0], change: [[0.95, 0.05], [0.1, 0.9]], show: [Array(6).fill(1 / 6), [0.1, 0.1, 0.1, 0.1, 0.1, 0.5]] },
+      ...rows(n, 1, (i, row) => {
+        if (i) { const u = s.even(i); loaded = loaded ? (u < 0.1 ? 0 : 1) : u < 0.05 ? 1 : 0 }
+        const u = o.even(i)
+        row[0] = loaded ? (u < 0.5 ? 5 : Math.floor((u - 0.5) * 10)) : Math.floor(6 * u)
+        return loaded
+      }),
     }
   },
   ratings: (n, seed, noise) => {
@@ -283,6 +352,7 @@ const MAKERS = {
   },
 }
 MAKERS['moons-large'] = MAKERS.moons
+for (const id of Object.keys(FIELDS)) MAKERS[id] = (n, seed, noise) => paths(id, n, seed, noise)
 
 export function make(id, title, { rows: n, seed, noise }) {
   const { put, ...made } = MAKERS[id](n, seed, noise)
@@ -292,7 +362,7 @@ export function make(id, title, { rows: n, seed, noise }) {
 // The rows of a set one at a time, without the set: put(i, row) writes the columns of row i and gives back its y, the same bits as in make().
 // Only for sets whose rows stand alone, not for a walk or the weather. Chance repeats after 2^32 draws, line-large after 107 million rows.
 export function makePart(id, { seed = 1, noise }) {
-  if (['random-walk', 'weather', 'ratings', 'mixed-signals'].includes(id)) throw new Error(`The rows of ${id} hang together.`)
+  if (['random-walk', 'track', 'weather', 'dice', 'ratings', 'mixed-signals'].includes(id) || id in FIELDS) throw new Error(`The rows of ${id} hang together.`)
   const { put, X, y, n, ...made } = MAKERS[id](0, seed, noise)
   const { columns, target, d, classes } = shape({ X, y, n, ...made })
   return { columns, target, d, classes, put }
