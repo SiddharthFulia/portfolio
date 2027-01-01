@@ -11,7 +11,7 @@ export default {
     'You want to predict a number from several columns, for example the rent of a flat from its size, its age and its way to the centre. Linear regression gives each column a weight. With few rows, or with columns that say nearly the same, those weights follow the chance in the rows.',
     'Ridge regression makes large weights cost something. It adds the squares of all weights, times a number λ, to the error. A weight grows only as long as it takes away more error than it costs.',
     'No weight becomes exactly 0. What shrinks most are the directions in which the rows hardly differ, because there the rows say least. Columns that say the same share one weight between them.',
-    'You accept a little more error on the known rows for less error on new ones. In 20 draws of 60 flats the typical error on 20,000 new flats fell from 134.5 to 130.8 with λ = 0.1. No model can get below 120, because that much is chance.',
+    'You accept a little more error on the known rows for less error on new ones. In 20 draws of 60 flats the typical error on 20,000 new flats fell from 134.5 to 130.8 with λ = 0.1. No model can get much below 120, because that much is chance.',
   ],
   phases: [
     { id: 'start', title: 'Start', say: 'Every column and the answer get mean 0 and deviation 1, so that one penalty is fair to all. All weights are 0, and the loss is half the variance of the answer: 0.5.', eq: ['objective'] },
@@ -134,7 +134,7 @@ answer = model.predict(X)`,
     same: 'exact',
     near: 1e-11,
   },
-  stage: { sets: ['flats', 'line', 'concrete', 'line-large'], set: 'flats', way: 'svd', show: [0, 1], views: ['plane', 'bars:kept', 'bars', 'series', 'surface', 'values'], params: { strength: 0.1 } },
+  stage: { names: { values: { loss: 'Loss', penalty: 'Price of the weights' } }, sets: ['flats', 'line', 'concrete', 'line-large'], set: 'flats', way: 'svd', show: [0, 1], views: ['plane', 'bars:kept', 'bars', 'series', 'surface', 'values'], params: { strength: 0.1 } },
   large: { server: 'line-large' },
   related: ['linear-regression', 'lasso', 'elastic-net', 'early-stopping', 'bayesian-linear-regression', 'kernel-ridge'],
   sources: [

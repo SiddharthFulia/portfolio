@@ -141,7 +141,7 @@ function painter({ X, y, n, d, k, columns, names, show }, S, Z) {
     length(mistakes, length, { gamma, far }) {
       if (size.at[size.at.length - 1] !== mistakes) { size.at.push(mistakes); size.y.push(length); }
       const keep = size.at.length > 160 ? thin(size.at.length - 1, 160) : () => true, at = size.at.filter((_, q) => keep(q)), end = Math.max(10, mistakes * 1.15), grid = Array.from({ length: 41 }, (_, q) => (end * q) / 40);
-      const list = [{ label: 'this run', x: at, y: size.y.filter((_, q) => keep(q)), tone: 'main' }, { label: 'at most R √M', x: grid, y: grid.map((q) => Math.sqrt(far * q)), tone: 'bad', dash: true }];
+      const list = [{ label: 'this run', x: at, y: size.y.filter((_, q) => keep(q)), tone: 'main' }, { label: k === 2 ? 'at most R √M' : 'at most R √(2M)', x: grid, y: grid.map((q) => Math.sqrt(far * q)), tone: 'bad', dash: true }];
       if (gamma > 0) list.push({ label: 'at least γ M', x: grid, y: grid.map((q) => gamma * q), tone: 'good', dash: true });
       return { title: 'Length of the weights', x: grid, lines: list, axes: { x: 'mistakes M', y: 'length' } };
     },
@@ -206,7 +206,7 @@ function* train(input) {
     for (let r = 0; r < Math.min(rounds, 12); r++) for (const i of order0 ? order0.shuffle(Int32Array.from(seenRows)) : seenRows) if (ahead.see(Z, i * d, y[i]) && ahead.mistakes === 1) start.set(ahead.W);
     paint.choose(ahead.W);
     const views = { plane: paint.plane(answer(), true), 'series:right': paint.wrong(0, first.accuracy, first.accuracy, first.accuracy), 'series:length': paint.length(0, 0, gap), matrix: paint.weights(W), ...paint.bowl(W, true, { end: ahead.W, start }) };
-    if (yield { phase: 'start', step: 0, of, eq: 'score', put: { 'z_k': 0 }, values: first, views, say: `All weights are 0, and every row has the score 0. ${n} rows will now come one after the other, ${params.shuffle ? 'in a new order each round' : 'always in the same order'}.` }) return answer();
+    if (yield { phase: 'start', step: 0, of, eq: 'score', put: { 'z_{ik}': 0 }, values: first, views, say: `All weights are 0, and every row has the score 0. ${n} rows will now come one after the other, ${params.shuffle ? 'in a new order each round' : 'always in the same order'}.` }) return answer();
   } else if (yield { phase: 'start', step: 0, of, values: first }) return answer();
 
   let shown = 0, work = 0;
@@ -227,7 +227,7 @@ function* train(input) {
         if (near) {
           // the scores before the change are still in go.z
           const z = go.z, text = k === 2 ? `Its score is ${say(z[1])}, and ${z[1] > 0 ? 'above' : 'below'} 0 means ${short(names[z[1] > 0 ? 1 : 0])}` : `${short(names[own])} scores ${say(z[own])}, the strongest other class is ${short(names[go.rival])} with ${say(z[go.rival])}`;
-          if (yield { phase: 'ask', step: go.t, of, eq: 'score', put: { 'z_k': say(k === 2 ? z[1] : z[own]) }, values: { ...last0(), mistakes: wrong ? go.mistakes - 1 : go.mistakes }, views: { plane: { lit: paint.lit(r) } }, say: k === 2 && z[1] === 0 ? `Row ${number(r)} is ${short(names[own])}. Its score is exactly 0. That decides nothing, so it counts as wrong.` : `Row ${number(r)} is ${short(names[own])}. ${text}: ${wrong ? (z[own] === z[go.rival] ? 'a tie, which counts as wrong' : 'wrong') : 'right, and nothing changes'}.` }) { stop = true; break; }
+          if (yield { phase: 'ask', step: go.t, of, eq: 'score', put: { 'z_{ik}': say(k === 2 ? z[1] : z[own]) }, values: { ...last0(), mistakes: wrong ? go.mistakes - 1 : go.mistakes }, views: { plane: { lit: paint.lit(r) } }, say: k === 2 && z[1] === 0 ? `Row ${number(r)} is ${short(names[own])}. Its score is exactly 0. That decides nothing, so it counts as wrong.` : `Row ${number(r)} is ${short(names[own])}. ${text}: ${wrong ? (z[own] === z[go.rival] ? 'a tie, which counts as wrong' : 'wrong') : 'right, and nothing changes'}.` }) { stop = true; break; }
         }
         if (wrong && told) {
           const old = go.z[own] - go.z[go.rival], z = new Float64Array(k), c = go.rival;
@@ -271,10 +271,10 @@ function* train(input) {
     for (let i = 0; i < n; i++) { const c = scoresOf(state.W, Z, i * d, d, k, y[i], go.z); least = Math.min(least, k === 2 ? (go.z[y[i]] - go.z[c]) / 2 : go.z[y[i]] - go.z[c]); }
     gap = { ...gap, gamma: least / lengthOf(state.W, k) };
   }
-  const limit = gap.gamma > 0 ? gap.far / gap.gamma ** 2 : 0, R = Math.sqrt(gap.far);
+  const limit = gap.gamma > 0 ? gap.far / gap.gamma ** 2 : 0, R = Math.sqrt(gap.far / (k === 2 ? 1 : 2));       // far is the longest φ squared: with more classes that is 2R²
   if (yield {
     phase: 'bound', step: go.t, of, eq: 'bound', put: gap.gamma > 0 ? { R: say(R), gamma: say(gap.gamma) } : { R: say(R) }, values, views: { 'series:length': paint.length(go.mistakes, lengthOf(W, k), gap), plane: { lit: null } },
-    say: gap.gamma > 0 ? `${gap.sure ? 'The widest gap between the classes is' : 'The gap is at least'} ${say(gap.gamma)}, and no row is longer than ${say(R)}. So at most ${limit < 1e6 ? Math.floor(limit) : say(limit)} mistakes were possible. There were ${go.mistakes}.`
+    say: gap.gamma > 0 ? `${gap.sure ? 'The widest gap between the classes is' : 'The gap is at least'} ${say(gap.gamma)}, and no row is longer than ${say(R)}. ${k === 2 ? 'So at most' : 'By 2R²/γ² at most'} ${limit < 1e6 ? Math.floor(limit) : say(limit)} mistakes were possible. There were ${go.mistakes}.`
       : gap.sure ? `${k === 2 ? 'No straight line' : 'No set of weights'} separates all rows. The mistakes never end, but the length of the weights stays below R times the root of their number.` : 'It was not found out in time whether the classes can be separated. Without that there is no bound on the mistakes.',
   }) return state;
   yield {
@@ -293,7 +293,7 @@ const stream = {
     const on = params.scale, m = k * (d + 1);
     return { d, k, way, names, columns, show, mean: on ? Float64Array.from(stats.mean) : new Float64Array(d), scale: on ? Float64Array.from(stats.scale, (s) => (s > 0 ? s : 1)) : new Float64Array(d).fill(1), shuffle: params.shuffle, W: new Float64Array(m), U: new Float64Array(m), best: new Float64Array(m), t: 0, mistakes: 0, run: 0, record: 0 };
   },
-  first: (s, { rows }) => ({ phase: 'start', values: { mistakes: 0 }, eq: 'score', put: { 'z_k': 0 }, say: `All weights are 0. About ${rows} rows come in pieces, and each is looked at once in a pass.` }),
+  first: (s, { rows }) => ({ phase: 'start', values: { mistakes: 0 }, eq: 'score', put: { 'z_{ik}': 0 }, say: `All weights are 0. About ${rows} rows come in pieces, and each is looked at once in a pass.` }),
   piece(s, { X, y, n }, { look, rng }) {
     const { d, k, way, names, columns, show } = s, go = walker(d, k, { mean: true, pocket: true }), Z = new Float64Array(d), before = s.mistakes;
     go.W.set(s.W); go.U.set(s.U); go.best.set(s.best); Object.assign(go, { t: s.t, mistakes: s.mistakes, run: s.run, record: s.record });
@@ -307,6 +307,7 @@ const stream = {
     }
     Object.assign(s, { W: go.W, U: go.U, best: go.best, t: go.t, mistakes: go.mistakes, run: go.run, record: go.record });
     const wrong = s.mistakes - before, frame = { phase: way === 'averaged' ? 'mean' : 'round', values: { ...(n ? { loss: off / n, accuracy: 1 - wrong / n } : {}), mistakes: s.mistakes } };
+    if (!n && look) frame.say = 'All rows of this part are held back for the test, so there is nothing new to learn from.';
     if (!look || !n) return frame;
     const V = partOf(s), views = {}, state = plain(V, s, d, k);
     if (!s.box) { const all = columnsOf(X, n, d, show), few = someRows(n, 800), x = Float64Array.from(few, (i) => all.x[i]), z = Float64Array.from(few, (i) => (d === 1 ? y[i] / (k - 1) : all.y[i])); s.box = fitTo({ x, y: z }); views.plane = { points: { x, y: z, c: Float64Array.from(few, (i) => y[i]) }, axes: { x: columns[show[0]], y: d === 1 ? 'class' : columns[show[1]] } }; }

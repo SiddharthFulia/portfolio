@@ -123,8 +123,8 @@ function* train(input, table = null) {
       if (over) {
         const away = Math.max(...good.map((v, k) => Math.abs(v - goal[k])));
         const tell = lost ? 'The steps are too long, the loss grows instead of falling. The best weights so far are kept.'
-          : early ? (round === whole ? `Time ${say(want)} = 1/λ is reached after ${round} rounds. No weight is more than ${say(away, 2)} away from ridge.` : `The ${round} rounds are used up at time ${say(round * eta)} of ${say(want)}. The weights are still shorter than they should be.`)
-            : `After ${round} rounds the loss is ${say(now.loss)} and no weight is more than ${say(away, 2)} away from the exact answer.`;
+          : early ? (round === whole ? `Time ${say(want)} = 1/λ is reached after ${round === 1 ? '1 round' : `${round} rounds`}. No weight is more than ${say(away, 2)} away from ridge.` : `${round === 1 ? 'The only round is' : `The ${round} rounds are`} used up at time ${say(round * eta)} of ${say(want)}. The weights are still shorter than they should be.`)
+            : `After ${round === 1 ? '1 round' : `${round} rounds`} the loss is ${say(now.loss)} and no weight is more than ${say(away, 2)} away from the exact answer.`;
         yield { phase: 'done', step, of, say: tell, eq: early ? 'early' : 'objective', put: early ? { t: say(round * eta), lambda } : { J: say(now.loss), lambda }, values: lost ? numbers(P, good) : now, views: pictures(good) };
         break;
       }

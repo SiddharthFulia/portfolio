@@ -190,7 +190,7 @@ function painter({ X, y, n, d, k, columns, names, show, params, data }, S, Z) {
         smooth = rk4(f, W, Math.min((params.rate || 1) * params.rounds, (2.4 * steps) / top), steps).map((q) => [q[u], q[v]]);
         const g = [goal[u], goal[v]], r = fitTo([smooth, [g, [-0.35 * g[0], -0.35 * g[1]], [1.2 * g[0], 1.2 * g[1]], [0.3, 0.3], [-0.3, -0.3]]], { air: 0.15 }), { loss, slope } = slice(F, t, m, d, k, lambda, goal, own, i, j), axes = { x: name(i), y: name(j) };
         ranges = { x: [r.x0, r.x1], y: [r.y0, r.y1] };
-        still = { surface: { title: 'The log loss over two weights', ...surfaceOf(loss, ranges, 37, 37), axes, others: [{ label: 'gradient flow', path: smooth }] }, flow: { title: 'The flow downhill', ...ranges, axes, arrows: flowOf(slope, ranges, 17, 13) } };
+        still = { surface: { title: 'The loss over two weights', ...surfaceOf(loss, ranges, 37, 37), axes, others: [{ label: 'gradient flow', path: smooth }] }, flow: { title: 'The flow downhill', ...ranges, axes, arrows: flowOf(slope, ranges, 17, 13) } };
       }
       const inside = (q, [l, h]) => Math.min(h, Math.max(l, q));
       path.push([inside(W[u], ranges.x), inside(W[v], ranges.y)]);
@@ -218,11 +218,11 @@ function* train(input) {
   function* tell() {
     ask();
     const frame = (phase, more) => ({ phase, step, of: rounds, values: values(), ...more }), list = three(z), up = three(p)[1], g = { c: 0, j: 0, v: 0 };
-    if (yield frame('scores', { eq: 'score', put: { 'z_k': say(z[own]) }, views: { plane: { lit: paint.lit } }, say: `Row ${number} is ${told}. Its scores: ${list.map((c) => `${short(names[c])} (${say(z[c])})`).join(', ')}.` })) return true;
-    if (yield frame('share', { eq: 'softmax', put: { 'p_k': say(p[own]) }, views: { bars: paint.shares(p), 'matrix:jacobian': paint.jacobian(p) }, say: `The softmax turns them into shares: ${list.map((c) => `${short(names[c])} (${say(p[c])})`).join(', ')}.` })) return true;
-    if (yield frame('miss', { eq: 'miss', put: { 'p_k': say(p[own]), 't_k': 1 }, say: `The share of ${told} should be 1, so its score is pushed up by ${say(1 - p[own])}. That of ${short(names[up])} is pushed down by ${say(p[up])}.` })) return true;
+    if (yield frame('scores', { eq: 'score', put: { 'z_{ik}': say(z[own]) }, views: { plane: { lit: paint.lit } }, say: `Row ${number} is ${told}. Its scores: ${list.map((c) => `${short(names[c])} (${say(z[c])})`).join(', ')}.` })) return true;
+    if (yield frame('share', { eq: 'softmax', put: { 'p_{ik}': say(p[own]) }, views: { bars: paint.shares(p), 'matrix:jacobian': paint.jacobian(p) }, say: `The softmax turns them into shares: ${list.map((c) => `${short(names[c])} (${say(p[c])})`).join(', ')}.` })) return true;
+    if (yield frame('miss', { eq: 'miss', put: { 'p_{ik}': say(p[own]), 't_{ik}': 1 }, say: `The share of ${told} should be 1, so its score is pushed up by ${say(1 - p[own])}. That of ${short(names[up])} is pushed down by ${say(p[up])}.` })) return true;
     for (let c = 0; c < k; c++) for (let j = 0; j < d; j++) if (Math.abs(G[c * w + j]) > Math.abs(g.v)) Object.assign(g, { c, j, v: G[c * w + j] });
-    return yield frame('slope', { eq: 'slope', put: { 'dJ/dw': say(g.v) }, say: `The mean over all rows is the slope. Steepest is the weight of ${short(columns[g.j])} for ${short(names[g.c])}, with ${say(g.v)}.` });
+    return yield frame('slope', { eq: 'slope', put: { '\\partial J / \\partial w_{kj}': say(g.v) }, say: `The mean over all rows is the slope. Steepest is the ${params.scale ? 'scaled weight' : 'weight'} of ${short(columns[g.j])} for ${short(names[g.c])}, with ${say(g.v)}.` });
   }
 
   const keep = look ? thin(rounds, 100) : null, many = way === 'batch' ? Math.ceil(n / Math.min(n, params.size)) : 1, fast = way === 'batch' ? makeOptimiser('momentum', { rate, momentum: params.beta }, m) : null, mine = fast ? new Float64Array(m) : null;
@@ -274,10 +274,10 @@ function* train(input) {
       if (look) {
         const views = draw(), now = p[own], pair = sayPair(was, now);
         Object.assign(frame, { views }, over
-          ? { eq: 'objective', put: { J: say(loss) }, say: lost ? 'The steps are too long: the loss grows instead of falling. The best weights so far are kept.' : `After ${seen - 1} rounds the log loss is ${say(loss)}, equal shares have ${say(first)}. ${say(100 * tally.right)} % of the training rows are right.` }
+          ? { eq: 'objective', put: { J: say(loss) }, say: lost ? 'The steps are too long: the loss grows instead of falling. The best weights so far are kept.' : `After ${seen === 2 ? '1 round' : `${seen - 1} rounds`} the loss is ${say(loss)}, equal shares have ${say(first)}. ${say(100 * tally.right)} % of the training rows are right.` }
           : way === 'newton' ? { eq: 'newton', put: { H: `${m} × ${m}` }, say: `Round ${round}: ${m} × ${m} second derivatives set the step${length < 1 ? `, cut to ${say(length)} of its length` : ''}. Row ${number} ${pair} for ${told}, the loss is ${say(loss)}.` }
             : walk ? { eq: 'lbfgs', put: { alpha: say(length) }, say: `Round ${round}: ${round === 1 ? 'the first step follows the slope' : round === 2 ? 'the last step tells how the slope bends' : `the last ${Math.min(10, round - 1)} steps tell how the slope bends`}. Row ${number} ${pair} for ${told}, the loss is ${say(loss)}.` }
-              : { eq: fast ? 'momentum' : 'step', put: { eta: rate }, say: `Round ${round}${fast ? `, ${many} batches` : ''}: row ${number} ${pair} for ${told}. The log loss is ${say(loss)}.` });
+              : { eq: fast ? 'momentum' : 'step', put: { eta: rate }, say: `Round ${round}${fast ? `, ${many} ${many === 1 ? 'batch' : 'batches'}` : ''}: row ${number} ${pair} for ${told}. The loss is ${say(loss)}.` });
       }
       if (yield frame) break;
     }
@@ -294,14 +294,15 @@ const PHASE = { descent: 'step', batch: 'step', newton: 'jump', lbfgs: 'guess' }
 const stream = {
   passes: [1, 20, 3], exact: false,
   rows: ({ d, classes }) => [1, Math.max(256, Math.min(65536, Math.floor(1.2e8 / (4 * classes * (d + 9)))))],
-  begin({ d, classes: k, params, stats, names, columns, show }) {
+  begin({ d, classes: k, params, way, stats, names, columns, show }) {
     const on = params.scale, m = k * (d + 1);
-    return { d, k, names, columns, show, t: 0, loss: Math.log(k), W: new Float64Array(m), v: new Float64Array(m), mean: on ? Float64Array.from(stats.mean) : new Float64Array(d), scale: on ? Float64Array.from(stats.scale, (s) => (s > 0 ? s : 1)) : new Float64Array(d).fill(1), params: { rate: params.rate, beta: params.beta, size: params.size, lambda: params.lambda } };
+    return { way, d, k, names, columns, show, t: 0, loss: Math.log(k), W: new Float64Array(m), v: new Float64Array(m), mean: on ? Float64Array.from(stats.mean) : new Float64Array(d), scale: on ? Float64Array.from(stats.scale, (s) => (s > 0 ? s : 1)) : new Float64Array(d).fill(1), params: { rate: params.rate, beta: params.beta, size: params.size, lambda: params.lambda } };
   },
   first: (s, { rows }) => ({ phase: 'start', values: { loss: s.loss }, eq: 'objective', put: { J: say(s.loss) }, say: `About ${rows} rows come in pieces. All ${s.k} classes start with the same share, ${say(1 / s.k)}.` }),
   piece(s, { X, y, n }, { step, steps, look, rng }) {
     const { d, k, names, columns, show, W, v, mean, scale, params: { rate, beta, size, lambda } } = s, m = W.length, G = new Float64Array(m), tally = {}, Z = new Float64Array(n * d), share = (q) => Math.min(1, Math.max(0, (step + q) / Math.max(1, steps)));
-    if (!n) return { phase: 'step', values: { loss: s.loss } };
+    const phase = s.way === 'newton' || s.way === 'lbfgs' ? 'slope' : 'step';         // these two need all rows at once: in pieces they learn with batches too
+    if (!n) return { phase, values: { loss: s.loss }, ...(look ? { say: 'All rows of this part are held back for the test, so there is nothing new to learn from.' } : {}) };
     for (let i = 0, q = 0; i < n; i++) for (let j = 0; j < d; j++, q++) Z[q] = (X[q] - mean[j]) / scale[j];
     const order = rng.order(n);
     let sum = 0, right = 0;
@@ -318,7 +319,7 @@ const stream = {
       if (d > 1) { const now = plain(W, s, d, k); views.plane = { ...views.plane, field: fieldOf((G, q) => predict(now, G, q), s.box, 48, 36, { d, show, base: mean, classes: true, proba: (G, q) => proba(now, G, q), k }) }; }
       if (d <= 16 && k <= 16) { const values = new Float64Array(k * d); for (let c = 0; c < k; c++) for (let j = 0; j < d; j++) values[c * d + j] = W[c * (d + 1) + j]; views['matrix:weights'] = { title: 'Weights', rows: k, cols: d, values, tone: 'two-sided', numbers: k * d <= 30, rowNames: names.map(short), colNames: columns.map(short) }; }
     }
-    return { phase: 'step', values: { loss: s.loss, accuracy: right / n }, ...(look ? { views, eq: 'momentum', put: { eta: say(schedules.cosine(share(0), 1, rate)) }, say: `${n} more rows, ${s.t} steps so far. Before they were learned, ${say((100 * right) / n)} % of them got their true class.` } : {}) };
+    return { phase, values: { loss: s.loss, accuracy: right / n }, ...(look ? { views, eq: 'momentum', put: { '\\eta_t': say(schedules.cosine(share(0), 1, rate)) }, say: `${n} more rows, ${s.t} ${s.t === 1 ? 'step' : 'steps'} so far${phase === 'slope' ? ', taken in small batches' : ''}. Before they were learned, ${say((100 * right) / n)} % of them got their true class.` } : {}) };
   },
   end: ({ W, d, k, mean, scale }) => plain(W.every(Number.isFinite) ? W : new Float64Array(W.length), { mean, scale }, d, k),
   keep: ({ box, ...rest }) => rest,
