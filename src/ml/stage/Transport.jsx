@@ -3,7 +3,7 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'r
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { Button, Slider } from '../../components/ui'
 import { readable } from '../core/fit.js'
-import { words } from './fmt.js'
+import { told, words } from './fmt.js'
 import { frameOf, useRead, useSaid } from './read.js'
 import './stage.css'
 
@@ -87,8 +87,8 @@ function Rail({ list, lit, seen, go }) {
   const box = useRef(null), all = useRef(null), [dot, setDot] = useState(0), [over, setOver] = useState(null), key = list.map((p) => p.title).join('\n')
   useLayoutEffect(() => {
     const look = () => {
-      const wide = [...all.current.children].map((e) => Math.ceil(e.getBoundingClientRect().width)), room = box.current.clientWidth + 14
-      setDot(wide.reduce((a, b) => a + b + STATION, 0) <= room ? 0 : Math.max(1, Math.min(DOT, Math.floor((room - Math.max(...wide) - 8) / wide.length) - 4)))
+      const wide = [...all.current.children].map((e) => Math.ceil(e.getBoundingClientRect().width)), room = box.current.clientWidth + 14, left = box.current.clientWidth - 20 - Math.max(...wide) // the name has 9 px on both sides
+      setDot(wide.reduce((a, b) => a + b + STATION, 0) <= room ? 0 : Math.max(1, Math.min(DOT, Math.floor(left / wide.length))))
     }
     look()
     const see = new ResizeObserver(look)
@@ -119,8 +119,8 @@ export function Say({ run }) {
   const say = frameOf(run, at)?.say ?? ''
   return (
     <div className="mls-say">
-      {long.map((t) => <p key={t} aria-hidden="true" className="mls-room">{readable(t)}</p>)}
-      <p aria-live={playing ? 'off' : 'polite'}>{readable(say) || ' '}</p>
+      {long.map((t) => <p key={t} aria-hidden="true" className="mls-room">{told(t)}</p>)}
+      <p aria-live={playing ? 'off' : 'polite'}>{told(say) || ' '}</p>
     </div>
   )
 }

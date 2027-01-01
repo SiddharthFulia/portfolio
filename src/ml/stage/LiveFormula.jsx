@@ -6,10 +6,9 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
-import { readable } from '../core/fit.js'
-import { num } from './fmt.js'
+import { num, told } from './fmt.js'
 import { frameOf, useRead, useSaid } from './read.js'
-import { marked, signsOf } from './tex.js'
+import { marked, partsOf, rowsOf, signsOf } from './tex.js'
 import './stage.css'
 
 const made = new Map()
@@ -21,19 +20,22 @@ function html(tex, display) {
   }
   return made.get(key)
 }
+// Parts that stand side by side can go one under the other, and in a narrow box (`loose`) so do the lines of an aligned formula.
+const lines = (tex, loose) => (loose ? rowsOf(tex) : [tex]).map((row) => `<div class="mls-line">${partsOf(row).map((t) => html(t, true)).join('')}</div>`).join('')
 // Where the marks don't fit into the formula it is shown without them.
-function drawn(tex, signs) {
-  for (const t of [signs.length ? marked(tex, signs) : tex, tex]) try { return html(t, true) } catch { /* the next one */ }
+function drawn(tex, signs, loose) {
+  for (const t of [signs.length ? marked(tex, signs) : tex, tex]) try { return lines(t, loose) } catch { /* the next one */ }
   return katex.renderToString(tex, { displayMode: true, throwOnError: false, strict: 'ignore' })
 }
 const sign = (tex) => { try { return html(tex, false) } catch { return null } }
-const textOf = (v) => (typeof v === 'number' ? num(v, 4) : readable(v ?? ''))
+const textOf = (v) => (typeof v === 'number' ? num(v, 4) : told(v))
 
 const Sign = memo(function Sign({ tex }) { const h = sign(tex); return h ? <span dangerouslySetInnerHTML={{ __html: h }} /> : <span>{tex}</span> })
 
 function LiveFormula({ tex, signs, put, title, ghost = false }) {
   const list = useMemo(() => signsOf(put, signs), [put, signs]), keys = list.map((s) => s.key).join('\n')
-  const inside = useMemo(() => drawn(tex ?? '', list), [tex, keys, signs]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [loose, setLoose] = useState(false), need = useRef(0)
+  const inside = useMemo(() => drawn(tex ?? '', list, loose), [tex, keys, signs, loose]) // eslint-disable-line react-hooks/exhaustive-deps
   const box = useRef(null), before = useRef({}), [fresh, setFresh] = useState([])
   useLayoutEffect(() => {
     const was = before.current
@@ -42,20 +44,30 @@ function LiveFormula({ tex, signs, put, title, ghost = false }) {
     setFresh(was && Object.keys(was).length ? Object.keys(put ?? {}).filter((k) => was[k] !== put[k]) : [])
   }, [put, ghost])
   useLayoutEffect(() => { for (const e of box.current.querySelectorAll('[data-put]')) e.toggleAttribute('data-lit', fresh.includes(list[e.dataset.put]?.key)) }, [fresh, inside, list])
-  // A wide formula becomes a little smaller before it has to be pulled sideways.
+  // A wide formula becomes a little smaller; one that is much too wide is broken into lines; and what still doesn't fit can be pulled.
   useLayoutEffect(() => {
     const el = box.current
-    const fit = () => { el.style.fontSize = ''; const k = el.clientWidth / el.scrollWidth; if (k < 0.995) el.style.fontSize = `${Math.max(0.72, k * 0.985)}em` }
+    const more = () => el.toggleAttribute('data-more', el.scrollWidth - el.clientWidth - el.scrollLeft > 2)
+    const fit = () => {
+      el.style.fontSize = ''
+      const room = el.clientWidth
+      if (!room) return
+      if (!loose) need.current = el.scrollWidth
+      if (room / need.current < 0.84 !== loose) { setLoose(!loose); return }
+      const k = room / el.scrollWidth
+      if (k < 0.995) el.style.fontSize = `${Math.max(0.72, k * 0.985)}em`
+      more()
+    }
     fit()
     if (ghost) return undefined
     const see = new ResizeObserver(fit)
-    see.observe(el.parentElement)
-    return () => see.disconnect()
-  }, [inside, ghost])
+    see.observe(el.parentElement); el.addEventListener('scroll', more, { passive: true })
+    return () => { see.disconnect(); el.removeEventListener('scroll', more) }
+  }, [inside, ghost, loose])
   return (
     <div className="mls-formula" data-ghost={ghost || undefined} aria-hidden={ghost || undefined}>
       {title && <p className="mls-formula-name">{title}</p>}
-      <div ref={box} className="mls-tex" dangerouslySetInnerHTML={{ __html: inside }} />
+      <div ref={box} className="mls-tex" data-loose={loose || undefined} dangerouslySetInnerHTML={{ __html: inside }} />
       {list.length > 0 && (
         <dl className="mls-puts">
           {list.map(({ key, tex: t, say }) => <div key={key} data-lit={fresh.includes(key) || undefined} title={say || undefined}><dt><Sign tex={t} /></dt><dd>{textOf(put[key])}</dd></div>)}

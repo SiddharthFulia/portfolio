@@ -113,8 +113,12 @@
 .mls-formula { min-width: 0; }
 .mls-formula[data-ghost] { visibility: hidden; }
 .mls-formula-name { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
-.mls-tex { overflow-x: auto; overflow-y: hidden; padding-block: 6px; font-size: 1em; scrollbar-width: none; }
-.mls-tex .katex-display { width: max-content; min-width: 100%; margin: 0; text-align: left; }
+.mls-tex { display: grid; gap: 6px; overflow-x: auto; overflow-y: hidden; padding-block: 6px; font-size: 1em; scrollbar-width: none; }
+.mls-tex[data-more] { mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); } /* there is more to the right: pull it */
+.mls-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 1.3em; min-width: 0; }
+.mls-tex .katex-display { flex: none; width: max-content; margin: 0; text-align: left; }
+.mls-tex[data-loose] .katex-display { flex: 0 1 auto; max-width: 100%; }
+.mls-tex[data-loose] .katex-display > .katex { white-space: normal; line-height: 1.5; } /* KaTeX can break a line behind an = or a + */
 .mls-tex .katex-display > .katex { text-align: left; font-size: 1.08em; }
 .mls-tex [data-put] { border-radius: 4px; color: rgb(var(--accent-words-c)); transition: background-color 700ms var(--ease-out); }
 .mls-tex [data-put][data-lit] { background: rgb(var(--accent-c) / 0.22); transition-duration: 60ms; }
@@ -139,7 +143,8 @@
 .mls-count b { font-weight: 600; color: rgb(var(--ink-1-c)); }
 .mls-count i { margin-left: 5px; font-style: normal; }
 /* a knob that looks like something to take hold of, as on the other hands-on pages (styles/bench.css) */
-.mls-track > .ant-slider-horizontal { height: 44px; margin: 0 8px; padding-block: 19px; }
+.mls-bar-box .mls-track > .ant-slider-horizontal { height: 44px; margin: 0 8px; padding-block: 19px; }
+.mls-track .ant-slider-tracks { display: none; } /* a second line under the first, which the shared Slider colours for ranges */
 .mls-track .ant-slider-rail, .mls-track .ant-slider-track { top: 19px !important; height: 6px !important; border-radius: 3px; }
 .mls-track .ant-slider-handle { top: 11px !important; width: 22px !important; height: 22px !important; margin: 0; border: 0; background: linear-gradient(#fff, #dcdce2); }
 .mls-track .ant-slider-handle::before { inset: -11px; width: auto !important; height: auto !important; }

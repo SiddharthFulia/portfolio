@@ -51,3 +51,30 @@ export function marked(tex, signs) {
   const second = walk(true)
   return loosely.size > strictly.size ? second : first
 }
+
+const STEP = /\\(begin|end|left|right)(?![a-zA-Z])|\\q?quad(?![a-zA-Z])|\\\\(?:\s*\[[^\]]*\])?|\\[^a-zA-Z]|[{}&]/g
+/** `tex` in pieces at every `cut(token)` that stands outside of brackets and environments. */
+function split(tex, cut) {
+  const out = [], between = []
+  let deep = 0, from = 0
+  for (const m of tex.matchAll(STEP)) {
+    const t = m[0]
+    if (t === '{' || t === '\\begin' || t === '\\left') deep++
+    else if (t === '}' || t === '\\end' || t === '\\right') deep--
+    else if (!deep && cut(t)) { out.push(tex.slice(from, m.index)); between.push(t); from = m.index + t.length }
+  }
+  out.push(tex.slice(from))
+  return { out, between }
+}
+/** A formula at its own gaps (\quad and \qquad), so that the parts can stand one under the other. */
+export const partsOf = (tex) => split(String(tex), (t) => /^\\q?quad$/.test(t)).out.map((t) => t.trim()).filter(Boolean)
+/** The lines of an aligned or gathered formula without what holds them in columns: for a box that is too narrow for the columns. */
+export function rowsOf(tex) {
+  const whole = String(tex).trim().match(/^\\begin\{(aligned|gathered|align\*?|gather\*?|array)\}(?:\{[^{}]*\})?([\s\S]*)\\end\{\1\}$/)
+  if (!whole || whole[2].includes(`\\begin{${whole[1]}}`)) return [String(tex)]
+  const pairs = whole[1].startsWith('align') // here every second & only aligns, the others begin a new column
+  return split(whole[2], (t) => t.startsWith('\\\\')).out.map((row) => {
+    const { out, between } = split(row, (t) => t === '&')
+    return out.map((t, i) => t + (i < between.length ? (pairs && i % 2 === 0 ? ' ' : ' \\quad ') : '')).join('')
+  }).filter((row) => partsOf(row).length)
+}
