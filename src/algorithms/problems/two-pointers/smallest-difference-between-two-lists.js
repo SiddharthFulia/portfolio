@@ -63,6 +63,7 @@ export default {
     { name: 'Equal widths within each crate', in: { jars: [6, 6, 6], lids: [9, 9] } },
     { name: 'One, two and three digits', in: { jars: [9, 100], lids: [10, 80] } },
     { name: 'Narrowest and widest', in: { jars: [1], lids: [1000000] } },
+    { name: 'As far apart as they can be', in: { jars: [1000000], lids: [1] } },
   ],
   large: [1000, 100000],
   random(r, n) {

@@ -69,6 +69,7 @@ export default {
     { name: 'Best sum comes early', in: { cards: [-10, 1, 2, 30, 31], goal: -6 } },
     { name: 'Largest values', in: { cards: [100000, 100000, -100000, 100000], goal: 300000 } },
     { name: 'Smallest values', in: { cards: [-100000, 5, -100000, -100000], goal: -300000 } },
+    { name: '0 is closer than every sum', in: { cards: [50, 60, 70], goal: 20 } },
   ],
   large: [200, 2000],
   random(r, n) {

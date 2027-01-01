@@ -69,6 +69,7 @@ export default {
     { name: 'Repeated in one list only', in: { north: [4, 4, 4, 5], east: [4, 5], south: [4, 5] } },
     { name: 'Three entries, but only two lists', in: { north: [5, 5, 9], east: [5, 9], south: [7, 9] } },
     { name: 'First and last second allowed', in: { north: [1, 1000000], east: [1, 1000000], south: [1, 1000000] } },
+    { name: 'Two of them are empty', in: { north: [], east: [5], south: [] } },
   ],
   large: [1000, 100000],
   random(r, n) {

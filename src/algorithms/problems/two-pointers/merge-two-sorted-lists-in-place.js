@@ -68,6 +68,7 @@ export default {
     { name: 'In turns', in: { shelf: [1, 3, 5, 0, 0, 0], extra: [2, 4, 6] } },
     { name: 'One, two and three digits', in: { shelf: [9, 100, 0, 0], extra: [10, 11] } },
     { name: 'Largest number', in: { shelf: [1000000, 0], extra: [1000000] } },
+    { name: 'An empty shelf and one file', in: { shelf: [0], extra: [7] } },
   ],
   large: [1000, 100000],
   random(r, n) {
