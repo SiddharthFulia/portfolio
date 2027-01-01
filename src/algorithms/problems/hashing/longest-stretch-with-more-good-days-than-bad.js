@@ -195,8 +195,8 @@ int longestGoodStretch(const vector<int>& wind, int k) {
         let best = 0
         for (let m = 0; m <= n; m++) if (!lows.length || totals[m] < totals[lows.at(-1)]) lows.push(m)
         const all = [...lows]
-        yield { at: 'begin', say: 'Before the first day the total is 0. Each good day will lift it by one, each bad day lowers it by one.', vars: { k }, wind: { cells: wind, tone: { good: range(0, n).filter((i) => wind[i] > k), bad: range(0, n).filter((i) => wind[i] <= k) } }, totals: { cells: cells.map((t, m) => (m ? null : t)) }, lows: { cells: [] } }
-        yield { at: ['total', 'low'], say: `The totals of all moments. ${all.length === 1 ? 'The total never falls below the 0 at the start, so only moment 0 is' : `It comes to a new low at the moments ${all.join(', ')}. Only these are`} worth beginning at.`, vars: { k }, totals: { cells, tone: { pair: all } }, lows: { cells: [...lows] } }
+        yield { at: 'begin', say: 'At moment 0, before the first day, the total is 0. Each good day will lift it by one, each bad day lowers it by one.', vars: { k }, wind: { cells: wind, tone: { good: range(0, n).filter((i) => wind[i] > k), bad: range(0, n).filter((i) => wind[i] <= k) } }, totals: { cells: cells.map((t, m) => (m ? null : t)) }, lows: { cells: [] } }
+        yield { at: all.length > 1 ? ['total', 'low'] : 'total', say: `The totals of all moments. ${all.length === 1 ? 'The total never falls below the 0 at the start, so only moment 0 is' : `It comes to a new low at the moments ${all.join(', ')}. Only these are`} worth beginning at.`, vars: { k }, totals: { cells, tone: { pair: all } }, lows: { cells: [...lows] } }
         for (let end = n; end >= 0 && lows.length; end--) {
           const low = lows.at(-1), below = range(0, end + 1).reverse().findIndex((m) => totals[m] > totals[low])
           if (below) {
