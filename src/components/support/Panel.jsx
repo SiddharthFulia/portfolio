@@ -10,6 +10,7 @@ const ASKS = [
   [/^\/(tools|qr|yt-dl|osint)/, "Did a tool", "save you time?"],
   [/^\/(codex|chess|play|runner|simple-game)/, "Had a", "good game?"],
   [/^\/algorithms/, "Did it", "finally click?"],
+  [/^\/ml/, "Did a model", "make sense?"],
   [/^\/lab/, "Found something", "to play with?"],
   [/^\/(science|explore)/, "Learned something", "new?"],
   [/^\/ai/, "Made something", "you like?"],

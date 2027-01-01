@@ -16,6 +16,7 @@ const ASKS = {
   tool: "Did it save you some time?",
   game: "Did you enjoy the game?",
   algorithm: "Did it click?",
+  model: "Did your model learn something?",
   wish: "Did a tool here help you?",
 };
 const BUSY = 500; // ms: a finger still busy with the page must not press what has just come
