@@ -45,20 +45,23 @@ const jumps = (beads, least) => {
 // what several wrong answers below share: from how many beads k arcs of `least` fit once around
 const STARTS = `
 function starts(beads, k, least) {
-  const n = beads.length, twice = beads.concat(beads);
-  let jump = [], end = 0, arc = 0;
+  const n = beads.length, where = new Int32Array(n);
+  let jump = new Int32Array(2 * n + 1), end = 0, arc = 0, good = 0;
   for (let i = 0; i < 2 * n; i++) {
-    while (arc < least && end < 2 * n) arc += twice[end++];
-    jump.push(end);
-    arc -= twice[i];
+    while (arc < least && end < 2 * n) arc += beads[end++ % n];
+    jump[i] = end;
+    arc -= beads[i % n];
   }
-  jump.push(2 * n);
-  let where = beads.map((_, i) => i);
+  jump[2 * n] = 2 * n;
+  for (let i = 0; i < n; i++) where[i] = i;
   for (; k > 0; k >>= 1) {
-    if (k & 1) where = where.map((w) => jump[w]);
-    jump = jump.map((j) => jump[j]);
+    if (k & 1) for (let i = 0; i < n; i++) where[i] = jump[where[i]];
+    const longer = new Int32Array(2 * n + 1);
+    for (let i = 0; i <= 2 * n; i++) longer[i] = jump[jump[i]];
+    jump = longer;
   }
-  return where.filter((w, i) => w <= i + n).length;
+  for (let i = 0; i < n; i++) if (where[i] <= i + n) good++;
+  return good;
 }
 `
 
@@ -95,7 +98,7 @@ export default {
   ],
   limits: [
     { is: '2 to 50,000 beads, each weighing 1 to 10,000', so: 'Walking once around from every bead takes 2.5 billion steps, and that again for every guess.' },
-    { is: 'k from 1 to 50,000', so: 'Going from arc to arc is no help either when there are thousands of arcs. With k = 1 there is one cut, and it may be anywhere.' },
+    { is: 'k from 1 to the number of beads, so at most 50,000', so: 'Going from arc to arc is no help either when there are thousands of arcs. With k = 1 there is one cut, and it may be anywhere.' },
   ],
   hints: [
     'Suppose every arc should weigh at least 17. If you already know one cut, what is the best way to go on from there?',
@@ -404,20 +407,23 @@ function cutNecklace(beads, k) {
 
 // from how many beads k arcs fit once around
 function starts(beads, k, least) {
-  const n = beads.length, twice = beads.concat(beads);
-  let jump = [], end = 0, arc = 0;
+  const n = beads.length, where = new Int32Array(n);
+  let jump = new Int32Array(2 * n + 1), end = 0, arc = 0, good = 0;
   for (let i = 0; i < 2 * n; i++) {
-    while (arc < least && end < 2 * n) arc += twice[end++];   //@ one
-    jump.push(end);                                  //@ one
-    arc -= twice[i];
+    while (arc < least && end < 2 * n) arc += beads[end++ % n];   //@ one
+    jump[i] = end;                                   //@ one
+    arc -= beads[i % n];
   }
-  jump.push(2 * n);
-  let where = beads.map((_, i) => i);
+  jump[2 * n] = 2 * n;
+  for (let i = 0; i < n; i++) where[i] = i;
   for (; k > 0; k >>= 1) {
-    if (k & 1) where = where.map((w) => jump[w]);    //@ take
-    jump = jump.map((j) => jump[j]);                 //@ double
+    if (k & 1) for (let i = 0; i < n; i++) where[i] = jump[where[i]];   //@ take
+    const longer = new Int32Array(2 * n + 1);        //@ double
+    for (let i = 0; i <= 2 * n; i++) longer[i] = jump[jump[i]];   //@ double
+    jump = longer;                                   //@ double
   }
-  return where.filter((w, i) => w <= i + n).length;   //@ count
+  for (let i = 0; i < n; i++) if (where[i] <= i + n) good++;   //@ count
+  return good;
 }
 `,
         java: `
@@ -542,13 +548,19 @@ ${STARTS}`,
 function cutNecklace(beads, k) {
   const n = beads.length, total = beads.reduce((a, b) => a + b, 0);
   const begins = (least) => {
-    const twice = beads.concat(beads);
-    let jump = [], end = 0, arc = 0;
-    for (let i = 0; i < 2 * n; i++) { while (arc < least && end < 2 * n) arc += twice[end++]; jump.push(end); arc -= twice[i]; }
-    jump.push(2 * n);
-    let where = beads.map((_, i) => i);
-    for (let left = k - 1; left > 0; left >>= 1) { if (left & 1) where = where.map((w) => jump[w]); jump = jump.map((j) => jump[j]); }
-    return where.filter((w, i) => w < i + n).length;
+    const where = new Int32Array(n);
+    let jump = new Int32Array(2 * n + 1), end = 0, arc = 0, good = 0;
+    for (let i = 0; i < 2 * n; i++) { while (arc < least && end < 2 * n) arc += beads[end++ % n]; jump[i] = end; arc -= beads[i % n]; }
+    jump[2 * n] = 2 * n;
+    for (let i = 0; i < n; i++) where[i] = i;
+    for (let left = k - 1; left > 0; left >>= 1) {
+      if (left & 1) for (let i = 0; i < n; i++) where[i] = jump[where[i]];
+      const longer = new Int32Array(2 * n + 1);
+      for (let i = 0; i <= 2 * n; i++) longer[i] = jump[jump[i]];
+      jump = longer;
+    }
+    for (let i = 0; i < n; i++) if (where[i] < i + n) good++;
+    return good;
   };
   if (k === 1) return [total, 0];
   let lo = 0, hi = total;
