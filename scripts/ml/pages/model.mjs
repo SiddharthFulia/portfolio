@@ -1,4 +1,5 @@
 // /ml/<slug>: trains by itself, answers to every control, and everything below it works.
+import { sets as SETS } from '../../../src/ml/data/index.js'
 import { MODELS } from '../../../src/ml/list.js'
 import { SIZES, look, open, quiet, say, shot } from './kit.mjs'
 
@@ -185,7 +186,35 @@ async function live(slug) {
   await on.close()
 }
 
+/** Sets of other people name their makers and licence wherever they are shown, each with its link, and say what is different here. */
+async function credits() {
+  const places = new Map(), jobs = []
+  for (const { slug } of MODELS) for (const id of (await import(`../../../src/ml/models/${slug}/page.js`)).default.stage.sets ?? []) places.set(id, [...(places.get(id) ?? []), slug])
+  for (const [id, slugs] of places) { const set = SETS.find((s) => s.id === id); if (set) jobs.push({ set, slug: slugs[0], size: jobs.length % 2 ? 'narrow' : 'low', theme: jobs.length % 4 < 2 ? 'light' : 'dark' }) }
+  const see = async () => {
+    for (let job; (job = jobs.shift());) {
+      const { set, slug, size, theme } = job, on = await ready(`/ml/${slug}`, { size, theme }), { page } = on, name = `/ml/${slug}, ${set.title}, ${size} ${theme}`
+      await page.locator('.mlm-tile').and(page.getByTitle(set.title, { exact: true })).first().click(); await wait(page, 300)
+      const links = await page.$$eval('.mlm-sets .ml-credit a', (l) => l.map((a) => ({ to: a.getAttribute('href'), text: a.textContent, apart: a.target === '_blank' && /noopener/.test(a.rel) })))
+      if (!set.source.url) say(!links.length, `${name}: a set made here names nobody else`)
+      else {
+        for (const [what, part] of [['makers', set.source], ['licence', set.licence]]) say(links.some((l) => l.to === part.url && l.text === part.name && l.apart), `${name}: names its ${what} with a link`, JSON.stringify(links))
+        const more = page.locator('.mlm-sets .ml-credit-open')
+        if (say(!(set.changes || set.notice) || await more.count() === 1, `${name}: has a button for what is different`) && await more.count()) {
+          await more.click(); const text = await page.locator('.mlm-sets .ml-credit').innerText()
+          for (const part of [set.changes, set.notice]) if (part) say(text.includes(part), `${name}: says ${part.slice(0, 40)}`)
+          await look(on, 'with the changes open'); await more.click(); say(!(await page.locator('.mlm-sets .ml-credit').innerText()).includes(set.changes ?? set.notice), `${name}: folds them again`)
+        }
+      }
+      quiet(on); await on.close()
+    }
+  }
+  await Promise.all([see(), see(), see(), see()])
+  const shown = SETS.filter((s) => s.source.url && places.has(s.id)).length; console.log(`      sources: ${shown} sets of other people on model pages, ${places.size} sets in all`)
+}
+
 export default async function model(names) {
+  if (names[0] === 'sources') return credits()
   const all = names.length ? MODELS.filter((m) => names.includes(m.slug)) : MODELS, families = new Set()
   for (const { slug, family } of all) {
     const t = Date.now()
@@ -198,5 +227,6 @@ export default async function model(names) {
     say(await key(calm.page, 'One step forward').isDisabled(), `/ml/${slug}: with less movement the finished picture stands there`); await calm.close()
     console.log(`      ${slug}: ${Math.round((Date.now() - t) / 1000)} s`)
   }
+  await credits()
   const none = await open('/ml/k-meens'); say(await none.page.getByText('K-means', { exact: true }).first().isVisible(), '/ml/k-meens: names the model that comes nearest'); await look(none); await none.close()
 }
