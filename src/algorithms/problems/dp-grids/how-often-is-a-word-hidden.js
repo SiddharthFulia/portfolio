@@ -39,7 +39,7 @@ export default {
   ],
   limits: [
     { is: 'The sign has 1 to 1,000 letters, the word 1 to 900', so: 'A table with a million entries is fine. The ways to switch 1,000 letters on or off are a number with 302 digits.' },
-    { is: 'The answer is at most 9,000,000,000,000,000', so: 'That needs a `long` in Java and a `long long` in C++. An `int` ends at about two thousand million.', met: ({ sign, word }) => waysFor(sign, word) > 1e14 },
+    { is: 'The answer is at most 9,000,000,000,000,000', so: 'That needs a `long` in Java and a `long long` in C++. An `int` ends at about two billion.', met: ({ sign, word }) => waysFor(sign, word) > 1e14 },
   ],
   hints: [
     'Look at the last letter of the sign. It is lit or it is dark. What is left to spell in each of the two cases?',
@@ -86,7 +86,7 @@ export default {
       id: 'lit-or-dark-one-by-one',
       name: 'Lit or dark, letter by letter',
       time: 'O(2ⁿ)', space: 'O(n)',
-      cost: 'n is the number of letters on the sign. A letter that fits doubles the questions. The answer itself is only counted up by ones, so 9 thousand million million ways would take years.',
+      cost: 'n is the number of letters on the sign. A letter that fits doubles the questions. The answer itself is only counted up by ones, so 9 million billion ways would take years.',
       idea: [
         'Go along the sign from the left. A letter that is not the next one of the word has to be dark. If it is the next one, there are two possibilities: light it and go on with the rest of the word, or leave it dark and wait for the next one of its kind. Add both answers.',
         'If the word is complete, everything else stays dark, and that is one way. If fewer letters are left on the sign than are missing in the word, there is none.',
