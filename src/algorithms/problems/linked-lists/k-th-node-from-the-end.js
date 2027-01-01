@@ -144,9 +144,9 @@ int readingFromEnd(ListNode* head, int k) {
         for (let i = 0; i < n; i++) {
           const old = ring[i % k], place = i % k
           ring[place] = head[i]
-          yield { at: 'store', say: old === '' ? `${head[i]} goes to place ${place}, which is still free.` : `${head[i]} goes to place ${place}. There lay ${old}, which has ${some(k, 'newer reading')} behind it now.`, vars: { k, count: i + 1 }, days: { cells: head, at: { node: i }, tone: { now: [i], pair: from(Math.max(0, i - k + 1), i), gone: from(0, Math.max(0, i - k + 1)) } }, ring: { cells: ring, tone: { now: [place] } } }
+          yield { at: 'store', say: old === '' ? `${head[i]} goes to place ${place}, counted from 0. It is still free.` : `${head[i]} goes to place ${place}, counted from 0. There lay ${old}, which has ${some(k, 'newer reading')} behind it now.`, vars: { k, count: i + 1 }, days: { cells: head, at: { node: i }, tone: { now: [i], pair: from(Math.max(0, i - k + 1), i), gone: from(0, Math.max(0, i - k + 1)) } }, ring: { cells: ring, tone: { now: [place] } } }
         }
-        yield { at: 'end', say: `The list is over. The next reading would go over ${ring[n % k]} at place ${n % k}. So ${ring[n % k]} is the oldest of the last ${k}.`, vars: { k, count: n }, days: { cells: head, tone: { good: [n - k], gone: from(0, n - k) } }, ring: { cells: ring, tone: { good: [n % k] } } }
+        yield { at: 'end', say: `The list is over. The next reading would go over ${ring[n % k]} at place ${n % k}, counted from 0. So ${ring[n % k]} is the oldest of the last ${k}.`, vars: { k, count: n }, days: { cells: head, tone: { good: [n - k], gone: from(0, n - k) } }, ring: { cells: ring, tone: { good: [n % k] } } }
         return ring[n % k]
       },
       code: {
