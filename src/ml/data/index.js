@@ -82,9 +82,13 @@ export const sets = [
     'How far 392 cars of 1970 to 1982 get with a gallon, by weight, power and four more columns.', () => import('./real/auto-mpg.js')),
   real('concrete', 'Strength of concrete', 'regression', 1030, 8, 0, 9600, { name: 'I-Cheng Yeh, UCI Machine Learning Repository', url: `${UCI}165/concrete+compressive+strength` }, BY,
     'Pressure that 1,030 samples of concrete withstood, by their recipe and age. Age and water do not work in a straight line.', () => import('./real/concrete.js')),
+  real('co2', 'Carbon dioxide on Mauna Loa', 'sequence', 612, 1, 0, 3160, { name: 'NOAA Global Monitoring Laboratory, Mauna Loa', url: 'https://gml.noaa.gov/ccgg/trends/' }, { name: 'Freely available to the public', url: 'https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv' },
+    'Mean of each month from 1975 to 2025. It rises faster and faster, and every year it falls while the north is green.', () => import('./real/co2.js'), { also: ['regression'] }),
   // Words
   real('messages', 'Short messages', 'classification', 256, 300, 2, 5820, { name: 'Written for this page', url: null }, OWN,
     '256 invented messages, 96 of them like spam. The columns count the words that occur at least twice.', () => import('./real/messages.js')),
+  real('sentences', 'Simple sentences', 'sequence', 19142, 1, 180, 10760, { name: 'Written for this page', url: null }, OWN,
+    '2,400 invented sentences, word by word, with "." behind each. y is the word that follows.', () => import('./real/sentences.js'), { also: ['generation'] }),
   real('sonnets', 'Shakespeare\'s sonnets', 'sequence', 93983, 1, 38, 39080, { name: 'W. Shakespeare, 1609, text of Project Gutenberg no. 1041', url: 'https://www.gutenberg.org/ebooks/1041' }, { name: 'Public domain', url: 'https://creativecommons.org/publicdomain/mark/1.0/' },
     'All 154 sonnets, letter by letter. y is the letter that follows.', () => import('./real/sonnets.js'), { also: ['generation'] }),
   // Too large for a page: it lies where the graphics card is, and only runs there can use it.

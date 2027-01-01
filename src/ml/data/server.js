@@ -7,15 +7,17 @@ import { unpack } from './real.js'
 import { prepare as prepareTable, wishOf } from './recipe.js'
 import autoMpg from './real/auto-mpg.js'
 import breastCancer from './real/breast-cancer.js'
+import co2 from './real/co2.js'
 import concrete from './real/concrete.js'
 import digits from './real/digits.js'
 import iris from './real/iris.js'
 import messages from './real/messages.js'
 import penguins from './real/penguins.js'
+import sentences from './real/sentences.js'
 import sonnets from './real/sonnets.js'
 import wine from './real/wine.js'
 
-const REAL = new Map(Object.entries({ 'auto-mpg': autoMpg, 'breast-cancer': breastCancer, concrete, digits, iris, messages, penguins, sonnets, wine }))
+const REAL = new Map(Object.entries({ 'auto-mpg': autoMpg, 'breast-cancer': breastCancer, co2, concrete, digits, iris, messages, penguins, sentences, sonnets, wine }))
 const known = sets.filter((s) => s.made || s.only || REAL.has(s.id))
 const most = (s, place) => (s.only && s.only !== place ? 0 : s.made ? Math.min(s.rowsTo, Math.floor(LIMITS.places[place].cells / s.columns)) : s.rows)
 

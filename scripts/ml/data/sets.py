@@ -440,6 +440,13 @@ def _real(name):
         texts = [json.loads(line) for line in re.findall(r'^    (".*"),$', text, re.M)]
         labels, words = re.search(r'^  y: "(\d+)"', text, re.M).group(1), vocabulary_of(texts)
         return dict(X=counts_of(texts, words), y=np.array([float(v) for v in labels]), names=words, classes=['usual', 'spam'], texts=texts)
+    if name == 'sentences':
+        lines = json.loads(re.search(r'^  lines: (".*"),$', text, re.M).group(1))
+        words = [w for line in lines.split('\n') for w in [*line.split(' '), '.']]
+        classes = sorted(set(words))
+        place = {w: k for k, w in enumerate(classes)}
+        at = np.array([place[w] for w in words], dtype=np.float64)
+        return dict(X=at[:-1, None].copy(), y=at[1:].copy(), names=['word'], classes=classes, text=lines)
     if name == 'sonnets':
         poems = json.loads(re.search(r'^  text: (".*"),$', text, re.M).group(1))
         alphabet = sorted(set(poems.lower()))

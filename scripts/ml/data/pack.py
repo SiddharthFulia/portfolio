@@ -5,7 +5,9 @@ The others are read from a folder that holds the files of the sources:
   penguins/penguins.csv  https://raw.githubusercontent.com/allisonhorst/palmerpenguins/main/inst/extdata/penguins.csv
   mpg/data.csv           https://archive.ics.uci.edu/static/public/9/data.csv
   concrete/data.csv      https://archive.ics.uci.edu/static/public/165/data.csv
+  co2/co2_mm_mlo.csv     https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv
   sonnets/pg1041.txt     https://www.gutenberg.org/cache/epub/1041/pg1041.txt
+Messages are written by hand, the sentences by sentences.mjs.
 Use: python scripts/ml/data/pack.py <that folder>
 """
 import csv, json, os, sys
@@ -102,6 +104,14 @@ table('concrete', f'Concrete Compressive Strength, I-Cheng Yeh, 1998. {UCI}10.24
       ['cement (kg/m³)', 'slag (kg/m³)', 'fly ash (kg/m³)', 'water (kg/m³)', 'plasticizer (kg/m³)', 'gravel (kg/m³)', 'sand (kg/m³)', 'age (days)'],
       [[r[k] for k in keys[:-1]] for r in rows], [r[keys[-1]] for r in rows], target='strength (MPa)')
 
+# Whole years that NOAA measured itself: the years before come from the Scripps Institution, and the last months of the file may still change.
+with open(os.path.join(FROM, 'co2', 'co2_mm_mlo.csv'), encoding='utf-8') as f:
+    rows = [r for r in csv.DictReader(line for line in f if not line.startswith('#')) if 1975 <= int(r['year']) <= 2025]
+months = [(int(r['year']) - 1975) * 12 + int(r['month']) - 1 for r in rows]
+assert months == list(range(612))
+table('co2', 'Monthly mean carbon dioxide at Mauna Loa, NOAA Global Monitoring Laboratory, https://gml.noaa.gov/ccgg/trends/. January 1975 to December 2025; December 2022 to early July 2023 from Maunakea, as the volcano had cut the way.',
+      ['months since January 1975'], [[str(m)] for m in months], [r['average'] for r in rows], target='carbon dioxide (ppm)')
+
 # The poems alone: no numbers, no indents, straight quotes, one empty line between two poems.
 with open(os.path.join(FROM, 'sonnets', 'pg1041.txt'), encoding='utf-8-sig') as f:
     text = f.read()
@@ -118,3 +128,7 @@ for line in text.split('\n') + ['CLV']:
         lines.append(line)
 assert len(poems) == 154 and '\n\n'.join(poems).isascii()
 write('sonnets', "Shakespeare's Sonnets, 1609, in the public domain. The poems alone, with straight quotes and without their numbers.", text='\n\n'.join(poems) + '\n')
+
+# The penguins as they were published, gaps and all: a file to try the import with (samples.js).
+with open(os.path.join(FROM, 'penguins', 'penguins.csv'), encoding='utf-8-sig') as f:
+    write('penguins-table', 'Palmer penguins, Allison Horst, Alison Hill and Kristen Gorman, CC0 1.0, https://allisonhorst.github.io/palmerpenguins/. All 344 rows, gaps included.', text=f.read())
