@@ -189,10 +189,14 @@ import java.util.Comparator;
 import java.util.PriorityQueue;
 
 class Solution {
-  record Pair(double level, int i, int j) {}
+  static class Pair {
+    final double level;
+    final int i, j;
+    Pair(double level, int i, int j) { this.level = level; this.i = i; this.j = j; }
+  }
 
   static int[] fillLevel(int[] jugs, int k) {
-    var fronts = new PriorityQueue<Pair>(Comparator.comparingDouble(Pair::level));
+    var fronts = new PriorityQueue<Pair>(Comparator.comparingDouble(p -> p.level));
     for (int j = 1; j < jugs.length; j++) {
       fronts.add(new Pair((double) jugs[0] / jugs[j], 0, j));   //@ begin
     }
