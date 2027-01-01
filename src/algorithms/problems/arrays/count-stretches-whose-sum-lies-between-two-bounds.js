@@ -345,14 +345,13 @@ long long countPeriods(const vector<int>& changes, long long low, long long high
       views: { sums: { type: 'row', label: 'sums: totals over time, halves get sorted' }, left: { type: 'row', label: 'left half: where periods begin', index: false }, right: { type: 'row', label: 'right half: where they end', index: false } },
       *steps({ changes, low, high }) {
         const sums = totals(changes)
-        let found = 0
-        yield { at: 'totals', say: `The totals over time are ${all(sums)}. Count pairs in which the later one is ${low === high ? t(low) : `${t(low)} to ${t(high)}`} larger than the earlier one.`, vars: { found }, sums: { cells: sums }, left: { cells: [] }, right: { cells: [] } }
-        yield { at: [], say: 'Cut the list in the middle and each half again, down to single totals. Then count upwards, the smallest halves first.', vars: { found }, sums: { cells: sums, span: { left: [0, (sums.length >> 1) - 1, 'kept'], right: [sums.length >> 1, sums.length - 1, 'pair'] } }, left: { cells: [] }, right: { cells: [] } }
+        yield { at: 'totals', say: `The totals over time are ${all(sums)}. Count pairs in which the later one is ${low === high ? t(low) : `${t(low)} to ${t(high)}`} larger than the earlier one.`, sums: { cells: sums }, left: { cells: [] }, right: { cells: [] } }
+        yield { at: [], say: 'Cut the list in the middle and each half again, down to single totals. Then count upwards, the smallest halves first.', sums: { cells: sums, span: { left: [0, (sums.length >> 1) - 1, 'kept'], right: [sums.length >> 1, sums.length - 1, 'pair'] } }, left: { cells: [] }, right: { cells: [] } }
         function* count(from, to) {
-          if (to - from < 2) return
+          if (to - from < 2) return 0
           const mid = (from + to) >> 1
-          yield* count(from, mid)
-          yield* count(mid, to)
+          const inside = (yield* count(from, mid)) + (yield* count(mid, to))
+          let found = inside
           const one = sums.slice(from, mid), two = sums.slice(mid, to), span = { left: [from, mid - 1, 'kept'], right: [mid, to - 1, 'pair'] }
           let a = 0, b = 0
           for (const [i, start] of one.entries()) {
@@ -361,13 +360,14 @@ long long countPeriods(const vector<int>& changes, long long low, long long high
             while (b < two.length && two[b] - start <= high) b++
             found += b - a
             const fit = two.slice(a, b)
-            yield { at: ['pair', ...(a > was[0] ? ['walka'] : []), ...(b > was[1] ? ['walkb'] : [])], say: `Begin at ${t(start)}: the end has to lie ${low === high ? `at ${t(start + low)}` : `from ${t(start + low)} to ${t(start + high)}`}. ${fit.length ? `On the right ${all(fit)} ${fit.length === 1 ? 'does' : 'do'}, so ${fit.length} more.` : 'Nothing on the right does.'}${i ? ' a and b only went forward.' : ''}`, vars: { found }, sums: { cells: sums, span }, left: { cells: one, at: { i }, tone: { now: [i], gone: range(0, i) } }, right: { cells: two, at: { a, b }, tone: { good: range(a, b) } } }
+            yield { at: ['pair', ...(a > was[0] ? ['walka'] : []), ...(b > was[1] ? ['walkb'] : [])], say: `Begin at ${t(start)}: the end has to lie ${low === high ? `at ${t(start + low)}` : `from ${t(start + low)} to ${t(start + high)}`}. ${fit.length ? `On the right ${all(fit)} ${fit.length === 1 ? 'does' : 'do'}, so ${fit.length} more.` : 'Nothing on the right does.'}${i ? ' a and b only went forward.' : inside ? ` The halves themselves brought ${inside}.` : ''}`, vars: { found }, sums: { cells: sums, span }, left: { cells: one, at: { i }, tone: { now: [i], gone: range(0, i) } }, right: { cells: two, at: { a, b }, tone: { good: range(a, b) } } }
           }
           const merged = sums.slice(from, to).sort((x, y) => x - y)
           merged.forEach((x, k) => { sums[from + k] = x })
-          if (to - from < sums.length) yield { at: 'merge', say: `These two halves are counted. Merge them into one sorted part: ${all(merged)}.`, vars: { found }, sums: { cells: sums, tone: { good: range(from, to) } }, left: { cells: one }, right: { cells: two } }
+          if (to - from < sums.length) yield { at: 'merge', say: `These two halves are counted, with ${found ? periods(found) : 'no period'} in them. Merge them into one sorted part: ${all(merged)}.`, vars: { found }, sums: { cells: sums, tone: { good: range(from, to) } }, left: { cells: one }, right: { cells: two } }
+          return found
         }
-        yield* count(0, sums.length)
+        const found = yield* count(0, sums.length)
         yield { at: ['merge', 'end'], say: `The last cut is counted as well. ${periods(found)} in all.`, vars: { found }, sums: { cells: sums }, left: { cells: [] }, right: { cells: [] } }
         return found
       },
