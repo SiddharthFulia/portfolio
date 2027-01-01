@@ -347,8 +347,8 @@ export default {
   where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look, classes = 2 }) {
     const parts = classes > 2 ? classes : 1, c = d + 2, pass = n * parts * (3 * c + 45), seen = look ? 130 * (64 * 48 * parts * (c + 25) * 2.5) + 1400 * 400 * (c + 45) * 3 + 12 * 2000 * c * (c + 20) * 2 + 2e7 : 0;
-    const steps = Math.min(params.rounds, 20);             // newton ends by itself, the longest way found took 16 steps
-    const walk = way === 'newton' ? steps * parts * (n * (1.6 * c * c + 30 * c) + 4 * c * c * c) + steps * 3 * pass : params.rounds * pass * (way === 'batch' ? 2.6 : 1) + (way === 'batch' ? params.rounds * (n / params.size) * (parts * c * 12 + 400) + params.rounds * n * 12 : 0);
+    const steps = Math.min(params.rounds, 16);             // newton ends by itself, the longest way found took 16 steps
+    const walk = way === 'newton' ? steps * parts * (n * (0.6 * c * c + 12 * c) + 4 * c * c * c) + steps * pass : params.rounds * pass * (way === 'batch' ? 2.6 : 1) + (way === 'batch' ? params.rounds * (n / params.size) * (parts * c * 12 + 400) + params.rounds * n * 12 : 0);
     return { ops: walk + n * d * 15 + seen + 1e5, bytes: 8 * n * d + 8 * n + 8 * c * c * 4 + 200 * parts * c + 2e6 + (look ? 2.5e7 : 0) };
   },
   grads: ({ X, y, n, d, rng }) => [0.1, 0].map((lambda) => ({ name: `log loss, lambda ${lambda}`, start: Float64Array.from({ length: d + 1 }, () => rng.normal()), f: (theta, grad) => lossAt(X, y, n, d, 1, lambda, theta, grad) })),

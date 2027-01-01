@@ -337,9 +337,9 @@ export default {
   ],
   where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, classes = 2, look }) {
-    const sizes = sizesOf(d, classes, params), count = countOf(sizes), units = sizes.reduce((a, b) => a + b, 0), rows = way === 'descent' ? Math.min(n, PART) : Math.max(512, params.size);
-    const steps = params.rounds * (way === 'descent' ? 1 : Math.ceil(n / params.size)), seen = look ? 110 * 2352 * (count * 2 + units * 20) : 0;
-    return { ops: params.rounds * n * opsOf(sizes) + steps * (20 * count + 30000) + Math.min(n, 512) * opsOf(sizes) + 6 * n * d + seen + 1e6, bytes: 8 * (n * (d + 2) + 8 * count + 10 * Math.max(rows, PART) * units) + 4 * n + 4e6 + (look ? 2e7 + 110 * 4 * 2 * sizes.length * 1024 : 0) };
+    const sizes = sizesOf(d, classes, params), count = countOf(sizes), units = sizes.reduce((a, b) => a + b, 0), rows = way === 'descent' ? Math.min(n, PART) : Math.max(512, params.size), one = 0.62 * opsOf(sizes);
+    const steps = params.rounds * (way === 'descent' ? 1 : Math.ceil(n / params.size)), seen = look ? 50 * 2352 * (count * 2 + units * 20) : 0;
+    return { ops: params.rounds * n * one + steps * (4 * count + 4000) + Math.min(n, 512) * one + 6 * n * d + seen + 1e7, bytes: 8 * (n * (d + 2) + 8 * count + 10 * Math.max(rows, PART) * units) + 4 * n + 4e6 + (look ? 2e7 + 110 * 4 * 2 * sizes.length * 1024 : 0) };
   },
   grads({ X, y, n, d, classes, rng }) {
     const list = [];

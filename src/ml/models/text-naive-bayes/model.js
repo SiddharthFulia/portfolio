@@ -240,7 +240,7 @@ export default {
     { id: 'bernoulli', label: 'There or not (Bernoulli)', say: 'Only asks which words of the list a message has. Missing words count too.' },
   ],
   where: ['browser', 'server'],
-  cost: ({ n, d, classes = 2, look }) => ({ ops: 4 * n * d + 90 * classes * d * (4 + (4 * n * d) / 3e7) + (look ? 260 * (Math.min(n, 600) * (2 * d + 40 * classes) + 120 * classes * d) + 1e6 : 0), bytes: 8 * classes * d * 12 + (look ? 8e6 + 600 * d * 8 + n * 4 + 3000 * classes * d * 0.1 : 1e6) }),
+  cost: ({ n, d, classes = 2, look }) => ({ ops: 2e7 + 8 * n * d + 90 * classes * d * (4 + (4 * n * d) / 3e7) + (look ? 260 * (Math.min(n, 600) * (2 * d + 40 * classes) + 120 * classes * d) + 1e6 : 0), bytes: 8 * classes * d * 12 + (look ? 8e6 + 600 * d * 8 + n * 4 + 3000 * classes * d * 0.1 : 1e6) }),
   /** The chances of all words as free numbers. That they have to add up to 1 is what the multiplier on the page is for. */
   grads({ X, y, n, d, classes: k, params: { alpha }, way, rng }) {
     const binary = way === 'bernoulli', t = empty(k, d, binary);

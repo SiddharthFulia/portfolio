@@ -236,7 +236,7 @@ export default {
   cost({ n, d, params, classes = 2, look }) {
     const count = countOf(params, d, classes), units = params.depth * params.width;
     const row = 2.5 * count + 40 * units + 20 * d + 800, step = 6000 * (params.depth + 1), ask = count + 12 * units + 200;   // a row there and back, a batch besides its rows, a row in use
-    return { ops: params.rounds * (n * row + Math.ceil(n / params.size) * step) + Math.min(61, params.rounds + 1) * n * ask + (look ? 62 * 1728 * (3 * count + 60 * units) : 0) + 4e7, bytes: 8 * (n * (d + 3) + 8 * count + 10 * PART * (units + d)) + 4e6 + (look ? 2e7 : 0) };
+    return { ops: 0.62 * (params.rounds * (n * row + Math.ceil(n / params.size) * step) + Math.min(61, params.rounds + 1) * n * ask) + (look ? 9 * 1728 * (3 * count + 60 * units) : 0) + 3e7, bytes: 8 * (n * (d + 3) + 8 * count + 10 * PART * (units + d)) + 4e6 + (look ? 2e7 : 0) };
   },
   grads({ X, y, n, d, classes, rng }) {
     const rows = Math.min(n, 24), { mean, scale } = spread(X, n, d), Z = apply(X, rows, d, { mean, scale }), order = Int32Array.from({ length: rows }, (_, i) => i);

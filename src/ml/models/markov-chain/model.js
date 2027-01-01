@@ -500,8 +500,8 @@ export default {
     const m = params.order, nodes = Math.min(n * (m + 1), 1 + 60 ** Math.min(4, m + 1) + n * Math.max(0, m - 2));
     // Words: about five letters each, every pair of words seldom twice, and the mixed orders go over the whole list of words again and again.
     const word = params.unit === 'word', pairs = Math.min(n, (params.unit === 'kind' ? 4 : 60) ** (m + 1));
-    const read = word ? n * (500 + 80 * (m + 1)) + (way === 'mix' ? 0.1 * n * n : 0) : n * (250 * (m + 1) + (params.unit === 'kind' ? 120 : 0));
-    const down = way === 'descent' ? params.rounds * (word ? 24 * n : 50 * pairs) : 0, seen = look ? 5e7 + (word ? 7500 : 2500) * n : 0;
+    const read = word ? n * (150 + 25 * (m + 1)) + (way === 'mix' && look ? 0.1 * n * n : 0) : n * (50 * (m + 1) + (params.unit === 'kind' ? 50 : 0));
+    const down = way === 'descent' ? params.rounds * (word ? 15 * n : 0.8 * (m + 1) ** 2 * pairs) : 0, seen = look ? 1e7 + (word ? 2500 : 500) * n : 0;
     return { ops: 1e7 + read + down + seen, bytes: nodes * 120 + n * 40 + 4e6 + (way === 'descent' ? Math.min(n, nodes) * 130 : 0) + (look ? 3e7 : 0) };
   },
   grads({ X, n, rng }) {

@@ -253,10 +253,10 @@ export default {
   where: ['browser', 'server'],
   cost({ n, d, params, way, look }) {
     const { steps, rounds, size, width, solver } = params, w = weightsOf(d, width), net = way !== 'rows', m = cloudOf(d), few = Math.min(n, KNOWN, Math.max(2, Math.floor(200000 / d)));
-    const ask = net ? 1.6 * w + 700 + 40 * d : 6 * few * d + 20 * few, walks = m * steps * (ask + 60 * d) * SOLVERS[solver].asks;
-    const pairs = way === 'paired' ? rounds * Math.ceil(size / TEAM) * (TEAM * TEAM * (d + 60)) : 0, again = way === 'again' ? 2 * STOCK * CAREFUL * ask : 0;
-    const learn = net ? rounds * (size * (5 * w + 60 * d + 900) + 12 * w) : 0, pictures = look ? 110 * (m * Math.min(n, m) * 2 * (d + 8) + 3e6 + 221 * m * 3 * d) + (net ? 46 * m * 5 : 0) * ask + 120 * m * ask : 0;
-    return { ops: learn + walks + pairs + again + examCost(n, d) + ask * looksOf({ n, d, stops: net ? STOPS.length : 0, learn, look }) + 60 * n * d + pictures + 3e6, bytes: 8 * (n * d + 9 * w + 3 * (size + 1024) * (d + 6 + 6 * width) + 12 * m * d + 1280 * d + (way === 'again' ? 4 * STOCK * d : 0) + (net ? 0 : few * d)) + 6e6 + (look ? 3e7 : 0) };
+    const ask = net ? 0.7 * w + 300 + 15 * d : 3 * few * d + 10 * few, walks = m * steps * (ask + 30 * d) * SOLVERS[solver].asks;
+    const pairs = way === 'paired' ? rounds * Math.ceil(size / TEAM) * (TEAM * TEAM * (d + 110)) : 0, again = way === 'again' ? 2 * STOCK * CAREFUL * ask : 0;
+    const learn = net ? rounds * (size * (2 * w + 25 * d + 500) + 8 * w) : 0, pictures = look ? 110 * (m * Math.min(n, m) * 2 * (d + 8) + 3e6 + 221 * m * 3 * d) + (net ? 46 * m * 5 : 0) * ask + 120 * m * ask : 0;
+    return { ops: learn + walks + pairs + again + examCost(n, d) + ask * looksOf({ n, d, stops: net ? STOPS.length : 0, learn: 2.5 * learn, look }) + 60 * n * d + pictures + 1e7, bytes: 8 * (n * d + 9 * w + 3 * (size + 1024) * (d + 6 + 6 * width) + 12 * m * d + 1280 * d + (way === 'again' ? 4 * STOCK * d : 0) + (net ? 0 : few * d)) + 6e6 + (look ? 3e7 : 0) };
   },
   grads({ X, n, d, way, rng }) {
     if (way === 'rows') return [];

@@ -26,12 +26,12 @@ export const proba = (state, X, n) => (state.classes ? lossFor(state).proba(scor
 export const save = ({ loss, classes, outs, start, rounds, best }) => ({ loss, classes, outs, start: Array.from(start), best, rounds: rounds.map((trees) => trees.map((t) => packTree(t, { full: false }))) });
 export const load = (json) => ({ ...json, start: Float64Array.from(json.start), rounds: json.rounds.map((trees) => trees.map(openTree)) });
 
-/** Honest nanoseconds and bytes of a run. `nodes`: most leaves of a tree, `tries`: how many settings are compared at the end of a run that is watched. */
-export function costOf({ n, d, classes, look }, { rounds, depth, leaves, bins, sorts, hold, tries }) {
+/** Honest nanoseconds and bytes of a run. `leaves`: most leaves of a tree, `tries`: how many settings are compared at the end of a run that is watched, `each`: how much dearer a cut between two rows is with curvatures. Measured on 500 to 30,000 rows with 2 to 40 columns. */
+export function costOf({ n, d, classes, look }, { rounds, depth, leaves, bins, sorts, hold, tries, each = 1 }) {
   const K = classes > 2 ? classes : 1, trees = rounds * K, few = Math.min(n, leaves), again = look && tries && n * d * trees * tries <= 4e6 ? 1 + tries : 1;
-  const table = n * d * (bins ? 120 : 30 + 9 * Math.log2(n + 2)), tree = n * d * depth * (bins ? 15 : 42) + n * (90 + 12 * depth + (sorts ? 40 * Math.log2(n + 2) : 0)) + few * d * (bins ? 10 * Math.min(bins, n) + 300 : 200) + 6e4;
+  const table = n * d * (bins ? 120 : 30 + 9 * Math.log2(n + 2)), tree = n * d * depth * (bins ? 3 : 10 * each) + n * (40 + 8 * depth + (sorts ? 10 * Math.log2(n + 2) : 0)) + few * d * (bins ? 10 * Math.min(bins, n) + 300 : 200) + (bins ? 1.5e5 : 6e4);
   const paint = look ? 2e7 + trees * 3072 * 40 + Math.min(rounds, 80) * 1.2e6 : 0;
-  return { ops: 2e7 + 1.5 * (table + tree * trees * again + paint), bytes: 4e6 + Math.min(4e7, trees * n * 110) + n * d * (hold ? 8 : 0) + n * d * (bins ? 4 : 24) + n * K * 60 + n * 60 + trees * (4000 + few * 2 * 110) + (look ? 1.2e7 : 0) };
+  return { ops: 2e7 + 1.55 * (table + tree * trees * again) + (each === 1 ? 1.1 : bins ? 2 : 3.2) * paint, bytes: 4e6 + Math.min(4e7, trees * n * 110) + n * d * (hold ? 8 : 0) + n * d * (bins ? 4 : 24) + n * K * 60 + n * 60 + trees * (4000 + few * 2 * 110) + (look ? 1.2e7 : 0) };
 }
 
 /** The table for all trees of a run. On large data it gives a sign of life after each column, and null when the run was stopped there. */

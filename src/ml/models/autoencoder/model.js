@@ -454,10 +454,10 @@ export default {
   where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look }) {
     const sizes = sizesOf(d, way, params), count = countOf(sizes), units = 2 * sizes.reduce((a, b) => a + b, 0), k = sizes.at(-1), m = Math.min(n, 600);
-    const seen = look ? 110 * (2 * m * (count + 20 * units) + m * d * 12 + 40000 + 300 * count) + 12 * d ** 3 + 2 * m * d * d : 0, held = look ? 2e7 + 110 * 8 * (m + 8 * 576 + 3000) : 0;
-    const eval1 = 2 * Math.min(n, 1000) * (count + 12 * units), base = 10 * n * d + 4000 * count + 1e6 + (look ? n * (2 * count + 12 * units) : 0);
+    const seen = look ? 16 * (2 * m * (count + 20 * units) + m * d * 12 + 40000 + 300 * count) + 12 * d ** 3 + 2 * m * d * d : 0, held = look ? 2e7 + 110 * 8 * (m + 8 * 576 + 3000) : 0;
+    const eval1 = 0.5 * Math.min(n, 1000) * (count + 12 * units), base = 10 * n * d + 4000 * count + 1e6 + (look ? n * (2 * count + 12 * units) : 0);
     if (way === 'linear') return { ops: params.steps * (10 * k * d * d + 10 * k * k * d) + 1.3 * n * d * d + (look || d <= 128 ? 14 * d ** 3 : 200 * d * d) + base + seen + (look ? 3200 * 6 * k * k * Math.min(d, 64) : 0), bytes: 8 * (2 * n * d + 8 * d * d + 12 * count + 6 * PART * units) + held + 3e6 };
-    return { ops: params.rounds * (n * (6.5 * count + 40 * units) + Math.ceil(n / params.size) * (14 * count + 3000) + eval1) + base + seen, bytes: 8 * (2 * n * d + 9 * count + 6 * PART * units + 4000 * d) + held + 4e6 };
+    return { ops: params.rounds * (n * (1.55 * count + 9.5 * units + (way === 'noisy' ? 45 * d : 0)) + Math.ceil(n / params.size) * (17 * count + 3000) + eval1) + base + seen, bytes: 8 * (2 * n * d + 9 * count + 6 * PART * units + 4000 * d) + held + 4e6 };
   },
   grads({ X, n, d, way, rng, data }) {
     const rows = Math.min(n, 24), world = scaleOf(X, n, d, 'auto', data), Z = apply(X, rows, d, world);

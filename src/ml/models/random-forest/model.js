@@ -170,10 +170,10 @@ export default {
   where: ['browser', 'server'],
   cost({ n, d, params, way, classes, look }) {
     const K = classes || 1, { m, bins, options } = plan({ n, d, classes: classes || 0, params, way }), B = params.trees, most = Math.min(n * 0.64, options.leaves ?? Infinity, 2 ** params.depth, n / params.leaf), deep = Math.min(params.depth, Math.log2(n / params.leaf + 2) * 1.7 + 2);
-    const table = n * d * (bins ? 120 : 30 + 9 * Math.log2(n + 2)), level = bins ? n * (m * 8 + 20) : n * (d * 18 + m * (20 + 2 * K)), small = most * (bins ? m * (700 + 120 * K) + 800 : m * 120 + d * 40 + 800);
-    const one = level * deep + small + n * (30 + deep * 6 + K * 4) + (bins ? 0 : n * d * 6);
+    const table = n * d * (bins ? 120 : 30 + 9 * Math.log2(n + 2)), level = bins ? n * (m * 5.5 + 14) : n * (d * 1.5 + m * 3) * (1 + 1.3 * Math.min(1, n / 8000)), small = most * (bins ? m * (500 + 100 * K) + 800 : m * 120 + d * 40 + 800);
+    const one = (level * deep + small) * (classes && params.measure === 'entropy' ? 1.3 : 1) + n * (150 + K * 4) + (bins ? 0 : n * d * 6);
     const held = (bins ? n * d + n * 60 : 32 * n * d + n * 60) + n * (8 * K + 40) + B * most * 2 * (20 + 8 * K) * 1.1 + most * (300 + 40 * K) + (bins ? Math.min(60e6, 8 * 256 * d * (K + 2) * 30) : 0);
-    return { ops: (table + B * one) * 1.4 + 2e6 + (look ? 2.5e8 + B * 2.5e6 : 0), bytes: held + 4e6 + (look ? 3.5e7 + 40 * n * d : 0) };
+    return { ops: (table + B * one) * 1.5 + 2e7 + (look ? 1.2e8 + B * 1.5e6 : 0), bytes: held + 4e6 + (look ? 3.5e7 + 40 * n * d : 0) };
   },
   grads: 'none: a forest is made of trees, and a cut is a jump that has no slope to follow',
   train,

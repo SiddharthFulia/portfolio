@@ -259,9 +259,10 @@ export default {
   where: ['browser', 'server', 'gpu'],
   cost({ n, params, classes = 2, look: watched }) {
     const s = shapeOf(params, classes, classes, Math.max(1, n)), { width: d, heads, blocks, length: T } = s, B = params.size, numbers = sizeOf(s);
-    const token = tokenOf(s), exams = watched ? 75 : 40, back = 2.6;
-    return { ops: 0.45 * (params.steps * (B * T * token * back + 30 * numbers) + (exams * 2 * EXAM + 4 * n) * token) + n * 7 * 1500 + (watched ? 75 * 2e6 + 6 * 90 * T * token : 0),
-      bytes: 8 * (Math.max(B * T, AT_ONCE) * (blocks * (26 * d + 5 * heads * T) + 6 * d + 4 * s.K) * 2 + 6 * numbers) + n * 500 + 6e6 + (watched ? 75 * 48 * 48 * (blocks * heads + 6) + 1e7 : 0) };
+    // one sign there and back, measured; reading without learning, as in the exams, is 0.3 of it, and the windows of an exam overlap by half
+    const sign = blocks * (14 * d * d + 21 * heads * T + 200 * d) + 1.5 * classes * (d + 15) + 3700, exams = 1 + Math.min(watched ? 75 : 40, params.steps);
+    return { ops: (params.steps * B * T + 0.6 * exams * Math.min(EXAM, n / 10) + (watched ? 160 * T : 0)) * sign + 1500 * n + 5e7 + (watched ? 1.5e8 : 0),
+      bytes: 8 * (Math.max(B * T, AT_ONCE) * (blocks * (26 * d + 5 * heads * T) + 6 * d + 4 * s.K) * 2 + 6 * numbers) + n * 500 + 4.2e7 + (watched ? 75 * 48 * 48 * (blocks * heads + 6) + 1e7 : 0) };
   },
   grads({ rng }) {
     return [['learned', true], ['waves', false]].map(([places, before]) => {

@@ -194,8 +194,9 @@ export default {
   where: ['browser'],
   seconds: 20,
   cost({ params: { moves, agents, hidden, batch, every, memory }, way, look }) {
-    const { inputs, cells = 0, k, d, most } = widest, weights = hidden * (inputs + k + 1) + k, all = weights + hidden * cells, M = Math.min(memory, moves), nets = way === 'double' ? 4 : 3;
-    return { ops: agents * (moves * (3000 + 4 * weights) + (moves / every) * (4e4 + 1.5 * nets * batch * weights + 6 * all) + 40 * TESTS * most * (800 + 2 * weights)) + (look ? 1e9 : 1e8), bytes: 4e6 + agents * (M * 8 * (2 * d + 2) + 200 * all + batch * 8 * (40 + 20 * hidden)) };
+    // The factors are measured, in all six worlds: a move that is made, a step, a move in a step for each net it goes through, the tests of an agent.
+    const { inputs, cells = 0, k, d } = widest, all = hidden * (inputs + k + 1 + cells) + k, M = Math.min(memory, moves), nets = way === 'double' ? 4 : 3;
+    return { ops: agents * (1500 * moves + (moves / every) * (11000 + 420 * hidden + batch * nets * (75 + 6.2 * hidden)) + 7e7) + (look ? 2.8e8 : 0), bytes: 3.8e7 + agents * (M * 8 * (2 * d + 2) + 200 * all + batch * 8 * (40 + 20 * hidden)) + (look ? 1e7 : 0) };
   },
   grads({ params, rng }) {
     const arena = arenaOf(null, worlds), b = build(arena, 6, rng), n = 24, S = new Float64Array(n * arena.d), N = new Float64Array(n * arena.d), R = new Float64Array(n), A = new Int32Array(n), end = new Uint8Array(n);

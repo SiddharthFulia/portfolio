@@ -339,8 +339,8 @@ export default {
   scoreNames: { bound: { label: 'Lower bound of log p(x), nats', better: 'up', form: 'number' } },
   cost({ n, d, params, look }) {
     const sizes = sizesOf(d, params), count = countOf(sizes), units = 2 * sizes.reduce((a, b) => a + b, 0) + 4 * sizes.at(-1), m = Math.min(n, 600), some = Math.min(n, 1000);
-    const seen = look ? 110 * (2 * m * (count + 20 * units) + 30000 + 300 * count) + 20 * (600 * (count + 20 * units) + 5e6) + 3 * 3e3 * count : 0;
-    return { ops: params.rounds * (n * (6.5 * count + 50 * units) + Math.ceil(n / params.size) * (14 * count + 4000) + 2 * some * (count + 20 * units)) + 20 * n * d + 8 * n * (count + 20 * units) + 4000 * count + 2e6 + seen,
+    const seen = look ? 14 * (2 * m * (count + 20 * units) + 30000 + 300 * count) + 8 * (600 * (count + 20 * units) + 5e6) + 3e3 * count : 0;
+    return { ops: params.rounds * (n * (1.1 * count + 9 * units) + Math.ceil(n / params.size) * (17 * count + 4000) + 0.4 * some * (count + 20 * units)) + 20 * n * d + 1.6 * n * (count + 20 * units) + 4000 * count + 2e6 + seen,
       bytes: 8 * (2 * n * d + 9 * count + 7 * PART * units + 4000 * d) + 5e6 + (look ? 2.5e7 + 110 * 8 * (m + 3000) : 0) };
   },
   grads({ X, n, d, way, rng, data }) {

@@ -243,7 +243,7 @@ export default {
   where: ['browser', 'server'],
   cost({ n, params, way, look }) {
     const { width: d, length: T, steps, lists: B } = params, rows = n || B, one = (m) => m * T * (6 * d * d + 12 * T * d * (way === 'additive' ? 6 : 1) + 800), size = 40 * d + 4 * d * d;
-    return { ops: 1.6 * (steps * (one(rows) * 2 + 25 * size) + (steps / 20 + (look ? 100 : 2)) * one(EXAM)) + (look ? 4e8 : 2e7), bytes: 8 * (EXAM + 2 * rows) * T * (20 * d + 8 * T * (way === 'additive' ? d : 1)) + 64 * size + 4e6 + (look ? 2e7 : 0) };
+    return { ops: 0.4 * (steps * (one(rows) * 2 + 25 * size) + (steps / 20 + (look ? 100 : 2)) * one(EXAM)) + (look ? 6e7 : 2e7), bytes: 8 * (EXAM + 2 * rows) * T * (20 * d + 8 * T * (way === 'additive' ? d : 1)) + 64 * size + 4e6 + (look ? 2e7 : 0) };
   },
   grads({ way, rng }) {
     return worlds.map(({ id }) => {

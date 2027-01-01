@@ -291,9 +291,9 @@ export default {
   ],
   where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, classes = 2, look }) {
-    const F = params.filters, k = Number(params.window) ** 2, flat = F * Math.max(1, d / 2), count = (k + 1) * F + (k * F + 1) * 2 * F + (flat + 1) * classes, one = opsOf({ d, classes, params });
+    const F = params.filters, k = Number(params.window) ** 2, flat = F * Math.max(1, d / 2), count = (k + 1) * F + (k * F + 1) * 2 * F + (flat + 1) * classes, one = 0.34 * opsOf({ d, classes, params }) + 8 * d * F + 2400;
     const cells = d * F, rows = Math.min(partOf({ w: d, h: 1, filters: F }), Math.max(params.size, Math.min(n, 500))), steps = params.rounds * Math.ceil(n / params.size);
-    return { ops: params.rounds * (n + Math.min(n, 1000)) * one + steps * (25 * count + 4000) + 4 * n * d + (look ? 100 * (4 * one + 40 * d * d + 2e5) : 0) + 1e6,
+    return { ops: params.rounds * (n + Math.min(n, 1000)) * one + steps * (12 * count + 4000) + 4 * n * d + (look ? 100 * (4 * one + 40 * d * d + 2e5) : 0) + 1e6,
       bytes: 8 * (n * d + 8 * count + 9 * rows * cells * 2 + 64 * d * F) + 12 * n + 5e6 + (look ? 3e7 : 0) };
   },
   grads({ X, y, n, d, classes, rng, data }) {

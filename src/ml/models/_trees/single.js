@@ -208,7 +208,7 @@ export function costOf({ n, d, params, way, classes, look }) {
   const bins = params.measure === 'absolute' ? 0 : binsFor(params.cuts, n), k = classes || 1, deep = way === 'level' ? Math.min(params.depth, Math.log2(n) * 1.6 + 2) : way === 'best' ? Math.min(params.leaves, 30) * 0.7 + 1 : Math.log2(n) * 1.6 + 2;
   const table = n * d * (bins ? 120 : 30 + 9 * Math.log2(n + 2));                                                // sorting, and the place of each value
   const level = n * d * (params.measure === 'absolute' ? 60 * Math.log2(n + 2) : bins ? 12 : 32 + 2 * k);        // one look at all rows in every column
-  const small = Math.min(n, way === 'level' ? 2 ** Math.min(params.depth, 30) : way === 'best' ? params.leaves : n) * d * (bins ? 1500 + 250 * k : 150);   // a fixed piece of work for every node
+  const small = Math.min(bins ? n / 16 : n, way === 'level' ? 2 ** Math.min(params.depth, 30) : way === 'best' ? params.leaves : n) * d * (bins ? 1500 + 250 * k : 150);   // a fixed piece of work for every node. With bins it is large only in a node with many rows
   const one = table + level * deep + small, grown = way === 'prune' && params.choose !== 'fixed' ? one * 5 + n * 3000 : one;
   const most = Math.min(n, MOST_LEAVES, way === 'level' ? 2 ** Math.min(params.depth, 30) : way === 'best' ? params.leaves : n) * 2;
   const held = (bins ? n * d + n * (4 + 8 + 4 + 8 + 8 + 8) : 12 * n * d + 8 * n * d + 4 * n * d) + 60 * n + most * (260 + 24 * k) + (bins ? Math.min(48e6, 8 * d * 256 * (k + 2) * 24) + 8 * d * 512 : 0);

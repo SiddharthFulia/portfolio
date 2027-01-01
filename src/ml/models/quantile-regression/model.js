@@ -501,8 +501,8 @@ export default {
   cost({ n, d, params, way, look }) {
     const c = d + 1, pictures = look ? 6e7 + 1500 * 2200 * 4 + 300 * 1500 * 41 * 2 + 1200 * c * 300 : 0, seen = look ? 8e6 + 1500 * c * 8 : 0;
     // corners: about 30 corners for each number of a line (measured from 1 to 80 columns), and one pass over the rows for each corner
-    const ops = way === 'corners' ? (30 * Math.min(c, n) + 30) * (1.25 * n * (3 * c + 40) + 8 * c * c) * (look && n * c <= 2e5 ? 2 : 1) + 60 * c * c * c
-      : way === 'smooth' ? 60 * (n * (0.9 * c * c + 14 * c + 120) + c * c * c) * (look && n * c <= 2e5 ? 2 : 1) : params.rounds * 3.6 * n * (3 * c + 8);
+    const ops = way === 'corners' ? (30 * Math.min(c, n) + 30) * (0.28 * n * (3 * c + 40) + 8 * c * c) * (look && n * c <= 2e5 ? 2 : 1) + 60 * c * c * c
+      : way === 'smooth' ? 26 * (n * (0.9 * c * c + 14 * c + 120) + c * c * c) * (look && n * c <= 2e5 ? 2 : 1) : params.rounds * 2.5 * n * (3 * c + 8);
     return { ops: ops + 40 * n * c + pictures + 2e5, bytes: 8 * (n * d * (way === 'corners' && n > 6000 ? 2 : 1) + 12 * n + 8 * c * c) + 2e6 + seen };
   },
   grads: ({ X, y, n, d, rng, params }) => [

@@ -111,7 +111,7 @@ export default {
     { id: 'leafwise', label: 'Best leaf first', say: 'Histograms too, but the tree always grows at the leaf that gains most.' },
   ],
   where: ['browser', 'server'],
-  cost: (c) => { const { rounds, depth, leaves, bins, hold } = c.params, leaf = c.way === 'leafwise'; return costOf(c, { rounds, depth: leaf ? Math.min(leaves, 12) * 0.7 + 1 : depth, leaves: leaf ? leaves : 2 ** depth, bins: c.way === 'exact' ? 0 : bins, hold: hold > 0, tries: 4 }); },
+  cost: (c) => { const { rounds, depth, leaves, bins, hold } = c.params, leaf = c.way === 'leafwise'; return costOf(c, { rounds, depth: leaf ? Math.min(leaves, 12) * 0.7 + 1 : depth, leaves: leaf ? leaves : 2 ** depth, bins: c.way === 'exact' ? 0 : bins, hold: hold > 0, tries: 4, each: 1.5 }); },
   /** The slopes by every score, the curvatures as slopes of the slopes, and the loss of one leaf by its answer. */
   grads({ y, n, classes, params }) {
     const L = lossOf(classes ? 'classes' : 'squares', classes), K = L.outs, at = Float64Array.from({ length: K * n }, (_, i) => Math.sin(3 * i + 1)), g = new Float64Array(K * n), h = new Float64Array(K * n);

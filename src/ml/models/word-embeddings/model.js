@@ -356,10 +356,17 @@ export default {
     { id: 'matrix', label: 'Matrix of counts', say: 'Count, weigh against chance, and take the matrix apart.' },
   ],
   where: ['browser', 'server', 'gpu'],
-  cost({ n, params, way, look }) {
-    const V = Math.min(MOST, 40 + 7 * Math.sqrt(n)), d = Math.min(params.width, V), pairs = 2 * params.window * n, cells = Math.min(0.4 * pairs, V * V / 10), b = d + 10;
-    const ops = { skipgram: params.rounds * (pairs * (1 + params.negative) * (6 * d + 60) + 4 * cells * (d + 20)), glove: params.rounds * cells * (16 * d + 120), matrix: params.turns * (cells * b * 2 + 6 * V * b * b + 40 * b ** 3) }[way];
-    return { ops: ops + 300 * pairs + 600 * n + 1e6 + (look ? 90 * (V * d * 60 + 143 * V * d * 4 + 20 * d ** 3) : 0), bytes: 200 * n + 140 * cells + 8 * V * (8 * d + 4 * b) + 6e6 + (look ? 2e7 : 0) };
+  cost({ n, classes, params, way, look }) {
+    // Counted on the two texts of this site. With up to 64 different signs a text comes letter by letter: six rows for a word, and fewer of its words occur often enough.
+    const { width, window: m, least, negative, rounds, turns } = params, letters = classes > 0 && classes <= 64, x = n / least;
+    const V = Math.max(4, Math.min(MOST, letters ? (n / (75 + n / 2700)) * (3 / least) ** 1.4 : Math.min(classes || MOST, x / 3))), d = Math.min(width, V), b = Math.min(V, d + 10);
+    const pairs = 2 * m * n * (letters ? (0.165 * x) / (x + 2500) : (0.84 * x) / (x + 60) / (1 + 0.1 * m)), cells = 1 / (1 / (0.7 * pairs) + 1 / ((letters ? 0.3 : 0.1) * V * V)), shown = (k) => (look ? Math.min(90, k) * V : 0);
+    const ops = {
+      skipgram: () => 1.5e7 + rounds * (pairs * (1 + negative) * (45 + 3.2 * d) + 10 * cells * (d + 10)) + shown(4 * rounds) * 143 * 3.5 * (d + 8),
+      glove: () => rounds * cells * (34 + 10 * d) + shown(rounds) * 120 * d,
+      matrix: () => Math.min(turns, 60 + V / 3) * (4 * cells * b + 4.3 * V * b * b + 4.3 * b ** 3) + shown(turns) * 120 * d,
+    }[way]();
+    return { ops: ops + 400 * pairs + 600 * n + 1.5e7, bytes: 2.3e7 + 250 * n + 300 * cells + 8 * V * (8 * d + 4 * b) + (look ? 2e7 : 0) };
   },
   grads({ rng, params }) {
     const T = countPairs(cut('the cat eats fish . the dog eats meat . a cat sees the dog . the fish sees a cat .'.split(' '), false), { least: 1, window: 2 }), d = 3, size = T.V * d;

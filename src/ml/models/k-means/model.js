@@ -307,7 +307,7 @@ export default {
   cost({ n, d, params, way, look }) {
     const k = Math.min(params.k, n), pictures = look ? 260 * (72 * 54 * k * (d + 2) + 4000 * d) + 90 * 221 * 600 * k * (d + 2) : 0;
     const walk = way === 'mini' ? params.rounds * params.size * (2 * k * (d + 3) + 8 * d + 30) : params.starts * params.rounds * n * (1.6 * k * (d + 3) + 4 * d);
-    return { ops: walk + n * d * 20 + 3 * n * k * (d + 2) * (way === 'mini' ? 2 : params.starts) + pictures + 1e5, bytes: 8 * n * d + 24 * n + 200 * k * d + 2e6 + (look ? 2e7 : 0) };
+    return { ops: walk + n * d * (way === 'mini' ? 60 : 20) + 3 * n * k * (d + 2) * (way === 'mini' ? 2 : params.starts) + pictures + 1e7, bytes: 8 * n * d + 24 * n + 200 * k * d + 2e6 + (look ? 2e7 : 0) };
   },
   grads: ({ X, n, d, rng }) => [{ name: 'mean squared distance, by every centre', start: Float64Array.from({ length: Math.min(3, n) * d }, () => rng.normal()), f: (C, grad) => errorAt(X, n, d, C, Math.min(3, n), grad) }],
   train,

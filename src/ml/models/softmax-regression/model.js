@@ -347,8 +347,8 @@ export default {
   where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look, classes: k = 3 }) {
     const w = d + 1, m = k * w, pass = n * (3 * m + 25 * k + 20), seen = look ? 3e7 + 110 * 3072 * k * (1.3 * w + 20) + 750 * 400 * (3 * m + 25 * k) + 2000 * 400 * 30 : 0;
-    const table = m <= TABLE ? (k * (k + 1)) / 2 * n * (0.7 * w * w + 10) + m * m * m * 0.5 : 300 * n * (4 * m + 10 * k), walk = way === 'newton' ? Math.min(25, params.rounds) * (table + 1.5 * pass) : way === 'lbfgs' ? Math.min(params.rounds, 150) * (2.2 * pass + 50 * m) : way === 'batch' ? params.rounds * (2.4 * pass + (n / params.size) * (12 * m + 400) + 15 * n) : params.rounds * (pass + 3 * m);
-    return { ops: walk + n * d * 15 + seen + 1e5, bytes: 8 * n * d + (way === 'newton' ? 8 * n * k + (m <= TABLE ? 24 * m * m : 0) : 16 * n) + 300 * m + 3e6 + (look ? 3e7 : 0) };
+    const table = m <= TABLE ? (k * (k + 1)) / 2 * n * (0.3 * w * w + 5) + m * m * m * 0.5 : 300 * n * (4 * m + 10 * k), walk = way === 'newton' ? Math.min(16, params.rounds) * (table + 0.7 * pass) : way === 'lbfgs' ? Math.min(params.rounds, 150) * (1.3 * pass + 50 * m) : way === 'batch' ? params.rounds * (2.4 * pass + (n / params.size) * (12 * m + 400) + 15 * n) : params.rounds * (pass + 3 * m);
+    return { ops: walk + n * d * 15 + seen + 1e7, bytes: 8 * n * d + (way === 'newton' ? 8 * n * k + (m <= TABLE ? 24 * m * m : 0) : 16 * n) + 300 * m + 3e6 + (look ? 3e7 : 0) };
   },
   grads: ({ X, y, n, d, classes: k, rng }) => [
     ...[0.1, 0].map((lambda) => ({ name: `log loss, lambda ${lambda}`, start: Float64Array.from({ length: k * (d + 1) }, () => rng.normal()), f: (W, grad) => lossAt(X, y, n, d, k, lambda, W, grad) })),

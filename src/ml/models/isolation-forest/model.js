@@ -241,7 +241,7 @@ export default {
   cost({ n, d, params, way, look }) {
     const size = Math.min(params.size, n), deep = Math.ceil(Math.log2(Math.max(size, 2))), mix = way === 'slanted' ? Math.min(params.mix, d) : 1, T = params.trees;
     const grow = T * size * (deep * (24 + 8 * mix) + 300), walk = (rows) => T * rows * deep * (6 + 6 * mix);
-    return { ops: grow + walk(n) * 1.5 + n * (150 + 10 * d) + (look ? grow + walk(3072 + 1200) + 45 * n * 60 + 2e7 : 0) + 1e6, bytes: T * size * 2 * (32 + 12 * mix) + n * 48 + (way === 'slanted' ? 8 * n * d : 0) + 2e6 + (look ? 2e7 : 0) };
+    return { ops: grow + walk(n) * 0.45 + n * (300 + 10 * d) + (look ? grow + walk(3072 + 1200) + 45 * n * 60 + 2e7 : 0) + 1e7, bytes: T * size * 2 * (32 + 12 * mix) + n * 48 + (way === 'slanted' ? 8 * n * d : 0) + 2e6 + (look ? 2e7 : 0) };
   },
   grads: 'none: nothing is made smaller here. All cuts are drawn by chance, and no number is learned from an error.',
   train,

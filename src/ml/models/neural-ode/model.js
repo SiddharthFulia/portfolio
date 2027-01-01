@@ -410,9 +410,9 @@ export default {
   },
   cost({ n, d, params, way, look }) {
     const S = params.clock ? d - 1 : d, sizes = layersOf(S, params, S), count = countOf(sizes), units = sizes.reduce((a, b) => a + b, 0), W = Math.min(params.window, n - 1), B = Math.min(params.batch, n);
-    const K = SOLVERS[way].b.length, asked = W * (way === 'adaptive' ? K * Math.min(12, 1 + 0.06 * params.tol ** -0.2) : K * params.steps), once = count * 1.6 + units * 30 + 60, backs = params.gradient === 'adjoint' ? 3.2 : 1.8;
+    const K = SOLVERS[way].b.length, asked = W * (way === 'adaptive' ? K * Math.min(12, 1 + 0.06 * params.tol ** -0.2) : K * params.steps), once = (count * 1.6 + units * 30 + 60) * (way === 'adaptive' ? 0.2 : 0.3), backs = params.gradient === 'adjoint' ? 3.2 : 1.8;
     const seen = look ? 100 * (2000 * once + 1200 * once * 2 * K * params.steps) : 0, looks = params.rounds * B * W / 6000 * (Math.min(n, 1200) * once + 48 * asked * once);
-    return { ops: params.rounds * (B * asked * once * (1 + backs) + asked * 1500 + 30 * count) + looks + n * once * 8 * K * params.steps + seen + 4e6, bytes: 8 * (n * (3 * S + 2) + (B * (params.gradient === 'adjoint' && !look ? 3 * K : asked) + 48 * K) * (units + 2 * S) + 12 * count) + 4e6 + (look ? 1.5e7 : 0) };
+    return { ops: params.rounds * (B * asked * once * (1 + backs) + asked * 900 + 30 * count) + looks + n * once * 8 * K * params.steps + seen + 1e7, bytes: 8 * (n * (3 * S + 2) + (B * (params.gradient === 'adjoint' && !look ? 3 * K : asked) + 48 * K) * (units + 2 * S) + 12 * count) + 4e6 + (look ? 1.5e7 : 0) };
   },
   grads(input) {
     const P = prepare({ ...input, params: { ...input.params, width: 6, depth: 2, window: Math.min(4, input.params.window) } }), { net, state, starts, W, S } = P, pick = Int32Array.from(someRows(starts.length, 6)), list = [];

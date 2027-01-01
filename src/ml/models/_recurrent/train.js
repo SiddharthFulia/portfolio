@@ -120,9 +120,9 @@ export function costOf(cell) {
   return ({ n, d, classes = 0, params, look }) => {
     const { units: H, steps } = params, { T, B } = layout(n, params), wide = Math.max(d, d === 1 ? Math.max(4, classes) : d), outs = classes || 1, count = countOf(cell, H, wide, outs);
     const gates = PIECES[cell], one = perRow(cell, H, d === 1 && classes ? 2 : wide, outs);
-    const three = look && params.beside ? 9 / gates : 1, pictures = look ? 100 * (5e6 + 2500 * H * (H + 20) * gates) : 0, read = n * (one + 1500);
+    const three = look && params.beside ? 9 / gates : 1, pictures = look ? 60 * (5e6 + 2500 * H * (H + 20) * gates) : 0, read = n * (one + 1500);
     return {
-      ops: steps * (T * B * one * three + T * 4000 * three + 25 * count * three) + read + pictures + 1e6,
+      ops: 0.36 * (steps * (T * B * one * three + T * 4000 * three + 25 * count * three) + read) + pictures + 1e7,
       bytes: 8 * (6 * count * three + 2 * n) + T * 8 * (B * (gates * H * 7 + 6 * wide + 8 * outs + 20 * H) + 600) * three + 3e6 + (look ? 2.5e7 + 40 * 200 * 8 * gates * H * 8 : 0) + 2048 * 8 * gates * H,
     };
   };

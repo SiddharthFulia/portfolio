@@ -397,8 +397,8 @@ export default {
     }
     const m = Math.min(n, MOST[way]), wide = Math.min(m, params.k + EXTRA);
     // counted with all rounds: a very sharp kernel really needs them
-    const solve = way === 'eigen' ? 12 * m ** 3 : params.rounds * wide * m * (1.5 * m + 12 * wide) + draw * (m <= MOST.eigen ? 12 * m ** 3 : 0);
-    return { ops: 20 * n * d + m * m * (3 * d + 40) + solve + draw * (2800 * m * (3 * d + 30) + 100 * 2800 * m * 4 + 1e7) + 1e5, bytes: 8 * m * m * (way === 'eigen' ? 4 : draw ? 4 : 1.5) + 8 * m * (d + 6 * wide) + 2e6 + draw * (2800 * (4 * m + 16 * d) + 1.2e7) };
+    const solve = way === 'eigen' ? 2.8 * m ** 3 : params.rounds * wide * m * (1.2 * m + 10 * wide) + draw * (m <= MOST.eigen ? 2.8 * m ** 3 : 0);
+    return { ops: 20 * n * d + m * m * (3 * d + 40) + solve + draw * (2800 * m * (3 * d + 30) + 100 * 2800 * m + 1e7) + 1e7, bytes: 8 * m * m * (way === 'eigen' ? 4 : draw ? 4 : 1.5) + 8 * m * (d + 6 * wide) + 2e6 + draw * (2800 * (4 * m + 16 * d) + 1.2e7) };
   },
   grads: ({ X, n, d, params, rng }) => {
     const S = spread(X, n, d), K = similar(params, apply(X, n, d, S), n, apply(X, n, d, S), n, d);

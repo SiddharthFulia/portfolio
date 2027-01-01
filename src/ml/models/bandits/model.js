@@ -165,8 +165,8 @@ export default {
   ],
   where: ['browser'],
   cost: ({ params: { pulls, runs }, way, look }) => {
-    const each = (w) => pulls * (runs + 1) * (w === 'thompson' ? 2000 : 600);
-    return { ops: (look ? each('epsilon') + each('ucb') + each('thompson') + 2e8 : each(way)) + 1e6, bytes: 2e6 + runs * 12 * 8 * (look ? 9 : 4) + (look ? 8e6 : 0) };
+    const each = (w) => pulls * (runs + 1) * ({ thompson: 1000, ucb: 130 }[w] ?? 75);
+    return { ops: (look ? each('epsilon') + each('ucb') + each('thompson') + 4e7 : each(way)) + 1.2e7, bytes: 2e6 + runs * 12 * 8 * (look ? 9 : 4) + (look ? 8e6 : 0) };
   },
   grads: 'none: the mean of each machine is counted, and the choice is a comparison',
   train,

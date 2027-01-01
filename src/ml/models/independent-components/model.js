@@ -437,7 +437,7 @@ export default {
   where: ['browser', 'server'],
   cost({ n, d, params, way, look }) {
     const k = Math.min(params.k, d), base = 30 * n * d + 1.5 * n * d * d + 30 * d ** 3 + 4 * n * d * k + 1e5, one = n * k * (6 * k + 60);
-    const work = way === 'natural' ? params.climbs * (one + 100 * k ** 3) : way === 'single' ? k * Math.min(params.rounds, 60) * n * (6 * k + 60) * 2 : Math.min(params.rounds, 60) * (one * 2 + 300 * k ** 3);
+    const work = way === 'natural' ? params.climbs * (one + 100 * k ** 3) : way === 'single' ? k * Math.min(params.rounds, 60) * n * (6 * k + 60) * 2 : params.rounds * (one * 0.65 + 100 * k ** 3);
     return { ops: base + work + (look ? 130 * (n * k * (8 * k + 60) + 225 * 400 * 40) + 91 * 2000 * 40 : 0), bytes: 8 * (2 * n * d + 2 * n * k + 8 * d * d) + 2e6 + (look ? 2e7 + 8 * n * (k + 4) + 8 * n * d : 0) };
   },
   grads({ X, n, d, params, way, rng }) {

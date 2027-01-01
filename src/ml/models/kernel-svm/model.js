@@ -384,9 +384,9 @@ export default {
   cost({ n, d, params, way, classes = 2, look }) {
     const pairs = Math.max(1, (classes * (classes - 1)) / 2), m = Math.min(n, Math.ceil((2.5 * n) / classes)), kept = Math.min(n, Math.ceil(ROOM / (8 * n)));
     // steps for each row: measured with every kernel on tables with groups and on pure noise, above nearly all of them
-    const hard = { second: { linear: 1.5, poly: 3.5 }, first: { rbf: 1.2, sigmoid: 1.2, linear: 4, poly: 11 }, random: { rbf: 7, sigmoid: 7, linear: 12, poly: 18 } }[way ?? 'second'][params.kernel] ?? 1;
-    const steps = Math.min(params.steps, 500 + m * (1 + 4 * params.C ** 0.85) * hard), again = way === 'random' ? 1 : clip(0.3 * params.C ** 0.3, 0.3, 1), rows = Math.max(Math.min(m, 2 * steps), m <= kept ? 0 : again * steps);      // again: share of the steps whose row is no longer kept. Measured on ten data sets, above all of them
-    return { ops: pairs * (7 * m * steps + 2 * rows * m * (d + 14)) + 1e8 + 400 * Math.min(n, 3000) * (d + 14) * (pairs + 4) + (look ? 4e8 + 4 * n * 2000 * (d + 14) * (classes - 1) : 0) + 10 * n * d, bytes: 8 * n * kept + 8 * n * d * 3 + 200 * n + 1e7 + 40000 * d + (look ? 1.5e7 + 2028 * 8 * 2 * d : 0) };
+    const hard = { second: { linear: 2.2, poly: 4.5 }, first: { rbf: 1.2, sigmoid: 1.2, linear: 4, poly: 8 }, random: { rbf: 6.5, sigmoid: 6.5, linear: 21, poly: 26 } }[way ?? 'second'][params.kernel] ?? 1, one = way === 'random' ? 17 : 7;
+    const steps = Math.min(params.steps, 500 + m * (0.5 + 2.2 * params.C ** 0.55) * hard), again = way === 'random' ? 2 : clip(0.3 * params.C ** 0.3, 0.3, 1) * Math.max(0, 1 - kept / m), rows = Math.max(Math.min(m, 2 * steps), m <= kept ? 0 : again * steps);      // again: share of the steps whose row is no longer kept. Measured on ten data sets, above all of them
+    return { ops: (look && way === 'random' ? 2 : 1) * pairs * (one * m * steps + 1.6 * rows * m * (d + 5)) + 2e7 + 100 * Math.min(n, 3000) * (d + 14) * (pairs + 4) + (look ? 1.2e8 + 4 * n * 2000 * (d + 14) * (classes - 1) : 0) + 10 * n * d, bytes: 8 * n * kept + 8 * n * d * 3 + 200 * n + 1e7 + 40000 * d + (look ? 1.5e7 + 2028 * 8 * 2 * d : 0) };
   },
   grads: ({ X, y, n, d, params, rng }) => {                 // what SMO climbs, as something to go down: ½ Σ Σ α α s s K − Σ α
     const Z = standardise(X, n, d).X, m = Math.min(n, 40), A = Z.subarray(0, m * d), kernel = kernelOf(params, Z, n, d), row = matrixOf(kernel, A, m, d), s = Array.from(take(y, Array.from({ length: m }, (_, i) => i)), (v) => (v > 0 ? 1 : -1));

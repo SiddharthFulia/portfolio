@@ -154,7 +154,7 @@ export default {
     const { k } = settings(n, params), T = params.rounds, half = (n * n) / 2, full = way === 'exact' && n <= WHOLE;
     const pictures = look ? 1.2e8 + 130 * n * 165 * 6 + 12 * 160 * n * (d + 30) : 0;
     const search = full ? half * (d * 1.2 + 120) : searchCost(n, d, k) + n * k * 400;
-    const round = way === 'tree' ? n * (350 + 130 * Math.log2(n + 1)) * Math.min(6, (0.6 / params.theta) ** 1.3 + 0.4) + n * k * 8 : half * 9 + n * k * 8;
+    const round = way === 'tree' ? n * (140 + 52 * Math.log2(n + 1)) * Math.min(6, (0.6 / params.theta) ** 1.3 + 0.4) + n * k * 5 : half * 5 + n * k * 5;
     return { ops: search + T * round + n * d * 60 + Math.min(n * d * d, 3e8) + 20 * d ** 3 + pictures + 2e7, bytes: 8 * n * d * 2 + 600 * n + (full ? 16 * half : 56 * n * k) + 2e6 + (look ? 3e7 : 0) };
   },
   grads: ({ X, n, d, params, rng }) => {

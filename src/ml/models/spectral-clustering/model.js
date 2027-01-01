@@ -315,7 +315,7 @@ export default {
     const near = params.graph === 'nearest', edges = near ? 1.5 * n * Math.min(params.neighbours, n - 1) : n * n, pairs = (n * n) / 2, thin = Math.min(1, d / 8) * (Math.sqrt(d) / params.width) ** 3;
     const steps = near ? Math.min(n, 400) : way === 'plain' ? Math.min(3000, 200 + 30 * thin) : Math.min(1200, 100 + 2 * thin);
     const ops = pairs * (1.3 * d + (near ? 6 : 14)) + steps * (edges * (near ? 2.5 : 1) + Math.min(n, 60) * n * 5) + params.starts * 12 * n * params.k * (params.k + 4) * 1.5 + n * d * 20;
-    return { ops: ops * (near ? 2.6 : 1.3) * (look ? 2 : 1) + (look ? 72 * 54 * n * (d + 2) + 2e8 : 0) + 3e5, bytes: (near ? 40 * n * Math.min(params.neighbours, n - 1) : 4 * n * n) + 8 * 90 * n + 24 * n * d + 3e6 + (look ? 3e7 : 0) };
+    return { ops: ops * (near ? 1.5 : 0.75) * (look ? 2 : 1) + (look ? 72 * 54 * n * (d + 2) + 2e8 : 0) + 3e5, bytes: (near ? 40 * n * Math.min(params.neighbours, n - 1) : 4 * n * n) + 8 * 90 * n + 24 * n * d + 3e6 + (look ? 3e7 : 0) };
   },
   grads: ({ X, n, d, rng }) => {
     const m = Math.min(n, 12), W = new Float64Array(m * m);

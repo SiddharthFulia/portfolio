@@ -455,7 +455,7 @@ export default {
   where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, way, look }) {
     const { rounds, size, width } = params, { g, j, units, penalty, round } = roundOf(d, params, way), looks = Math.min(rounds, LOOKS) + 2;
-    return { ops: rounds * round + looks * (MADE * MADE * (d + 2) * 2 + MADE * 32 * (d + 40) + MADE * g) + 20 * n * d + (look ? looks * 2400 * (3 * j + 20 * units) : 0) + 2e6, bytes: 8 * (n * d + 6 * (g + j) + 30 * size * units * (1 + penalty) + 1024 * units * 2 + MADE * MADE) + 4e6 + (look ? 2e7 : 0) };
+    return { ops: rounds * (0.27 * round + 3e4) + looks * (MADE * MADE * (d + 2) * 2 + MADE * 32 * (d + 40) + MADE * g) + 20 * n * d + (look ? 0.3 * looks * 2400 * (3 * j + 20 * units) : 0) + 2e7, bytes: 8 * (n * d + 6 * (g + j) + 30 * size * units * (1 + penalty) + 1024 * units * 2 + MADE * MADE) + 4e6 + (look ? 2e7 : 0) };
   },
   grads({ X, n, d, way, rng, params }) {
     const rows = Math.min(n, 8), noise = 2, S = spread(X, n, d), s = build({ d, noise, width: 5, way, mean: S.mean, scale: S.scale }, rng), { net } = s, Z = scaled(s, X, rows), z = noiseOf(rows, noise, rng), F = rowsFrom(s, z, rows), x = () => net.input(Z, [rows, d]), fake = () => net.input(F, [rows, d]);

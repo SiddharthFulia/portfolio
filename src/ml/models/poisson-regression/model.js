@@ -356,9 +356,9 @@ export default {
   ],
   where: ['browser', 'server'],
   cost({ n, d, params, way, look }) {
-    const c = d + 1, pictures = look ? 5e7 + 1500 * 2400 * 30 + 110 * (300 * 200 * 14 + 1200 * 4 * c) + 60 * 1500 * c * c : 0, seen = look ? 6e6 + 1500 * c * 8 + 8 * c * c * 4 : 0;
-    const ops = way === 'newton' ? 14 * (n * (0.7 * c * c + 14 * c + 90) + 1.5 * c * c * c) * (look && n * d <= 2e5 ? 2 : 1) : params.rounds * n * (way === 'batch' ? 16 * c + 120 : 4 * c + 50) + (way === 'batch' ? params.rounds * (n / params.size) * (8 * c + 300) : 0);
-    return { ops: ops + 12 * n * d + pictures + 1e5, bytes: 8 * (n * d + 16 * c + 5 * c * c) + 4 * n * (way === 'batch' ? 2 : 0) + 2e6 + seen };
+    const c = d + 1, pictures = look ? 2e7 + 1500 * 2400 * 12 + 45 * (300 * 200 * 14 + 1200 * 4 * c) + 25 * 1500 * c * c : 0, seen = look ? 6e6 + 1500 * c * 8 + 8 * c * c * 4 : 0;
+    const ops = way === 'newton' ? 5 * (n * (0.7 * c * c + 14 * c + 90) + 1.5 * c * c * c) * (look && n * d <= 2e5 ? 2 : 1) : params.rounds * n * (way === 'batch' ? 5 * c + 40 : 2.2 * c + 28) + (way === 'batch' ? params.rounds * (n / params.size) * (3 * c + 100) : 0);
+    return { ops: ops + 12 * n * d + pictures + 1e7, bytes: 8 * (n * d + 16 * c + 5 * c * c) + 4 * n * (way === 'batch' ? 2 : 0) + 2e6 + seen };
   },
   grads: ({ X, y, n, d, rng, params }) => [{ name: 'half the mean deviance', start: Float64Array.from({ length: d + 1 }, () => 0.3 * rng.normal()), f: (theta, grad) => lossAt(X, y, n, d, params.alpha + 0.01, theta, grad) }],
   train,

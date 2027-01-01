@@ -265,9 +265,9 @@ export default {
   ],
   where: ['browser', 'server', 'gpu'],
   cost({ n, d, params, classes = 2, look }) {
-    const { depth: L, width: m } = params, one = opsOf({ d, classes, params }), count = (d + 1) * m + L * (m + 1) * m + (m + 1) * classes, units = (3 * L + 2) * m + classes, steps = params.rounds * Math.ceil(n / params.size), nets = look ? 2 : 1;
-    const shown = look ? 110 * (2000 * (3 * count + 20 * units) + 400 * (7 * count + 60 * units) + 20 * m ** 3 + 300 * L * m * m) : 0;
-    return { ops: nets * (params.rounds * (n * one + Math.min(n, 2000) * (2 * count + 20 * units)) + steps * (20 * count + 3000 * L + 4000)) + 6 * n * d + shown + 1e6,
+    const { depth: L, width: m } = params, one = 0.23 * opsOf({ d, classes, params }), count = (d + 1) * m + L * (m + 1) * m + (m + 1) * classes, units = (3 * L + 2) * m + classes, steps = params.rounds * Math.ceil(n / params.size), nets = look ? 2 : 1;
+    const shown = look ? 20 * (2000 * (3 * count + 20 * units) + 400 * (7 * count + 60 * units) + 20 * m ** 3 + 300 * L * m * m) : 0;
+    return { ops: nets * (params.rounds * (n * one + Math.min(n, 2000) * (0.5 * count + 5 * units)) + steps * (4.5 * count + 700 * L + 1000)) + 6 * n * d + shown + 1e7,
       bytes: 8 * (n * d + nets * (10 * count + 4 * Math.max(512, params.size) * (units + d))) + 12 * n + 5e6 + (look ? 3e7 : 0) };
   },
   grads({ X, y, n, d, classes, rng }) {
