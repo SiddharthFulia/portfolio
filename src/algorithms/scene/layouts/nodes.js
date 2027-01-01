@@ -138,17 +138,32 @@ export const tree = {
   },
 }
 
+// Place → column, from left to right, in a heap with n places.
+function heapColumns(n) {
+  const col = []
+  let next = 0
+  const walk = (i) => { if (i >= n) return; walk(2 * i + 1); col[i] = next++; walk(2 * i + 2) }
+  walk(0)
+  return col
+}
 export const heap = {
   plan(states, W) {
     const n = Math.max(1, most(states, (s) => s.cells.length)), levels = Math.floor(Math.log2(n)) + 1, last = 2 ** (levels - 1)
     const letters = longest(states.flatMap((s) => s.cells))
     const slot = clamp(W / last, letters * 8 + 10, 74), r = clamp(slot / 2 - 2, Math.max(13, letters * 4 + 4), 20)
-    const w = Math.max(W, last * slot)
-    return { w, r, size: letters > 2 ? 12.5 : 14, tree: last * slot, left: (w - last * slot) / 2, ids: new Map(followHeap(states).map((x, i) => [states[i], x])), h: (levels - 1) * 54 + 2 * r + 22 + laneCount(states) * TAG }
+    const w = Math.max(W, last * slot), size = letters > 2 ? 12.5 : 14
+    const all = { size, ids: new Map(followHeap(states).map((x, i) => [states[i], x])), h: (levels - 1) * 54 + 2 * r + 22 + laneCount(states) * TAG }
+    if (last * slot > W) {
+      // Too wide for a phone. Places side by side in the columns stand on different levels, so a column may be
+      // half as wide as a circle, and the lowest level needs no room for places that are not there.
+      const small = clamp((W - n - 3) / (n + 1), Math.max(13, wide('0', size) * letters / 2 + 2), r), col = clamp((W - 2 * small - 4) / Math.max(1, n - 1), small + 1, 46), need = (n - 1) * col + 2 * small + 4
+      if (need < w) return { ...all, w: Math.max(W, need), r: small, col, cols: heapColumns(n), left: (Math.max(W, need) - (n - 1) * col) / 2 }
+    }
+    return { ...all, w, r, tree: last * slot, left: (w - last * slot) / 2 }
   },
   draw(s, p) {
     const tone = tones(s.tone), out = [], ids = p.ids.get(s) ?? s.cells.map((_, i) => i)
-    const xy = (i) => { const level = Math.floor(Math.log2(i + 1)), at = i + 1 - 2 ** level; return { x: p.left + ((at + 0.5) / 2 ** level) * p.tree, y: p.r + 3 + level * 54 } }
+    const xy = (i) => { const level = Math.floor(Math.log2(i + 1)), at = i + 1 - 2 ** level; return { x: p.left + (p.cols ? p.cols[i] * p.col : ((at + 0.5) / 2 ** level) * p.tree), y: p.r + 3 + level * 54 } }
     s.cells.forEach((_, i) => { if (i) { const q = (i - 1) >> 1; out.push({ k: `e${i}`, t: 'edge', tone: tone(i) && tone(i) === tone(q) ? tone(i) : undefined, v: [...between(xy(q), xy(i), p.r), 0] }) } })
     s.cells.forEach((c, i) => {
       out.push({ k: `n${ids[i]}`, t: 'node', text: word(c), size: p.size, tone: tone(i), v: [xy(i).x, xy(i).y, p.r] })
