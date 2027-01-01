@@ -1,0 +1,95 @@
+// A small server of the section for the browser tests: it trains with the real models, in this process, and keeps everything
+// in memory. Contract: sid-be/services/ml/README.md. For open(path, { api: standIn().answer }).
+//
+//   standIn({ card: true, line: false })   card: is the graphics card on?   line: a run waits until go() is called
+import { gunzipSync } from 'node:zlib'
+import { runModel } from '../../../src/ml/core/run.js'
+import { loadSet } from '../../../src/ml/data/index.js'
+import { unpack } from '../../../src/ml/ui/run/pack.js'
+import { BASE } from './kit.mjs'
+
+const plain = (k, v) => (ArrayBuffer.isView(v) ? Array.from(v, (x) => (Number.isFinite(x) ? x : null)) : v)
+const MB = 1048576
+
+export function standIn({ card = true, line = false } = {}) {
+  const runs = new Map(), tables = new Map(), asked = []
+  let count = 0, waits = line, free = []
+  const newId = (kind) => `${kind}${String(++count).padStart(21, '0')}`
+  const status = () => ({
+    you: { signedIn: false, runsLeft: 60, secondsLeft: { server: 1200, gpu: 900 }, bytesLeft: 200 * MB, waiting: 0, bytes: 0, maxBytes: 40 * MB, datasets: tables.size, runs: runs.size, models: runs.size, left: null },
+    server: { on: true, running: false, waiting: 0, estimateMs: 0 },
+    gpu: { on: card, busy: null, waiting: 0, estimateMs: 0, temperature: 45, warm: false, memoryFree: 17e9, memoryTotal: 32e9, models: null, seenAt: Date.now() }, limits: {},
+  })
+
+  async function train(run, order, rows) {
+    const model = (await import(`../../../src/ml/models/${order.model}/model.js`)).default
+    let data = rows
+    if (order.data?.set) data = await loadSet(order.data.set, { rows: order.data.rows, seed: order.data.seed, noise: order.data.noise })
+    if (order.data?.x) { const { x, y, d, ...rest } = order.data; data = { ...rest, X: Float64Array.from(x), y: y && Float64Array.from(y), n: x.length / d, d } }
+    run.data = { kind: order.data?.set ? 'set' : 'own', id: order.data?.set ?? null, rows: data?.n ?? 0, features: data?.d ?? 0, classes: data?.classes?.length ?? 0, from: order.data?.set ? { seed: order.data.seed, noise: order.data.noise } : data?.from ?? null }
+    if (waits) await new Promise((go) => free.push(go))
+    const say = (type, more) => run.events.push({ seq: run.events.length + 1, type, at: Date.now(), ...more })
+    run.status = 'running'
+    say('run.started', { attempt: 1, goesOn: false, rows: data?.n, features: data?.d })
+    try {
+      const work = runModel(model, { data, params: order.params, way: order.way, seed: order.seed })
+      let n = 0
+      for await (const f of work) if (n++ < 60 || f.step === f.of) say('run.progress', { phase: f.phase, step: f.step, of: f.of, say: f.say, eq: f.eq, put: f.put, points: [{ step: f.step, ...f.values }], views: f.views, ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : undefined })
+      const { state, save, predict, proba, ...result } = await work.result // eslint-disable-line no-unused-vars
+      run.state = JSON.parse(JSON.stringify(save(), plain))
+      Object.assign(run, { status: 'done', finishedAt: Date.now(), scores: result.scores, modelId: `m${run.id}`, ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : null })
+      run.result = JSON.parse(JSON.stringify(result, plain))
+      say('run.done', { run: shown(run), result: run.result })
+    } catch (e) { Object.assign(run, { status: 'failed', finishedAt: Date.now(), code: 'FAILED', error: e.message }); say('run.failed', { run: shown(run), code: 'FAILED', message: e.message }) }
+  }
+  const shown = ({ events, state, result, order, ...run }) => run // eslint-disable-line no-unused-vars
+
+  async function answer(route) {
+    const ask = route.request(), url = new URL(ask.url()), method = ask.method(), path = url.pathname.replace(/^.*?\/api\/ml/, '')
+    const head = { 'access-control-allow-origin': new URL(BASE).origin, 'access-control-allow-credentials': 'true' }
+    const json = (data, code = 200) => route.fulfill({ status: code, headers: head, contentType: 'application/json', body: JSON.stringify({ status: true, data }, plain) })
+    const no = (code, state) => route.fulfill({ status: state, headers: head, contentType: 'application/json', body: JSON.stringify({ status: false, code, message: code }) })
+    if (!url.pathname.includes('/api/ml')) return route.abort()
+    asked.push(`${method} ${path}`)
+    const body = () => { const b = ask.postDataBuffer(); return ask.headers()['content-encoding'] === 'gzip' ? gunzipSync(b) : b }
+    const packed = () => { const b = body(); return unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
+    const [, kind, id, part] = path.split('/')
+
+    if (kind === 'status') return json(status())
+    if (kind === 'runs' && method === 'POST' && !id) {
+      let order, rows = null
+      if (ask.headers()['content-type'] === 'application/json') order = JSON.parse(body().toString())
+      else { const { head: h, X, y } = packed(); order = h.run; rows = { ...h, X: Float64Array.from(X), y: y && Float64Array.from(y) } }
+      const run = { id: newId('r'), name: order.name ?? null, model: order.model, way: order.way, params: order.params, seed: order.seed, where: order.where, look: true, status: 'queued', position: 1, inLine: 1, estimateMs: 4000, data: null, createdAt: Date.now(), finishedAt: null, events: [], order }
+      runs.set(run.id, run)
+      run.events.push({ seq: 1, type: 'run.queued', position: 1, inLine: 1, estimateMs: 4000, where: run.where, why: 'new' })
+      const first = { ...shown(run) }
+      train(run, order, rows)
+      return json({ run: first }, 202)
+    }
+    if (kind === 'runs' && !id) { const want = url.searchParams.get('status')?.split(','); return json({ items: [...runs.values()].filter((r) => !want || want.includes(r.status)).map(shown).reverse(), next: null }) }
+    if (kind === 'runs') {
+      const run = runs.get(id)
+      if (!run) return no('NOT_FOUND', 404)
+      if (part === 'events') {
+        const after = +url.searchParams.get('after')
+        for (let n = 0; n < 40 && !run.events.some((e) => e.seq > after); n++) await new Promise((r) => setTimeout(r, 50))
+        return route.fulfill({ status: 200, headers: head, contentType: 'text/event-stream', body: run.events.filter((e) => e.seq > after).map((e) => `id: ${e.seq}\nevent: ${e.type}\ndata: ${JSON.stringify(e, plain)}\n\n`).join('') || ': hb\n\n' }).catch(() => {})
+      }
+      if (part === 'model') return run.state ? json({ ...shown(run), state: run.state }) : no('NO_RESULT', 404)
+      if (part === 'stop') { if (!run.finishedAt) { Object.assign(run, { status: 'stopped', finishedAt: Date.now() }); run.events.push({ seq: run.events.length + 1, type: 'run.stopped', run: shown(run), result: null }) } return json({ run: shown(run) }) }
+      if (method === 'DELETE') { runs.delete(id); return json({ deleted: true }) }
+      return json({ run: { ...shown(run), result: run.result ?? null, curves: null } })
+    }
+    if (kind === 'models' && !id) return json({ items: [...runs.values()].filter((r) => r.state).map((r) => ({ id: `m${r.id}`, runId: r.id, name: r.name, model: r.model, way: r.way, params: r.params, data: r.data, scores: r.scores, bytes: 2000, createdAt: r.finishedAt })), next: null })
+    if (kind === 'datasets' && method === 'POST') { const b = body(), { head: h } = packed(), set = { id: newId('d'), name: h.name, source: h.source, rows: h.n, columns: h.columns, recipe: h.recipe ?? null, bytes: b.length, createdAt: Date.now(), updatedAt: Date.now() }; tables.set(set.id, { set, bytes: b }); return json({ dataset: set }, 201) }
+    if (kind === 'datasets' && !id) return json({ items: [...tables.values()].map((t) => t.set), next: null })
+    if (kind === 'datasets') {
+      const t = tables.get(id)
+      if (!t) return no('NOT_FOUND', 404)
+      return part === 'rows' ? route.fulfill({ status: 200, headers: head, contentType: 'application/octet-stream', body: t.bytes }) : json({ dataset: { ...t.set, runs: 0 } })
+    }
+    return no('NOT_FOUND', 404)
+  }
+  return { answer: (route) => answer(route).catch((e) => { console.log(`the stand-in: ${e.message.slice(0, 200)}`); return route.abort().catch(() => {}) }), asked, runs, go() { waits = false; for (const f of free.splice(0)) f() } }
+}

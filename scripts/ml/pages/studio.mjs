@@ -1,0 +1,219 @@
+// /ml/studio: every way in, every part of the sentence, every place, and everything one takes along.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { read as readRows } from '../../../src/ml/data/reading.js'
+import { SIZES, look, open as openPage, pressAll, quiet, say, shot } from './kit.mjs'
+import { standIn } from './server.mjs'
+
+let last = null // the page a test was on when it stopped
+const open = async (...a) => (last = await openPage(...a))
+const AT = '/ml/studio', TOWNS = ['North', 'South', 'East']
+const flats = (n, sep = ',', point = '.') => ['size', 'rooms', 'town', 'price'].join(sep) + '\n' + Array.from({ length: n }, (_, i) => [`${40 + (i * 7) % 60}${point}5`, 1 + (i % 5), TOWNS[i % 3], (40 + (i * 7) % 60) * 3000 + (i % 3) * 9000 + (i % 7) * 400].join(sep)).join('\n')
+const wide = (n, d) => [Array.from({ length: d }, (_, j) => `c${j}`).join(',') + ',answer', ...Array.from({ length: n }, (_, i) => `${Array.from({ length: d }, (_, j) => ((i * 31 + j * 17) % 97) / 10).join(',')},${i % 2 ? 'yes' : 'no'}`)].join('\n')
+const as = (text, name = 'flats.csv') => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) })
+
+const sentence = (p) => p.locator('.mlst-sentence').innerText()
+const ready = (p) => p.locator('[data-train]:not([disabled])').waitFor({ timeout: 40000 })
+const part = async (p, name) => { const b = p.locator(`[data-part="${name}"]`); if (await b.getAttribute('aria-expanded') !== 'true') await b.click(); await p.locator('#mlst-open').waitFor(); await p.waitForTimeout(350) }
+const give = async (p, file) => { await p.locator('.mlst-drop input[type=file]').setInputFiles(file) }
+const train = async (p) => { await p.locator('[data-train]').click(); await p.locator('.mlst-running').waitFor() }
+const result = (p) => p.locator('#mlst-good').waitFor({ timeout: 90000 })
+const save = async (p, name, dir) => { const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name }).click()]), at = join(dir, d.suggestedFilename()); await d.saveAs(at); return at }
+const answer = async (p) => { await p.waitForFunction(() => !/^\s*–?\s*$/.test(document.querySelector('.mlst-said')?.innerText ?? ''), null, { timeout: 20000 }).catch(() => {}); return p.locator('.mlst-said').innerText() }
+const pick = async (p, field, text) => { await field.click(); await p.locator('.ant-select-dropdown:visible .ant-select-item', { hasText: text }).first().click(); await p.waitForTimeout(400) }
+const through = (p) => p.evaluate(async () => { for (let y = scrollY; y < document.documentElement.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)) } })
+
+/** The button at the lower edge of a phone: a solid strip, only over the open part, never over the training or what follows. */
+async function strip(on, when) {
+  const wrong = await on.page.evaluate(async () => {
+    const out = [], wait = () => new Promise((r) => setTimeout(r, 90))
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
+      scrollTo(0, y); await wait()
+      const bar = document.querySelector('.mlst-bottom')
+      if (!bar || getComputedStyle(bar).display === 'none') continue
+      const r = bar.getBoundingClientRect(), s = getComputedStyle(bar), sheet = document.querySelector('#mlst-open')
+      if (innerWidth >= 760 && innerHeight >= 500) out.push(`there at ${y}`)
+      if (Math.round(r.left) !== 0 || Math.round(r.right) !== innerWidth || Math.round(r.bottom) !== innerHeight || !/^rgb\(/.test(s.backgroundColor)) out.push(`not a solid edge at ${y}`)
+      for (const [x, t] of [[6, r.top + 6], [innerWidth - 6, r.top + 6], [innerWidth / 2, r.top + 20], [6, r.bottom - 4], [innerWidth - 6, r.bottom - 4]]) {
+        const under = document.elementsFromPoint(x, t).filter((e) => !bar.contains(e) && !sheet?.contains(e) && e.matches('h1, h2, h3, button, a, canvas, svg, img, input, [role="slider"]'))
+        if (under.length) out.push(`over ${under[0].tagName} at ${y}`)
+      }
+    }
+    scrollTo(0, 0); return [...new Set(out)]
+  })
+  say(!wrong.length, `${on.name}, ${when}: the button at the edge covers nothing else`, wrong.slice(0, 4).join(' | '))
+}
+
+/* ── The ways in ── */
+async function waysIn() {
+  const on = await open(AT), { page: p } = on
+  const first = await p.evaluate(() => [...document.querySelectorAll('.mlst-drop, .mlst-samples, .mlst-path')].map((e) => Math.round(e.getBoundingClientRect().bottom)))
+  say(first.length === 3 && first.every((b) => b <= 768), `${AT}: the first screen has all ways in and what will happen`, String(first))
+  await shot(on, 'studio-empty')
+
+  // a sample is two presses
+  await p.locator('.mlst-sample', { hasText: 'Palmer penguins' }).click(); await ready(p)
+  say(/Palmer penguins and predict species from 4 columns with .+ in this browser/.test(await sentence(p)), `${AT}: a sample makes the whole sentence`, await sentence(p))
+  await train(p); await result(p); say(p.url().includes('set=penguins'), `${AT}: the sample stands in the address`); quiet(on, 'two presses')
+  await p.evaluate(() => scrollTo(0, 0)); await part(p, 'data'); await p.getByRole('button', { name: 'Another table' }).click()
+
+  // pasted, and dropped anywhere
+  await p.getByRole('button', { name: 'Paste a table' }).click(); await p.locator('.mlst-paste textarea').fill(flats(40)); await p.getByRole('button', { name: 'Read this table' }).click(); await ready(p)
+  say(/Pasted table and predict price from 3 columns/.test(await sentence(p)), `${AT}: a pasted table is understood`, await sentence(p))
+  const drop = (text, name) => p.evaluate(([text, name]) => { const d = new DataTransfer(); d.items.add(new File([text], name, { type: 'text/csv' })); for (const type of ['dragenter', 'dragover', 'drop']) window.dispatchEvent(Object.assign(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: d }))) }, [text, name])
+  await drop(flats(50, ';', ','), 'homes.csv'); await p.waitForFunction(() => /homes/.test(document.querySelector('.mlst-sentence')?.innerText), null, { timeout: 20000 }).catch(() => {}); await ready(p)
+  say(/homes and predict price from 3 columns/.test(await sentence(p)), `${AT}: a file dropped on the page replaces the table, with semicolons and decimal commas`, await sentence(p))
+  say(/decimal sign is a comma/i.test(await p.locator('#mlst-open').innerText()), `${AT}: what was odd about it is said`)
+  await p.evaluate((text) => { const d = new DataTransfer(); d.setData('text/plain', text); document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData: d })) }, flats(30, '\t'))
+  await p.waitForFunction(() => /Pasted/.test(document.querySelector('.mlst-sentence')?.innerText), null, { timeout: 20000 }).catch(() => {}); say(/Pasted table/.test(await sentence(p)), `${AT}: cells pasted anywhere on the page are read`); await ready(p); quiet(on, 'ways in')
+  await p.getByRole('button', { name: 'Another table' }).click()
+
+  // files that can't be a table
+  for (const [name, text, want] of [['empty.csv', '', /nothing in here/i], ['page.html', '<!doctype html><html><body>hello</body></html>', /web page/i], ['names.csv', 'a,b,c\n', /no rows/i], ['broken.json', '{"a": [1, 2', /./]]) {
+    await give(p, as(text, name)); await p.locator('.mlf-trouble').waitFor({ timeout: 20000 }).catch(() => {})
+    const words = await p.locator('.mlf-trouble').innerText().catch(() => '')
+    say(want.test(words) && !/undefined|Error|TypeError/.test(words) && await p.locator('.mlst-drop').isVisible(), `${AT}: ${name} is refused in plain words`, words.replaceAll('\n', ' ').slice(0, 160))
+  }
+  quiet(on, 'files that are no table')
+  await give(p, as(wide(60, 300), 'wide.csv')); await ready(p)
+  const cells = await p.locator('.mlst-table [role="columnheader"], .mlst-th').count()
+  say(/from 300 columns/.test(await sentence(p)) && cells > 3 && cells < 40, `${AT}: 300 columns, and only those in view are drawn`, `${await sentence(p)}, ${cells} heads`)
+  await part(p, 'columns'); await p.getByLabel('Search the columns').fill('c29'); await p.waitForTimeout(300)
+  say(await p.locator('#mlst-open .mlst-tile').count() === 11, `${AT}: the columns can be searched`, String(await p.locator('#mlst-open .mlst-tile').count()))
+  await p.getByRole('button', { name: 'Leave these out' }).click(); say(/from 289 columns/.test(await sentence(p)), `${AT}: and left out together`, await sentence(p))
+  await train(p); await result(p); quiet(on, '300 columns')
+  await on.close()
+}
+
+/* ── Every part of the sentence ── */
+async function parts() {
+  const on = await open(AT), { page: p } = on
+  const gaps = flats(90).split('\n').map((l, i) => (i % 9 === 4 ? l.replace(/^[^,]*/, '') : l)).join('\n')
+  await give(p, as(gaps)); await ready(p); await part(p, 'data')
+  say(/missing/.test(await p.locator('.mlst-th').first().innerText()), `${AT}: the number of missing values stands over the column`)
+  const kind = async (name, to) => { await p.locator('.mlst-th', { hasText: name }).locator('button').click(); const box = p.locator('.mlst-about:visible'); await box.waitFor(); await pick(p, box.locator('.ant-select'), to); await p.keyboard.press('Escape'); await p.waitForTimeout(300); return p.locator('.mlst-th', { hasText: name }).innerText() }
+  for (const [name, to] of [['rooms', 'Category'], ['rooms', 'Number'], ['town', 'Text'], ['town', 'Category'], ['size', 'ID'], ['size', 'Number']]) { const now = await kind(name, to).catch((e) => e.message); say(new RegExp(to === 'ID' ? 'number of the row|id|left out' : `${to}|left out`, 'i').test(now), `${AT}: ${name} read as ${to}`, now.slice(0, 160).replaceAll('\n', ' ')) }
+  quiet(on, 'kinds of a column')
+  await p.getByRole('button', { name: 'Show as pictures' }).click(); await p.locator('.mla').first().waitFor({ timeout: 20000 }); say(true, `${AT}: the table as pictures`)
+  await p.getByRole('button', { name: 'Hide the pictures' }).click()
+  await p.getByRole('button', { name: 'Read it differently' }).click()
+  const how = p.locator('#mlst-open > .mlst-choices .ant-select')
+  await pick(p, how.nth(2), 'Data already'); await p.waitForTimeout(700); say(/91 rows/.test(await p.locator('#mlst-open header').innerText()), `${AT}: the first row can be data`, await p.locator('#mlst-open header').innerText())
+  await pick(p, how.nth(2), 'Names of the columns'); await p.waitForTimeout(700); say(/90 rows/.test(await p.locator('#mlst-open header').innerText()), `${AT}: and names again`)
+
+  await part(p, 'question'); await p.getByRole('radio', { name: /town/ }).click(); say(/predict town from/.test(await sentence(p)), `${AT}: another answer`, await sentence(p))
+  for (const [name, want] of [['Find groups', /find groups by/], ['Make fewer columns', /make fewer columns out of/], ['Find unusual rows', /find unusual rows by/], ['Predict a number', /predict (price|size|rooms) from/], ['Predict a category', /predict town from/]]) {
+    await p.locator('#mlst-open').getByText(name, { exact: true }).click(); await p.waitForTimeout(350); say(want.test(await sentence(p)), `${AT}: ${name}`, await sentence(p))
+  }
+  await p.getByRole('radio', { name: /^price/ }).click()
+  await part(p, 'columns'); await p.getByRole('checkbox', { name: /town/ }).click(); say(/from 2 columns/.test(await sentence(p)), `${AT}: a column less`, await sentence(p)); await p.getByRole('checkbox', { name: /town/ }).click()
+  await p.getByRole('button', { name: 'Use none' }).click(); say(await p.locator('[data-train]').isDisabled(), `${AT}: without a column nothing can be trained`); await p.getByRole('button', { name: 'Use all' }).click()
+  const choices = p.locator('#mlst-open .mlst-choices .ant-select')
+  say(await choices.count() === 3, `${AT}: gaps, categories and sizes have their choices`, String(await choices.count()))
+  await pick(p, choices.nth(0), 'average'); await pick(p, choices.nth(1), 'One column'); await pick(p, choices.nth(2), 'Between 0 and 1'); quiet(on, 'columns')
+
+  await part(p, 'model'); await p.getByRole('button', { name: /^All \d+ models/ }).click(); await p.getByLabel('Search models').fill('ridge'); await p.waitForTimeout(250)
+  await p.locator('.mlst-modelrow', { hasText: /^Ridge regression/ }).click(); await ready(p); say(/with Ridge regression/.test(await sentence(p)), `${AT}: a model found by its name`, await sentence(p))
+  await p.getByLabel('Search models').fill(''); const no = p.locator('.mlst-modelrow[aria-disabled]'); say(await no.count() > 3 && (await no.first().innerText()).length > 25, `${AT}: models that can't take the table say why`, await no.first().innerText())
+  await p.getByRole('button', { name: 'Show fewer models' }).click()
+  const number = p.locator('.mlst-params .ant-input-number-input').first()
+  if (await number.count()) { await number.fill('3'); await number.press('Enter') }
+  await p.getByRole('button', { name: 'Find good settings for me' }).click(); await p.getByRole('button', { name: 'Start the search' }).click()
+  await p.getByRole('button', { name: 'Search again' }).waitFor({ timeout: 90000 }); say(await p.locator('.mlst-try[data-best]').count() === 1 && await p.locator('.mlst-try:not([data-empty])').count() > 3, `${AT}: the search marks the best of its tries`, String(await p.locator('.mlst-try:not([data-empty])').count()))
+  await p.locator('button.mlst-try').first().click(); await p.getByRole('button', { name: 'Back to my settings' }).click(); quiet(on, 'search for settings'); await shot(on, 'studio-search')
+  await p.getByRole('button', { name: 'Search again' }).click(); await p.getByRole('button', { name: 'Stop the search' }).click().catch(() => {}); await p.getByRole('button', { name: 'Search again' }).waitFor({ timeout: 30000 })
+  await pressAll(on, { scope: '#mlst-open', skip: /Train|Fold it away|Another table/ })
+  await train(p); await result(p); quiet(on, 'after all parts')
+  await on.close()
+}
+
+/* ── What comes after the training, and everything one takes along ── */
+async function after() {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-')), on = await open(AT), { page: p } = on
+  try {
+    const risky = flats(80).replace('town', '=town, "odd"').split('\n').map((l, i) => (i ? l : l.replace('=town, "odd"', '"=town, ""odd"""'))).join('\n')
+    await give(p, as(risky)); await ready(p); await train(p)
+    const gap = await p.waitForTimeout(900).then(() => p.evaluate(() => { const h = document.querySelector('#mlst-run-name').getBoundingClientRect(), s = document.querySelector('.mlst-sentence').getBoundingClientRect(); return [Math.round(h.top), Math.round(s.bottom)] }))
+    say(gap[0] >= 60 && gap[0] < 200 && gap[1] <= 0, `${AT}: after the press the training stands below the bar and the sentence is out of sight`, String(gap))
+    await result(p); await through(p); await p.locator('#mlst-try').scrollIntoViewIfNeeded()
+    say(await p.locator('.mla h3, .mla h4').count() > 3, `${AT}: the analysis is there`); quiet(on, 'analysis')
+    const before = await answer(p), field = p.locator('.mlst-number input').first(); await field.fill('95'); await field.press('Enter'); await p.waitForTimeout(400)
+    say(await answer(p) !== before, `${AT}: another value, another answer`, `${before}, ${await answer(p)}`)
+    await pick(p, p.locator('.mlst-form .ant-select').first(), 'South'); const slider = p.locator('.mlst-form [role="slider"]').first(); await slider.focus(); const was = await answer(p); for (let i = 0; i < 30; i++) await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(400)
+    say(await answer(p) !== was, `${AT}: the answer moves with the slider, by keyboard`); await p.getByRole('button', { name: 'Take another row' }).click(); await p.waitForTimeout(300); quiet(on, 'own values')
+
+    const csv = await save(p, 'Download the answers', dir), text = readFileSync(csv), table = await readRows(new Blob([text]), { name: 'answers.csv' })
+    say(table.n === 80 && table.columns.length === 5, `${AT}: the answers as CSV: every row, one more column`, `${table.n} × ${table.columns.length}`)
+    say(!/(^|[,\n"])=/.test(text.toString('utf8').replace(/^\uFEFF/, '').replaceAll('"\'=', '').replaceAll('\'=', '')), `${AT}: no cell of it is a formula`, text.toString('utf8').slice(0, 120))
+    const model = await save(p, 'Download the model', dir), kept = JSON.parse(readFileSync(model, 'utf8'))
+    say(kept.recipe?.columns.length === 3 && kept.state && kept.fields.length === 3, `${AT}: the model as JSON, with its columns`)
+    await p.locator('input[data-second]').setInputFiles(as(flats(12, ';', ',').split('\n').map((l) => l.split(';').slice(0, 3).join(';')).join('\n').replace('town', '"=town, ""odd"""'), 'new.csv')); await p.locator('.mlst-second').waitFor({ timeout: 20000 })
+    say(/12 rows answered/.test(await p.locator('.mlst-second').innerText()), `${AT}: a second table is answered`)
+    const other = await readRows(new Blob([readFileSync(await save(p, 'Download this table', dir))]), { name: 'x.csv' }); say(other.n === 12 && other.columns.length === 4, `${AT}: and taken along`, `${other.n} × ${other.columns.length}`)
+    await p.locator('input[data-second]').setInputFiles(as('color,weight\nred,1\nblue,2', 'wrong.csv')); await p.locator('.mlst-take .mlf-trouble').waitFor({ timeout: 20000 }); say(/size/.test(await p.locator('.mlst-take .mlf-trouble').innerText()), `${AT}: a table without the columns says which one is missing`, await p.locator('.mlst-take .mlf-trouble').innerText()); quiet(on, 'second table')
+    await shot(on, 'studio-after'); await look(on, 'with a result')
+
+    // the model again, on an empty page
+    await p.goto(p.url().split('?')[0], { waitUntil: 'load' }); await give(p, model); await p.locator('.mlst-try-it').waitFor({ timeout: 20000 })
+    say(/^[\d,.-]+$/.test((await answer(p)).trim()), `${AT}: a downloaded model answers again`, await answer(p)); await look(on, 'a model out of a file')
+    writeFileSync(model, readFileSync(model, 'utf8').slice(0, 300)); await p.getByRole('button', { name: 'Start with a table' }).click(); await give(p, model); await p.locator('.mlf-trouble').waitFor({ timeout: 20000 }); say(/could not be opened/.test(await p.locator('.mlf-trouble').innerText()), `${AT}: a torn one is refused`); quiet(on, 'models out of files')
+  } finally { rmSync(dir, { recursive: true, force: true }); await on.close() }
+}
+
+/* ── The other places ── */
+async function places() {
+  const far = standIn({ line: true }), on = await open(AT, { api: far.answer }), { page: p } = on
+  const choose = async (n) => { await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(n).click({ timeout: 10000 }); await p.waitForTimeout(250) }
+  await p.locator('.mlst-sample', { hasText: 'Palmer penguins' }).click(); await ready(p); await choose(1); say(/on the server/.test(await sentence(p)), `${AT}: the server is chosen`, await sentence(p))
+  await train(p); await p.locator('.mlf-wait, .mlst-meanwhile').first().waitFor({ timeout: 20000 }); await p.waitForTimeout(500)
+  say(await p.locator('.mlst-meanwhile').isVisible(), `${AT}: in the line there is the look at the data`); say(/run=/.test(p.url()), `${AT}: the run stands in the address`); await shot(on, 'studio-line')
+  const link = p.url(); await p.goto(new URL(AT, link).href, { waitUntil: 'load' }); await p.locator('.mlst-going').waitFor({ timeout: 20000 })
+  say(/waits for its turn on the server/.test(await p.locator('.mlst-going').innerText()), `${AT}: the empty page tells of a run that goes on`, await p.locator('.mlst-going').innerText())
+  await p.getByRole('button', { name: 'Show it' }).click(); await p.locator('.mlst-running').waitFor({ timeout: 20000 }); far.go(); await result(p)
+  say(/Palmer penguins and predict species/.test(await sentence(p)), `${AT}: a run found again has its table and its plan`, await sentence(p)); await p.locator('.mlst-try-it').waitFor(); say((await answer(p)).length > 2, `${AT}: and its model answers`, await answer(p)); quiet(on, 'the server')
+
+  // own rows on the card: they are not there on another day, the model is
+  await p.evaluate(() => scrollTo(0, 0)); await part(p, 'data'); await p.getByRole('button', { name: 'Another table' }).click(); await give(p, as(flats(60))); await ready(p); await choose(2); await train(p); await result(p)
+  say(/graphics card/.test(await p.locator('.mlst-running header').innerText()) && /warm|°C/.test(await p.locator('.mlst-running header').innerText()), `${AT}: the card, with its memory and temperature`, await p.locator('.mlst-running header').innerText())
+  await p.goto(p.url(), { waitUntil: 'load' }); await p.locator('.mlst-try-it').waitFor({ timeout: 40000 }); say(/^[\d,.-]+$/.test((await answer(p)).trim()), `${AT}: a run with own rows is found again and answers`, await answer(p)); quiet(on, 'the card'); await look(on, 'a run found again')
+  await p.getByRole('button', { name: 'Start with a table' }).click()
+
+  // saved tables, runs, models
+  await give(p, as(flats(60), 'homes.csv')); await ready(p); await part(p, 'data'); await p.getByRole('button', { name: 'Save this table' }).click(); await p.getByRole('button', { name: 'Saved', exact: true }).waitFor({ timeout: 20000 }); await p.getByRole('button', { name: 'Another table' }).click()
+  await p.getByRole('button', { name: 'Saved work' }).click(); const work = p.locator('.mlst-work'); await work.getByText('homes').or(work.getByText(/Palmer/)).first().waitFor({ timeout: 20000 }); await look(on, 'saved work')
+  await work.getByText('Tables', { exact: true }).click(); await work.getByRole('button', { name: /homes/ }).first().click(); await ready(p); say(/homes and predict price from 3 columns/.test(await sentence(p)), `${AT}: a saved table opens with its question`, await sentence(p))
+  await train(p); await result(p); quiet(on, 'saved work')
+  await p.goto(new URL(`${AT}?run=r000000000000000000999`, link).href, { waitUntil: 'load' }); await p.locator('.mlf-trouble').waitFor({ timeout: 20000 }); say(await p.locator('.mlst-drop').isVisible() && !p.url().includes('run='), `${AT}: a run that is gone says so, and the page goes on`); on.errors.length = 0
+  await on.close()
+
+  const off = await open(AT); await off.page.locator('.mlst-sample').first().click(); await ready(off.page); await part(off.page, 'where'); await off.page.waitForTimeout(1500)
+  say(/does not answer/.test(await off.page.locator('#mlst-open').innerText()), `${AT}: without a server the other places say so`); await train(off.page); await result(off.page); say(true, `${AT}: and this browser works`); await off.close()
+}
+
+/* ── Links and the keyboard, then all sizes ── */
+async function links() {
+  const link = await open(`${AT}?model=k-means`), q = link.page
+  say(/K-means is chosen/.test(await q.locator('.mlst-head').innerText()), `${AT}?model=: the page says which model is chosen`); await q.locator('.mlst-sample', { hasText: 'Three blobs' }).click(); await ready(q); say(/with K-means/.test(await sentence(q)), `${AT}?model=: and takes it`, await sentence(q)); await link.close()
+
+  const keys = await open(AT), { page: p } = keys
+  await p.getByRole('button', { name: 'Choose a file' }).focus(); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.keyboard.type('a,b\n1,2\n2,4\n3,6\n4,8\n5,10\n6,12'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await ready(p)
+  say(/predict b from one column/.test(await sentence(p)), `${AT}: a table typed and read by keyboard alone`, await sentence(p))
+  await p.locator('[data-part="model"]').focus(); await p.keyboard.press('Enter'); await p.locator('#mlst-open').waitFor(); await p.getByRole('button', { name: 'Fold it away' }).focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(200)
+  say(await p.evaluate(() => document.activeElement?.dataset.part) === 'model', `${AT}: folding a part gives the focus back`); await p.locator('[data-train]').focus(); await p.keyboard.press('Enter'); await result(p); quiet(keys, 'keyboard'); await keys.close()
+}
+async function sizes() {
+  for (const size of process.env.SIZE?.split(',') ?? Object.keys(SIZES)) for (const theme of ['dark', 'light']) {
+    const on = await open(AT, { size, theme, calm: theme === 'light' }), { page: p } = on
+    await p.waitForTimeout(600); await look(on, 'empty'); await shot(on, `studio-${theme}-empty`)
+    for (const name of ['All 30 samples', 'Make a large one', 'Saved work']) { await p.getByRole('button', { name: name.startsWith('All') ? /^All \d+ samples/ : name }).click(); await p.waitForTimeout(700); await look(on, name); await p.getByRole('button', { name: /^Close/ }).first().click() }
+    await p.locator('.mlst-sample', { hasText: 'Palmer penguins' }).click(); await ready(p)
+    for (const name of ['data', 'question', 'columns', 'model', 'where']) { await part(p, name); await look(on, name); await strip(on, name); await shot(on, `studio-${theme}-${name}`) }
+    await p.locator('[data-train]').click(); await result(p); await through(p); await p.waitForTimeout(500); await look(on, 'result'); await strip(on, 'result'); await shot(on, `studio-${theme}-result`)
+    await on.close()
+  }
+}
+
+export default async function studio() {
+  for (const [name, test] of Object.entries({ waysIn, parts, after, places, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
+}
