@@ -21,7 +21,7 @@ export function Ways({ model, value, onChange, label = 'Way to train', list = fa
   return (
     <div className="mlm-ways">
       {list || !inSight(ways)
-        ? <Select aria-label={label} size="large" value={value} onChange={onChange} listHeight={460} classNames={{ popup: { root: 'mlm-way-list' } }} options={ways.map((w) => ({ value: w.id, label: w.label, say: plain(w.say) }))} optionRender={({ data }) => <><b>{data.label}</b><span>{data.say}</span></>} />
+        ? <Select aria-label={label} size="large" value={value} onChange={onChange} virtual={false} listHeight={420} classNames={{ popup: { root: 'mlm-way-list' } }} options={ways.map((w) => ({ value: w.id, label: w.label, say: plain(w.say) }))} optionRender={({ data }) => <><b>{data.label}</b><span>{data.say}</span></>} />
         : <CategoryRail label={label} small cell={120} value={value} onChange={onChange} options={ways.map((w) => ({ key: w.id, label: w.label }))} />}
       {say && <p className="ml-small">{plain(now.say)}</p>}
     </div>

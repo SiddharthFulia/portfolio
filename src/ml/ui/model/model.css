@@ -59,6 +59,7 @@
 .mlm-ways { display: grid; gap: 8px; }
 .mlm-ways > .ant-select { width: 100%; height: 44px; }
 .mlm-params { display: grid; gap: 12px; }
+.mlm-way-list .rc-virtual-list-holder { max-height: min(420px, 52dvh) !important; } /* up to eight ways, and the list never goes over the edge of the window */
 .mlm-way-list .ant-select-item { padding-block: 10px; }
 .mlm-way-list .ant-select-item-option-content { white-space: normal; }
 .mlm-way-list :is(b, span) { display: block; }
