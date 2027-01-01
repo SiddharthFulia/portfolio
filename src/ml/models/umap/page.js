@@ -48,8 +48,8 @@ export default {
     view: 'flow',
   },
   ways: {
-    sampled: { say: 'The classic rule of the program umap-learn: threads are used one after the other, and every pull comes with a few pushes from rows drawn by chance. The numbers here were checked against the formulas of the paper, not against that program.', good: 'Time grows with the threads and not with the pairs: on 1,797 digits it is some 25 times quicker than all pairs.', bad: 'The loss of the paper stays high. On the penguins it ends at 21.5 for each row in the mean of 200 runs, with all pairs at 7.0.' },
-    all: { say: 'The loss as it stands in the paper, with its whole slope in every round. Each number has its own step length, which grows while the slope keeps its sign.', good: 'It lowers the loss it talks about and throws no dice. On Three blobs the far distances keep their order better: 0.94 and not 0.80.', bad: 'With many rows the pushes tear neighbours apart. On the digits the trustworthiness is 0.954, with drawn pairs 0.988.' },
+    sampled: { say: 'The classic rule of the program umap-learn: threads are used one after the other, and every pull comes with a few pushes from rows drawn by chance. The numbers here were checked against the formulas of the paper, not against that program.', good: 'Time grows with the threads and not with the pairs: on 1,797 digits it is more than ten times quicker than all pairs.', bad: 'The loss of the paper stays high. On the penguins it ends at 21.5 for each row in the mean of 200 runs, with all pairs at 7.0.' },
+    all: { say: 'The loss as it stands in the paper, with its whole slope in every round. Each number has its own step length, which grows while the slope keeps its sign.', good: 'It lowers the loss it talks about and throws no dice. On Three blobs the far distances keep their order better: 0.94, with drawn pairs about 0.8.', bad: 'With many rows the pushes tear neighbours apart. On the digits the trustworthiness is 0.954, with drawn pairs 0.988.' },
   },
   cost: { train: t`O(r\,n\,k\,m)`, predict: t`O(n\,d)`, memory: t`O(n\,k)`, say: 'For r rounds with drawn pairs, after the search of the neighbours. That search looks at every pair once for some thousand rows. For more rows random cuts give first guesses, and then the neighbours of neighbours are tried. All pairs take n² steps in each round.' },
   good: [
@@ -60,10 +60,10 @@ export default {
   bad: [
     'Keeping the very nearest rows. On the digits 49 % of the 10 nearest stay the 10 nearest, with t-SNE 59 %.',
     'Far distances. On the digits their order agrees with the table by 0.36, where 1 is the same. The two widest directions of PCA have 0.59.',
-    'New rows. Here they go between their nearest known rows: of 359 digits that were kept back, 95 % landed beside a row with the same digit.',
+    'New rows. Here they go between their nearest known rows: of 359 digits that were kept back, 97 % landed beside a row with the same digit, in the mean of 20 splits.',
   ],
   mistakes: [
-    'Reading the size of a group. In Blobs of different density the groups are 0.18, 0.40 and 1 wide in the table, and in the mean of 200 runs 1.00, 0.77 and 0.89 on the map: the narrowest one has become the widest. That comes from the ruler of each row.',
+    'Reading the size of a group. In Blobs of different density the narrowest group is 0.18 as wide as the widest in the table, and on the map 0.90 in the mean of 200 runs. In 46 of them it was even the widest. That comes from the ruler of each row.',
     'Reading which groups are close. In the table the Gentoo penguins lie nearer to the Chinstrap than to the Adelie. In 228 of 500 runs that started by chance the map said the opposite, with the usual start in 19 of 1,000.',
     'Leaving the columns as they are. Without one scale only 64 % of the 10 nearest rows on the map of the penguins have the same species, because the weight in grams drowns the rest.',
     'Taking tight clumps for a discovery. The least distance makes them: on the penguins a row has its nearest one typically 0.06 away with 0 and 0.33 away with 0.99, and both maps have a trustworthiness of 0.98.',

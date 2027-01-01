@@ -60,7 +60,7 @@ export default {
   ],
   bad: [
     'Measuring on the map. Neither the size of a group nor the gap between two groups says much about the table.',
-    'Placing new rows. The map has no formula, so here a new row goes between its nearest known rows. Of 359 digits that were kept back, 97.5 % landed beside a row with the same digit.',
+    'Placing new rows. The map has no formula, so here a new row goes between its nearest known rows. Of 359 digits that were kept back, about 98 % landed beside a row with the same digit, in the mean of 20 splits.',
     'Feeding the two numbers to another model. They belong to this one run.',
   ],
   mistakes: [

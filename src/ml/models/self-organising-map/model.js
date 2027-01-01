@@ -131,7 +131,7 @@ function makeScene(input, Z, M, net, { rounds, online }) {
   const numbers = ({ loss, fold }) => `The error is ${say(loss)}, and ${say(100 * fold)} % of the rows lie across a fold.`;
   return {
     views: (reach) => full(reach, { marks: [], lit: [] }),
-    start: (values, reach) => ({ phase: 'start', step: 0, of: rounds, eq: 'error', put: { K, E: say(values.loss) }, values, views: full(reach, { marks: [] }), say: alike ? `All ${n} rows are the same, so all ${K} nodes begin on one point and the net can't unfold.` : params.start === 'plane' ? `A net of ${w} × ${h} nodes lies flat along the two widest directions of the rows. ${numbers(values)}` : `Each of the ${K} nodes starts on a row drawn by chance, so the net is crumpled. ${numbers(values)}` }),
+    start: (values, reach) => ({ phase: 'start', step: 0, of: rounds, eq: 'error', put: { K, E: say(values.loss) }, values, views: full(reach, { marks: [] }), say: alike ? `All ${n} rows are the same, so all ${K} nodes begin on one point and the net can't unfold.` : params.start === 'plane' ? `A net of ${w} × ${h} nodes lies ${d > 1 ? 'flat along the two widest directions of the rows' : 'along the only column of the table'}. ${numbers(values)}` : `Each of the ${K} nodes starts on a row drawn by chance, so the net is crumpled. ${numbers(values)}` }),
     match: ({ round, reach, count, now }) => {
       let empty = 0, top = 0;
       for (let k = 0; k < K; k++) { if (!count[k]) empty++; if (count[k] > count[top]) top = k; }

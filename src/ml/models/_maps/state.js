@@ -41,7 +41,8 @@ export function space(state, X, n) {
 /** The place along the first direction of the map: one number for each row. */
 export const predict = (state, X, n) => { const s = space(state, X, n), out = new Float64Array(n); for (let i = 0; i < n; i++) out[i] = s[2 * i]; return out; };
 
-const same = ({ find, kept, d }, X, i) => { const r = find(X, i * d); return r < 0 ? !!kept : kept || r === i; };
+/** Is row i of X row i of the map? A row may have equal ones before it. With only some rows kept the number of rows has to do. */
+const same = ({ rows, kept, d }, X, i) => { if (kept) return true; for (let j = 0; j < d; j++) if (rows[i * d + j] !== Math.fround(X[i * d + j])) return false; return true; };
 /** Scores of a map on rows: of the map itself when they are the rows it was made from. */
 export function judge(state, X, n) {
   if (n < 5) return {};
