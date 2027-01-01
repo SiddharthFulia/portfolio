@@ -48,8 +48,8 @@ export default {
   call: {
     name: 'bestSeason',
     takes: {
-      days: { type: 'int[]', label: 'What each day brings', min: -10000, max: 10000, least: 1, upTo: 100000, most: 10 },
-      k: { type: 'int', label: 'Days to the next one at most k', min: 1, max: 100000, most: 10 },
+      days: { type: 'int[]', label: 'What each day brings', min: -10000, max: 10000, least: 1, upTo: 200000, most: 10 },
+      k: { type: 'int', label: 'Days to the next one at most k', min: 1, max: 200000, most: 10 },
     },
     gives: 'int',
   },
@@ -59,9 +59,9 @@ export default {
     { in: { days: [-4, -2, -7], k: 2 }, out: -2, why: 'Every day is a loss, but she has to come once. Day 1 costs the least.' },
   ],
   limits: [
-    { is: '1 to 100,000 days', so: 'For each day, up to 100,000 earlier ones can be the day before it at the stall. Trying all pairs takes billions of steps.' },
-    { is: 'Each day from -10,000 to 10,000', so: 'The sum stays between -10,000 and 1,000,000,000 and fits into 32 bits.' },
-    { is: 'k from 1 to 100,000', so: 'It can be larger than the list. Then she may leave out as many days as she likes.' },
+    { is: '1 to 200,000 days', so: 'For each day, up to 200,000 earlier ones can be the day before it at the stall. Trying all pairs takes billions of steps.' },
+    { is: 'Each day from -10,000 to 10,000', so: 'The sum stays between -10,000 and 2,000,000,000 and just fits into 32 bits.' },
+    { is: 'k from 1 to 200,000', so: 'It can be larger than the list. Then she may leave out as many days as she likes.' },
   ],
   hints: [
     'Fix the last day at the stall. What would you like to know about the days before it, so that one addition gives the best season that ends here?',
@@ -88,11 +88,11 @@ export default {
     { name: 'An early end', in: { days: [7, 3, -6, -6, -6], k: 2 }, breaks: 'Reading the answer at the last day. The best season ends on day 1.', catches: ['Reads the answer at the last day'] },
     { name: 'Every single day', in: { days: [2, -1, 3, -9, 4, 1], k: 1 }, breaks: 'A queue that is empty with k = 1. Here it is the largest sum of neighbours: 4 + 1.', catches: ['Comes back one day too early', 'Forgets how long she stayed away'] },
     { name: 'k longer than the season', in: { days: [3, -1, 2, -4], k: 10 }, breaks: 'Reaching in front of the list. She may pick what she likes, so 3 and 2.' },
-    { name: 'Largest size, short breaks', size: 100000, make: (r, n) => ({ days: r.ints(n, -10000, 5000), k: 4 }), breaks: 'Small slips that need many days: seasons break off and begin anew thousands of times.', catches: ['Forgets how long she stayed away', 'Counts k free days', 'Drags old losses along'] },
-    { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Looking through 50,000 earlier days for each of the 100,000.', catches: ['look-back-k-days'] },
-    { name: 'Largest size, gains only', size: 100000, make: (r, n) => ({ days: Array(n).fill(10000), k: n }), want: ({ days }) => days.length * 10000, breaks: 'A queue that keeps everything, or a walk back to the beginning for every day.', catches: ['look-back-k-days'] },
-    { name: 'Largest size, one good day, then losses', size: 100000, make: (r, n) => ({ days: [10000, ...Array(n - 1).fill(-1)], k: n / 2 }), want: () => 10000, breaks: 'A queue that grows to 50,000 entries: each day is a little worse than the one before.', catches: ['look-back-k-days', 'Reads the answer at the last day'] },
-    { name: 'Largest size, losses only', size: 100000, make: (r, n) => ({ days: r.shuffle([-2, ...r.ints(n - 1, -10000, -3)]), k: 3 }), want: () => -2, breaks: 'An answer that begins at 0. The smallest loss is the best there is.', catches: ['Stays at home all season'] },
+    { name: 'Largest size, short breaks', size: 200000, make: (r, n) => ({ days: r.ints(n, -10000, 5000), k: 4 }), breaks: 'Small slips that need many days: seasons break off and begin anew thousands of times.', catches: ['Forgets how long she stayed away', 'Counts k free days', 'Drags old losses along'] },
+    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Looking through 100,000 earlier days for each of the 200,000.', catches: ['look-back-k-days'] },
+    { name: 'Largest size, gains only', size: 200000, make: (r, n) => ({ days: Array(n).fill(10000), k: n }), want: ({ days }) => days.length * 10000, breaks: 'A queue that keeps everything, or a walk back to the beginning for every day.', catches: ['look-back-k-days'] },
+    { name: 'Largest size, one good day, then losses', size: 200000, make: (r, n) => ({ days: [10000, ...Array(n - 1).fill(-1)], k: n >> 1 }), want: () => 10000, breaks: 'A queue that grows to 100,000 entries: each day is a little worse than the one before.', catches: ['look-back-k-days', 'Reads the answer at the last day'] },
+    { name: 'Largest size, losses only', size: 200000, make: (r, n) => ({ days: r.shuffle([-2, ...r.ints(n - 1, -10000, -3)]), k: 3 }), want: () => -2, breaks: 'An answer that begins at 0. The smallest loss is the best there is.', catches: ['Stays at home all season'] },
   ],
   random: (r, n = r.int(1, 10)) => (n > 12 ? { days: r.ints(n, -10000, 10000), k: n >> 1 } : { days: r.ints(n, -9, r.pick([1, 5, 9])), k: r.int(1, 4) }),
   worst: (n) => ({ days: Array.from({ length: n }, (_, i) => (i ? -1 - (i % 3) : 10000)), k: Math.max(1, n >> 1) }),
@@ -102,7 +102,7 @@ export default {
       id: 'look-back-k-days',
       name: 'Look back over the last k days',
       time: 'O(n · k)', space: 'O(n)',
-      cost: 'For each day up to k earlier entries are read. With 100,000 days and k at half of that, this is nearly 4 billion reads.',
+      cost: 'For each day up to k earlier entries are read. With 200,000 days and k at half of that, this is 15 billion reads.',
       idea: [
         'Let `best[i]` be the largest sum of a season whose last day is `i`. She earns `days[i]` on that day. The day before it at the stall lies at most `k` days back, and up to there she had some best season too.',
         'So take the largest of the last `k` entries and add `days[i]`. If all of them are below zero, take none: the season begins on day `i`. The answer is the largest entry of the whole table.',
@@ -117,7 +117,7 @@ export default {
           const window = range(Math.max(0, i - k), i), top = window.reduce((t, j) => Math.max(t, best[j]), 0), from = top > 0 ? window.find((j) => best[j] === top) : undefined
           best.push(days[i] + top)
           const say = !i ? `Day 0 has nothing before it. The sum is ${signed(days[0])}.` : from === undefined ? `Before day ${i} all sums are below 1, so begin anew: ${signed(days[i])}.` : `The best of the last ${window.length} is ${top}, on day ${from}. ${plus(top, days[i])} = ${signed(best[i])}.`
-          yield { at: ['look', 'add'], say, vars: { k, top }, days: { cells: days, span: window.length ? { window: [window[0], i - 1] } : {}, tone: { now: [i] } }, best: { cells: cells(), tone: { pair: window.filter((j) => j !== from), good: from === undefined ? [] : [from], now: [i] } } }
+          yield { at: ['look', ...(window.length ? ['read'] : []), ...(from === undefined ? [] : ['take']), 'add'], say, vars: { k, top }, days: { cells: days, span: window.length ? { window: [window[0], i - 1] } : {}, tone: { now: [i] } }, best: { cells: cells(), tone: { pair: window.filter((j) => j !== from), good: from === undefined ? [] : [from], now: [i] } } }
         }
         const answer = Math.max(...best), end = best.indexOf(answer), path = pathOf(days, k, best, end)
         yield { at: 'end', say: `The largest entry is ${signed(answer)}, on day ${end}. She comes on ${path.length > 8 ? `${path.length} days` : dayList(path)}.`, vars: { k }, days: { cells: days, tone: { good: path } }, best: { cells: cells(), tone: { good: [end] } } }
@@ -130,8 +130,8 @@ def best_season(days, k):
     for i, gain in enumerate(days):
         top = 0                                  #@ look
         for j in range(max(0, i - k), i):        #@ look
-            if best[j] > top:                    #@ look
-                top = best[j]                    #@ look
+            if best[j] > top:                    #@ read
+                top = best[j]                    #@ take
         best.append(top + gain)                  #@ add
     return max(best)                             #@ end
 `,
@@ -142,7 +142,7 @@ function bestSeason(days, k) {
   for (let i = 0; i < days.length; i++) {
     let top = 0;                                     //@ look
     for (let j = Math.max(0, i - k); j < i; j++) {   //@ look
-      if (best[j] > top) top = best[j];              //@ look
+      if (best[j] > top) top = best[j];              //@ read take
     }
     best.push(top + days[i]);                        //@ add
     if (best[i] > answer) answer = best[i];          //@ add
@@ -158,7 +158,7 @@ class Solution {
     for (int i = 0; i < days.length; i++) {
       int top = 0;                                   //@ look
       for (int j = Math.max(0, i - k); j < i; j++) { //@ look
-        if (best[j] > top) top = best[j];            //@ look
+        if (best[j] > top) top = best[j];            //@ read take
       }
       best[i] = top + days[i];                       //@ add
       answer = Math.max(answer, best[i]);            //@ add
@@ -179,7 +179,7 @@ int bestSeason(const vector<int>& days, int k) {
   for (int i = 0; i < n; i++) {
     int top = 0;                                     //@ look
     for (int j = max(0, i - k); j < i; j++) {        //@ look
-      if (best[j] > top) top = best[j];              //@ look
+      if (best[j] > top) top = best[j];              //@ read take
     }
     best[i] = top + days[i];                         //@ add
     answer = max(answer, best[i]);                   //@ add
