@@ -178,6 +178,23 @@ const made = (where, more) => ({ json: { run: { id: 'r', where, status: 'queued'
   same('nothing is said that nobody knows', [...says({ slots: 0, running: 0 }, { on: true }), plain.atOnce(null, 'server'), plain.atOnce({ error: {} }, 'gpu')], [null, null, null, null])
 }
 
+/* ── The PC needs the memory of the card for something else ── */
+{
+  const now = { on: true, waits: 'memory' }, free = { on: true, waits: null }, why = (w, place, file, more) => plain.whyWaits({ why: w, ...more }, place, file)
+  same('whoever waits there reads why, whatever had brought the run into the line', ['new', 'slice', 'late', 'resumed', 'moved'].map((w) => why(w, now, false, { auto: true })), Array(5).fill('Your training waits: the PC needs its memory for something else right now.'))
+  same('a run that had begun begins again, and one with a file goes on', [why('room', now, false), why('room', free, false), why('room', now, true)], [plain.QUEUED.room, plain.QUEUED.room, plain.ROOM_FILE]); ok('and both say which', /begins again from the start\.$/.test(plain.QUEUED.room) && /goes on from what it has kept\.$/.test(plain.ROOM_FILE), [plain.QUEUED.room, plain.ROOM_FILE])
+  same('without that it is as it was, also with a server of before', [why('new', free), why('busy', { on: true }), why('moved', undefined, false, { auto: true }), why('moved', undefined, false, { auto: false }), why('notKnown', null)], [null, plain.QUEUED.busy, plain.MOVED, null, null])
+  ok('the log takes nobody else for the reason', !/somebody else/.test(plain.sayFact({ what: 'gave', why: 'room' })))
+
+  // A run without a file: what was drawn goes when it begins anew, not before. One with a file keeps it.
+  for (const goesOn of [false, true]) {
+    let frames = 0, cleared = 0, remote = {}; reset({ answer: (one) => (one === 'POST /runs' ? made('gpu') : null), events: [['run.queued', { seq: 1, where: 'gpu', why: 'new', position: 1, inLine: 1, estimateMs: null }], ['run.started', { seq: 2, attempt: 1 }], ...[1, 2].map((step) => ['run.progress', { seq: 2 + step, step, of: 9, frames: [{ phase: 'step', step, values: { loss: 1 / step } }], ms: 10 + 3000 * (step - 1) }])] })
+    const run = it.startRemote({ slug: 'k-means', params: {}, seed: 1, where: 'gpu', from: { set: 'moons', rows: 200 } }, { onRemote: (c) => Object.assign(remote, c), onError() {}, onFrames: (l) => { frames += l.length }, onDone() {}, onReport() {}, onClear: () => { cleared++ }, onLog() {} })
+    await comes(() => frames === 2); const had = remote.left; tellAll('run.queued', { seq: 5, where: 'gpu', why: 'room', position: 1, inLine: 1, estimateMs: null }); await comes(() => remote.why === 'room'); const waits = [frames, cleared, remote.status, remote.estimateMs]
+    tellAll('run.started', { seq: 6, attempt: 2, goesOn }); await comes(() => remote.status === 'running'); same(goesOn ? 'with a file what was drawn stays' : 'without a file the curve begins anew, and the rows are loaded again', [waits, cleared, remote.why, remote.loads, had, remote.left], [[2, 0, 'queued', null], goesOn ? 0 : 1, null, !goesOn, 21_000, null]); run.end()
+  }
+}
+
 /* ── The facts of a run in this browser ── */
 const lines = (act, more = {}) => { const out = []; let now = 1000; const facts = plain.makeFacts((l) => out.push(...l), { clock: () => now, ...more }); act(facts, (ms) => { now += ms }); return out }, what = (list) => list.map((l) => l.what).join()
 {
@@ -218,7 +235,7 @@ const lines = (act, more = {}) => { const out = []; let now = 1000; const facts 
     [{ what: 'end', status: 'done', ms: 812_000 }, 'Done after 14 min'], [{ what: 'end', status: 'done', ms: 0 }, 'Done'], [{ what: 'end', status: 'done', ms: 20 }, 'Done'], [{ what: 'end', status: 'stopped', ms: 4000 }, 'Stopped after 4 s'], [{ what: 'end', status: 'done', ms: 300_000, code: 'time' }, 'Ended early after 5 min, its time was up'], [{ what: 'somethingNew', at: 1 }, null],
   ]
   for (const [fact, text, more] of SAID) { same(`log: ${text ?? fact.what}`, say(fact, more), text); ok(`log: ${text} is plain`, !text || !BAD.test(text), text) }
-  for (const why of ['visitor', 'slice', 'late', 'time', 'card', 'away', 'restart', 'busy', 'somethingNew']) ok(`log: gave its place because of ${why}`, say({ what: 'gave', why })?.length > 20 && !BAD.test(say({ what: 'gave', why })))
+  for (const why of ['visitor', 'slice', 'late', 'time', 'card', 'away', 'restart', 'busy', 'room', 'somethingNew']) ok(`log: gave its place because of ${why}`, say({ what: 'gave', why })?.length > 20 && !BAD.test(say({ what: 'gave', why })))
   for (const code of Object.keys(plain.WORDS)) ok(`log: failed with ${code}`, /^It broke off after 3 s: [^.]+$/.test(say({ what: 'end', status: 'failed', ms: 3000, code })) && !BAD.test(say({ what: 'end', status: 'failed', ms: 3000, code })), say({ what: 'end', status: 'failed', ms: 3000, code }))
   const reader = ['ml/data/pieces.js', 'ml/core/stream.js'].map((p) => readFileSync(src(p), 'utf8')).join('\n'), phases = new Set([...reader.matchAll(/phase(?:: | = |\()'(\w+)'/g)].map((m) => m[1]).filter((x) => x !== 'done'))
   ok('every phase of a file has words of its own', phases.size >= 5 && [...phases].every((x) => Object.hasOwn(plain.PHASE, x)), [...phases]); same('a packed file', say({ what: 'phase', phase: 'unpack' }), 'Unpacking the file')
@@ -243,6 +260,9 @@ const lines = (act, more = {}) => { const out = []; let now = 1000; const facts 
   const swift = { pace: { ...pace.server, stepMs: 1e-7 } }, atWork = { waiting: 3, running: 1, estimateMs: 90_000 }; same('with the card at work the server may be sooner', said(pick(120_000, status(swift, atWork))), ['server', 'On the server, about 10 s. This browser would need about 2 min.']); same('and when it is no quicker than this browser, nothing is sent', said(pick(120_000, status({}, atWork))), ['browser', 'In this browser, about 2 min. Elsewhere it would not be done much sooner.'])
   same('a wait counts', /with the wait/.test(pick(720_000, status({ on: false }, { waiting: 1, running: 1, estimateMs: 60_000 })).say), true)
   const long = pick(5_000_000, status({ waiting: 99, running: 2, estimateMs: 3_600_000 }, { waiting: 99, running: 1, estimateMs: 1_500_000 })); same('over ten minutes of waiting: this browser first', [long.where, /It can begin at once\. Elsewhere the wait is about 25 min\.$/.test(long.say)], ['browser', true])
+  const needs = (gpu, server = { on: false }) => { const s = status(server, gpu), [, , card] = plain.placesFor(job(720_000), even, s, SPEED); return [card.state.word, card.wait.ms, pick(720_000, s).where] }
+  same('the PC needs its memory: the card is not free, nobody can say how long, and Automatic goes elsewhere', needs({ waits: 'memory', slots: 0, estimateMs: null }), ['Busy with other work', null, 'browser']); same('also while somebody is still at work there', needs({ waits: 'memory', busy: 'ml', running: 1, estimateMs: null }), ['Busy with other work', null, 'browser'])
+  same('a wait that nobody can say is never none', needs({ estimateMs: null }), ['Not free right now', null, 'browser']); same('and when the memory is back the card is free', needs({ waits: null, estimateMs: 0 }), ['Free now', 0, 'gpu']); same('a server of before that tells no wait', needs({ estimateMs: undefined }), ['Free now', 0, 'gpu'])
   same('nobody can say how long: this browser', said(pick(720_000, status({ on: false }, { waiting: 2, estimateMs: null }))), ['browser', 'In this browser, about 12 min. It can begin at once. The wait elsewhere is not known.'])
   const big = { ...even, cost: ({ n }) => ({ ops: n * SPEED, bytes: n > 1e5 ? 2e9 : n }) }; same('too much for this browser: the other place, also with a long wait', [pick(700_000, status({ on: false }, { waiting: 9, estimateMs: 3_600_000 }), { model: big }).where, /too much for this browser\.$/.test(pick(700_000, status(), { model: big }).say)], ['gpu', true])
   const none = pick(700_000, status({ on: false }, { on: false }), { model: big }); same('no place: said, with the rows that fit', [none.can, none.fit?.rows > 0, /^No place can take it as it is\./.test(none.say)], [false, true, true])

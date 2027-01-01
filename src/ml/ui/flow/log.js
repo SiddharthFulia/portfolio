@@ -26,6 +26,7 @@ const GAVE = {
   away: 'It rests, because its page was closed',
   restart: 'The server was restarted. It keeps its place',
   busy: 'There was too little room to work. It tries again in a moment',
+  room: 'The PC needed its memory for something else. It keeps its turn',
 }
 const SAY = {
   ordered: ({ where, auto }) => `${where === 'browser' ? 'Begins in' : 'Ordered for'} ${NAME[where] ?? NAME.server}${auto ? ', which Automatic chose' : ''}`,

@@ -80,9 +80,9 @@ function make(slug, ears, begun = null) {
       case 'run.place': if (!aside) tell(place(e)); else if (e.position > 1) { aside = false; tell({ status: 'queued', why: 'late', ...place(e) }) } break
       case 'run.started':
         aside = false
-        tell({ status: 'running', position: null, estimateMs: null, why: null, until: null })
+        tell({ status: 'running', position: null, estimateMs: null, why: null, until: null, left: null })
         pace = null
-        if (e.attempt > 1 && !e.goesOn && drawn) { drawn = 0; known = -1; ears.onClear() }
+        if (e.attempt > 1 && !e.goesOn && drawn) { drawn = 0; known = -1; tell({ loads: true }); ears.onClear() }
         break
       case 'run.feed': { const { type, at, ...feed } = e; wish = e; tell({ feed }); if (feed.window?.max === 0) sender?.forget(); sender?.want(feed); break } // no window: its place for pieces is gone, and what is on its way too
       case 'run.log': ears.onLog?.(e.lines ?? []); break

@@ -89,9 +89,10 @@ export function placeFor(id, job, model, status, speed) {
     else if (status.error) { out.state = { tone: 'bad', word: 'No answer' }; return not(status.error.code ?? 'AWAY', 'The server does not answer right now. This browser works as always.') }
     else if (!s?.on) { out.state = { tone: 'quiet', word: 'Off right now' }; return s?.closed ? not('PLACE_OFF', 'It was switched off for a while. This browser works as always.') : not(id === 'gpu' ? 'GPU_OFF' : 'NOT_AVAILABLE', id === 'gpu' ? 'The PC with the card is not on all day. Look again later.' : 'The server takes no runs right now.') }
     else {
-      const ahead = (s.waiting ?? 0) + Number(s.running ?? (s.busy === 'ml' ? 1 : 0)), ms = s.estimateMs ?? null, free = ms === null ? !ahead : ms < 1000 // one may work and another still find room
-      out.wait = { ahead, ms: ms ?? (ahead || s.busy === 'other' || s.warm ? null : 0) }
-      out.state = s.warm ? { tone: 'warm', word: 'Cooling down' } : s.busy === 'other' ? { tone: 'warm', word: 'Busy with other work' } : !free ? { tone: 'warm', word: ms ? `Free in ${about(ms)}` : 'At work' } : { tone: 'good', word: 'Free now' }
+      const ahead = (s.waiting ?? 0) + Number(s.running ?? (s.busy === 'ml' ? 1 : 0)), ms = s.estimateMs ?? null, other = s.busy === 'other' || Boolean(s.waits) // waits: the PC needs its memory for something else, and nobody new begins
+      const free = s.estimateMs === undefined ? !ahead : ms !== null && ms < 1000 // one may work and another still find room. Null: nobody can say
+      out.wait = { ahead, ms: s.estimateMs === undefined && !ahead && !other && !s.warm ? 0 : ms }
+      out.state = s.warm ? { tone: 'warm', word: 'Cooling down' } : other ? { tone: 'warm', word: 'Busy with other work' } : !free ? { tone: 'warm', word: ms ? `Free in ${about(ms)}` : ahead ? 'At work' : 'Not free right now' } : { tone: 'good', word: 'Free now' }
     }
     if (model && !(model.where ?? ['browser']).includes(id)) return not('NO_MODEL', id === 'gpu' ? 'This model gains nothing from a graphics card, so it is not offered there.' : 'This model is only trained in the browser.')
     if (id === 'gpu' && s?.models && job.slug && !s.models.includes(job.slug)) return not('NO_MODEL', 'This model does not run on the card yet.')

@@ -47,7 +47,7 @@ function Warmth({ gpu }) {
 }
 
 function Place({ place, on, its, tab, gpu, onPick, onKey, onFit, join }) {
-  const id = useId(), Picture = PICTURE[place.id], works = place.id === 'gpu' ? gpu?.busy : place.wait?.ahead > 0
+  const id = useId(), Picture = PICTURE[place.id], works = place.id === 'gpu' ? gpu?.busy || gpu?.waits : place.wait?.ahead > 0
   return (
     <div className="mlf-place" data-on={on || undefined} data-its={its || undefined} data-can={place.can || undefined}>
       <Button variant="bare" className="mlf-pick" role="radio" aria-checked={on} aria-disabled={!place.can} aria-labelledby={`${id}n ${id}s`} aria-describedby={`${id}d`} tabIndex={tab ? 0 : -1} ref={join}

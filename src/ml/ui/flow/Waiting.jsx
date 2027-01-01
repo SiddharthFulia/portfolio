@@ -7,7 +7,7 @@ import { Button } from '../../../components/ui'
 import { useRead } from '../run/training.js'
 import { useStatus } from './status.js'
 import { LONG } from './need.js'
-import { atOnce, MOVED, QUEUED, turnIn } from './words.js'
+import { atOnce, turnIn, whyWaits } from './words.js'
 import './flow.css'
 
 const SHOWN = 9
@@ -60,9 +60,9 @@ export default function Waiting({ run: t, onHere, stays = false }) {
   if (!waits) long.current = false
   if (!really) return null
   if (left > LONG && onHere) long.current = true
-  const { position, inLine, where, why, auto } = remote, other = where === 'gpu' ? 'server' : 'gpu', there = status?.[other], most = atOnce(status, where), word = why === 'moved' && auto ? MOVED : QUEUED[why]
+  const { position, inLine, where, auto } = remote, other = where === 'gpu' ? 'server' : 'gpu', there = status?.[other], most = atOnce(status, where), word = whyWaits(remote, status?.[where], Boolean(t.job?.file || t.job?.large || remote.file))
   // Whoever left the choice to us is moved without a button.
-  const faster = !auto && !stays && there?.on && !there.warm && there.busy !== 'other' && there.estimateMs === 0 && (left ?? 0) > 20_000 && (other !== 'gpu' || there.models?.includes(t.job?.slug))
+  const faster = !auto && !stays && there?.on && !there.warm && !there.waits && there.busy !== 'other' && there.estimateMs === 0 && (left ?? 0) > 20_000 && (other !== 'gpu' || there.models?.includes(t.job?.slug))
   const move = async () => { setMoving(true); try { await t.move(other) } catch { /* its turn has just come */ } setMoving(false) }
   return (
     <section className="ml-panel mlf-waiting" aria-label="Your place in the line">

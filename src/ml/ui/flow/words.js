@@ -120,11 +120,17 @@ export const QUEUED = {
   late: 'The next part of your file did not arrive in time, so somebody else was let in front. Your run goes on at its next turn.',
   restart: 'The server was restarted. Your run keeps its place.',
   busy: 'It was your turn, but the server was too busy to begin. Your run keeps its place and is tried once more.',
+  room: 'The PC needed its memory for something else. Your run keeps its turn, and begins again from the start.',
   resumed: null,
   moved: null,
 }
+/** The card takes nobody new, because its PC needs the memory (`status.gpu.waits`). One that had begun there and learns from a file keeps what it has learned. */
+export const MEMORY = 'Your training waits: the PC needs its memory for something else right now.'
+export const ROOM_FILE = 'The PC needed its memory for something else. Your run keeps its turn, and goes on from what it has kept.'
 /** It went to the other line by itself, because nobody had picked a place by hand. */
 export const MOVED = 'Its turn comes sooner here, so your run went over by itself.'
+/** Why this run waits, in a sentence, or null. run: `t.remote`   place: what /status says of the place where it waits   file: it learns from a file */
+export const whyWaits = ({ why, auto }, place, file) => (why === 'room' ? (file ? ROOM_FILE : QUEUED.room) : place?.waits === 'memory' ? MEMORY : why === 'moved' && auto ? MOVED : QUEUED[why] ?? null)
 
 /** How many runs are at work at once where this one waits, as the server says it now: it has fewer places while it is short of room. Null while nobody knows. */
 export const atOnce = (status, where) => {
