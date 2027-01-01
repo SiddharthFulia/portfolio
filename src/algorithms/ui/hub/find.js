@@ -73,3 +73,14 @@ function indexOf(list) {
 export const findProblems = (list, query) => indexOf(list).find(query)
 /** The other name that was typed, when the title has nothing of it: "Two Sum" for "two sum". */
 export const calledAs = (p, query) => { const typed = plain(query); return typed.length > 2 && !plain(p.title).includes(typed) && p.also ? p.also.split(', ').find((name) => plain(name).includes(typed)) ?? null : null }
+
+const idle = (f) => (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 800 }) : setTimeout(f, 30))
+let warmed = false
+/** Gets everything ready in small pieces while somebody is on the way to a search. */
+export function warm() {
+  if (warmed) return
+  warmed = true
+  const grow = (index) => { const step = () => { if (!index.grow(150)) idle(step) }; idle(step) }
+  idle(() => { grow(allPlaces()); grow(allLessons()) })
+  loadProblems().then((list) => grow(indexOf(list)), () => { warmed = false })
+}

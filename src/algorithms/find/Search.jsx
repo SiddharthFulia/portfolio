@@ -11,11 +11,12 @@ import { pathOf, sectionPath } from '../entry.js'
 import { Level, Mark } from '../ui/Practice'
 import { useProgress } from '../ui/progress'
 import Sign from '../ui/hub/Sign'
-import { calledAs, findLessons, findPlaces, findProblems, homeOf, loadProblems, partPath } from '../ui/hub/find.js'
+import { calledAs, findLessons, findPlaces, findProblems, homeOf, loadProblems, partPath, warm } from '../ui/hub/find.js'
 import { many } from '../mine/words.js'
 import { plain } from './engine.js'
 import { surprise } from './surprise.js'
 
+warm() // this file is fetched when somebody is on the way to the search
 const PLACES = 3, PROBLEMS = 7, LESSONS = 2
 const STEP = { ArrowDown: 1, ArrowUp: -1 }
 

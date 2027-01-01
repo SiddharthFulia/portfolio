@@ -57,7 +57,8 @@ ok('a very long text', Array.isArray(index.find('a'.repeat(5000)).hits))
 const many = []
 for (let k = 0; many.length < 2500; k += 1) for (const p of real) { if (many.length === 2500) break; many.push(k ? { ...p, slug: `${p.slug}-${k}`, title: `${p.title.split(' ').reverse().join(' ')} ${['again', 'twice', 'turned'][k - 1] ?? k}` } : p) }
 let t = performance.now()
-const large = makeIndex(many.map(entryOf)), made = performance.now() - t
+const large = makeIndex(many.map(entryOf)); large.grow()
+const made = performance.now() - t
 let slowest = [0, '']
 for (const q of ['two sum', 'bianry serch', 'dijkstar', 'knapsak', 'pallindrome', 'o', 'e', 'zzzzqq tree', 'minimum spaning tree', 'longest increasing subsequnce in a listt', 'a b c d e f g h', 'topolgical']) {
   const took = Array.from({ length: 5 }, () => { t = performance.now(); large.find(q); return performance.now() - t }).sort((a, b) => a - b)[2]

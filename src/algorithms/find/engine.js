@@ -3,6 +3,7 @@
 //
 //   const index = makeIndex([{ item, names: ['Pair with a given sum', 'Two Sum'], fields: [[text, weight], …] }])
 //   index.find('bianry serch')   → { hits: [item, …], near: false }
+//   index.grow(200)              takes up 200 entries beforehand, so that the first search is quick
 //
 // `names`: what it is called, its title first. Whoever types a name wants that one, so it
 // comes before everything that only has the words in it. `fields`: what else speaks of it.
@@ -55,7 +56,7 @@ export function away(typed, word, most) {
 
 export function makeIndex(entries) {
   const at = new Map() // word → [entry, weight, entry, weight, …]
-  const called = entries.map(({ names }) => names.map(plain))
+  const called = []
   const put = (word, entry, weight) => {
     const list = at.get(word)
     if (!list) at.set(word, [entry, weight])
@@ -63,7 +64,8 @@ export function makeIndex(entries) {
     else if (list[list.length - 1] < weight) list[list.length - 1] = weight
   }
   const cut = new Map(), known = (text) => { let w = cut.get(text); if (!w) cut.set(text, w = wordsOf(text)); return w }
-  entries.forEach(({ fields = [] }, entry) => {
+  const add = ({ names, fields = [] }, entry) => {
+    called.push(names.map(plain))
     called[entry].forEach((name, k) => {
       const weight = k ? 7 : 10, words = name.split(' ')
       words.forEach((w, i) => {
@@ -73,8 +75,14 @@ export function makeIndex(entries) {
       })
     })
     for (const [text, weight] of fields) for (const w of known(text)) put(w, entry, weight)
-  })
-  const all = [...at]
+  }
+  let all = null
+  /** Takes up so many more entries; true when all are in. A search takes up what is left by itself. */
+  const grow = (many = Infinity) => {
+    for (const end = Math.min(entries.length, called.length + many); called.length < end;) add(entries[called.length], called.length)
+    if (called.length === entries.length) all ??= [...at]
+    return all !== null
+  }
 
   /** What each entry is worth for this word, and the word that was probably meant. */
   function withWord(word) {
@@ -118,6 +126,7 @@ export function makeIndex(entries) {
   function find(query) {
     const words = [...new Set(wordsOf(query))].slice(0, 8)
     if (!words.length) return { hits: [], near: false, meant: [] }
+    grow()
     const found = words.map(withWord), phrase = words.join(' '), meant = words.map((w, i) => found[i]?.meant ?? w).join(' '), all = meant.split(' ')
     const gather = (missing) => {
       const hits = []
@@ -136,5 +145,5 @@ export function makeIndex(entries) {
     const close = gather(1)
     return { hits: close, near: close.length > 0, meant: all }
   }
-  return { find, words: all.length }
+  return { find, grow, get words() { grow(); return all.length } }
 }
