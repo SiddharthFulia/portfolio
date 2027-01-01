@@ -106,6 +106,7 @@ export default {
     { name: 'The next smaller number has a branch', in: { root: [5, 4, 6, 1, null, null, 7, null, 2], value: 5 } },
     { name: 'Not there, larger than all', in: { root: [40, 20, 60], value: 99 } },
     { name: 'Smallest and largest number', in: { root: [0, -1000000000, 1000000000], value: -1000000000 } },
+    { name: 'The largest number, a leaf', in: { root: [5, null, 1000000000], value: 1000000000 } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(0, 9)) {

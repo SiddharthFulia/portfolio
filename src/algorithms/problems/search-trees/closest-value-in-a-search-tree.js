@@ -100,6 +100,7 @@ export default {
     { name: 'The way first leads away from it', in: { root: [100, 10, null, null, 95, 60], wanted: 80 } },
     { name: 'Smallest and largest value', in: { root: [1000000000, 0], wanted: 500000000 } },
     { name: 'A branch to the left', in: { root: [90, 70, null, 55, null, 31, null, 4], wanted: 40 } },
+    { name: 'Far above all', in: { root: [7, 3], wanted: 1000000000 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(1, 11)) {

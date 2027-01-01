@@ -103,6 +103,8 @@ export default {
     { name: 'A deep part in the middle', in: { root: [90, 10, 95, null, 80, null, null, 20, null, null, 70, 30], value: 90 } },
     { name: 'Zero and the largest numbers', in: { root: [0, -1000000000, 1000000000, null, -1], value: 0 } },
     { name: '500 levels', in: { root: range(0, 998).map((i) => (i === 0 ? 500 : i % 2 ? 500 - (i + 1) / 2 : null)), value: 2 } },
+    { name: 'The smallest number, a leaf', in: { root: [0, -1000000000, 1000000000], value: -1000000000 } },
+    { name: 'The root is the largest number', in: { root: [1000000000, 5], value: 1000000000 } },
   ],
   large: [1000, 30000],
   random(r, n = r.int(1, 9)) {

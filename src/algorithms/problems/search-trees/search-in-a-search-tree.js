@@ -92,6 +92,7 @@ export default {
     { name: 'Zero, right beside the root value', in: { root: [1, 0, 2], target: 0 } },
     { name: 'Smallest and largest number', in: { root: [0, -1000000000, 1000000000], target: 1000000000 } },
     { name: '500 levels', in: { root: Array.from({ length: 999 }, (_, i) => (i % 2 ? null : i / 2 + 1)), target: 500 } },
+    { name: 'The smallest number there can be', in: { root: [0, -1000000000], target: -1000000000 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 11)) {

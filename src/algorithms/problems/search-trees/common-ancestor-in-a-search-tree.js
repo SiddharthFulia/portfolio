@@ -96,6 +96,7 @@ export default {
     { name: 'A branch to the right', in: { root: [1, null, 2, null, 3, null, 4], a: 4, b: 2 } },
     { name: 'They part far down', in: { root: [90, 10, null, null, 80, 20, null, null, 70, 60, 75], a: 60, b: 75 } },
     { name: 'Smallest and largest number', in: { root: [7, 0, 1000000000], a: 1000000000, b: 0 } },
+    { name: 'Hut 0 and the highest hut', in: { root: [5, 0, 1000000000], a: 0, b: 1000000000 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(2, 11)) {

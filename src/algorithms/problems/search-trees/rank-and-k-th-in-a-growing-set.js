@@ -84,6 +84,7 @@ export default {
     { name: 'The limit is no power of two', in: { limit: 6, calls: [['add', 6], ['add', 5], ['kth', 2], ['kth', 1], ['remove', 5], ['kth', 1]] } },
     { name: 'Neighbours in the upper half', in: { limit: 7, calls: [['add', 7], ['add', 6], ['add', 5], ['kth', 3], ['kth', 2], ['smaller', 7]] } },
     { name: 'A large limit, few numbers', in: { limit: 100000, calls: [['add', 99999], ['add', 65536], ['add', 65537], ['kth', 2], ['kth', 3], ['smaller', 100000], ['smaller', 65536]] } },
+    { name: 'One question and no number', in: { limit: 5, calls: [['smaller', 5]] } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(4, 12)) {

@@ -96,6 +96,8 @@ export default {
     { name: 'Zero between negative and positive', in: { root: [-3, -8, 4], value: 0 } },
     { name: 'Smallest and largest number', in: { root: [0, -1000000000], value: 1000000000 } },
     { name: '500 levels', in: { root: Array.from({ length: 999 }, (_, i) => (i % 2 ? null : i / 2 + 1)), value: 501 } },
+    { name: 'An empty tree and the smallest number', in: { root: [], value: -1000000000 } },
+    { name: 'The root is the largest number', in: { root: [1000000000], value: 5 } },
   ],
   large: [1000, 30000],
   random(r, n = r.int(0, 9)) {

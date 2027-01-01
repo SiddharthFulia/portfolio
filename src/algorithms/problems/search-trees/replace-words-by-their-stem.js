@@ -64,6 +64,7 @@ export default {
     { name: 'The same word three times', in: { stems: ['gre', 'gree'], text: 'green green green' } },
     { name: 'The letters part at the very last one', in: { stems: ['abca', 'abcb'], text: 'abcc abcbb abc' } },
     { name: 'The same stem twice', in: { stems: ['no', 'no'], text: 'nobody knows' } },
+    { name: 'A single letter', in: { stems: ['a'], text: 'a' } },
   ],
   large: [1000, 100000],
   random(r, n) {

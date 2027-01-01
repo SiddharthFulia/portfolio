@@ -74,6 +74,7 @@ export default {
     { name: 'Two faults in different names', in: { names: ['abcd', 'xycd'], badges: ['aycx', 'aycd', 'xbcd'] } },
     { name: 'Ten letters, wrong in the middle', in: { names: ['maximilian', 'bartholome'], badges: ['maxikilian', 'bartxxlome'] } },
     { name: 'The same badge twice', in: { names: ['ute', 'uwe'], badges: ['ule', 'ule', 'ulf'] } },
+    { name: 'A single badge that is too short', in: { names: ['ada'], badges: ['ad'] } },
   ],
   large: [500, 5000],
   random(r, n) {

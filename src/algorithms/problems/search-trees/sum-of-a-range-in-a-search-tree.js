@@ -101,6 +101,7 @@ export default {
     { name: 'The only one that fits hangs far down', in: { root: [90, 10, null, null, 80, 20, null, null, 50], low: 40, high: 60 } },
     { name: 'The bounds are parcels', in: { root: [50, 25, 75, 12, 37, 62, 87], low: 25, high: 62 } },
     { name: 'A branch to the right', in: { root: [1, null, 2, null, 3, null, 4, null, 5], low: 2, high: 4 } },
+    { name: 'Only weights of 0', in: { root: [5, 0, 9], low: 0, high: 0 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 11)) {

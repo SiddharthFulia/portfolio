@@ -93,6 +93,8 @@ export default {
     { name: 'The next one is further up', in: { root: [40, 20, 60, 10, 30, 50, 70], now: 30 } },
     { name: 'A long zigzag', in: { root: [10, null, 90, 20, null, null, 80, 30, null, null, 70], now: 70 } },
     { name: 'Smallest and largest time', in: { root: [6, 0, 1000000000], now: 6 } },
+    { name: 'It is time 0', in: { root: [5, 0, 9], now: 0 } },
+    { name: 'After the last departure', in: { root: [5, 0, 9], now: 1000000000 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 11)) {

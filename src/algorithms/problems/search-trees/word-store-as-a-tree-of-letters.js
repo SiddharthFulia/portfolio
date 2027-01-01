@@ -58,6 +58,7 @@ export default {
     { name: 'Same end, other beginning', in: { calls: [['add', 'rose'], ['begins', 'ose'], ['has', 'ose'], ['begins', 'r']] } },
     { name: 'One letter ten times', in: { calls: [['add', 'zzzzzzzzzz'], ['has', 'z'], ['has', 'zzzzzzzzzz'], ['begins', 'zzzzzzzzz'], ['has', 'zzzzzzzzz']] } },
     { name: 'All words with two letters', in: { calls: [['add', 'aa'], ['add', 'ba'], ['add', 'bb'], ['has', 'ab'], ['begins', 'a'], ['has', 'ba'], ['begins', 'ab']] } },
+    { name: 'One question to an empty store', in: { calls: [['has', 'a']] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 10)) {

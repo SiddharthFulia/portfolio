@@ -112,6 +112,7 @@ export default {
     { name: 'Smallest and largest number', in: { root: [500, 0, 1000000000], first: 0, last: 999999999 } },
     { name: 'Too small ones deep in the left side', in: { root: [70, 60, 80, 30, 65, null, null, 10, 40, null, null, null, 20], first: 25, last: 100 } },
     { name: 'Two too large ones, one below the other', in: { root: [20, 10, 90, null, null, 80, null, 30], first: 5, last: 50 } },
+    { name: 'Only 0 may stay', in: { root: [4, 0, 6], first: 0, last: 0 } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(0, 11)) {
