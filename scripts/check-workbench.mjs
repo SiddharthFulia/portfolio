@@ -33,6 +33,7 @@ import { ALIASES, ROUTES, VAULT_PAGES, byCategory, mediaSlug, routeAt, search, t
 import { THINGS } from '../src/data/things.js'
 import { DRAWERS, FOCUS, PICKS, SHELVES } from '../src/data/workbench.js'
 import { TOOL_DEFAULTS } from '../src/components/osint/defaults.js'
+import { MODELS } from '../src/ml/list.js'
 import { OWN_TOOLS } from '../src/tools/registry.js'
 import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { outOfOrder } from '../src/tools/shelves.js'
@@ -81,6 +82,7 @@ const LEFT_OUT = {
 /** Pages the footer does not name, although the menu does. */
 const NOT_IN_FOOTER = {
   '/chess-classic': 'part of the Algorithms drawer',
+  '/ml/studio': 'part of the Machine Learning drawer, and the first button of that page',
   '/play': 'part of the Codex drawer, and the first card of the Codex',
   '/simple-game': 'part of the Algorithms drawer',
   '/ai/video/realism/library': 'opened from Realism',
@@ -158,6 +160,7 @@ const keysOf = (file, name) => {
 }
 const ids = (list) => list.map((i) => i.id)
 const without = (list, ...names) => list.filter((i) => !names.includes(i))
+same('models of machine learning', MODELS.map((m) => m.slug), readdirSync(`${root}src/ml/models`).filter((f) => f[0] !== '_'))
 same('lab demos', ids(LAB_DEMOS), keysOf('src/pages/Lab.jsx', 'COMPONENTS'))
 same('science modules', ids(SCIENCE_MODULES), keysOf('src/pages/ScienceModule.jsx', 'COMPONENTS'))
 same('games with other people', ids(TOGETHER), readdirSync(`${root}src/components/play/games`).filter((id) => existsSync(`${root}src/components/play/games/${id}/View.jsx`)))
@@ -335,14 +338,14 @@ for (const [file, text] of Object.entries(lists)) {
   if (!['about.md', 'projects.md'].includes(file) && !/\bfree\b[^\n]{0,80}\baccount\b/i.test(text.split('\n## ')[0])) fail(`${file} does not say at its start that it is free and needs no account`)
 }
 const front = lists['llms.txt'], frontSize = Buffer.byteLength(front)
-if (frontSize > 28000) fail(`llms.txt has ${frontSize} bytes. It is meant to be read whole: 28,000 are the limit, the lists behind it may be long`)
+if (frontSize > 31000) fail(`llms.txt has ${frontSize} bytes. It is meant to be read whole: 31,000 are the limit, the lists behind it may be long`)
 const onShelves = [...front.matchAll(/\/(tools\/\w+\.md)\): (\d+) tools/g)].map(([, file, n]) => {
   const there = lists[file].split('\n## On other pages')[0].match(/^- \[/gm).length
   if (there !== +n) fail(`llms.txt says ${n} tools for ${file}, which has ${there}`)
   return there
 })
 if (onShelves.reduce((a, b) => a + b, 0) !== COUNTS.tools) fail(`the shelves of llms.txt have ${onShelves.reduce((a, b) => a + b, 0)} tools, there are ${COUNTS.tools}`)
-for (const id of ['codex', 'lab', 'science', 'explore']) { const n = lists[`${id}.md`].match(/^- \[/gm).length - ROUTES.filter((r) => r.inside === id).length; if (n !== COUNTS[id]) fail(`${id}.md has ${n} entries, there are ${COUNTS[id]}`) }
+for (const id of ['codex', 'lab', 'ml', 'science', 'explore']) { const n = lists[`${id}.md`].match(/^- \[/gm).length - ROUTES.filter((r) => r.inside === id).length; if (n !== COUNTS[id]) fail(`${id}.md has ${n} entries, there are ${COUNTS[id]}`) }
 same('AI_RUNS in llms.mjs', Object.keys(AI_RUNS), ids(AI_TOOLS))
 for (const p of Object.keys(NEEDS)) if (!isPage(p)) fail(`NEEDS in llms.mjs names ${p}, which has no route`)
 for (const [p] of [...ASKED, ...FILLED]) if (!isKnown(p)) fail(`llms.mjs recommends ${p}, and nothing on the site knows that address`)

@@ -83,7 +83,7 @@ for (const { source } of rules) need(!pages.some((p) => p.path === source), `ver
 /* ── Every route of the router has an answer ────────────────────────── */
 
 // Free parts that only take what is in a list: each of those has its own file, the rest is a 404.
-const LISTED = ['/science/:module', '/explore/:module', '/tools/:slug', '/algorithms/:slug', '/algorithms/problems/:section']
+const LISTED = ['/science/:module', '/explore/:module', '/tools/:slug', '/algorithms/:slug', '/algorithms/problems/:section', '/ml/:slug']
 const MOVED = { '/ai/:legacyId': '/ai/:id(cv_[^/]+)' } // only cv_… was ever a chat
 const routes = []
 const within = []

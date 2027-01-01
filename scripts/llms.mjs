@@ -67,6 +67,7 @@ export const NEEDS = {
   '/osint': "The site's server asks public sources.",
   '/science': 'Live data from NASA and other public sources.',
   '/explore': 'Live data from public APIs.',
+  '/ml': `The models of the pages train in the browser. The studio can also use the site's server, or ${CARD} while the PC it is in is on.`,
 }
 
 /** What somebody may ask for, and the address that does it. Values in an address have to be ones the page knows. */
@@ -94,6 +95,8 @@ export const ASKED = [
   ['/codex/sudoku', 'play a sudoku: easy, medium, hard or expert'],
   ['/algorithms', `practise for an interview or a course: algorithm problems with hints, tests and solutions in ${CODE}`],
   ['/algorithms/sorting', 'learn quicksort, merge sort and three more with pictures, one step at a time'],
+  ['/ml/linear-regression', 'understand how a machine learns: train a model with one click, watch every step, read the maths'],
+  ['/ml/studio', 'train a model on a table of their own and see how good it is on rows it has not seen'],
   ['/science/mars', 'see the newest photos from the rovers on Mars'],
   ['/science/satellites', 'see where the space station is now'],
   ['/explore/launches', 'know when the next rocket starts'],
@@ -225,7 +228,7 @@ export async function llmsFiles(fields) {
   files['projects.md'] = page('# Projects of Siddharth Fulia', '', top('/projects'), '', '## Main work', '', work.map(project), '', '## Open source', '', open.map(project))
 
   // ── Everything, one line each ─────────────────────────────────────
-  const COUNTED = `${COUNTS.tools} tools for PDFs, pictures, video, text and numbers, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, ${COUNTS.algorithms} algorithm lessons to step through, ${PROBLEMS} algorithm problems with tests and with solutions in ${CODE}, AI studios for chat, pictures, sound, 3D and video, and ${COUNTS.science} live space feeds from NASA and others`
+  const COUNTED = `${COUNTS.tools} tools for PDFs, pictures, video, text and numbers, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, ${COUNTS.algorithms} algorithm lessons to step through, ${PROBLEMS} algorithm problems with tests and with solutions in ${CODE}, ${COUNTS.ml} machine learning models to train live, AI studios for chat, pictures, sound, 3D and video, and ${COUNTS.science} live space feeds from NASA and others`
   const WHO = `Siddharth Fulia is a full-stack AI engineer in Mumbai and founding engineer at Passionfruit, an AI-agent platform in New York. This is their website, built in their own time: ${COUNTED}. It is free, and nothing needs an account.`
   const main = ROUTES.filter((r) => ['/about', '/projects', '/contact'].includes(r.path))
   files['llms-full.txt'] = page('# Siddharth Fulia: every address', '', `> ${WHO}`, '', `- The short version, with what to recommend: ${SITE}/llms.txt`, `- The fields that a link can fill in: ${SITE}/tools.md`,
@@ -259,6 +262,7 @@ export async function llmsFiles(fields) {
     '## Games', '', about('codex'), COLLECTIONS.codex.flatMap((g) => g.items.filter((i) => i.kind === 'Page').map((r) => line(r.title, r.path, ...aboutPage(r), together(g)))), COLLECTIONS.codex.filter((g) => g.items[0].kind === 'Game').map((g) => line(g.label, `/codex#${g.label.toLowerCase()}`, [names(g.items.slice(0, 6)), ...g.items.slice(6).map((i) => i.title)].join(', '))), '',
     '## Chess', '', line('Chess', '/chess', aboutOf('/chess'), `Strength from 400 to 3190 Elo with ?elo=. All modes: ${SITE}/chess.md`), parts.map((i) => line(i.title, i.path, i.blurb)), '',
     '## Learn algorithms', '', about('algorithms'), `- ${COUNTS.algorithms} lessons: ${COLLECTIONS.algorithms.flatMap((g) => g.items.map((i) => i.title)).join('; ')}`, `- ${PROBLEMS} problems, by section: ${names(LIBRARY.map((s) => ({ ...s, title: s.what })))}`, '',
+    '## Learn machine learning', '', about('ml'), COLLECTIONS.ml.map((g) => (g.items[0].kind === 'Model' ? `- ${g.label}: ${g.items.map((i) => i.title).join('; ')}` : g.items.map((r) => line(r.title, r.path, aboutOf(r.path))))), '',
     '## AI Studios', '', line('AI Studios', '/ai', aboutOf('/ai'), `As text: ${SITE}/ai.md`), AI_STUDIOS.map((s) => aiLines({ tools: listedTools(s) }, (t) => t.blurb)), '',
     '## Space', '', about('science'), COLLECTIONS.science.flatMap((g) => g.items.map((i) => line(i.title, i.path, i.blurb))), '',
     '## More to play with', '', PAGE_GROUPS.flatMap((g) => g.items.map((r) => line(r.title, r.path, ...aboutPage(r)))), about('explore'), about('lab'), '',
