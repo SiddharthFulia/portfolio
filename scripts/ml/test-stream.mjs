@@ -283,10 +283,10 @@ if (large) {
   console.log(`survey: ${mb(size)} MB, ${s.n.toLocaleString('en')} rows, ${s.seconds.toFixed(1)} s, ${(size / 1e6 / s.seconds).toFixed(0)} MB/s, ${Math.round(s.n / s.seconds).toLocaleString('en')} rows/s`)
   ok('every row is counted', s.n === times * 120000, s.n)
   for (const [slug, way, wish] of [['linear-regression', 'exact', { target: 'y', scale: 'standard' }], ['neural-network', null, { target: 'kind', scale: 'standard' }]]) {
-    const model = await modelOf(slug), source = await openFile(file, { survey: s, wish }), t0 = performance.now(), half = await walk(runStream(model, source, { way, passes: 1, onReport: watch }), Math.ceil(source.info.parts / 2)), t1 = performance.now()
+    const model = await modelOf(slug), source = await openFile(file, { survey: s, wish }), t0 = performance.now(), first = runStream(model, source, { way, passes: 1, onReport: (r) => { watch(); if (r.piece >= r.pieces / 2) first.pause() } }), half = await walk(first), t1 = performance.now()
     const r = await walk(runStream(model, await openFile(file, { survey: s, wish }), { resume: JSON.parse(JSON.stringify(half.paused)), onReport: watch })), t2 = performance.now(), sec = (t2 - t0) / 1000, passes = r.stream.allScored ? 2 : 1
-    console.log(`${slug}: ${source.info.parts} pieces, paused after ${((t1 - t0) / 1000).toFixed(1)} s, ${sec.toFixed(1)} s in all with ${passes} passes, ${((passes * size) / 1e6 / sec).toFixed(0)} MB/s, ${Math.round((passes * s.n) / sec).toLocaleString('en')} rows/s, scores ${JSON.stringify(r.scores.test)} of ${r.scored.test.toLocaleString('en')} rows`)
-    ok(`${slug}: all rows were learned`, r.learned + r.n.test > s.n * 0.99 && r.learned < s.n, r.learned)
+    console.log(`${slug}: ${source.info.parts} pieces, paused at piece ${half.paused.at[1]} after ${((t1 - t0) / 1000).toFixed(1)} s, ${sec.toFixed(1)} s in all with ${passes} passes, ${((passes * size) / 1e6 / sec).toFixed(0)} MB/s, ${Math.round((passes * s.n) / sec).toLocaleString('en')} rows/s, scores ${JSON.stringify(r.scores.test)} of ${r.scored.test.toLocaleString('en')} rows`)
+    ok(`${slug}: all rows were learned`, Math.abs(r.learned + r.n.test - source.info.rows) < 0.01 * s.n, `${r.learned} + ${r.n.test} of ${source.info.rows}`)
   }
   clearInterval(timer)
   console.log(`memory: ${mb(base)} MB at the beginning, ${mb(most)} MB at most`)

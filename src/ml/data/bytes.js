@@ -193,6 +193,7 @@ export function numberCell(buf, s, i, dec, decimal) {
     const v = plainNumber(buf, a, b, dec)
     if (v !== undefined) return v > LIMITS.largest || v < -LIMITS.largest ? NaN : v
     if (b - a > 400 && !onlyNumber(buf, a, b, dec)) return NaN
+    if (buf[a + 4] === 45 && buf[a + 7] === 45 && plainDate(buf, a, b) !== undefined) return NaN                // 2021-03-04 is no number, and a column of dates is long
     if (dec === 46 && b - a < 40 && onlyNumber(buf, a, b)) { const w = numberIn(ascii(buf, a, b), decimal); return Math.abs(w) <= LIMITS.largest ? w : NaN }
   }
   const text = s.text = cellText(buf, s, i)

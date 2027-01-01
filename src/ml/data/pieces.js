@@ -200,7 +200,7 @@ export async function survey(blob, { onReport = null, control = free, asked = {}
         if (place >= 0) cols.counts[j][place]++
         else if (place === -2) { cols.examples[j] = words.words.slice(0, 3); if (cols.examples[j].length < 3) cols.examples[j].push(cellText(w.buf, sc, j).slice(0, 80)); cols.words[j] = cols.counts[j] = null }
       }
-      const v = place === -1 ? NaN : numberCell(w.buf, sc, j, dec, form.decimal)
+      const v = place === -1 || (place >= 0 && cols.seen[j][place] !== undefined) ? NaN : numberCell(w.buf, sc, j, dec, form.decimal)
       if (v === v) {
         const k = ++cols.numbers[j], e = v - cols.mean[j]
         cols.mean[j] += e / k; cols.sum[j] += e * (v - cols.mean[j])
