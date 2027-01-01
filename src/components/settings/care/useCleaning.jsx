@@ -7,7 +7,7 @@ import { Button } from '../../ui'
 import Dock from './Dock'
 import Question from './Question'
 import { canGo, cleanOrder, count, free, goneSince, measureAfter, size, trouble, worth } from './rules'
-import useCare, { look, put } from './store'
+import useCare, { isTaken, look, put } from './store'
 
 function Pick({ items, all, chosen, setChosen, onGo }) {
   const picked = all.filter((i) => chosen.has(i.id)), known = all.reduce((n, i) => n + (i.sizeBytes ?? 0), 0)
@@ -48,7 +48,7 @@ export default function useCleaning({ usage, onAsk }) {
   useEffect(() => { if (known.current !== measured) { known.current = measured; look() } }, [measured])
 
   const gone = goneSince(result, jobs ?? []), items = (on && care.items) || [], all = canGo(items).filter((i) => !gone.has(i.id))
-  const busy = !!(job && !job.end && !lost) || !!care?.busy
+  const busy = isTaken(state)
   const choose = (id, yes) => { if (job?.end) put(); setChosen((was) => { const next = new Set(was); if (yes) next.add(id); else next.delete(id); return next }) }
   const ask = (next) => { setMine(false); setOrder(next) }
   const foot = (
@@ -59,5 +59,5 @@ export default function useCleaning({ usage, onAsk }) {
       <Question order={order} onDone={() => { setMine(true); setChosen(new Set()) }} onClose={() => setOrder(null)} />
     </>
   )
-  return { foot, disk: care?.disk, cleaning: on ? { items, gone, chosen, choose, busy, turn: ended, ask: (some) => ask(cleanOrder(some)), order: ask } : null }
+  return { foot, disk: care?.disk, cleaning: on ? { hidden: care.hidden, items, gone, chosen, choose, busy, turn: ended, ask: (some) => ask(cleanOrder(some)), order: ask } : null }
 }

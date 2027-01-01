@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { CareError, forceJob, getCare, getJobs, hasKey, newJob, openCare, readJob } from '../../../api/care'
 import { follow } from './follow'
 import { sameOrder, withNames, withoutEnded } from './rules'
+import { letsGo } from './work'
 
 const EVERY = 10_000, SOON = 3000, RARELY = 60_000 // an older server learns these routes only with its next version
 const MARK = 'sid-care-job'
@@ -23,7 +24,11 @@ const ears = new Set()
 const set = (change) => { now = { ...now, ...change }; ears.forEach((f) => f()) }
 
 let following = null, timer = null, asking = null
-const running = () => !!now.job && !now.job.end && !now.gone
+const follows = () => !!now.job && !now.job.end && !now.gone
+/** From its line 'after' on a job only listens, and the server may be at work on another one. */
+const running = () => follows() && !letsGo(now.job, now.lines)
+/** Does the server take no other order right now? */
+export const isTaken = ({ care, job, lines, gone }) => (!!job && !job.end && !gone && !letsGo(job, lines)) || (!!care?.busy && !(care.busy.id && care.busy.id === job?.id && letsGo(job, lines)))
 /** A deploy of GitHub holds the same lock, without an id and without lines: nothing to follow, only to wait for. */
 const theirs = () => !running() && !!now.care?.busy && !now.care.busy.id
 
@@ -43,7 +48,7 @@ function watch(job) {
   set({ job, lines: [], away: null, held: null, gone: null })
   const mine = follow({
     read: (after, how) => readJob(job.id, after, how),
-    onLine: (line) => set({ lines: [...now.lines, line] }),
+    onLine: (line) => { set({ lines: [...now.lines, line] }); if (line.step === 'after') look() }, // others may begin now
     onAway: (away) => { set({ away }); if (away === null) look() },
     onHeld: (held) => set({ held }),
     onEnd: (end) => { finish(end); look() },
@@ -58,10 +63,10 @@ export function look() {
     try {
       const [fresh, jobs] = await Promise.all([getCare().then(withNames), getJobs().catch(() => now.jobs)]), care = withoutEnded(fresh, over, jobs)
       set({ care, jobs, error: null, ...(!following && { away: null }) })
-      if (running()) { // its lines can't be read: the end of it stands in the list, too
-        const end = now.held && jobs?.find((j) => j.id === now.job.id && j.end)
-        if (end) finish(end)
-      } else {
+      // Its lines can't be read: the end of it stands in the list, too.
+      const end = follows() && now.held && jobs?.find((j) => j.id === now.job.id && j.end)
+      if (end) finish(end)
+      else if (!running()) {
         const id = remembered()
         if (care.busy?.id) watch(care.busy)
         else if (!now.job && id) { const job = jobs?.find((j) => j.id === id); if (job) watch({ ...job, end: null }); else remember(null) }
