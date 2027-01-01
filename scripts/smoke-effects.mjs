@@ -345,6 +345,28 @@ const strangers = (pictures) => {
 }
 
 const EFFECTS = [
+  // The soft light behind a page is drawn only where the page doesn't hide it with a solid background.
+  { name: 'backdrop', path: '/explore',
+    async live(page, ok) {
+      const light = page.locator('body > canvas[style*="z-index: -1"]')
+      const go = (to) => page.evaluate((path) => { history.pushState({}, '', path); dispatchEvent(new PopStateEvent('popstate')) }, to)
+      await page.waitForTimeout(8000) // it comes in a quiet moment, and the longest wait for one is 5 s
+      ok('a solid page makes no canvas, and no gradients stand in for it', await light.count() === 0 && await page.locator('[data-blob]').count() === 0)
+      await go('/player')
+      ok('on the way to an open page it comes', await light.waitFor({ timeout: WAIT }).then(() => true, () => false))
+      await light.evaluate((c) => { const gl = c.getContext('webgl'), draw = gl.drawArrays; window.__drawn = 0; gl.drawArrays = function (...a) { window.__drawn++; return draw.apply(this, a) } })
+      ok('and is drawn there', await until(page, () => window.__drawn > 3))
+      await go('/explore')
+      await until(page, () => !!document.querySelector('.drum-ring'))
+      await page.waitForTimeout(500)
+      const before = await page.evaluate(() => window.__drawn)
+      await page.mouse.wheel(0, 300)
+      await page.waitForTimeout(1500)
+      ok('back on the solid one it rests', await page.evaluate(() => window.__drawn) === before)
+    },
+    async calm(page, ok) {
+      ok('gradients stand there, no canvas', await page.locator('[data-blob]').count() === 3 && await page.locator('body > canvas[style*="z-index: -1"]').count() === 0)
+    } },
   { name: 'switches', path: '/algorithms/dsu',
     async live(page, ok) {
       const row = page.getByRole('tablist', { name: 'Language' }), at = () => row.evaluate((r) => { const m = window.pillOf(r), c = r.querySelector('[data-chosen]').getBoundingClientRect(); return { left: m.left, off: Math.max(Math.abs(m.left - c.left), Math.abs(m.right - c.right)), word: r.querySelector('[data-chosen]').textContent.trim() } })

@@ -14,6 +14,8 @@
 // starts, the graphics card held it up for half a second. The DOM gradient spans
 // in AmbientBackdrop (same gradients, no blur filter) stand there instead without
 // WebGL, after a lost context, on the low tier and with reduced motion.
+// It lies behind the whole page, so a page with a solid background of its own
+// hides it. There it is neither made nor drawn.
 import { isCalm } from '../components/effects/calm';
 import { buildPrograms } from '../components/effects/gl';
 import { quiet } from '../components/effects/quiet';
@@ -118,7 +120,6 @@ function recolorAll() { fields.forEach(resolveColors); wake(); }
 
 async function begin() {
   if (stage !== 'none') return;
-  if (isCalm()) { setFallback(true); return; }
   stage = 'coming';
   const left = () => !fields.size;
   await quiet(left);
@@ -322,7 +323,17 @@ function teardown() {
   setFallback(true);
 }
 
+// Something solid around the field? A fixed one has no offsetParent: it reaches past the page.
+function covered(el) {
+  for (let e = el.offsetParent; e && e !== document.body; e = e.parentElement) {
+    if (!/^rgba|\//.test(getComputedStyle(e).backgroundColor)) return true; // no alpha written: opaque
+  }
+  return false;
+}
+
 export function registerAmbientField(el, hues) {
+  if (stage === 'none' && isCalm()) { setFallback(true); return () => {}; }
+  if (covered(el)) return () => {};
   const field = { el, hues, colors: [], strength: 0.1, rect: null };
   fields.add(field);
   if (stage === 'ready') { adopt(field); startLoop(); } else begin();
