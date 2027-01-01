@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { openVault } from '../../../api/care'
 import { Bone, Button } from '../../ui'
-import { canAll, canDo, cardOf, DOES, ONCE, SCRIPT, scriptCan, scriptOf, standing, stateOf, workSays } from './pc'
+import { cameTo, canAll, canDo, cardOf, DOES, ONCE, SCRIPT, scriptCan, scriptOf, standing, stateOf, unheard, workSays } from './pc'
 import { isForced, verbOf } from './pcLines'
 import PcLogs from './PcLogs'
 import { look, orderOf } from './pcStore'
@@ -51,7 +51,8 @@ function Script({ pc, order, onAsk }) {
   const how = scriptOf(pc)
   if (!how) return null
   const [word, tone, more] = how, { at, waits, ...said } = told(order, 'script')
-  if (!at && pc.script.state === 'silent') said.say = null // "The script runs." is over when it doesn't answer any more
+  if (!at && pc.script.state === 'silent') said.say = null // "It runs again." is over when it doesn't answer any more
+  else if (order?.end?.end === 'done') said.say = order.end.say || cameTo(verbOf(order), isForced(order)) || said.say
   return (
     <Line name="script" label={SCRIPT.name} does={SCRIPT.does} {...said} word={word} tone={tone} facts={[more, pc.script.state === 'running' && pc.script.since && `for ${upFor(pc.script.since)}`]}>
       {!at && scriptCan(pc).map((v) => <Do key={v} verb={v} label={`${WHOLE_VERB[v]} the program on the PC`} onClick={() => onAsk(v, 'script', 'normal')}>{WHOLE_VERB[v]}</Do>)}
@@ -62,9 +63,9 @@ function Script({ pc, order, onAsk }) {
 
 //   held   the script as a whole is being ended or started, so its programs take no orders
 function Program({ p, pc, order, held, onAsk }) {
-  const [word, tone] = stateOf(p), { at, waits, ...said } = told(order, p.name)
+  const quiet = unheard(pc), [word, tone] = quiet ? ['Not known right now', 'open'] : stateOf(p), { at, waits, ...said } = told(order, p.name)
   return (
-    <Line name={p.name} label={p.label} does={DOES[p.name]} {...said} word={word} tone={tone} facts={[workSays(p), pc.watcher && p.state !== 'off' && p.since && `for ${upFor(p.since)}`, p.memory > 0 && size(p.memory)]}>
+    <Line name={p.name} label={p.label} does={DOES[p.name]} {...said} word={word} tone={tone} facts={quiet ? [] : [workSays(p), pc.watcher && p.state !== 'off' && p.since && `for ${upFor(p.since)}`, p.memory > 0 && size(p.memory)]}>
       {!at && !held && canDo(pc, p).map((v) => <Do key={v} verb={v} label={`${VERB[v]} ${p.label}`} onClick={() => onAsk(v, p.name, 'normal')} />)}
       {waits && <Do look="danger" label={`${VERB[verbOf(order) ?? 'restart']} ${p.label} at once`} onClick={() => onAsk(verbOf(order) ?? 'restart', p.name, 'force')}>At once</Do>}
     </Line>

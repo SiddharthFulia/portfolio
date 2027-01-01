@@ -15,13 +15,15 @@ export const DOES = {
   downloads: 'YouTube downloads', sentinel: 'Looks at live video', learning: 'Trains models on the card',
 }
 
+/** The script runs, but only its small starter is heard, as for a moment after this server began anew. How the programs are, nobody knows then. */
+export const unheard = (pc) => pc.on && !pc.watcher && pc.script?.state === 'running'
 export const stateOf = (p) => { const [word, tone] = STATE[p.state] ?? ['Not known', 'open']; return [p.state === 'waiting' && WAITS[p.waitsFor] ? `Waits ${WAITS[p.waitsFor]}` : word, tone] }
 export const workSays = (p) => (p.work ?? []).map((w) => `${KIND[w.kind] ?? 'Something'}${w.progress != null ? `, ${Math.round(w.progress * 100)}%` : ''}`).join(' and ')
 
 const UP = new Set(['running', 'starting', 'waiting', 'failed'])
 /** The verbs that make sense right now. Without the window of the programs there is nothing to stop. */
 export function canDo(pc, p) {
-  if (!pc.on || p.state === 'off') return []
+  if (!pc.on || p.state === 'off' || unheard(pc)) return []
   if (!pc.watcher || p.state === 'stopped') return ['start']
   return UP.has(p.state) ? ['restart', 'stop'] : []
 }
@@ -51,6 +53,8 @@ export function scriptCan(pc) {
   if (!pc.on || job) return []
   return state === 'running' ? ['restart', 'stop'] : state === 'stopped' && starter !== false ? ['start'] : state === 'silent' && starter === true ? ['restart', 'stop'] : []
 }
+/** What an order for it came to. The server only says that it is done. */
+export const cameTo = (verb, force) => ({ restart: 'It runs again.', start: 'It runs.', stop: force ? 'Everything was ended at once.' : 'Everything ended in order.' })[verb]
 /** Can it be started again from here whatever happens after a shutdown, also when Windows was restarted? */
 export const comesBack = (pc) => pc.startsWithWindows === true && pc.script?.starter === true
 const FORCE = { restart: 'Everything ends at once and starts again, also when it hangs. What was at work is cut off.', stop: 'Everything ends at once, also when it hangs. What was at work is cut off.' }
@@ -86,6 +90,7 @@ export function standing(pc, when) {
     return pc.seenAt ? { head: 'The PC is off or asleep', text: `It was last heard of on ${when(pc.seenAt)}. As soon as it is on, it shows up here by itself.`, once: pc.startsWithWindows === false }
       : { head: 'Nothing has been heard of the PC yet', text: 'It is off or asleep, or an older version of its program runs there. That one does its work as before, and the buttons come with the next version. Once that is there, double-click install-starter.bat in the folder of the worker: from then on the PC can be started from here whenever Windows is running.', once: false }
   }
+  if (unheard(pc)) return { head: 'The PC is on', text: 'Its program hasn\'t said anything for a moment. How the programs below are shows up here as soon as it does.', once: false }
   if (!pc.watcher) return { head: 'The PC is on', text: pc.script ? null : 'None of its programs is running. They can be started from here.', once: false }
   return { head: 'The PC is on', text: pc.startsWithWindows === false ? 'Everything works as long as its window stays open.' : null, once: pc.startsWithWindows === false }
 }

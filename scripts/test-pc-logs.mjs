@@ -4,7 +4,7 @@
 // The page itself, with a server that pretends: scripts/test-pc-logs-browser.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { comesBack, pcOrder, scriptCan, scriptOf, standing } from '../src/components/settings/care/pc.js'
+import { cameTo, canAll, canDo, comesBack, pcOrder, scriptCan, scriptOf, standing, unheard } from '../src/components/settings/care/pc.js'
 import * as L from '../src/components/settings/care/pcLines.js'
 
 const turn = async (n = 6) => { for (let i = 0; i < n; i += 1) await new Promise((go) => setImmediate(go)) }
@@ -202,6 +202,15 @@ test('the row of the script: what it says, and the buttons that work', () => {
   assert.equal(scriptOf(pc({ state: 'stopped' }), now)[0], 'Shut down since 14:02'); assert.equal(scriptOf(pc({ state: 'silent' }))[0], 'Doesn\'t answer'); assert.equal(scriptOf(pc({}))[0], 'Running')
   assert.deepEqual(scriptCan(pc({})), ['restart', 'stop']); assert.deepEqual(scriptCan(pc({ state: 'stopped' })), ['start']); assert.deepEqual(scriptCan(pc({ state: 'silent' })), ['restart', 'stop'])
   assert.deepEqual(scriptCan(pc({ state: 'silent', starter: false })), [], 'nobody there who could do it'); assert.deepEqual(scriptCan(pc({ state: 'stopped', starter: false })), []); assert.deepEqual(scriptCan(pc({ state: 'stopping' })), []); assert.deepEqual(scriptCan(pc({ job: 'x' })), []); assert.deepEqual(scriptCan(pc({}, { on: false })), [])
+})
+test('what an order came to, in words: the server only says that it is done', () => {
+  assert.equal(cameTo('restart'), 'It runs again.'); assert.equal(cameTo('start'), 'It runs.'); assert.equal(cameTo('stop', false), 'Everything ended in order.'); assert.equal(cameTo('stop', true), 'Everything was ended at once.'); assert.equal(cameTo(null), undefined)
+})
+test('only the small starter is heard: nobody claims to know how the programs are', () => {
+  const quiet = pc({}, { watcher: false }), [one] = quiet.programs
+  assert.equal(unheard(quiet), true); assert.deepEqual(canDo(quiet, { ...one, state: 'stopped' }), [], 'no "Start" for what may be running'); assert.deepEqual(canAll(quiet), []); assert.match(standing(quiet).text, /hasn't said anything for a moment/); assert.deepEqual(scriptCan(quiet), ['restart', 'stop'])
+  for (const x of [pc({}), pc({ state: 'stopped' }, { watcher: false }), pc({}, { watcher: false, on: false }), pc(null, { watcher: false }), pc(undefined, { watcher: false })]) assert.ok(!unheard(x))
+  assert.deepEqual(canDo(pc(null, { watcher: false }), one), ['start'], 'an older script: as before')
 })
 test('shut down and no connection are never mixed up', () => {
   const head = (script, more) => standing(pc(script, { on: false, ...more }), () => 'then').head
