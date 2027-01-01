@@ -107,7 +107,7 @@ export default {
   limits: [
     { is: '1 to 40,000 stages' },
     { is: '0 to 20,000 tickets of each kind', so: 'A ticket can stand for 40,000 arrows. Written out, that is up to 1.6 billion arrows, too many for the memory.' },
-    { is: 'A ticket costs 1 to 1,000,000,000', met: ({ outward, inward }) => [...outward, ...inward].some((x) => x[3] === 1000000000), so: 'Two or three dear tickets are more than fits into 32 bits. Count with 64 bits.' },
+    { is: 'A ticket costs 1 to 1,000,000,000', met: ({ outward, inward }) => [...outward, ...inward].some((x) => x[3] === 1000000000), so: 'Three dear tickets are more than fits into 32 bits. Count with 64 bits.' },
   ],
   hints: [
     'A stretch of 30,000 stages is long, but it can be put together from a few ready-made pieces. Which pieces would you prepare?',
