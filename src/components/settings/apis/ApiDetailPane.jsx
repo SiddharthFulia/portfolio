@@ -7,7 +7,7 @@ import { Button } from '../../ui'
 import { readAnswer } from '../../../lib/plainError'
 import Columns from './charts/Columns'
 import { Hits, Page } from './Words'
-import { FEW, SPANS, calls, find, keep, number, percent, wait } from './guide'
+import { FEW, SPANS, calls, find, keep, number, percent, share, wait } from './guide'
 
 /** The figures of the chosen time, from figures() in guide.js. A context, so that only what is open is drawn again. */
 export const Shown = createContext(null)
@@ -58,7 +58,7 @@ export default function ApiDetailPane({ row, words }) {
   const rest = f && { value: calls(f.calls), words: SPANS[shown.span].over }
   const facts = [
     f?.calls && f.avg != null && ['An answer takes', `${wait(f.avg)} on average${f.max ? `, ${wait(f.max)} at most` : ''}`],
-    f?.calls && ['Errors', f.errors ? `${number(f.errors)} of ${number(f.calls)}, ${percent(f.errors / f.calls)}` : 'None'],
+    f?.calls && ['Errors', f.errors ? `${number(f.errors)} of ${number(f.calls)}, ${share(f.errors / f.calls)}` : 'None'],
     f?.calls && f.cached > 0 && ['Answered from memory', percent(f.cached)],
     row.cache > 0 && ['An answer is kept for', keep(row.cache)],
     one?.service && ['The service behind it', one.service],

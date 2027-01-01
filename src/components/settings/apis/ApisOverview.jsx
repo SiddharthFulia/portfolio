@@ -5,7 +5,7 @@ import CategoryRail from '../../redesign/ui/CategoryRail'
 import CountRoll from '../../redesign/ui/CountRoll'
 import Columns from './charts/Columns'
 import { EVERY } from './useGuide'
-import { SPANS, calls, count, number, percent, time, wait } from './guide'
+import { SPANS, calls, count, number, percent, share, time, wait } from './guide'
 
 const HOUR = 36e5
 const TITLE = { 60: 'Right now', 24: 'The last 24 hours', 168: 'The last 7 days' }
@@ -27,7 +27,7 @@ function Fact({ name, children }) {
 
 export default function ApisOverview({ shown, live, usage, span, spans, onSpan, onOpen, onAgain, away }) {
   const { whole, busiest, minutes, columns, bad, at } = shown ?? {}, rooms = live.data?.rooms
-  const errors = whole && (whole.errors ? <><WarningOutlined aria-hidden className="ag-bad" /> {number(whole.errors)} <small>{percent(whole.errors / Math.max(1, whole.calls))}</small></> : 'None')
+  const errors = whole && (whole.errors ? <><WarningOutlined aria-hidden className="ag-bad" /> {number(whole.errors)} <small>{share(whole.errors / Math.max(1, whole.calls))}</small></> : 'None')
   const most = columns?.length ? columns.indexOf(Math.max(...columns)) : -1
   const rest = whole && { value: whole.calls ? calls(whole.calls) : 'Nobody has asked for anything', words: SPANS[span].over, more: minutes && whole.calls && most < columns.length - 1 ? `, the most at ${time(at[most])}` : '' }
   const last = minutes && !whole.now ? columns.map(Boolean).lastIndexOf(true) : -1

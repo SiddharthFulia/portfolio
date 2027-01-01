@@ -103,7 +103,8 @@ details[open] > summary > .hs-turn { rotate: 180deg; }
 .hs-who i { margin-left: 8px; font-size: 0.8125rem; font-style: normal; font-weight: 400; color: rgb(var(--ink-2-c)); }
 .hs-game { display: flex; align-items: center; gap: 16px; min-height: 62px; padding: 10px 0; }
 li.hs-game { cursor: default; }
-.hs-card .hs-game .hs-who span { white-space: normal; }
+.hs-card .hs-game .hs-who span { white-space: normal; } /* what opens says it all: two lines are enough before */
+.hs-card summary.hs-game .hs-who span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .hs-lines { padding: 2px 0 14px; }
 .hs-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto 88px; align-items: baseline; gap: 14px; padding: 6px 0; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
 .hs-lines b { font-weight: 500; color: rgb(var(--ink-1-c)); text-align: right; }

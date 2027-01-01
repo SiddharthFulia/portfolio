@@ -126,6 +126,8 @@ export const calls = (n) => count(n, 'call', 'calls')
 // The number and its unit stay on one line.
 export const wait = (ms) => (ms == null ? '' : ms < 1000 ? `${Math.round(ms)}\u00a0ms` : `${(ms / 1000).toLocaleString('en-GB', { maximumFractionDigits: ms < 1e4 ? 1 : 0 })}\u00a0s`)
 export const percent = (part) => `${(part * 100).toLocaleString('en-GB', { maximumFractionDigits: part && part < 0.1 ? 1 : 0 })} %`
+/** What is there, but too little for a digit, isn't called nothing. */
+export const share = (part) => (part > 0 && part < 0.001 ? 'under 0.1 %' : percent(part))
 export const keep = (s) => (!s ? '' : s < 60 ? count(s, 'second', 'seconds') : s < 3600 ? count(Math.round(s / 60), 'minute', 'minutes') : s < 172800 ? count(Math.round(s / 3600), 'hour', 'hours') : count(Math.round(s / 86400), 'day', 'days'))
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }), day = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric' }), short = new Intl.DateTimeFormat('en-GB', { weekday: 'short' })
 export const time = (d) => clock.format(d)
