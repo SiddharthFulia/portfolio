@@ -33,7 +33,7 @@ export const FAMILIES = [
   },
   {
     id: 'neural', name: 'Neural networks', tone: 'g', about: 'Layers of simple units that learn their own columns from the raw ones.',
-    models: ['neural-network', 'convolutional-network', 'residual-network', 'recurrent-network', 'lstm', 'gru', 'autoencoder', 'variational-autoencoder'],
+    models: ['neural-network', 'convolutional-network', 'residual-network', 'recurrent-network', 'lstm', 'gru', 'autoencoder'],
   },
   {
     id: 'sequences', name: 'Words and sequences', tone: 'h', about: 'What comes next depends on what came before. From letter chains to the transformer.',
@@ -41,7 +41,7 @@ export const FAMILIES = [
   },
   {
     id: 'making', name: 'Making new things', tone: 'b', about: 'They learn what the data look like, then draw new examples of their own.',
-    models: ['gan', 'diffusion-model', 'flow-matching'],
+    models: ['variational-autoencoder', 'gan', 'diffusion-model', 'flow-matching'],
   },
   {
     id: 'reward', name: 'Learning by reward', tone: 'd', about: 'Nobody shows the right move. The model tries, and keeps what paid off.',
