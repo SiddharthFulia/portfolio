@@ -154,6 +154,7 @@ svg[data-works] .mlf-fan { animation: mlf-turn 2.4s linear infinite; }
 .mlf-saved-head, .mlf-saved-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; min-height: 44px; }
 .mlf-saved-foot .ml-link { min-height: 44px; padding-inline: 4px; font-weight: 600; color: rgb(var(--ink-1-c)); }
 .mlf-saved-list { min-width: 0; border-block: 1px solid var(--line); }
+.mlf-saved > .mlf-saved-list { margin: 0; } /* the lists of the studio around it are wider than the page */
 .mlf-saved-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 76px; }
 .mlf-saved-row + .mlf-saved-row { border-top: 1px solid var(--line); }
 .mlf-saved-row[data-off] { opacity: 0.5; }
