@@ -24,7 +24,7 @@ import { program, starter } from '../src/algorithms/code/programs.js'
 import { STANDARD, withoutMarks } from '../src/algorithms/code/languages.js'
 import { PICTURES } from '../src/algorithms/pictures.js'
 import { SECTIONS } from '../src/algorithms/sections.js'
-import { isRight, testsFor, testsOf } from '../src/algorithms/code/tests.js'
+import { inputOf, isRight, testsFor, testsOf } from '../src/algorithms/code/tests.js'
 import { ROOM } from '../src/algorithms/code/room.js'
 import { guard } from '../src/algorithms/code/guard.js'
 import { LIMITS } from '../src/algorithms/run/limits.js'
@@ -100,7 +100,7 @@ function checkLimits(p, tests, bad) {
 /* ── Wrong answers have to fail ── */
 const ENOUGH = 3
 function checkWrong(p, tests, bad) {
-  const near = tests.filter((t) => t.group !== 'large'), far = tests.filter((t) => t.group === 'large')
+  const near = tests.filter((t) => !t.make), far = tests.filter((t) => t.make)
   const answers = (code, list, ms) => runJs(p, code, list.map((t) => t.input), { ms }).map((r) => r.out)
   const first = answers(p.approaches[0].code.js, near), wants = near.map((t, i) => (t.group === 'sample' ? t.want : first[i]))
   const seen = new Map()
@@ -112,7 +112,7 @@ function checkWrong(p, tests, bad) {
       const [r] = runJs(p, code, [t.input], { ms }), slow = /timed out/.test(r.error)
       late += slow
       got.push(r.error ?? r.out)
-      return slow ? t.group !== 'large' : r.error || !sameAnswer(p, r.out, wanted[i], t.input)
+      return slow ? !t.make : r.error || !sameAnswer(p, r.out, wanted[i], t.input)
     })
     return [found, JSON.stringify(got)]
   }
@@ -247,10 +247,10 @@ for (const p of sound) {
 
   // The tests a visitor's solution has to pass
   now(`${p.slug}, worst or random with a size`)
-  const tests = testsOf(p)
+  const tests = testsOf(p).map((t) => ({ ...t, input: inputOf(t) }))
   checkLimits(p, tests, bad)
   for (const t of tests) { const no = problemWith(call, t.input, false); if (no) bad(`the test “${t.name}” is not allowed by call: ${no}`) }
-  const big = tests.filter((t) => t.group === 'large')
+  const big = tests.filter((t) => t.make)
   if (big.length) large.push([p, big])
   now(`${p.slug}, the simplest solution on the examples and the named cases. A case with many thousand entries belongs to large, there it has a time limit`)
   const simple = runJs(p, p.approaches[0].code.js, inputs)
@@ -342,7 +342,7 @@ for (const p of asked) for (const lang of ['java', 'cpp']) {
   if (!a?.code?.[lang]) continue
   const all = testsOf(p), fits = await testsFor(lang, p, withoutMarks(a.code[lang]).text, all, (list) => runJs(p, a.code.js, list.map((t) => t.input)).map((r, i) => ({ ...list[i], want: r.out })))
   if (!fits) { fail(p.slug, `${lang}: the code and the tests do not fit into 20 KB`); continue }
-  if (all.some((t) => t.group === 'large') && !fits.some((t) => t.group === 'large')) fail(p.slug, `${lang}: no large test is left, their inputs or answers are too long`)
+  if (all.some((t) => t.make) && !fits.some((t) => t.make)) fail(p.slug, `${lang}: no large test is left, their inputs or answers are too long`)
   const odd = fits.find((t) => p.call.valid?.(t.input))
   if (odd) fail(p.slug, `${lang}: “${odd.name}” breaks the rules of the task: ${p.call.valid(odd.input)}`)
   jobs[lang].push({ key: `${p.slug}/${a.id}, a visitor's tests`, p, a, inputs: fits.map((t) => t.input), wants: fits.map((t) => t.want), room: ROOM.all })

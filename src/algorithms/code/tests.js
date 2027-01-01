@@ -1,32 +1,67 @@
 // The tests of a problem, like on a judge:
 //
 //   samples   the examples of the page
-//   named     `cases` of the file: empty, one element, all equal, largest values
-//   small     a few from `random`, to find what nobody thought of
-//   large     from `random` and `worst` with the sizes in `large`
+//   hidden    what `hidden` of the file says: special cases, the largest sizes, inputs made
+//             to break usual mistakes. Between the small and the large ones stand a few
+//             from `random`, to find what nobody thought of
+//
+//   testsOf(problem, 'run' | 'submit')   in the order they run, see below
+//   inputOf(test)                        its input, made now when it is a large one
+//   countTests(problem, kind)            how many, without making one
+//   slowIn(problem, id)                  the languages in which an approach of the page is too slow
+//   isRight(problem, r, want, input)     is this the right answer?
 //
 // The numbers behind "random" are always the same, so a test that failed fails again.
-import { languageOf } from './languages.js'
+import { languageOf, STANDARD } from './languages.js'
 import { given } from './langs/shared.js'
 import { program } from './programs.js'
 import { ROOM, canMark, markOf } from './room.js'
 import { dice, sameAnswer } from './values.js'
 
 const SMALL = 6
+const ROLLED = 'Mistakes nobody thought of: a small input, rolled by dice.'
+const seedOf = (name) => { let h = 7; for (const c of name) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; return 1 + (h % 1e6) }
 
-/** [{ name, group, input, want?, make?, size? }], without the answers that have to be worked out. */
-export function testsOf(problem) {
-  const { examples, cases = [], large = [], random, worst } = problem
-  return [
-    ...examples.map((e, i) => ({ name: `Sample ${i + 1}`, group: 'sample', input: e.in, want: e.out })),
-    ...cases.map((c) => ({ name: c.name, group: 'named', input: c.in })),
-    ...Array.from({ length: SMALL }, (_, i) => ({ name: `Random ${i + 1}`, group: 'small', input: random(dice(900 + i)) })),
-    ...large.flatMap((n) => [['Random', (k) => random(dice(77), k)], ...(worst ? [['Hardest', worst]] : [])].map(([name, make]) => ({ name: `${name}, size ${n.toLocaleString('en-US')}`, group: 'large', input: make(n), make, size: n }))),
-  ]
+// Files written before `hidden` say the same in `cases` and `large`, without sentences.
+const sizes = (name, n, make) => ({ name: `${name}, size ${n.toLocaleString('en-US')}`, size: n, make })
+const hiddenOf = ({ hidden, cases = [], large = [], worst }) => hidden ?? [...cases, ...large.flatMap((n) => [sizes('Random', n, 'random'), ...(worst ? [sizes('Hardest', n, 'worst')] : [])])]
+
+function made(problem, { name, size, make }) {
+  const by = make === 'worst' ? (_, n) => problem.worst(n) : make === 'random' ? problem.random : make
+  return (n = size) => by(dice(seedOf(name)), n)
 }
 
+/**
+ * [{ name, group, input | make, size?, want?, breaks?, catches? }], small ones first.
+ *   group     sample · hidden
+ *   input     what is small. What is large has `make` instead: make() gives the same input
+ *             every time, as a new object, and with `size` make(n) a smaller one
+ *   want      only the samples have it, the other answers are worked out by our last approach
+ *   breaks    what this test catches, a sentence for the visitor
+ *   catches   the wrong answers and approaches of the file that fail on it: "every-pair",
+ *             or "every-pair: python, js" when only these languages are too slow for it
+ */
+export function testsOf(problem, kind = 'submit') {
+  const samples = problem.examples.map((e, i) => ({ name: `Sample ${i + 1}`, group: 'sample', input: e.in, want: e.out }))
+  if (kind === 'run') return samples
+  const hidden = hiddenOf(problem), said = ({ name, size, breaks, catches }) => ({ name, group: 'hidden', ...(size && { size }), ...(breaks && { breaks }), ...(catches && { catches }) })
+  return [
+    ...samples,
+    ...hidden.filter((h) => !h.make).map((h) => ({ ...said(h), input: h.in })),
+    ...Array.from({ length: SMALL }, (_, i) => ({ name: `Random ${i + 1}`, group: 'hidden', breaks: ROLLED, input: problem.random(dice(900 + i)) })),
+    ...hidden.filter((h) => h.make).map((h) => ({ ...said(h), make: made(problem, h) })),
+  ]
+}
+export const inputOf = (test) => test.input ?? test.make()
+
 /** How many that are, without making them. */
-export const countTests = ({ examples, cases = [], large = [], worst }) => examples.length + cases.length + SMALL + large.length * (worst ? 2 : 1)
+export const countTests = (problem, kind = 'submit') => problem.examples.length + (kind === 'run' ? 0 : hiddenOf(problem).length + SMALL)
+
+const caught = (entry) => { const [what, langs] = entry.split(/: (?=(?:\w+, )*\w+$)/); return { what, langs: langs ? langs.split(', ') : STANDARD } }
+/** What `catches` of a test says about an approach: the languages in which it takes too long there. */
+export const slowOn = (test, id) => (test.catches ?? []).map(caught).filter((c) => c.what === id).flatMap((c) => c.langs)
+/** The languages in which an approach of the page is right but too slow for the largest tests. */
+export const slowIn = (problem, id) => { const on = new Set(hiddenOf(problem).flatMap((h) => slowOn(h, id))); return STANDARD.filter((l) => on.has(l)) }
 
 const FEW = 40
 // Another size is another input, and not each one keeps the rules of the task: some look for the next one that does.
@@ -78,7 +113,7 @@ export function fitAnswers(problem, tests) {
 
 /** The tests as one program can take them, with their right answers. `answer` works those out. */
 export async function testsFor(lang, problem, code, tests, answer) {
-  const chosen = fitTests(lang, problem, code, tests)
+  const chosen = fitTests(lang, problem, code, tests.map((t) => ({ ...t, input: inputOf(t) })))
   if (!chosen) return null
   let list = await answer(chosen)
   for (let less = fitAnswers(problem, list); less; less = fitAnswers(problem, list)) list = await answer(less)

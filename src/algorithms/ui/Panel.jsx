@@ -11,7 +11,7 @@ import { still } from '../../components/redesign/motion'
 import { useMedia } from '../../components/swarm/lib/hooks'
 import { LANGUAGES, languageOf } from '../code/languages.js'
 import { helpers, program, spoken, starter } from '../code/programs.js'
-import { countTests, testsOf } from '../code/tests.js'
+import { countTests, inputOf, testsOf } from '../code/tests.js'
 import { faultSaid, judge } from '../run/judge.js'
 import { dropPython } from '../run/here.js'
 import { LIMITS } from '../run/limits.js'
@@ -86,7 +86,7 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
   const stop = useRef(null)
   const here = languageOf(lang).runs === 'here'
   const beside = useMedia('(min-width: 900px)') // details of a test: beside the list, or under the test
-  const made = useRef(null), total = countTests(problem), largest = problem.large?.at(-1)
+  const made = useRef(null), total = countTests(problem), largest = useMemo(() => Math.max(0, ...testsOf(problem).map((t) => t.size ?? 0)), [problem])
   const extra = useMemo(() => helpers(lang, problem), [lang, problem])
 
   useEffect(() => () => { stop.current?.abort(); dropPython() }, [])
@@ -108,7 +108,7 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
     stop.current?.abort()
     const mine = new AbortController()
     stop.current = mine
-    const tests = (made.current ??= testsOf(problem)), list = all ? tests : [...tests.filter((t) => t.group === 'sample'), ...own]
+    const tests = (made.current ??= testsOf(problem).map((t) => ({ ...t, input: inputOf(t) }))), list = all ? tests : [...tests.filter((t) => t.group === 'sample'), ...own]
     setNote(''); setShown(null)
     setRun({ busy: true, all, count: list.length, done: 0 })
     const live = (change) => { if (stop.current === mine) setRun((r) => (r?.busy ? { ...r, ...change(r) } : r)) }
@@ -199,7 +199,7 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
             {beside && detail}
           </div>
         )}
-        {run?.all && !run.busy && largest && (
+        {run?.all && !run.busy && largest > 0 && (
           <p className="alg-hint">{here ? `The largest test has size ${largest.toLocaleString('en-US')}.` : `The compiler service takes 20 KB with all tests in it, so the large tests are smaller here than in JavaScript and Python, where they go up to ${largest.toLocaleString('en-US')}.`}</p>
         )}
 
