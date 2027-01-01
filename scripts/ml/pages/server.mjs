@@ -3,6 +3,7 @@
 //
 //   standIn({ card: true, line: false })   card: is the graphics card on?   line: a run waits until go() is called
 import { gunzipSync } from 'node:zlib'
+import { mergeViews } from '../../../src/ml/core/fit.js'
 import { runModel } from '../../../src/ml/core/run.js'
 import { loadSet } from '../../../src/ml/data/index.js'
 import { unpack } from '../../../src/ml/ui/run/pack.js'
@@ -32,9 +33,19 @@ export function standIn({ card = true, line = false } = {}) {
     run.status = 'running'
     say('run.started', { attempt: 1, goesOn: false, rows: data?.n, features: data?.d })
     try {
-      const work = runModel(model, { data, params: order.params, way: order.way, seed: order.seed })
-      let n = 0
-      for await (const f of work) if (n++ < 60 || f.step === f.of) say('run.progress', { phase: f.phase, step: f.step, of: f.of, say: f.say, eq: f.eq, put: f.put, points: [{ step: f.step, ...f.values }], views: f.views, ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : undefined })
+      const work = runModel(model, { data, params: order.params, way: order.way, seed: order.seed, look: true })
+      let n = 0, sum = null, list = []
+      const send = () => { const last = list.at(-1); if (last) say('run.progress', { phase: last.phase, step: last.step, of: last.of, frames: list, points: list.map((f) => ({ step: f.step, ...f.values })), ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : undefined }); list = [] }
+      // views hold only what changed: what is left out of one frame goes into the next that is drawn
+      for await (const f of work) {
+        const { views, ...words } = f, drawn = n++ < 60 || f.step === f.of
+        if (views) sum = sum ? mergeViews(sum, views) : views
+        list.push(drawn && sum ? { ...words, views: sum } : words)
+        if (drawn) sum = null
+        if (list.length >= 20) send()
+      }
+      if (sum && list.length) list.at(-1).views = sum
+      send()
       const { state, save, predict, proba, ...result } = await work.result // eslint-disable-line no-unused-vars
       run.state = JSON.parse(JSON.stringify(save(), plain))
       Object.assign(run, { status: 'done', finishedAt: Date.now(), scores: result.scores, modelId: `m${run.id}`, ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : null })
@@ -68,6 +79,10 @@ export function standIn({ card = true, line = false } = {}) {
       return json({ run: first }, 202)
     }
     if (kind === 'runs' && !id) { const want = url.searchParams.get('status')?.split(','); return json({ items: [...runs.values()].filter((r) => !want || want.includes(r.status)).map(shown).reverse(), next: null }) }
+    if (kind === 'runs' && id === 'compare') {
+      const list = (url.searchParams.get('ids') ?? '').split(',').map((x) => runs.get(x))
+      return list.length > 1 && list.every(Boolean) ? json({ runs: list.map((r) => ({ ...shown(r), result: r.result ?? null, curves: null })), differ: [] }) : no('NOT_FOUND', 404)
+    }
     if (kind === 'runs') {
       const run = runs.get(id)
       if (!run) return no('NOT_FOUND', 404)
