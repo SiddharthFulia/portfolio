@@ -45,15 +45,31 @@ class Graph extends Pane {
       a.lines = null
       if (!label) continue
       g.font = lit ? strong : font
-      const ls = label.split('\n').slice(0, 3).map((t) => short(g, t, 170)), wide = Math.max(...ls.map((t) => this.wide(t, g.font))) + 8, high = ls.length * LINE + 2, x = this.X(a, 1), y = this.Y(a, 1), s = r * a.s1 + 4
-      let put = null
-      for (const [cx, cy] of [[0, s + high / 2], [0, -s - high / 2], [s + wide / 2, 0], [-s - wide / 2, 0]]) {
-        const b = [x + cx - wide / 2, y + cy - high / 2, x + cx + wide / 2, y + cy + high / 2]
-        if (b[0] < 0 || b[1] < 0 || b[2] > w || b[3] > h || taken.some((t, j) => j !== i && b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])) continue
-        put = [cx, cy]; taken.push(b); break
+      const ls = label.split('\n').slice(0, 3).map((t) => short(g, t, 170)), wide = Math.max(...ls.map((t) => this.wide(t, g.font))) + 8, x = this.X(a, 1), y = this.Y(a, 1), s = r * a.s1 + 4
+      const clash = (b) => {
+        let sum = 0
+        for (let j = 0; j < taken.length; j++) {
+          const t = taken[j]
+          if (b[0] >= t[2] || b[2] <= t[0] || b[1] >= t[3] || b[3] <= t[1]) continue
+          if (!lit) return 1
+          sum += (Math.min(b[2], t[2]) - Math.max(b[0], t[0])) * (Math.min(b[3], t[3]) - Math.max(b[1], t[1])) * (j < n ? 1 : 4)
+        }
+        return sum
       }
-      if (!put && lit) put = [clamp(x, wide / 2, w - wide / 2) - x, y + s + high > h ? -s - high / 2 : s + high / 2]
-      if (put) { a.lines = ls; a.side = put; a.wide = wide; a.high = high; a.strong = lit }
+      // Below, above, beside, then in the corners; with all lines, then only with the name. A lit node always speaks: where it covers least, on a name last of all.
+      let put = null, least = Infinity
+      for (const count of ls.length > 1 ? [ls.length, 1] : [1]) {
+        const wid = count === ls.length ? wide : this.wide(ls[0], g.font) + 8, hi = count * LINE + 2, side = s + wid / 2, up = s + hi / 2, slant = s * 0.6
+        for (const [cx, cy] of [[0, up], [0, -up], [side, 0], [-side, 0], [slant + wid / 2, slant + hi / 2], [slant + wid / 2, -slant - hi / 2], [-slant - wid / 2, slant + hi / 2], [-slant - wid / 2, -slant - hi / 2]]) {
+          const mx = lit ? clamp(x + cx, wid / 2, w - wid / 2) : x + cx, my = lit ? clamp(y + cy, hi / 2, h - hi / 2) : y + cy, b = [mx - wid / 2, my - hi / 2, mx + wid / 2, my + hi / 2]
+          if (b[0] < 0 || b[1] < 0 || b[2] > w || b[3] > h) continue
+          const bad = clash(b)
+          if (bad < least) { least = bad; put = { side: [mx - x, my - y], b, wide: wid, high: hi, lines: ls.slice(0, count) } }
+          if (!bad) break
+        }
+        if (!least) break
+      }
+      if (put && (!least || lit)) { taken.push(put.b); a.lines = put.lines; a.side = put.side; a.wide = put.wide; a.high = put.high; a.strong = lit }
     }
   }
   fit() { if (this.w && this.view) this.#lay() }
