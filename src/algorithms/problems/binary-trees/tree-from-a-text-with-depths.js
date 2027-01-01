@@ -86,7 +86,7 @@ export default {
     { name: 'Office 0 alone', in: { text: '0' }, breaks: 'Code that takes a 0 for nothing. The first person sits in office 0 and calls nobody.' },
     { name: 'Office 0 gets the first call', in: { text: '4.0.6' }, breaks: 'Asking for the number when you mean the person. The left side of 4 is taken, by somebody in office 0.', catches: ['Takes office 0 for an empty side'] },
     { name: 'Long numbers', in: { text: '10.200..3000.45' }, breaks: 'Reading one digit at a time as a person of its own.', catches: ['Takes every digit for a person'] },
-    { name: 'All the way back', in: { text: '1.2..3...4....5.6' }, breaks: 'Going back by one person only. After 5, with four dots, comes the second call of the very first person.', catches: ['Goes back by one person at most'] },
+    { name: 'All the way back', in: { text: '8.5..2...9....4.7' }, breaks: 'Going back by one person only. After 4, with four dots, comes the second call of the very first person.', catches: ['Goes back by one person at most'] },
     { name: 'Two calls and the end', in: { text: '1.2.3' }, breaks: 'Forgetting the second side. 2 and 3 both have one dot, and only one of them can hang on the left.', catches: ['Writes the second call over the first one'] },
     { name: 'One office for all', in: { text: '7.7..7..7.7..7' }, breaks: 'Finding people by their number. Six people sit in office 7, and each has a place of its own.', catches: ['Looks for people by their number'] },
     { name: 'Up and down', in: { text: '9.1..2...3...4..5.6..0' }, breaks: 'Keeping one person too many on the way back. Then 4 would hang below 3 and 5 below 4.', catches: ['Keeps one person too many'] },
@@ -494,7 +494,7 @@ function phoneChain(text) {
   ],
   mistakes: [
     { title: 'Cutting back one person too few', text: 'Somebody with two dots has two people above, at the places 0 and 1, counted from 0. So the way keeps exactly as many people as there are dots. If you keep one more, the new person hangs below somebody who should be next to it.', wrong: 'Keeps one person too many', shows: { text: '9.1..2...3...4..5.6..0' } },
-    { title: 'Going back step by step', text: 'After the last person far down, the next one can be near the beginning again. Cut by the number of dots, in a loop or at once, not by one.', wrong: 'Goes back by one person at most', shows: { text: '1.2..3...4....5.6' } },
+    { title: 'Going back step by step', text: 'After the last person far down, the next one can be near the beginning again. Cut by the number of dots, in a loop or at once, not by one.', wrong: 'Goes back by one person at most', shows: { text: '8.5..2...9....4.7' } },
     { title: 'Forgetting what stands at the end', text: 'If you finish a person when the next dot comes, the last one is never finished: no dot follows it. Read all digits in a loop of their own, or finish once more after the text.' },
     { title: 'Mixing up 0 and nobody', text: 'An office with the number 0 is a person like all others. Ask whether a node hangs there, not whether its number is something.', wrong: 'Takes office 0 for an empty side', shows: { text: '4.0.6' } },
     { title: 'Keeping people in a table by number', text: 'The same office can appear many times. Keep the nodes themselves on the way, not their numbers.', wrong: 'Looks for people by their number', shows: { text: '7.7..7..7.7..7' } },
