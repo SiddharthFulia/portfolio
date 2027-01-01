@@ -99,7 +99,7 @@ export const resumeRun = (id, print) => call('POST', `/runs/${at(id)}/resume`, {
 /** To the line of another place. What it had learned begins anew there. */
 export const moveRun = (id, where) => call('POST', `/runs/${at(id)}/move`, { json: { where } }).then((d) => d.run)
 /** One piece of a file. Order, retries and gzip are the business of src/ml/data/send.js. */
-export const putPiece = (id, pass, part, bytes, { gzip, check, signal } = {}) => call('PUT', `/runs/${at(id)}/pieces/${pass}/${part}`, { bytes, zipped: gzip, signal, tries: 1, timeout: 40_000, more: { 'X-Piece-Sum': check } })
+export const putPiece = (id, pass, part, bytes, { gzip, check, signal } = {}) => call('PUT', `/runs/${at(id)}/pieces/${pass}/${part}`, { bytes, zipped: gzip, signal, tries: 1, timeout: 95_000, more: { 'X-Piece-Sum': check } })
 export const nameRun = (id, name) => call('PATCH', `/runs/${at(id)}`, { json: { name } }).then((d) => d.run)
 export const deleteRun = (id) => drop(`/runs/${at(id)}`)
 export const getRunModel = (id, signal) => call('GET', `/runs/${at(id)}/model`, { signal, timeout: LONG })

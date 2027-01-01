@@ -6,7 +6,7 @@
 //   say     a sentence or two, or a function of what came with it: { data, message, where }
 //   own     the sentence that came with it knows more than we do, so it is said instead
 //   ways    the ways out, the best one first: see WAYS. Shown are those that the page can offer.
-import { rows } from './fmt.js'
+import { rows, size } from './fmt.js'
 
 /** What a button says. `fewer` knows how many rows would fit. */
 export const WAYS = {
@@ -62,7 +62,7 @@ export const WORDS = {
   NOT_KEPT: { title: 'This run was begun in another browser', say: 'Only there it can go on, because the file is read by that browser. Here you can start it again.', ways: ['anew'] },
   NOT_WANTED: { title: 'The run asked for another part of the file', say: 'It lost its turn for a moment. It goes on by itself with the part it needs.', ways: ['retry', 'here'] },
   SUM: { title: 'A part of the file was damaged on its way', say: 'The connection seems to be poor. Nothing wrong was learned. Try again, or train in this browser, where nothing has to be sent.', ways: ['retry', 'here'] },
-  TOO_SLOW: { title: 'The connection is too slow for this file', say: 'A part of it did not arrive in time. In this browser the file does not have to be sent.', ways: ['here', 'retry'] },
+  TOO_SLOW: { title: 'The connection is too slow for this file', say: ({ data }) => `${data?.bytes ? `A piece of ${size(data.bytes)} was not through after ${Math.round(data.ms / 1000)} seconds, twice.` : 'A part of it did not arrive in time.'} Train in this browser instead: the file stays here and nothing has to be sent.`, ways: ['here', 'retry'] },
   OVER: { title: 'This run has ended', say: 'It takes no more rows. Look at what it has learned, or start a new one.', ways: ['anew'] },
   NOT_NOW: { title: 'That does not work at this moment', say: 'The run has changed meanwhile: it may have begun, ended or paused. Look at it again.', ways: ['retry'] },
 
