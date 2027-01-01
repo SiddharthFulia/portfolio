@@ -87,4 +87,6 @@
 .pc-log li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 12px; padding: 4px 0; color: rgb(var(--ink-2-c)); }
 .pc-log li span { overflow-wrap: anywhere; color: rgb(var(--ink-1-c)); }
 @media (min-width: 640px) { .pc-card { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 768px) { .pc-row { grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) 11.5rem; } .pc-do { justify-content: flex-end; } .pc-do > .ant-btn { flex: none; } }
+/* Three buttons under a question: on a phone the one it suggests has a row of its own. */
+@media (max-width: 559px) { .cr-ask-end[data-safer] .ant-btn { flex: 1 1 8rem; } .cr-ask-end[data-safer] .ant-btn:last-child { flex-basis: 100%; } }
+@media (min-width: 768px) { .pc-row { grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) 12.5rem; } .pc-do { justify-content: flex-end; } .pc-do > .ant-btn { flex: none; } }
