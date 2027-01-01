@@ -82,6 +82,7 @@ export default {
     { name: 'Two circles that touch in one room', in: { n: 6, doors: [[0, 1], [1, 3], [3, 0], [3, 2], [2, 5], [5, 3], [4, 5], [2, 4]] } },
     { name: 'Two museums', in: { n: 8, doors: [[0, 2], [2, 4], [4, 0], [4, 6], [1, 3], [3, 5], [5, 7], [7, 3]] } },
     { name: 'Two halves with one door between them', in: { n: 6, doors: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3]] } },
+    { name: 'Two parts without a door between them', in: { n: 6, doors: [[0, 1], [1, 2], [3, 4], [4, 5]] } },
   ],
   large: [500, 10000],
   random(r, n) {

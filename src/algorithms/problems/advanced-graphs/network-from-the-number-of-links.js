@@ -127,6 +127,7 @@ export default {
     { name: 'One swaps with all', in: { wishes: [1, 1, 4, 1, 1] } },
     { name: 'The order changes on the way', in: { wishes: [3, 2, 2, 3, 2, 2] } },
     { name: 'Even sum, and still impossible', in: { wishes: [4, 4, 1, 4, 1, 2] } },
+    { name: 'One child wants 999 bracelets', in: { wishes: [999, ...Array(999).fill(1)] } },
   ],
   large: [6, 30, 1000],
   random(r, n) {
