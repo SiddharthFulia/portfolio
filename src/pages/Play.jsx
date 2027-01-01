@@ -84,7 +84,7 @@ export default function Play() {
       <section className="hall overflow-hidden pb-10 pt-28 lg:pb-14 lg:pt-32">
         <div className="hall-scene" aria-hidden />
         <div className="mx-auto grid max-w-container items-center gap-x-10 gap-y-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div>
+          <div className="self-start"> {/* beside it notes and tables come and go: the heading stays where it is */}
             <SplitHeading text="Come in, *take a seat*" className="text-h1" />
             <p className="mt-4 max-w-[46ch] text-body text-ink-2">Sit down at a table where somebody waits, or set your own and send the link. You need no account, only a name.</p>
             <div className="mt-6 flex flex-wrap gap-3">
