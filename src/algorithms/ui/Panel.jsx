@@ -123,12 +123,22 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
     write(given.code, code === empty || code === given.code ? null : code)
   }, [given, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const later = useRef(0)
+  // Kept a moment after the last letter, and at once when somebody leaves: another page, another tab, another language.
+  const due = useRef(null)
+  const keepNow = useCallback(() => { const write = due.current; due.current = null; write?.() }, [])
   useEffect(() => {
     if (codes[lang] === undefined) return undefined
-    later.current = setTimeout(() => keepDraft(slug, lang, codes[lang] === empty ? null : codes[lang]), 400)
-    return () => clearTimeout(later.current)
-  }, [codes, lang, slug, empty])
+    due.current = () => keepDraft(slug, lang, codes[lang] === empty ? null : codes[lang])
+    const later = setTimeout(keepNow, 400)
+    return () => clearTimeout(later)
+  }, [codes, lang, slug, empty, keepNow])
+  useEffect(() => keepNow, [lang, slug, keepNow])
+  useEffect(() => {
+    const away = () => { if (document.visibilityState === 'hidden') keepNow() }
+    window.addEventListener('pagehide', keepNow)
+    document.addEventListener('visibilitychange', away)
+    return () => { window.removeEventListener('pagehide', keepNow); document.removeEventListener('visibilitychange', away) }
+  }, [keepNow])
 
   // What a press needs, as it is at that moment. So the buttons and lists below don't change while somebody types.
   const now = useRef({}).current

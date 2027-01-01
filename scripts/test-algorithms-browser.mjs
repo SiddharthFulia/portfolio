@@ -278,8 +278,11 @@ if (!names.length) {
   // Reset and back, drafts, languages
   await put('// mine'); await press('Reset'); await press('Bring mine back')
   say(await editor.inputValue() === '// mine', 'reset can be taken back')
-  await page.waitForTimeout(600); await page.reload(); await editor.waitFor()
-  say(await editor.inputValue() === '// mine', 'the code is there again after a reload')
+  // No wait before leaving, in none of the three: the last letters count too
+  await put('// typed, and gone'); await page.reload(); await editor.waitFor()
+  say(await editor.inputValue() === '// typed, and gone', 'the code is there again after a reload')
+  await put('// mine'); await page.getByRole('link', { name: 'Hash maps', exact: true }).first().click(); await page.waitForURL(/problems\/hashing/); await page.goBack(); await editor.waitFor()
+  say(await editor.inputValue() === '// mine', 'and after a look at the topic')
   const speak = async (name) => { await page.getByRole('combobox', { name: 'Language', exact: true }).click(); await page.locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: new RegExp(`^${name}$`) }).click() }
   await speak('Java')
   say(/class Solution/.test(await editor.inputValue()) && page.url().includes('lang=java'), 'another language brings its own empty solution and changes the address')
