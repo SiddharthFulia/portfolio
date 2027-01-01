@@ -5,8 +5,12 @@ import { many, plural } from './facts.js'
 export const PLACES = { browser: 'this browser', server: 'the server', gpu: 'the graphics card' }
 const short = (text, most = 26) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text)
 
+// of a set that only the graphics card has, the set and the model can be chosen; the rest is as it is
+const FIXED = new Set(['question', 'columns', 'where'])
+
 function Part({ id, tone, plan, children, title }) {
   const on = plan.open === id
+  if (plan.facts.only && FIXED.has(id)) return <b>{children}</b>
   return (
     <Button variant="bare" className="mlst-part" style={{ '--hue': `var(--ml-${tone})` }} title={title} aria-expanded={on} aria-controls={on ? 'mlst-open' : undefined} data-part={id}
       onClick={() => plan.put({ open: on ? null : id })}>{children}</Button>

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../../components/ui'
+import { followText } from '../../../components/effects/follow-text'
 import { compareRuns } from '../../../api/ml.js'
 import { loadSet, setOf } from '../../data/index.js'
 import { MODELS } from '../../list.js'
@@ -19,7 +20,7 @@ function named(runs) {
 /** The finished runs of this visit that learned the same thing from the same table as the one on the page. */
 export function useKept(t, job) {
   const [list, set] = useState([]), count = useRef(0), [state, remote] = useRead(t, (r) => [r.state, r.remote?.id])
-  const about = job && job.source.kind !== 'model' && (job.data || job.large) ? JSON.stringify([job.source.kind, job.source.id ?? job.source.name, job.large?.bytes ?? job.table?.n, job.task, job.full?.target?.name]) : null
+  const about = job && job.source.kind !== 'model' && (job.data || job.large || job.only) ? JSON.stringify([job.source.kind, job.source.id ?? job.source.name, job.large?.bytes ?? job.table?.n, job.task, job.full?.target?.name]) : null
   useEffect(() => {
     if (state !== 'done' || !about) return undefined
     let here = true
@@ -66,7 +67,7 @@ export function Chosen({ ids, onIds, onOpen, onBack }) {
   return (
     <>
       <header className="mlst-head mlst-beside-head">
-        <h1 className="text-title">Your runs, <span className="serif-accent text-grad">side by side</span></h1>
+        <h1 ref={followText} className="text-title">Your runs, <span className="serif-accent text-grad">side by side</span></h1>
         <p className="ml-lead" role="status">{trouble ? 'They could not be fetched.' : shown ? `${plural(shown.length, 'run')}, and what sets them apart.` : 'Fetching them.'}</p>
         <Button icon={<ArrowLeft size={17} />} className="!min-h-[44px]" onClick={onBack}>Back to the start</Button>
       </header>

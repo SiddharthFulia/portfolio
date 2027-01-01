@@ -255,6 +255,10 @@
 .mlst-credit { margin-top: 12px; }
 .mlst-unfit { margin-top: 16px; max-width: 76ch; color: rgb(var(--ink-2-c)); }
 .mlst-unfit b { color: rgb(var(--ink-1-c)); font-weight: 600; }
+.mlst-card { display: flex; gap: 10px; margin-top: 16px; max-width: 76ch; color: rgb(var(--ink-2-c)); }
+.mlst-card > i { flex: none; width: 9px; height: 9px; margin-top: 0.5em; border-radius: 50%; background: rgb(var(--ink-3-c)); }
+.mlst-card[data-tone='good'] > i { background: var(--ml-good); }
+.mlst-card[data-tone='warm'] > i { background: var(--ml-main); }
 .mlst-nothing { margin-top: 20px; }
 .mlst-ending { max-width: 76ch; margin-top: 8px; font-size: 1rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 .mlst-analysis > .mlst-ending { margin: 0 0 20px; }

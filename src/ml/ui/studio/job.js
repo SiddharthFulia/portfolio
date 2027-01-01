@@ -31,7 +31,15 @@ function pairOf(chosen, data) {
   return [x < 0 ? other(y) : x, y < 0 ? other(x) : y]
 }
 
+/** A set that only the card has: the order names it, and what the page shows of it comes back with the run. */
+async function jobOnCard(plan) {
+  const { slug, entry, model, source, facts, params, way, seed } = plan, { page } = await loadModel(slug), where = 'gpu'
+  const name = `${source.name}, ${entry.title}`.slice(0, 80), rows = Math.min(rowsFor(entry, facts.n), plan.most ?? Infinity), base = { slug, params, way, seed, where, name }
+  return { start: { ...base, data: null, from: { set: source.id, rows } }, ...base, only: source.id, model, page, entry, table: null, source, data: null, show: [0, 1], full: null, fields: null, notes: [], task: facts.task, rows, d: facts.d, large: null, names: null, key: keyOf(plan, where) }
+}
+
 export async function jobOf(plan, { where = plan.where } = {}) {
+  if (plan.facts.only) return jobOnCard(plan)
   const { slug, entry, model, source, table, facts, params, way, seed } = plan, got = plan.numbers(), { page } = await loadModel(slug)
   const set = source.data, same = plan.plain && got.data.n === set.n && got.data.d === set.d && numbersOnly(set)
   const name = `${source.name}, ${entry.title}`.slice(0, 80), base = { slug, params, way, seed, where, name }, streams = facts.large && entry.stream
@@ -60,7 +68,8 @@ export async function jobAgain(t, id, { openDataset }) {
   const task = form?.task ?? (entry.needs?.y === 'either' ? (of?.classes ? 'classification' : 'regression') : entry.task === 'pictures' ? 'classification' : entry.task)
   const set = of?.kind === 'set' ? setOf(of.id) : null, chosen = { slug, chosen: 'run', way, settings: { slug, values: params }, where: where ?? 'browser', seed: seed ?? 1, open: null }
   try {
-    if (set) {
+    if (set?.only) plan = { kind: 'sample', id: of.id, name: set.title, only: set.only, chosen }
+    else if (set) {
       const from = of.from ?? {}, options = set.made ? { rows: of.rows, seed: from.seed, noise: from.noise } : undefined
       data = await loadSet(of.id, options); table = tableOf(data)
       plan = { kind: 'sample', id: of.id, name: set.title, options, data, set, chosen: { ...chosen, task } }
@@ -75,11 +84,11 @@ export async function jobAgain(t, id, { openDataset }) {
       const got = prepare(table, form?.recipe ?? saved.recipe ?? {})
       data = got.data; full = got.recipe; plan = { kind: 'dataset', id: of.id, name: saved.name, recipe: wishOf(got.recipe), chosen: { ...chosen, task } }
     }
-    if (set) full = prepare(table, { target: data.target ? { name: table.columns.at(-1).name, as: data.target.kind === 'class' ? 'class' : 'number' } : null, missing: 'median' }).recipe
+    if (set && !set.only) full = prepare(table, { target: data.target ? { name: table.columns.at(-1).name, as: data.target.kind === 'class' ? 'class' : 'number' } : null, missing: 'median' }).recipe
   } catch { table = null; data = null; plan = null } // the rows are gone: the run is shown without them
   if (data && rows && data.n !== rows) data = null // a part of them was drawn by chance
   const fields = table && full ? fieldsOf(table, full) : form?.fields ?? null
-  return { plan, table, job: { slug, params, way, seed, where: where ?? 'browser', model: loaded.model, page: loaded.page, entry, table, source: plan ?? { kind: 'run', name: name ?? entry.title }, data, show: data ? tellingPair(data) : [0, 1], full, fields, notes: [], task, rows, d: of?.features ?? data?.d ?? null, large: form?.large ?? null, names: data?.names ?? null, key: null, name: name ?? entry.title, again: true } }
+  return { plan, table, job: { slug, params, way, seed, where: where ?? 'browser', ...(plan?.only && { only: of.id }), model: loaded.model, page: loaded.page, entry, table, source: plan ?? { kind: 'run', name: name ?? entry.title }, data, show: data ? tellingPair(data) : [0, 1], full, fields, notes: [], task, rows, d: of?.features ?? data?.d ?? null, large: form?.large ?? null, names: data?.names ?? null, key: null, name: name ?? entry.title, again: true } }
 }
 
 /** Is this file a model from here? The beginning says it. → what is in it, or null. */

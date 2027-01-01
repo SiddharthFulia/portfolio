@@ -1,0 +1,7 @@
+/* Ten kinds of pictures, each with three examples: five beside each other, two on a phone. */
+.mlst-kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.mlst-kinds li { display: grid; gap: 10px; min-width: 0; padding: 16px 14px 13px; border-radius: 16px; background: rgb(var(--ink-1-c) / .04); box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / .07); }
+.mlst-kinds span { display: grid; grid-template-columns: repeat(var(--down), minmax(0, 1fr)); gap: 8px; }
+.mlst-kinds i { aspect-ratio: 1; background: rgb(var(--ink-1-c)); -webkit-mask: var(--sheet) var(--x) var(--y) / calc(100% * var(--across)) calc(100% * var(--down)) no-repeat; mask: var(--sheet) var(--x) var(--y) / calc(100% * var(--across)) calc(100% * var(--down)) no-repeat; }
+.mlst-kinds b { font-size: .9375rem; font-weight: 600; line-height: 1.3; color: rgb(var(--ink-1-c)); }
+@media (max-width: 999px) { .mlst-kinds { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); } }

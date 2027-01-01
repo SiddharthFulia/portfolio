@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Select } from 'antd'
 import { ArrowLeft, Bookmark, Play, Square, X } from 'lucide-react'
 import { Button } from '../../../components/ui'
+import { followText } from '../../../components/effects/follow-text'
 import { still } from '../../../components/redesign/motion'
 import SupportLine from '../../../components/support/Line'
 import { setOf } from '../../data/index.js'
@@ -17,6 +18,7 @@ import { many, plural } from './facts.js'
 import { jobAgain, jobOf, jobOfFile, keepForm, keyOf, savedModel } from './job.js'
 import Credit from '../parts/Credit'
 import Models from './Models'
+import { CardState, Pictures, sizeText } from './OnCard'
 import { flow, Look, Soon, Trouble, Where } from './others'
 import { usePlan } from './plan.js'
 import Question, { Columns } from './Question'
@@ -64,11 +66,11 @@ function useAnywhere(read) {
 }
 
 /** The sheet of the part that is open. `aside`: what stands beside its name. `foot`: the button at its end. */
-function Sheet({ plan, name, aside, box, foot, children }) {
+function Sheet({ plan, name, title = TITLES[name], aside, box, foot, children }) {
   const close = () => { document.querySelector(`[data-part="${name}"]`)?.focus({ preventScroll: true }); plan.put({ open: null }) }
   return (
     <section id="mlst-open" ref={box} className="ml-panel mlst-open" aria-labelledby="mlst-open-name">
-      <header><h2 id="mlst-open-name" className="text-panel">{TITLES[name]}</h2>{aside}<Button aria-label="Fold it away" title="Fold it away" className="!min-h-[44px] !min-w-[44px]" icon={<X size={18} />} onClick={close} /></header>
+      <header><h2 id="mlst-open-name" className="text-panel">{title}</h2>{aside}<Button aria-label="Fold it away" title="Fold it away" className="!min-h-[44px] !min-w-[44px]" icon={<X size={18} />} onClick={close} /></header>
       {children}
       <footer>{foot}</footer>
     </section>
@@ -131,7 +133,7 @@ function Head({ slug }) {
   const entry = slug && MODELS.find((m) => m.slug === slug && m.title)
   return (
     <header className="mlst-head">
-      <h1 className="text-title">Train on your own <span className="serif-accent text-grad">data</span></h1>
+      <h1 ref={followText} className="text-title">Train on your own <span className="serif-accent text-grad">data</span></h1>
       {entry
         ? <p className="ml-lead"><b>{entry.title}</b> is chosen. Bring a table and it learns from yours. <Link className="ml-link" to={`/ml/${slug}`}>How it works</Link></p>
         : <p className="ml-lead">Bring a table, choose what to predict, watch a model learn it, and ask it about new rows.</p>}
@@ -150,7 +152,7 @@ export default function Studio() {
   const plan = usePlan({ set: address.get('set'), model: address.get('model'), held }), { stage, facts, open, model, entry, slug, put, read } = plan
   const live = useRef(null), t = useTraining(live), [state, remoteId, counted] = useRead(t, (r) => [r.state, r.remote?.id, r.flow?.rowsAll ?? null]), [job, setJob] = useState(null), [trouble, setTrouble] = useState(null), [busyOpen, setBusyOpen] = useState(!!wanted)
   const beside = useKept(t, job), compared = useMemo(() => (address.get('compare') ?? '').split(',').filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 6), [address])
-  const panel = useRef(null), go = useRef(null), training = useRef(null), [near, setNear] = useState(true), [inside, setInside] = useState(false)
+  const panel = useRef(null), go = useRef(null), training = useRef(null), [near, setNear] = useState(true), [inside, setInside] = useState(false), [card, setCard] = useState(false)
 
   /** What was trained leaves the page. A run that goes on somewhere else goes on there. */
   const clear = useCallback(() => { if (t.state === 'running' && t.remote?.id) t.end(); else t.stop(); setJob(null); setHeld(false); setTrouble(null); putAddress({ run: null, compare: null }) }, [t, putAddress])
@@ -173,11 +175,12 @@ export default function Studio() {
     try {
       await t.open(id)
       const found = await jobAgain(t, id, await flow())
-      if (found.plan) { const { chosen, set, recipe, ...source } = found.plan; plan.bring({ table: found.table, recipe, ...source }, { ...chosen, ...(set ? { set } : {}) }) } else plan.leave()
+      if (found.plan?.only) plan.take(found.plan.id, null, found.plan.chosen)
+      else if (found.plan) { const { chosen, set, recipe, ...source } = found.plan; plan.bring({ table: found.table, recipe, ...source }, { ...chosen, ...(set ? { set } : {}) }) } else plan.leave()
       setJob(found.job); putAddress({ run: id, compare: null })
     } catch (e) { setTrouble(e); putAddress({ run: null }); setHeld(false) }
     setBusyOpen(false)
-  }, [t, plan.bring, plan.leave, putAddress]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [t, plan.bring, plan.take, plan.leave, putAddress]) // eslint-disable-line react-hooks/exhaustive-deps
   const first = useRef(wanted)
   useEffect(() => { const id = first.current; first.current = null; if (id) openRun(id) }, [openRun])
   const openTable = async (x) => { setTrouble(null); try { const { openDataset } = await flow(); clear(); plan.bring(await openDataset(x.id)) } catch (e) { setTrouble(e) } }
@@ -197,7 +200,7 @@ export default function Studio() {
     t.start(start)
   }
   const on = {
-    here: () => { put({ where: 'browser' }); train({ where: 'browser' }) }, server: () => { put({ where: 'server' }); train({ where: 'server' }) }, retry: () => train(),
+    ...(!job?.only && { here: () => { put({ where: 'browser' }); train({ where: 'browser' }) }, server: () => { put({ where: 'server' }); train({ where: 'server' }) } }), retry: () => train(),
     fewer: (data) => { put({ most: data?.rows ?? Math.max(1, Math.floor((job?.rows ?? facts.n) / 2)) }); setAgain((k) => k + 1) }, settings: () => put({ open: 'model' }), anew: () => train(),
   }
   const [again, setAgain] = useState(0), latest = useRef(train)
@@ -210,12 +213,12 @@ export default function Studio() {
     const exact = { ...job, rows: counted, large: { ...job.large, rows: counted, about: false } }
     jumped.current = exact; setJob(exact); plan.counted(counted); if (remoteId) keepForm(remoteId, exact)
   }, [counted, job]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (job && jumped.current !== job) { jumped.current = job; if (job.table) glide(training.current); else window.scrollTo({ top: 0 }) } }, [job])
+  useEffect(() => { if (job && jumped.current !== job) { jumped.current = job; if (job.table || job.only) glide(training.current); else window.scrollTo({ top: 0 }) } }, [job])
   const key = stage === 'ready' ? keyOf(plan) : null, came = useRef(null)
   if (job?.again && model && came.current?.job !== job) came.current = { job, key } // a run found again: the plan as it came with it
   const changed = job && key !== (job.again ? came.current?.key : job.key), alone = job && stage === 'empty'
   const busy = state === 'running' && job?.source.kind !== 'model', reads = stage === 'ready' ? plan.progress : null // the table is there, the rest of its rows is not
-  const can = stage === 'ready' && !reads && model && facts.used.length > 0 && (!facts.asks || facts.answer)
+  const can = stage === 'ready' && !reads && model && (!facts.only || card) && facts.used.length > 0 && (!facts.asks || facts.answer)
 
   const before = useRef(stage)
   // a part that is opened by hand comes into view when it would begin below the fold
@@ -255,7 +258,9 @@ export default function Studio() {
           </header>
           {plan.unfit && <p className="mlst-unfit" role="status"><b>{plan.unfit.title}</b> is not used here. {plan.unfit.why}</p>}
           {says}
-          {open === 'data' && <DataPart plan={plan} onLeave={leave} box={panel} foot={button(near ? 'secondary' : 'primary')} />}
+          {facts.only && <CardState job={placeJob(plan)} onCan={setCard} onDigits={(id) => { clear(); plan.take(id) }} onFit={(rows) => put({ most: rows })} />}
+          {open === 'data' && facts.only && <Sheet plan={plan} name="data" title="The pictures" box={panel} aside={<p className="ml-small">{sizeText(setOf(facts.only))}</p>} foot={button(near ? 'secondary' : 'primary')}><Pictures of={setOf(facts.only)} onLeave={leave} /></Sheet>}
+          {open === 'data' && !facts.only && <DataPart plan={plan} onLeave={leave} box={panel} foot={button(near ? 'secondary' : 'primary')} />}
           {open && open !== 'data' && (
             <Sheet key={open} plan={plan} name={open} box={panel} foot={button(near ? 'secondary' : 'primary')}>
               {open === 'question' && <Question plan={plan} />}
@@ -268,7 +273,7 @@ export default function Studio() {
       ) : busyOpen ? <><Head /><p className="ml-lead mlst-opening" role="status">Looking for your run</p></>
         : alone ? (
           <header className="mlst-head">
-            <h1 className="text-title">{job.name}</h1>
+            <h1 ref={followText} className="text-title">{job.name}</h1>
             <p className="ml-lead">{job.source.kind === 'model' ? <>{job.entry.title}, trained before{job.full.target ? <> to predict <b>{job.full.target.name}</b></> : ''} from {plural(job.fields.length, 'column')}. It runs in this browser.</> : 'The table of this run is not here, so you see what the run itself has kept.'}</p>
             <div className="mlst-row"><Button icon={<ArrowLeft size={17} />} className="!min-h-[44px]" onClick={leave}>Start with a table</Button></div>
           </header>

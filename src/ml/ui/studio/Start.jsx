@@ -7,6 +7,7 @@ import { still } from '../../../components/redesign/motion'
 import { sets, setOf } from '../../data/index.js'
 import { many, sizeOf } from './facts.js'
 import Living from './Living'
+import Rich from '../parts/Rich'
 import { MakeLarge, SampleFiles, Soon } from './others'
 
 const FIRST = [
@@ -23,8 +24,8 @@ const Sample = ({ id, line, onTake, onLook, small }) => {
   const set = setOf(id)
   return (
     <li>
-      <Button variant="bare" className="mlst-sample" onClick={() => onTake(id)} onPointerEnter={() => onLook?.(id)} onFocus={() => onLook?.(id)}>
-        <span><b>{set.title}</b><span>{line ?? set.about}</span></span>
+      <Button variant="bare" className="mlst-sample" onClick={() => onTake(id)} onPointerEnter={() => !set.only && onLook?.(id)} onFocus={() => !set.only && onLook?.(id)}>
+        <span><b>{set.title}</b><span>{line ?? <Rich>{set.about}</Rich>}</span></span>
         <span className="ml-num">{many(set.rows)} × {set.columns}</span>
         {!small && <ArrowRight size={18} aria-hidden />}
       </Button>

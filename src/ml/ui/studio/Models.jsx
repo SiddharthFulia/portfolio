@@ -32,12 +32,12 @@ export default function Models({ plan }) {
   const more = advice.more.filter((a) => !a.part && hit(a)), some = advice.more.filter((a) => a.part && hit(a)), not = advice.not.filter(hit), settings = settingsOf(model, way), rows = rowsFor(entry, facts.n)
   return (
     <>
-      <div className="mlst-models" role="radiogroup" aria-label="Models that suit this table">
+      <div className="mlst-models" role="radiogroup" aria-label={`Models that suit ${facts.only ? 'these pictures' : 'this table'}`}>
         {(pressed ? [pressed, ...advice.first.slice(0, 3)] : advice.first).map((a) => <Card key={a.model.slug} of={a} on={a.model.slug === slug} onPress={() => plan.choose(a.model.slug)} />)}
       </div>
       {!advice.first.length && <p className="ml-small">No model here suits this question yet. Choose another one, or use more columns.</p>}
 
-      <div>
+      {!facts.only && <div>
         <Button className="!min-h-[44px]" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer models' : `All ${advice.first.length + advice.more.length + advice.not.length} models`}</Button>
         {all && (
           <div className="mlst-others">
@@ -52,7 +52,7 @@ export default function Models({ plan }) {
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
       {model && (
         <div className="mlst-settings">
@@ -73,7 +73,7 @@ export default function Models({ plan }) {
           )}
           {settings.length > 0 && <>
             <div className="mlst-params">{settings.map((p) => <Param key={p.id} of={p} value={params[p.id]} say onChange={(v) => plan.set({ [p.id]: v })} />)}</div>
-            {facts.n >= 30 && <Button icon={<Sparkles size={16} />} className="!min-h-[44px]" aria-expanded={finder} onClick={() => setFinder(!finder)}>{finder ? 'Close the search' : 'Find good settings for me'}</Button>}
+            {facts.n >= 30 && !facts.only && <Button icon={<Sparkles size={16} />} className="!min-h-[44px]" aria-expanded={finder} onClick={() => setFinder(!finder)}>{finder ? 'Close the search' : 'Find good settings for me'}</Button>}
             {finder && <Finder key={`${slug}-${way}`} plan={plan} settings={settings} />}
           </>}
           {!settings.length && <p className="ml-small">There is nothing to set. {plural(facts.n, 'row')} are all it needs.</p>}

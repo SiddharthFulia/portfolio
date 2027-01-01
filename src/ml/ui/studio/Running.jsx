@@ -4,6 +4,7 @@ import { Button } from '../../../components/ui'
 import { useRead } from '../run/training.js'
 import { endingOf } from './ending.js'
 import { many, plural, sizeOf } from './facts.js'
+import { namesOf } from './Kinds.jsx'
 import { Flow, Look, Soon, Stage, Trouble, Waiting } from './others'
 import { PLACES } from './Sentence'
 
@@ -11,7 +12,7 @@ const VIEWS = ['plane', 'values']
 const TEXT = { running: 'It is learning', done: 'It has learned', stopped: 'Stopped early', failed: 'It did not finish' }, ENDS = 'It has stopped'
 export default function Running({ run, job, on }) {
   const [state, error, trouble, remote, count, ending, ended] = useRead(run, (t) => [t.state, t.error, t.trouble, t.remote, t.count, endingOf(t), !!t.result]), { page, entry, data, task, way, show, rows, names, large } = job, d = job.fields?.length ?? job.d
-  const status = remote?.status ?? (job.large ? 'reading' : job.where === 'browser' ? null : 'sending'), waits = state === 'running' && ['queued', 'sending', 'reading', 'paused'].includes(status), text = waits ? { paused: 'It rests', reading: 'First it looks through the file', sending: 'The rows are on their way' }[status] ?? 'It begins soon' : status === 'stopping' || (state === 'stopped' && !ended) ? ENDS : TEXT[state]
+  const status = remote?.status ?? (job.large ? 'reading' : job.where === 'browser' ? null : 'sending'), waits = state === 'running' && ['queued', 'sending', 'reading', 'paused'].includes(status), text = waits ? { paused: 'It rests', reading: 'First it looks through the file', sending: job.only ? null : 'The rows are on their way' }[status] ?? 'It begins soon' : status === 'stopping' || (state === 'stopped' && !ended) ? ENDS : TEXT[state]
   const drawn = count > 0 && (!waits || run.frames.some((f) => f.views)) // of a run that rests since another day only the curves are kept
   const size = [rows && `${large?.about ? 'about ' : ''}${plural(rows, 'row')}`, d && plural(d, 'column')].filter(Boolean).join(' and ')
   const card = job.where === 'gpu' && [remote?.memory > 0 && `${sizeOf(remote.memory)} of its memory`, remote?.temperature > 0 && `${Math.round(remote.temperature)} °C`]
@@ -30,7 +31,7 @@ export default function Running({ run, job, on }) {
       {state === 'failed'
         ? <Soon><Trouble of={trouble ?? { message: error }} on={{ ...on, here: job.where === 'browser' ? undefined : on.here }} /></Soon>
         : state === 'stopped' && !count ? <p className="ml-small mlst-nothing">It had not learned anything yet. Train again when you like.</p>
-        : (drawn || !waits) && <div className="mlst-stage"><Soon high={420}><Stage run={run} views={page?.stage?.views ?? VIEWS} phases={page?.phases?.filter((p) => !p.ways || p.ways.includes(way))} math={page?.math} names={{ ...(task === 'clustering' ? { class: 'Group' } : { classes: data?.classes ?? run.result?.data?.classes ?? remote?.classes ?? job.full?.target?.classes }), x: names?.[show[0]], y: show[1] === show[0] ? job.full?.target?.name : names?.[show[1]] }} /></Soon></div>}
+        : (drawn || !waits) && <div className="mlst-stage"><Soon high={420}><Stage run={run} views={page?.stage?.views ?? VIEWS} phases={page?.phases?.filter((p) => !p.ways || p.ways.includes(way))} math={page?.math} names={{ ...(task === 'clustering' ? { class: 'Group' } : { classes: data?.classes ?? namesOf(job.only) ?? run.result?.data?.classes ?? remote?.classes ?? job.full?.target?.classes }), x: names?.[show[0]], y: show[1] === show[0] ? job.full?.target?.name : names?.[show[1]] }} /></Soon></div>}
     </section>
   )
 }

@@ -67,6 +67,22 @@ const FIRST = {
   ],
 }
 
+// What a set that only the graphics card has is for, and who learns from it there: the models whose own page names it (`large.gpu`).
+const CARD = {
+  'fashion-mnist': { answer: 'the kind of clothes', models: [
+    ['convolutional-network', 'Looks for the same small pattern everywhere in a picture. The usual choice for pictures.'],
+    ['residual-network', 'Many layers, with a way around each of them, so that a deep network still learns.'],
+    ['neural-network', 'Takes the points as a plain list. Good to see what the two others gain.'],
+    ['autoencoder', 'Squeezes every picture into a few numbers and draws it again from them.'],
+  ] },
+}
+export const modelsOnCard = (id) => CARD[id]?.models.map(([slug]) => slug) ?? []
+/** The facts of such a set, as factsOf() of asks.js gives them for a table. The model says what is asked. */
+export function factsOnCard(set, model) {
+  const asks = !(model?.task === 'reduction' && modelsOnCard(set.id).includes(model.slug)), answer = asks ? { name: CARD[set.id].answer } : null
+  return { only: set.id, task: asks ? 'classification' : 'reduction', answer, asks, used: Array.from({ length: set.columns }, (_, at) => ({ at })), large: null, rows: set.rows, y: asks ? 'class' : 'none', n: set.rows, d: set.columns, classes: set.classes, target: answer?.name, gaps: 0 }
+}
+
 const OTHERS = {
   pictures: 'It learns from pictures, not from a table.',
   sequence: 'It learns from text or from values in their order.',
@@ -78,7 +94,8 @@ const OTHERS = {
 const WORDS = new Set(['text-naive-bayes', 'word-embeddings'])
 const ASKED = { classification: 'category', regression: 'number' }
 
-export function whyNot(model, { task, y, n, d, classes, target }) {
+export function whyNot(model, { task, y, n, d, classes, target, only }) {
+  if (only) return modelsOnCard(only).includes(model.slug) ? null : 'These pictures lie on the graphics card, and it has other models for them.'
   const { needs } = model
   if (OTHERS[model.task] && !FIRST[task]?.some(([slug]) => slug === model.slug)) return OTHERS[model.task]
   if (!needs) return OTHERS.lesson
@@ -103,6 +120,7 @@ export function whyNot(model, { task, y, n, d, classes, target }) {
 export const rowsFor = (model, n) => Math.min(n, model?.needs?.rows?.[1] ?? Infinity)
 
 export function advise(models, facts) {
+  if (facts.only) return { first: CARD[facts.only].models.map(([slug, why]) => ({ model: models.find((m) => m.slug === slug), why, part: false })).filter((a) => a.model), more: [], not: [] }
   const order = new Map((FIRST[facts.task] ?? []).map(([slug, why, when = {}], i) => [slug, { why, at: i + ((facts.n < (when.from ?? 0)) || (facts.n > (when.to ?? Infinity)) ? 20 : 0) }]))
   const fit = [], not = []
   for (const model of models) {

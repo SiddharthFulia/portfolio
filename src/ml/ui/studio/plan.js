@@ -6,7 +6,7 @@ import { loadSet, setOf } from '../../data/index.js'
 import { MODELS as LIST } from '../../list.js'
 import { loadNumbers } from '../load.js'
 import { startValues } from '../parts/Param'
-import { advise, whyNot } from './advice.js'
+import { advise, factsOnCard, whyNot } from './advice.js'
 import { beginningOf, nameOfLarge } from './job.js'
 import { answerAs, choicesOf, factsOf, questionFor, questionTo } from './asks.js'
 import { changeKind, LIMITS, prepare, readTable, tableOf } from '../../data/import.js'
@@ -56,15 +56,17 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
       return false
     }
   }, [arrive])
-  const take = useCallback(async (id, options) => {
+  /** A sample. One that lies only on the graphics card (`only`) has no table here: the plan stands on its description. */
+  const take = useCallback(async (id, options, more = {}) => {
     const set = setOf(id), mine = ++turn.current
     if (!set) return
     stop.current?.abort()
+    if (set.only) { put((old) => ({ ...EMPTY, slug: old.slug, chosen: old.chosen, stage: 'ready', source: { kind: 'sample', id, name: set.title, only: set.only }, open: 'data', ...more })); return }
     put({ stage: 'reading', source: { kind: 'sample', id, name: set.title }, trouble: null, progress: null })
     try {
       const data = await loadSet(id, options)
       if (mine === turn.current) arrive(tableOf(data), { kind: 'sample', id, name: set.title, options, data }, { set })
-    } catch { if (mine === turn.current) put({ stage: 'empty', source: null, trouble: { code: 'SAMPLE', title: 'The sample did not arrive', message: 'The connection was lost on the way. Try it again.' } }) }
+    } catch (e) { if (mine === turn.current) put({ stage: 'empty', source: null, trouble: { code: 'SAMPLE', ...(e.friendly ? { title: 'This sample can’t be opened here', message: e.message } : { title: 'The sample did not arrive', message: 'The connection was lost on the way. Try it again.' }) } }) }
   }, [arrive])
   /** Rows that are made while a model learns: { id, bytes, seed, rows, title, task }. Some of them stand in the table. */
   const makeLarge = useCallback(async (large) => {
@@ -95,11 +97,12 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
   useEffect(() => { if (!asked) taken.current = null; else if (!held && s.stage === 'empty' && !s.trouble && taken.current !== asked) { taken.current = asked; take(asked) } }, [asked, held]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { table, source, task, target, off, encode } = s
-  const facts = useMemo(() => (table ? factsOf({ table, source, task, target, off, encode }) : null), [table, source, task, target, off, encode])
+  const byHand = s.chosen && s.slug ? MODELS.find((m) => m.slug === s.slug) ?? null : null
+  const facts = useMemo(() => (table ? factsOf({ table, source, task, target, off, encode }) : source?.only ? factsOnCard(setOf(source.id), byHand) : null), [table, source, task, target, off, encode, byHand])
   const advice = useMemo(() => (facts ? advise(MODELS, facts) : null), [facts])
 
   // the model: the chosen one as long as it can take the data, else the first on the list
-  const liked = s.chosen && s.slug ? MODELS.find((m) => m.slug === s.slug) ?? null : null, why = facts && liked ? whyNot(liked, facts) : null
+  const liked = byHand, why = facts && liked ? whyNot(liked, facts) : null
   const best = advice?.first[0]?.model.slug ?? null, slug = facts && liked && !why ? liked.slug : best
   const [model, setModel] = useState(null)
   useEffect(() => {
@@ -114,7 +117,7 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
   const way = ready?.ways?.some((w) => w.id === s.way) ? s.way : ready?.ways?.[0]?.id ?? null
 
   /** The numbers the training gets. Throws a friendly error. */
-  const wish = useMemo(() => facts && ({
+  const wish = useMemo(() => facts && !facts.only && ({
     target: facts.answer ? (facts.asks ? { name: facts.answer.name, as: task === 'regression' ? 'number' : 'class' } : facts.answer.name) : null,
     features: facts.used.map((c) => c.name), missing: facts.gaps ? s.missing : 'drop', encode, scale: s.scale,
   }), [facts, task, s.missing, encode, s.scale])
@@ -125,7 +128,7 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
   }, [table, wish])
 
   return {
-    ...s, facts, advice, slug, entry, model: ready, params, way, numbers, wish, put, read, take, makeLarge, bring, leave, kind,
+    ...s, ...(facts?.only ? { task: facts.task, where: 'gpu' } : {}), facts, advice, slug, entry, model: ready, params, way, numbers, wish, put, read, take, makeLarge, bring, leave, kind,
     /** The model somebody chose, also while it can't take these data: `unfit` says why then. */
     liked: liked?.slug ?? null, unfit: why && { title: liked.title, why },
     /** Nothing was changed about a sample: the set itself can be used, and the server can make it on its own. */
