@@ -30,7 +30,7 @@ export default function Running({ run, job, on }) {
       {state === 'failed'
         ? <Soon><Trouble of={trouble ?? { message: error }} on={{ ...on, here: job.where === 'browser' ? undefined : on.here }} /></Soon>
         : state === 'stopped' && !count ? <p className="ml-small mlst-nothing">It had not learned anything yet. Train again when you like.</p>
-        : (drawn || !waits) && <div className="mlst-stage"><Soon high={420}><Stage run={run} views={page?.stage?.views ?? VIEWS} phases={page?.phases?.filter((p) => !p.ways || p.ways.includes(way))} math={page?.math} names={{ ...(task === 'clustering' ? { class: 'Group' } : { classes: data?.classes ?? job.full?.target?.classes }), x: names?.[show[0]], y: show[1] === show[0] ? job.full?.target?.name : names?.[show[1]] }} /></Soon></div>}
+        : (drawn || !waits) && <div className="mlst-stage"><Soon high={420}><Stage run={run} views={page?.stage?.views ?? VIEWS} phases={page?.phases?.filter((p) => !p.ways || p.ways.includes(way))} math={page?.math} names={{ ...(task === 'clustering' ? { class: 'Group' } : { classes: data?.classes ?? run.result?.data?.classes ?? remote?.classes ?? job.full?.target?.classes }), x: names?.[show[0]], y: show[1] === show[0] ? job.full?.target?.name : names?.[show[1]] }} /></Soon></div>}
     </section>
   )
 }

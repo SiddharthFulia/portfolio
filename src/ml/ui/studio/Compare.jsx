@@ -19,13 +19,13 @@ function named(runs) {
 /** The finished runs of this visit that learned the same thing from the same table as the one on the page. */
 export function useKept(t, job) {
   const [list, set] = useState([]), count = useRef(0), [state, remote] = useRead(t, (r) => [r.state, r.remote?.id])
-  const about = job && job.source.kind !== 'model' && job.data ? JSON.stringify([job.source.kind, job.source.id ?? job.source.name, job.table?.n, job.task, job.full?.target?.name]) : null
+  const about = job && job.source.kind !== 'model' && (job.data || job.large) ? JSON.stringify([job.source.kind, job.source.id ?? job.source.name, job.large?.bytes ?? job.table?.n, job.task, job.full?.target?.name]) : null
   useEffect(() => {
     if (state !== 'done' || !about) return undefined
     let here = true
     analysis().then(({ runOf }) => {
       if (!here || !runOf || !t.result) return
-      const run = runOf(t, { id: remote ?? `visit-${++count.current}`, data: { ...job.data, title: job.source.name }, task: job.task, title: job.entry.title })
+      const run = runOf(t, { id: remote ?? `visit-${++count.current}`, data: { ...(t.result.data ?? job.data ?? { n: job.rows, d: job.d }), title: job.source.name }, task: job.task, title: job.entry.title })
       set((old) => [...old.filter((e) => e.run.id !== run.id), { about, run }].slice(-12))
     }, () => {})
     return () => { here = false }

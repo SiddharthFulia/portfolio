@@ -38,7 +38,9 @@ const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: sti
 /** `beside`: { runs, drop } of this visit.   `onOther`: for somebody who wants to try another model on the same table. */
 export default function Result({ run, job, beside, onOther }) {
   const [result, ending] = useRead(run, (t) => [t.result, endingOf(t)]), [report, setReport] = useState(false), [can, setCan] = useState(false)
-  const { slug, model, page, data, full, entry, source } = job, names = useMemo(() => ({ classes: data?.classes ?? full?.target?.classes, target: full?.target?.name, columns: job.names }), [data, full, job.names])
+  // a run that read a large file in pieces brings the rows its answers belong to: a fair sample of all of them
+  const { slug, model, page, full, entry, source } = job, data = result?.data ?? job.data
+  const names = useMemo(() => ({ classes: data?.classes ?? full?.target?.classes, target: full?.target?.name, columns: job.names }), [data, full, job.names])
   useEffect(() => { analysis().then((m) => setCan(!!m.Report), () => {}) }, [])
   if (!result) return null
   const of = { model: { slug, model, page }, data, run, result, names }
