@@ -13,7 +13,8 @@
 //
 // remote   null for a usual run in this browser, else { id, where, status: 'reading' | 'sending' | 'queued' | 'feeding' |
 //          'running' | 'paused' | 'stopping' | 'over', link: 'open' | 'lost', position, inLine, estimateMs, memory,
-//          temperature, ms, why, until }
+//          temperature, ms, why, until, loads (reports come, nothing was learned yet), left (ms still to go, null while
+//          that would be a guess) }
 // flow     null, or the newest report about the pieces of a large file (src/ml/data/pieces.js)
 // trouble  null, or what `error` was: { code, message, data, retryAfterMs }
 //

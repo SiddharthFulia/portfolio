@@ -41,7 +41,7 @@ function Line({ run }) {
   return (
     <div className="mls-track" data-live={live || undefined}>
       <Slider accent="amber" min={0} max={Math.max(1, last)} step={1} value={at} disabled={!count} onChange={drag} onChangeComplete={let_go} tooltip={{ open: false }} ariaLabelForHandle="Step" ariaValueTextFormatterForHandle={() => `Step ${frameOf(run, at)?.step ?? at} of ${whole}`} />
-      <span className="mls-count">{count ? <><b>{steps(step)}</b><i>of {steps(whole)}</i></> : live ? 'Starting' : 'No run yet'}</span>
+      <span className="mls-count">{count && whole > 0 ? <><b>{steps(step)}</b> <i>of {steps(whole)}</i></> : live ? 'Starting' : count ? null : 'No run yet'}</span>
     </div>
   )
 }

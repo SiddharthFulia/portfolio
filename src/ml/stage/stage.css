@@ -155,7 +155,7 @@
 .mls-track > .ant-slider { flex: 1; min-width: 60px; }
 .mls-count { min-width: 92px; text-align: right; white-space: nowrap; font-size: 0.875rem; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
 .mls-count b { font-weight: 600; color: rgb(var(--ink-1-c)); }
-.mls-count i { margin-left: 5px; font-style: normal; }
+.mls-count i { font-style: normal; }
 /* a knob that looks like something to take hold of, as on the other hands-on pages (styles/bench.css) */
 .mls-bar-box .mls-track > .ant-slider-horizontal { height: 44px; margin: 0 8px; padding-block: 19px; }
 .mls-track .ant-slider-tracks { display: none; } /* a second line under the first, which the shared Slider colours for ranges */

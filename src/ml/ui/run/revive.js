@@ -16,6 +16,7 @@ export const revive = (result) => result && {
  */
 export function framesOf({ frames, phase, step, of, say, eq, put, points = [], views }) {
   if (frames?.length) return frames
+  if (!(of > 0) && !points.length && !say && !views && !put) return [] // the card loads its rows: nothing was learned yet
   const list = points.map(({ step: at, ...values }) => ({ step: at, of, values }))
   if (!list.length || list.at(-1).step !== step) list.push({ step, of })
   Object.assign(list.at(-1), { phase, say, eq, put, views })

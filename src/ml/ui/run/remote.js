@@ -43,6 +43,7 @@ function make(slug, ears, begun = null) {
   let mine = null // what goes on needs, as it is kept: also where the browser keeps nothing
   let told = null // recipe and ranges of a file that this browser has read
   let id = begun, status = null, link = null, sender = null, model = null, over = false, gone = false, drawn = 0, known = -1
+  let pace = null // where the steps began: { step, ms }, so that the time still to go can be told
   let ending = false // told to stop: what still comes does not make it learn again
 
   const tell = (change) => { if (gone) return; status = change.status ?? status; ears.onRemote(change) }
@@ -52,6 +53,13 @@ function make(slug, ears, begun = null) {
   const place = (e) => ({ position: e.position || null, inLine: e.inLine ?? null, estimateMs: e.estimateMs ?? null })
   /** A run that stands in the line or rests wants nothing, until it says so again. Events of before, told once more, don't count. */
   const forget = (e) => { if (!wish || wish.at > e.at) return false; wish = { ...wish, want: [] }; return true }
+  /** How long the steps that are left take at the pace of those so far. Null as long as that would be a guess. */
+  const toGo = ({ step, of, ms }) => {
+    if (!(step > 0) || !(of > step) || !(ms > 0)) return null
+    pace ??= { step, ms }
+    const took = ms - pace.ms, done = step - pace.step
+    return took > 2000 && done > 0 ? (took / done) * (of - step) : null
+  }
   const most = (run) => ({ memory: run?.memory ?? null, temperature: run?.temperature ?? null, ms: run?.ms ?? null })
 
   function hear(e) {
@@ -61,6 +69,7 @@ function make(slug, ears, begun = null) {
       case 'run.place': tell(place(e)); break
       case 'run.started':
         tell({ status: 'running', position: null, estimateMs: null, why: null, until: null })
+        pace = null
         if (e.attempt > 1 && !e.goesOn && drawn) { drawn = 0; known = -1; ears.onClear() }
         break
       case 'run.feed': { const { type, at, ...feed } = e; wish = e; tell({ feed }); sender?.want(feed); break }
@@ -68,9 +77,9 @@ function make(slug, ears, begun = null) {
       case 'run.progress': {
         const list = framesOf(e)
         drawn += list.length
-        tell({ status: ending ? 'stopping' : 'running', memory: e.memory ?? null, temperature: e.temperature ?? null, ms: e.ms ?? null })
+        tell({ status: ending ? 'stopping' : 'running', memory: e.memory ?? null, temperature: e.temperature ?? null, ms: e.ms ?? null, loads: !drawn, left: toGo(e) })
         if (e.pieces?.length) sender?.learned(e.pieces)
-        ears.onFrames(list, { old: e.step <= known })
+        if (list.length) ears.onFrames(list, { old: e.step <= known })
         break
       }
       case 'run.stopping': ending = true; sender?.stop(); sender = null; tell({ status: 'stopping', position: null }); break
