@@ -95,7 +95,7 @@ export default {
   hidden: [
     { name: 'The best wheat field is needed for maize', in: { wheat: [9, 9], maize: [10, 4], a: 1, b: 1 }, breaks: 'Planting wheat first and taking any of the equal fields. Then only 4 kilograms of maize are left.', catches: ['Wheat first, then maize'] },
     { name: 'The best maize field is needed for wheat', in: { wheat: [10, 1], maize: [3, 3], a: 1, b: 1 }, breaks: 'Planting maize first. Both fields are equal for it, but not for wheat.', catches: ['Maize first, then wheat'] },
-    { name: 'Neither order finds it', in: { wheat: [12, 4, 4], maize: [5, 5, 2], a: 2, b: 1 }, breaks: 'Trying both orders and keeping the better one. Here each of them ends with 18 in place of 21.', catches: ['The better one of both orders', 'Wheat first, then maize'] },
+    { name: 'Neither order finds it', in: { wheat: [12, 5, 4], maize: [6, 5, 2], a: 2, b: 1 }, breaks: 'Trying both orders and keeping the better one. Wheat first ends with 19 and maize first with 15, in place of 21.', catches: ['The better one of both orders', 'Wheat first, then maize'] },
     { name: 'One field is the best for both', in: { wheat: [6, 12], maize: [1, 7], a: 1, b: 1 }, breaks: 'Adding up the best wheat and the best maize. Both stand on the second field.', catches: ['Uses a field for both crops'] },
     { name: 'A small difference of large numbers', in: { wheat: [3, 12, 9], maize: [8, 4, 10], a: 1, b: 1 }, breaks: 'Going by the difference alone. The third field hardly prefers maize, but it brings more than the first.', catches: ['Goes by the difference alone'] },
     { name: 'Good fields that all want maize', in: { wheat: [3, 7, 2], maize: [8, 4, 9], a: 1, b: 1 }, breaks: 'Choosing the best fields first and the crops afterwards. Both good ones want maize, and one is forced into wheat.', catches: ['Chooses the best fields before the crops'] },
@@ -358,10 +358,7 @@ import java.util.*;
 
 class Solution {
   static long largestHarvest(int[] wheat, int[] maize, int a, int b) {
-    Integer[] byWheat = new Integer[wheat.length], byMaize = new Integer[wheat.length];
-    for (int i = 0; i < wheat.length; i++) byWheat[i] = byMaize[i] = i;
-    Arrays.sort(byWheat, (x, y) -> wheat[y] - wheat[x]);
-    Arrays.sort(byMaize, (x, y) -> maize[y] - maize[x]);
+    int[] byWheat = largestFirst(wheat), byMaize = largestFirst(maize);
     boolean[] used = new boolean[wheat.length];
     PriorityQueue<Integer> losses = new PriorityQueue<>();
     long total = 0;
@@ -389,6 +386,17 @@ class Solution {
       }
     }
     return total;                                        //@ end
+  }
+
+  // Harvest and field in one number: sorting those is much faster than sorting objects
+  static int[] largestFirst(int[] harvests) {
+    int n = harvests.length;
+    long[] keys = new long[n];
+    for (int i = 0; i < n; i++) keys[i] = (1000000L - harvests[i]) * n + i;
+    Arrays.sort(keys);
+    int[] order = new int[n];
+    for (int i = 0; i < n; i++) order[i] = (int) (keys[i] % n);
+    return order;
   }
 }
 `,
@@ -554,13 +562,14 @@ import java.util.*;
 class Solution {
   static long largestHarvest(int[] wheat, int[] maize, int a, int b) {
     int n = wheat.length;                                //@ sort
-    Integer[] order = new Integer[n];                    //@ sort
-    for (int i = 0; i < n; i++) order[i] = i;            //@ sort
-    Arrays.sort(order, (x, y) -> (wheat[y] - maize[y]) - (wheat[x] - maize[x]));   //@ sort
+    // Difference and field in one number: sorting those is much faster than sorting objects
+    long[] keys = new long[n];                           //@ sort
+    for (int i = 0; i < n; i++) keys[i] = (1000000L - wheat[i] + maize[i]) * n + i;   //@ sort
+    Arrays.sort(keys);                                   //@ sort
     int[] forWheat = new int[n], forMaize = new int[n];
     for (int i = 0; i < n; i++) {
-      forWheat[i] = wheat[order[i]];
-      forMaize[i] = maize[order[n - 1 - i]];
+      forWheat[i] = wheat[(int) (keys[i] % n)];
+      forMaize[i] = maize[(int) (keys[n - 1 - i] % n)];
     }
     long[] left = bestSums(forWheat, a), right = bestSums(forMaize, b);
     long best = 0;                                       //@ cut
