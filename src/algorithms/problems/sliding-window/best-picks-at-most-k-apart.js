@@ -54,9 +54,9 @@ export default {
     gives: 'int',
   },
   examples: [
-    { in: { days: [-1, 5, -9, 6, -7, -3, -2, 4, -6], k: 3 }, out: 13, why: 'The days 1, 3, 6 and 7 bring 5 + 6 − 2 + 4 = 13. From day 3 to day 7 it is too far, so she has to come once in between, and day 6 costs the least.' },
-    { in: { days: [3, -8, 2], k: 1 }, out: 3, why: 'With k = 1 she can’t leave out the 8 she loses. Coming only on day 0 is better than all three days.' },
-    { in: { days: [-4, -2, -7], k: 2 }, out: -2, why: 'Every day is a loss, but she has to come once. Day 1 costs the least.' },
+    { in: { days: [-1, 5, -9, 6, -7, -3, -2, 4, -6], k: 3 }, out: 13, why: 'Counted from 0, the days 1, 3, 6 and 7 bring 5 + 6 − 2 + 4 = 13. From day 3 to day 7 it is too far, so she has to come once in between, and day 6 costs the least.' },
+    { in: { days: [3, -8, 2], k: 1 }, out: 3, why: 'With k = 1 she can’t leave out the 8 she loses. Coming only on the first day is better than all three days.' },
+    { in: { days: [-4, -6, -2, -7, -3], k: 2 }, out: -2, why: 'Every day is a loss, but she has to come once. The third day costs the least.' },
   ],
   limits: [
     { is: '1 to 200,000 days', so: 'For each day, up to 200,000 earlier ones can be the day before it at the stall. Trying all pairs takes billions of steps.' },
@@ -73,7 +73,7 @@ export default {
     *steps({ days }) {
       const draw = (say, tone = {}, span = {}) => ({ say, days: { cells: days, tone, span } })
       yield draw('Nine days. Three of them bring something, the others cost.', { good: [1, 3, 7], bad: [0, 2, 4, 5, 6, 8] })
-      yield draw('From day 1 to day 3 it is two days. With k = 3 she may leave out the day between them.', { good: [1, 3], gone: [2] })
+      yield draw('Counted from 0, days 1 and 3 are two days apart. With k = 3 she may leave out the day between.', { good: [1, 3], gone: [2] })
       yield draw('From day 3 to day 7 it is four days. That is too long to stay away.', { bad: [3, 7], gone: [4, 5, 6] }, { 'too long': [3, 7] })
       yield draw('So she comes once in between. Day 6 costs only 2, the least of the three.', { good: [3, 7], now: [6], gone: [4, 5] })
       yield draw('Day 0 and day 8 only cost, and nobody asks for them. 5 + 6 − 2 + 4 = 13.', { good: [1, 3, 6, 7], gone: [0, 2, 4, 5, 8] })
@@ -81,11 +81,11 @@ export default {
   },
   hidden: [
     { name: 'One day with a loss', in: { days: [-5], k: 1 }, breaks: 'Staying at home for the whole season. She has to come once, so the answer is below zero.', catches: ['Stays at home all season'] },
-    { name: 'A bad day in front', in: { days: [-8, 3, 4], k: 3 }, breaks: 'Going on from a sum below zero. Beginning anew on day 1 is better.', catches: ['Drags old losses along'] },
-    { name: 'The best day is too far back', in: { days: [10, -9, -9, -9, 2], k: 2 }, breaks: 'Remembering the best sum so far without looking when it was. From day 0 to day 4 it is too long.', catches: ['Forgets how long she stayed away'] },
+    { name: 'A bad day in front', in: { days: [-8, 3, 4], k: 3 }, breaks: 'Going on from a sum below zero. Beginning anew on the second day is better.', catches: ['Drags old losses along'] },
+    { name: 'The best day is too far back', in: { days: [10, -9, -9, -9, 2], k: 2 }, breaks: 'Remembering the best sum so far without looking when it was. From the first 10 to the 2 at the end it is four days, and that is too long.', catches: ['Forgets how long she stayed away'] },
     { name: 'Exactly k days later', in: { days: [5, -9, -9, 4], k: 3 }, breaks: 'A window that is one day too short. Three days are allowed, so 5 and 4 go together.', catches: ['Comes back one day too early'] },
     { name: 'One day more than k', in: { days: [5, -9, -9, 8], k: 2 }, breaks: 'Counting the free days instead of the distance. With k = 2 only one day can be left out.', catches: ['Counts k free days'] },
-    { name: 'An early end', in: { days: [7, 3, -6, -6, -6], k: 2 }, breaks: 'Reading the answer at the last day. The best season ends on day 1.', catches: ['Reads the answer at the last day'] },
+    { name: 'An early end', in: { days: [7, 3, -6, -6, -6], k: 2 }, breaks: 'Reading the answer at the last day. The best season ends on the second day.', catches: ['Reads the answer at the last day'] },
     { name: 'Every single day', in: { days: [2, -1, 3, -9, 4, 1], k: 1 }, breaks: 'A queue that is empty with k = 1. Here it is the largest sum of neighbours: 4 + 1.', catches: ['Comes back one day too early', 'Forgets how long she stayed away'] },
     { name: 'k longer than the season', in: { days: [3, -1, 2, -4], k: 10 }, breaks: 'Reaching in front of the list. She may pick what she likes, so 3 and 2.' },
     { name: 'Largest size, short breaks', size: 200000, make: (r, n) => ({ days: r.ints(n, -10000, 5000), k: 4 }), breaks: 'Small slips that need many days: seasons break off and begin anew thousands of times.', catches: ['Forgets how long she stayed away', 'Counts k free days', 'Drags old losses along'] },
@@ -551,5 +551,5 @@ function bestSeason(days, k) {
     { q: 'Does she always come on all days with a gain between her first and her last one?', a: 'Yes. Coming on one more day never makes a distance longer, so a day that brings something can always be added. Only the losses have to be chosen with care, as bridges.' },
     { q: 'How do I find the days themselves?', a: 'Note for each day which day stood at the front of the queue when its entry was made. From the day with the largest sum follow these notes back until a season began anew.' },
   ],
-  related: ['largest-value-in-every-window', 'largest-sum-without-neighbours', 'cut-a-strip-into-few-even-pieces', 'largest-sum-of-k-neighbours'],
+  related: ['largest-value-in-every-window', 'largest-sum-without-neighbours', 'split-a-hike-into-few-even-stages', 'largest-sum-of-k-neighbours'],
 }
