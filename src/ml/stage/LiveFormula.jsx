@@ -60,10 +60,12 @@ function LiveFormula({ tex, signs, put, title, ghost = false, off = false }) {
       more()
     }
     fit()
-    if (ghost) return undefined
-    const see = new ResizeObserver(fit)
-    see.observe(el.parentElement); el.addEventListener('scroll', more, { passive: true })
-    return () => { see.disconnect(); el.removeEventListener('scroll', more) }
+    // On a first visit the fonts of the formulas may come after them, and then every width is another one, also that in one line.
+    const fonts = document.fonts, came = () => { if (loose) setLoose(false); else fit() }
+    fonts?.addEventListener?.('loadingdone', came)
+    const see = ghost ? null : new ResizeObserver(fit)
+    see?.observe(el.parentElement); el.addEventListener('scroll', more, { passive: true })
+    return () => { fonts?.removeEventListener?.('loadingdone', came); see?.disconnect(); el.removeEventListener('scroll', more) }
   }, [inside, ghost, loose])
   return (
     <div className="mls-formula" data-ghost={ghost || off || undefined} aria-hidden={ghost || off || undefined}>
