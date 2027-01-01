@@ -30,6 +30,7 @@ import {
   Tooltip as RTooltip,
 } from 'recharts'
 import { Button } from '../ui'
+import useQueryState from '../../hooks/useQueryState'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import '../../styles/picked.css'
 import DonutChart from './apis/charts/PieChart'
@@ -134,6 +135,7 @@ export default function DbExplorer() {
   const [tablesLoading, setTablesLoading] = useState(true)
   const [filter, setFilter]   = useState('')
   const [selected, setSelected] = useState(null)   // table name
+  const [wanted, setWanted] = useQueryState('table', '') // ?table=: another tab led here to look into this one
 
   const loadTables = async ({ refresh = false } = {}) => {
     setTablesLoading(true)
@@ -146,7 +148,7 @@ export default function DbExplorer() {
     const list = (data?.tables || []).slice().sort((a, b) => (b.rowCount || 0) - (a.rowCount || 0))
     setTables(list)
     // Auto-select the first table on initial load if none is selected.
-    if (!selected && list.length) setSelected(list[0].name)
+    if (!selected && list.length) setSelected(list.some((t) => t.name === wanted) ? wanted : list[0].name)
   }
   useEffect(() => { loadTables() }, [])      // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -191,6 +193,9 @@ export default function DbExplorer() {
     setPage(1)
     setOrderBy('')
   }
+  const pickTable = (name) => { if (wanted) setWanted(''); selectTable(name) }
+  // Led here while the tables are on show already.
+  useEffect(() => { if (wanted && wanted !== selected && tables.some((t) => t.name === wanted)) selectTable(wanted) }, [wanted]) // eslint-disable-line react-hooks/exhaustive-deps
   // Re-load rows whenever the selected table / pagination / order changes.
   useEffect(() => { loadRows() }, [selected, page, pageSize, orderBy, order])  // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -342,7 +347,7 @@ export default function DbExplorer() {
                   <li key={t.name}>
                     <Button
                       variant="bare" aria-pressed={active}
-                      onClick={() => selectTable(t.name)}
+                      onClick={() => pickTable(t.name)}
                       className="picked-glass !flex min-h-[44px] w-full items-center justify-between gap-2 !rounded-xl px-3 text-left text-ink-2 hover:bg-ink-1/[0.05] aria-pressed:text-ink-1"
                     >
                       <span className="font-mono text-[11px] min-w-0 flex items-center gap-1.5">
