@@ -101,7 +101,7 @@ export default {
       id: 'every-way-for-the-first-board',
       name: 'Every way for the first board',
       time: 'O(3ⁿ)', space: 'O(n²)',
-      cost: 'n is the number of boards. In the worst case, a fence in one colour, every further board makes three times as many calls. With 20 boards that is more than a thousand million.',
+      cost: 'n is the number of boards. In the worst case, a fence in one colour, every further board makes three times as many calls. With 20 boards that is more than a billion.',
       idea: [
         'Look only at the first board. Its stroke can be the very first one, because whatever follows may go over it.',
         'Either this stroke is made for this board alone, and the rest of the fence is painted without it. Or it goes on to a later board of the same colour. Then the boards between are painted over it, and the rest of the fence begins at that later board.',
