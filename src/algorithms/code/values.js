@@ -5,8 +5,9 @@
 // tree (level by level, null for a gap), list (a linked list, written as a list),
 // ring (a linked list whose last node leads back: { cells: [4, 7, 9], back: 1 }, null for an end).
 import { spell } from '../scene/words.js'
+import { typeOf } from './forms.js'
 
-export const typeOf = (type) => { const base = type.replace(/(\[\])+$/, ''); return { base, depth: (type.length - base.length) / 2 } }
+export { typeOf }
 const NUMBER = { int: 'whole number', long: 'whole number', double: 'number' }
 const NAMES = { int: 'whole number', long: 'whole number', double: 'number', bool: 'true or false', string: 'text', char: 'single letter', tree: 'tree', list: 'list of whole numbers', ring: 'linked list' }
 

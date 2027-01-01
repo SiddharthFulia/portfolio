@@ -4,24 +4,25 @@
 //
 //   program(lang, problem, code, inputs, { token })   for the sandbox and the tests
 //   program(lang, problem, code, inputs, { wants })   to save: prints answer and expected answer
-//   starter(lang, problem)                            an empty solution to fill in
 //
 // What such a program prints has to stay short. How it is written: code/room.js.
-import { spell } from '../scene/words.js'
-import { languageOf } from './languages.js'
+// Our own server does it in another way, with the inputs from outside: code/judged.js.
+// The page loads this file when somebody runs or saves something, not before.
+import cpp from './langs/cpp.js'
+import java from './langs/java.js'
+import js from './langs/js.js'
+import python from './langs/python.js'
 import { fieldsOf, given, isClass, snake, some, stays, verbCall, verbs } from './langs/shared.js'
 
 export { snake }
-export const program = (lang, problem, code, inputs, more = {}) => languageOf(lang).build({ problem, code, inputs, ...more })
-export const starter = (lang, problem) => languageOf(lang).starter(problem)
-export const canBuild = (lang) => !!languageOf(lang).build
-
-/** The node classes a solution may use, for the visitor to read. */
-export const helpers = (lang, problem) => { const l = languageOf(lang); return l.parts ? some(l, problem, ['tree', 'list']).trim() : '' }
+const BUILT = { python, js, java, cpp }
+export const builder = (lang) => BUILT[lang]
+export const canBuild = (lang) => lang in BUILT
+export const program = (lang, problem, code, inputs, more = {}) => BUILT[lang].build({ problem, code, inputs, ...more })
 
 /** For the languages that run in the browser: what to run first, the expression whose value is the answer, and one that names the argument which has changed and should not have. `apart`: all arguments are made before, so that only the call itself is measured. */
 export function expression(lang, problem, input, { apart = false } = {}) {
-  const l = languageOf(lang), all = given(l, problem, input), args = all.join(', '), own = lang === 'python' ? snake : (x) => x
+  const l = BUILT[lang], all = given(l, problem, input), args = all.join(', '), own = lang === 'python' ? snake : (x) => x
   const same = apart && !isClass(problem) ? fieldsOf(problem).map(([k]) => k) : stays(problem)
   if (same.length) {
     const keys = fieldsOf(problem).map(([k]) => k), held = (k) => `${k}__`, list = `[${same.map((k) => held(k)).join(', ')}]`, names = JSON.stringify(same)
@@ -35,14 +36,7 @@ export function expression(lang, problem, input, { apart = false } = {}) {
   return [lang === 'python' ? `it__ = ${problem.call.name}(${args})` : `var it__ = new ${problem.call.name}(${args})`, `[${list}]`]
 }
 /** The node classes and the converters that such an expression needs. */
-export const support = (lang, problem) => some(languageOf(lang), problem, ['tree', 'treeOf', 'list', 'listOf', 'ringOf', 'plain'])
-
-/** How a call reads for a person: nums = [3, 8], target = 11. For a class what it is made with, then the calls: room = 3: put(5), get(). */
-export function spoken(problem, input) {
-  const fields = Object.entries(problem.call.takes).filter(([, t]) => t.type !== 'calls').map(([k]) => `${k} = ${spell(input[k])}`).join(', ')
-  if (!isClass(problem)) return fields
-  return `${fields && `${fields}: `}${verbs(problem, input).map(([verb, ...args]) => `${verb}(${args.map(spell).join(', ')})`).join(', ')}`
-}
+export const support = (lang, problem) => some(BUILT[lang], problem, ['tree', 'treeOf', 'list', 'listOf', 'ringOf', 'plain'])
 
 /** Reads what the sandbox printed (code/room.js):
     { begun, results: [{ out, ms } | { mark, long, ms } | { changed, ms } | { error, kind, line, ms } | null], printed, lost } */

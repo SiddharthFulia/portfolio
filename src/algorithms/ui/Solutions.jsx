@@ -14,7 +14,7 @@ import { Columns2, Download, Pencil, Shuffle, SlidersHorizontal } from 'lucide-r
 import { Button } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { LANGUAGES, languageOf, withoutMarks } from '../code/languages.js'
-import { slowIn } from '../code/tests.js'
+import { savedFile } from '../code/save.js'
 import { dice, problemWith } from '../code/values.js'
 import { MOST_STEPS, runSteps } from '../scene/run.js'
 import { spell } from '../scene/words'
@@ -56,23 +56,38 @@ export function useWalk(problem, way, lang, on) {
     setChosen({ key: 'own', input }); setWrong(null)
     return true
   }
-  const random = () => take('random', problem.random(dice(1 + Math.floor(Math.random() * 1e6))))
-  return { problem, way, player, answer, shown, text, lit: sets[player.i] ?? [], sets, key, drawable, texts, wrong, take, own, random, type: (t) => { setTexts(t); setWrong(null) } }
-}
 
 const inputName = (key) => (/^\d+$/.test(key) ? `Sample ${+key + 1}` : key === 'random' ? 'Random' : 'Your own')
 function InputOf({ walk, onDone }) {
   const { problem, key, drawable, texts, wrong, take, own, random, type } = walk
   return (
-    <>
-      <CategoryRail
-        label="Input of the drawing" small value={key} options={[...drawable.map(([, i]) => i), ...(/^\d+$/.test(key) ? [] : [key])].map((k) => ({ key: String(k), label: inputName(String(k)) }))}
-        onChange={(k) => /^\d+$/.test(k) && take(k, problem.examples[+k].in)}
-      />
-      <Fields problem={problem} texts={texts} onChange={type} wrong={wrong} onEnter={() => own() && onDone?.()}>
-        <div className="alg-tools"><Button htmlType="submit" className="!min-h-[48px]">Show this</Button><Button className="!min-h-[48px]" icon={<Shuffle size={17} />} onClick={random}>Random</Button></div>
-      </Fields>
-    </>
+    <div className="alg-bench">
+      <div className="alg-both">
+        <div className="alg-left">
+          <Stage player={player} views={way.views} strip={<CodeStrip code={text} lang={shown} lit={lit} sets={sets} />} />
+          <p className="alg-answer" data-on={player.i === player.last || undefined}>Answer <b>{spell(answer)}</b></p>
+        </div>
+        <div className="alg-right">
+          <div className="alg-bar"><CategoryRail label="Language of the code" options={LANGUAGES.filter((l) => way.code[l.id]).map((l) => ({ key: l.id, label: l.name }))} value={shown} onChange={onLang} small /></div>
+          <CodeView code={text} lang={shown} lit={lit} label={`${way.name} in ${languageOf(shown).name}`} />
+          <div className="alg-tools">
+            <CopyButton text={() => text} />
+            <Button className="!min-h-[44px]" icon={<Download size={17} />} onClick={async () => saveFile(`${shown === 'java' ? 'Main' : `${problem.slug}-${way.id}`}.${languageOf(shown).ext}`, await savedFile(shown, problem, text))} title="A file that runs the samples">Download</Button>
+            {languageOf(shown).runs && <Button className="!min-h-[44px]" icon={<Pencil size={16} />} onClick={() => onOpen(text, shown)}>Open in the editor</Button>}
+          </div>
+        </div>
+      </div>
+      <div className="alg-input">
+        <h4>Input of the drawing</h4>
+        <CategoryRail
+          label="Input of the drawing" small value={chosen.key} options={[...drawable.map(([, i]) => ({ key: String(i), label: `Sample ${i + 1}` })), ...(chosen.key === 'random' ? [{ key: 'random', label: 'Random' }] : []), ...(chosen.key === 'own' ? [{ key: 'own', label: 'Your own' }] : [])]}
+          onChange={(k) => /^\d+$/.test(k) && take(k, examples[+k].in)}
+        />
+        <Fields problem={problem} texts={texts} onChange={(t) => { setTexts(t); setWrong(null) }} wrong={wrong} onEnter={own}>
+          <div className="alg-tools"><Button htmlType="submit" className="!min-h-[48px]">Show this</Button><Button className="!min-h-[48px]" icon={<Shuffle size={17} />} onClick={() => take('random', problem.random(dice(1 + Math.floor(Math.random() * 1e6))))}>Random</Button></div>
+        </Fields>
+      </div>
+    </div>
   )
 }
 

@@ -6,9 +6,16 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, CornerDownLeft, Download, IndentIncrease, Play, RotateCcw, Square, Undo2 } from 'lucide-react'
 import { Button } from '../../components/ui'
-import { languageOf } from '../code/languages.js'
-import { helpers, starter } from '../code/programs.js'
-import { countTests, testsOf } from '../code/tests.js'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
+import { still } from '../../components/redesign/motion'
+import { useMedia } from '../../components/swarm/lib/hooks'
+import { LANGUAGES, languageOf } from '../code/languages.js'
+import { savedFile } from '../code/save.js'
+import { spoken } from '../code/spoken.js'
+import { helpers, starter } from '../code/starters.js'
+import { countTests, inputOf, testsOf } from '../code/tests.js'
+import { faultSaid, judge } from '../run/judge.js'
+import { dropPython } from '../run/here.js'
 import { LIMITS } from '../run/limits.js'
 import CodeView from './CodeView'
 import { USUAL, deskNow, keepDesk } from './desk.js'
@@ -167,10 +174,10 @@ export default memo(function Panel({ problem, lang, onLang, open, given, lead, d
   return (
     <div className="alg-panel" style={{ '--low': low }}>
       <div className="alg-bar">
-        <div className="alg-tools">{lead}<LangPicker lang={lang} langs={langs} onLang={onLang} version={version} versions={versions} onVersion={(v) => setPicked({ ...picked, [lang]: v })} /></div>
-        <div className="alg-tools alg-small">
-          <CopyButton text={() => now.code} title="Copy the code" />
-          <Button className="!min-h-[44px]" icon={<Download size={17} />} onClick={download} title="A file that runs the samples">Download</Button>
+        <CategoryRail label="Language" options={RUNS.map((l) => ({ key: l.id, label: l.name }))} value={lang} onChange={onLang} small />
+        <div className="alg-tools">
+          <CopyButton text={() => code} title="Copy the code" />
+          <Button className="!min-h-[44px]" icon={<Download size={17} />} onClick={async () => saveFile(`${lang === 'java' ? 'Main' : slug}.${languageOf(lang).ext}`, await savedFile(lang, problem, code))} title="A file that runs the samples">Download</Button>
           {before !== null
             ? <Button variant="tonal" className="!min-h-[44px]" icon={<Undo2 size={17} />} onClick={() => write(before)} title="Bring mine back">Bring mine back</Button>
             : <Button className="!min-h-[44px]" icon={<RotateCcw size={17} />} disabled={code === empty} onClick={() => write(empty, code)} title="Back to the empty solution">Reset</Button>}

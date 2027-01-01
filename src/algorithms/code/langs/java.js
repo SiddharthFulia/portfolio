@@ -1,10 +1,8 @@
+import { FORMS } from '../forms.js'
 import { ROOM, howOf } from '../room.js'
 import { fieldsOf, given, inner, isClass, isNode, isVoid, json, real, some, stays, typeOf, verbCall, verbs } from './shared.js'
 
-const TYPES = { int: 'int', long: 'long', double: 'double', bool: 'boolean', string: 'String', char: 'char', tree: 'TreeNode', list: 'ListNode', ring: 'ListNode' }
-const EMPTY = { int: '0', long: '0', double: '0', bool: 'false', string: '""', char: "' '", tree: 'null', list: 'null', ring: 'null' }
-const type = (t) => { const { base, depth } = typeOf(t); return TYPES[base] + '[]'.repeat(depth) }
-const blank = (t) => { const { base, depth } = typeOf(t); return depth ? `new ${TYPES[base]}[0]${'[]'.repeat(depth - 1)}` : EMPTY[base] }
+const F = FORMS.java, type = F.type
 
 // The sandbox starts the first class of the file, so Main has to stand before the
 // solution. It goes behind the last import on the same line: no line moves.
@@ -110,8 +108,8 @@ const self = {
     if (base === 'tree') return `Page.tree(Page.holes(${list(steps.gone)}, ${all}))`
     if (base === 'list') return `Page.list(Page.holes(null, ${all}))`
     if (base === 'ring') return `Page.ring(${v.back ?? -1}, (int[]) Page.row(int.class, ${all}, 0, ${v.cells.length}))`
-    const of = base === 'string' ? 'char' : TYPES[base]
-    if (steps.wide) return `(${type(t)}) Page.rows(new ${TYPES[base]}[${v.length}]${'[]'.repeat(depth - 1)}, ${of}.class, ${list(steps.wide)}, ${all})`
+    const of = base === 'string' ? 'char' : F.type(base)
+    if (steps.wide) return `(${type(t)}) Page.rows(new ${F.type(base)}[${v.length}]${'[]'.repeat(depth - 1)}, ${of}.class, ${list(steps.wide)}, ${all})`
     return base === 'string' ? `new String((char[]) Page.row(char.class, ${all}, 0, ${v.length}))` : `(${type(t)}) Page.row(${of}.class, ${all}, 0, ${v.length})`
   },
   parts: {
@@ -153,8 +151,8 @@ const self = {
     return all;
   }
 `,
-    tree: 'class TreeNode {\n  int value;\n  TreeNode left, right;\n  TreeNode(int value) { this.value = value; }\n}\n',
-    list: 'class ListNode {\n  int value;\n  ListNode next;\n  ListNode(int value) { this.value = value; }\n  ListNode(int value, ListNode next) { this.value = value; this.next = next; }\n}\n',
+    tree: F.tree,
+    list: F.list,
     treeOf: `  static TreeNode tree(Integer... values) {
     if (values.length == 0) return null;
     java.util.List<TreeNode> waiting = new java.util.ArrayList<>();
@@ -255,12 +253,6 @@ const self = {
     Page.end();`
     const pick = wants ? '' : `  static Object run(int i) {\n    switch (i) {\n${inputs.map((_, i) => `      case ${i}: return run${i}();`).join('\n')}\n      default: return null;\n    }\n  }\n`
     return `${mainFirst(code)}\n\n// ── ${wants ? 'Runs the examples' : 'Added by the page'} ──\n${some(self, problem, ['tree', 'list'])}class Page {\n${some(self, problem, ['treeOf', 'listOf', 'ringOf'])}${same.length ? self.parts.keep : ''}${each.some((e) => e.includes('Page.many(')) ? self.parts.many + (each.some((e) => e.includes('Page.holes(')) ? self.parts.treeMany : '') : ''}  static String show(Object x) {\n${some(self, problem, ['treeShow', 'listShow', 'show'])}  }\n${wants ? '' : tell(token, room, inputs.length, howOf(problem))}}\n\nclass Runs {\n${each.join('\n')}\n${pick}\n  public static void main(String[] args) {\n${main}\n  }\n}\n`
-  },
-  starter(problem) {
-    const { call } = problem, list = (of) => of.map(([k, t]) => `${type(t)} ${k}`).join(', ')
-    if (!isClass(problem)) return `import java.util.*;\n\nclass Solution {\n  static ${type(call.gives)} ${call.name}(${list(fieldsOf(problem))}) {\n    // your code\n    return ${blank(call.gives)};\n  }\n}`
-    const does = Object.entries(call.does).map(([verb, { takes = {}, gives = 'void' }]) => `  ${gives === 'void' ? 'void' : type(gives)} ${verb}(${list(Object.entries(takes))}) {${gives === 'void' ? ' ' : ` return ${blank(gives)}; `}}`)
-    return `import java.util.*;\n\nclass ${call.name} {\n  ${call.name}(${list(fieldsOf(problem))}) {\n    // your code\n  }\n${does.join('\n')}\n}`
   },
 }
 export default self

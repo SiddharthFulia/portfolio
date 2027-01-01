@@ -8,7 +8,8 @@
 //
 // status  right · wrong · slow · error · loud (printed too much) · skipped
 import { languageOf, withoutMarks } from '../code/languages.js'
-import { isRight, testsFor } from '../code/tests.js'
+import { isRight } from '../code/tests.js'
+import { testsFor } from '../code/fit.js'
 import { canMark } from '../code/room.js'
 import { runHere } from './here.js'
 import { runThere } from './server.js'

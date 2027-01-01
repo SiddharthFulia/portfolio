@@ -1,21 +1,17 @@
+import { FORMS } from '../forms.js'
 import { fieldsOf, given, inner, isClass, isNode, json, some, typeOf, verbCall, verbs } from './shared.js'
 
-const EMPTY = { int: '0', long: '0', double: '0', bool: 'false', string: '""', char: '""', tree: 'null', list: 'null', ring: 'null' }
-const blank = (t) => { const { base, depth } = typeOf(t); return depth ? '[]' : EMPTY[base] }
-
+const F = FORMS.js
 const self = {
   id: 'js', name: 'JavaScript', ext: 'js', runs: 'here', note: '//',
-  type: (t) => t,
+  type: F.type,
   value(t, v) {
     if (!isNode(t)) return json(v)
     if (typeOf(t).depth) return `[${v.map((x) => self.value(inner(t), x)).join(', ')}]`
     return t === 'ring' ? `ringOf(${json(v.cells)}, ${v.back})` : `${t}Of(${json(v)})`
   },
   parts: {
-    tree: `class TreeNode {
-  constructor(value, left = null, right = null) { this.value = value; this.left = left; this.right = right }
-}
-`,
+    tree: F.tree,
     treeOf: `function treeOf(values) {
   const nodes = values.map((v) => (v === null ? null : new TreeNode(v))), waiting = nodes.slice(0, 1)
   let i = 1
@@ -26,10 +22,7 @@ const self = {
   return nodes[0] ?? null
 }
 `,
-    list: `class ListNode {
-  constructor(value, next = null) { this.value = value; this.next = next }
-}
-`,
+    list: F.list,
     listOf: `function listOf(values) {
   return values.reduceRight((next, v) => new ListNode(v, next), null)
 }
@@ -62,12 +55,6 @@ const self = {
       return `console.log("Example ${i + 1}:", JSON.stringify(plain(${call})), " expected", ${json(json(wants[i]))})`
     })
     return `${some(self, problem, ['tree', 'list'])}${code}\n\n// ── Runs the examples ──\n${some(self, problem, ['treeOf', 'listOf', 'ringOf', 'plain'])}${body.join('\n')}\n`
-  },
-  starter(problem) {
-    const { call } = problem, list = (of) => of.map(([k]) => k).join(', ')
-    if (!isClass(problem)) return `function ${call.name}(${list(fieldsOf(problem))}) {\n  // your code\n  return ${blank(call.gives)};\n}`
-    const does = Object.entries(call.does).map(([verb, { takes = {}, gives = 'void' }]) => `  ${verb}(${list(Object.entries(takes))}) {${gives === 'void' ? '' : `\n    return ${blank(gives)};\n  `}}`)
-    return `class ${call.name} {\n  constructor(${list(fieldsOf(problem))}) {\n    // your code\n  }\n${does.join('\n')}\n}`
   },
 }
 export default self

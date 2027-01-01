@@ -1,10 +1,9 @@
+import { FORMS } from '../forms.js'
 import { ROOM, howOf } from '../room.js'
 import { fieldsOf, given, inner, isClass, isNode, isVoid, json, real, some, stays, typeOf, verbCall, verbs } from './shared.js'
 
-const TYPES = { int: 'int', long: 'long long', double: 'double', bool: 'bool', string: 'string', char: 'char', tree: 'TreeNode*', list: 'ListNode*', ring: 'ListNode*' }
-const EMPTY = { int: '0', long: '0', double: '0', bool: 'false', string: '""', char: "' '", tree: 'nullptr', list: 'nullptr', ring: 'nullptr' }
-const type = (t, std = '') => { const { base, depth } = typeOf(t); return `${std}vector<`.repeat(depth) + (base === 'string' ? std : '') + TYPES[base] + '>'.repeat(depth) }
-const blank = (t) => { const { base, depth } = typeOf(t); return depth ? '{}' : EMPTY[base] }
+const F = FORMS.cpp
+const type = (t, std = '') => { const { base, depth } = typeOf(t); return `${std}vector<`.repeat(depth) + (base === 'string' ? std : '') + F.type(base) + '>'.repeat(depth) }
 
 // What goes out of the sandbox, see code/room.js. The solution writes to std::cout and
 // std::cerr of its own, and what C functions such as printf write goes to a small file.
@@ -132,8 +131,8 @@ template <class T> std::vector<T> rows(const std::vector<long long>& wide, const
   return all;
 }
 `,
-    tree: 'struct TreeNode {\n  int value;\n  TreeNode *left = nullptr, *right = nullptr;\n  TreeNode(int value) : value(value) {}\n};\n',
-    list: 'struct ListNode {\n  int value;\n  ListNode *next = nullptr;\n  ListNode(int value, ListNode* next = nullptr) : value(value), next(next) {}\n};\n',
+    tree: F.tree,
+    list: F.list,
     treeOf: `TreeNode* treeOf(std::vector<int> values) {
   if (values.empty()) return nullptr;
   std::vector<TreeNode*> waiting{new TreeNode(values[0])};
@@ -243,13 +242,6 @@ int main() {
 ${main}
 }
 `
-  },
-  starter(problem) {
-    const { call } = problem, heavy = (t) => typeOf(t).depth || typeOf(t).base === 'string'
-    const list = (of) => of.map(([k, t]) => `${heavy(t) ? `const ${type(t)}&` : type(t)} ${k}`).join(', ')
-    if (!isClass(problem)) return `#include <bits/stdc++.h>\nusing namespace std;\n\n${type(call.gives)} ${call.name}(${list(fieldsOf(problem))}) {\n  // your code\n  return ${blank(call.gives)};\n}`
-    const does = Object.entries(call.does).map(([verb, { takes = {}, gives = 'void' }]) => `  ${gives === 'void' ? 'void' : type(gives)} ${verb}(${list(Object.entries(takes))}) {${gives === 'void' ? ' ' : ` return ${blank(gives)}; `}}`)
-    return `#include <bits/stdc++.h>\nusing namespace std;\n\nclass ${call.name} {\n public:\n  ${call.name}(${list(fieldsOf(problem))}) {\n    // your code\n  }\n${does.join('\n')}\n};`
   },
 }
 export default self

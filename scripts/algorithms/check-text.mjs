@@ -2,7 +2,7 @@
 // right size, with names that exist, and written the way this site writes?
 import { SECTION_BY_ID, LEVELS, TECHNIQUES } from '../../src/algorithms/sections.js'
 import { LANGUAGES, STANDARD, withoutMarks } from '../../src/algorithms/code/languages.js'
-import { snake } from '../../src/algorithms/code/programs.js'
+import { snake } from '../../src/algorithms/code/forms.js'
 import { typeOf } from '../../src/algorithms/code/values.js'
 import { checkViews } from '../../src/algorithms/scene/check.js'
 import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'

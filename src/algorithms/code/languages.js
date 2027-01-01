@@ -1,17 +1,23 @@
-// The languages a solution can come in. One that runs is a file in langs/ and a
-// line here; what a file has to offer is written in langs/shared.js.
-import cpp from './langs/cpp.js'
-import java from './langs/java.js'
-import js from './langs/js.js'
-import python from './langs/python.js'
-
+// The languages a solution can come in, as the page knows them before anything runs.
+//
+//   runs    "here" in the visitor's browser too, "server" only on a server
+//   note    how a comment begins
+//
+// How a task looks in each: code/forms.js and code/starters.js. What runs it: langs/ and
+// judge/. Which versions there are is up to the server: run/languages.js.
 export const LANGUAGES = [
-  python, js, java, cpp,
-  // To read and copy only, until each has a file of its own
-  { id: 'c', name: 'C', ext: 'c', note: '//' },
-  { id: 'go', name: 'Go', ext: 'go', note: '//' },
-  { id: 'rust', name: 'Rust', ext: 'rs', note: '//' },
+  { id: 'python', name: 'Python', ext: 'py', runs: 'here', note: '#' },
+  { id: 'js', name: 'JavaScript', ext: 'js', runs: 'here', note: '//' },
+  { id: 'java', name: 'Java', ext: 'java', runs: 'server', note: '//' },
+  { id: 'cpp', name: 'C++', ext: 'cpp', runs: 'server', note: '//' },
+  { id: 'c', name: 'C', ext: 'c', runs: 'server', note: '//' },
+  { id: 'ts', name: 'TypeScript', ext: 'ts', runs: 'server', note: '//' },
+  { id: 'csharp', name: 'C#', ext: 'cs', runs: 'server', note: '//' },
+  { id: 'kotlin', name: 'Kotlin', ext: 'kt', runs: 'server', note: '//' },
+  { id: 'go', name: 'Go', ext: 'go', runs: 'server', note: '//' },
+  { id: 'rust', name: 'Rust', ext: 'rs', runs: 'server', note: '//' },
 ]
+/** The languages in which every solution of the library is written. */
 export const STANDARD = ['python', 'js', 'java', 'cpp']
 export const languageOf = (id) => LANGUAGES.find((l) => l.id === id)
 
