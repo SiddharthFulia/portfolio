@@ -70,6 +70,8 @@ export default {
     { name: 'A crowded week that begins late', in: { days: [1, 6, 7, 8, 9, 12], prices: [2, 6, 20] } },
     { name: 'A single day with a cheap week', in: { days: [5, 6, 7, 20], prices: [4, 3, 11] } },
     { name: 'The last possible day', in: { days: [1, 1000000], prices: [1000, 1000, 1000] } },
+    { name: 'A month beats two weeks', in: { days: [1, 2, 4, 6, 8, 9], prices: [5, 6, 9] } },
+    { name: 'A single day before a crowded week', in: { days: [1, 6, 7, 8, 12], prices: [3, 8, 12] } },
   ],
   large: [1000, 100000],
   random(r, n = null) {

@@ -59,6 +59,7 @@ export default {
     { name: 'Equal towers in the middle', in: { towers: [1, 3, 3, 3, 8] } },
     { name: 'The same height, alone and second', in: { towers: [2, 1, 2] } },
     { name: 'Ten pairs, 1,024 strips', in: { towers: range(0, 10).flatMap((k) => [2 * k + 1, 2 * k]) } },
+    { name: 'Lowest and highest, twice the highest', in: { towers: [0, 1000000, 1000000] } },
   ],
   large: [500, 5000],
   random(r, n = null) {

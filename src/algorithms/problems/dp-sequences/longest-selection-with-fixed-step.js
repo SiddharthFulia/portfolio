@@ -61,6 +61,7 @@ export default {
     { name: 'Down to zero', in: { numbers: [1000, 40, 0, 20], step: -1000 } },
     { name: 'A step of a thousand', in: { numbers: [500, 1500, 700, 2500], step: 1000 } },
     { name: 'All equal and step 0', in: { numbers: [6, 6, 6, 6], step: 0 } },
+    { name: 'Downwards by a thousand', in: { numbers: [100000, 99000, 98000], step: -1000 } },
   ],
   large: [1000, 20000],
   random(r, n = null) {
