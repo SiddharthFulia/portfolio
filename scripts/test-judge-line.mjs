@@ -37,7 +37,8 @@ const be = createServer(async (q, r) => {
   const no = ({ status = 503, ...more }) => json(status, { status: false, ...more })
   if (path.startsWith('/judge') && play.old) { r.writeHead(404, cors); return r.end('<h1>Not here</h1>') }
   if (path === '/judge/languages') return json(200, { status: true, data: play.languages ?? ALL })
-  if (path === '/judge/runs') return play.refuse ? no(play.refuse) : json(202, { status: true, data: { id: 'R'.repeat(22), position: play.at ?? 2, estimateMs: 4000 } })
+  const refused = typeof play.refuse === 'function' ? play.refuse(body && JSON.parse(body)) : play.refuse
+  if (path === '/judge/runs') return refused ? no(refused) : json(202, { status: true, data: { id: 'R'.repeat(22), position: play.at ?? 2, estimateMs: 4000 } })
   if (q.method === 'DELETE') return json(200, { status: true, data: { stopped: true } })
   if (path.startsWith('/judge/runs/')) {
     const after = +new URL(path, 'http://x').searchParams.get('after') || 0, turn = (play.streams = (play.streams ?? 0) + 1)
@@ -109,7 +110,7 @@ if (!THERE) {
   say(r.out.verdict === 'wrong' && r.out.id === 'K1' && r.out.where === 'server' && r.out.passed === 1 && r.out.total === 3 && r.out.compileMs === 1500 && Math.abs(r.out.memory - 12) < 0.01 && r.out.tests[0].printed === 'hello', 'the result', `${JSON.stringify({ ...r.out, tests: r.out.tests[0] }).slice(0, 700)} ${r.verdict}, ${r.out.memory} MB, ${Math.round(r.ms)} ms`)
   say(r.seen.length === 2 && r.seen[1][1].status === 'wrong' && r.seen[1][1].input === undefined && r.seen[0][1].input !== undefined && r.seen[0][2] === 3, 'tests come one after the other, hidden ones without input')
   const sent = log.find((x) => x.method === 'POST')
-  say(sent.key?.length >= 24 && sent.player === '1' && JSON.stringify(Object.keys(sent.body).sort()) === '["code","kind","lang","slug","version"]' && sent.body.version === 'rust-old' && !log.some((x) => x.path.includes('fn')), 'what is sent', JSON.stringify(sent.body))
+  say(sent.key?.length >= 24 && sent.player === '1' && JSON.stringify(Object.keys(sent.body).sort()) === '["code","kind","lang","slug","state","version"]' && sent.body.version === 'rust-old' && !log.some((x) => x.path.includes('fn')), 'what is sent', JSON.stringify(sent.body))
 
   r = await press({ lang: 'c', kind: 'run', own: [{ name: 'Own 4', input: { nums: [1, 2], target: 3 } }], code: 'int x;' })
   const own = log.find((x) => x.method === 'POST').body
@@ -159,6 +160,22 @@ if (!THERE) {
   say(r.out.verdict === null && /not your code/.test(r.said) && r.lines.length === 2, 'the server could not finish it', r.said)
   r = await press({ lang: 'js', kind: 'submit', code: JS })
   say(r.out.verdict === 'accepted' && r.out.where === 'here' && r.lines.at(-1).again, 'the same with JavaScript: the browser does it')
+  // Page and server have different versions of a question. The server of this test counts the state as the real one does.
+  const OTHER = { status: 409, code: 'QUESTION', message: "This question is not the same on the page and on the server right now. Please load the page again. If that doesn't help, try again in a few minutes." }
+  const { stateOf } = await import('../src/algorithms/code/state.js'), { default: ours } = await import('../src/algorithms/problems/hashing/pair-with-given-sum.js')
+  const has = (there) => (body) => (!there || body.state !== stateOf(there, body.lang) ? OTHER : null)
+  play = { refuse: has(ours), events: () => usual }
+  r = await press({ lang: 'rust', kind: 'submit', code: 'x' })
+  say(r.out.where === 'server' && r.out.verdict === 'wrong' && /^\w+\.1000\.256$/.test(log.find((x) => x.method === 'POST').body.state), 'the same question on both sides', log.find((x) => x.method === 'POST').body.state)
+  const CASES = { 'the server has a newer one': { refuse: has({ ...ours, examples: ours.examples.slice(1) }) }, 'the page has a newer one': { refuse: has({ ...ours, time: 3000 }) }, 'the server does not know it': { refuse: has(null) }, 'it changed while the press waited': { events: () => [{ type: 'queued', position: 1, estimateMs: 900 }, 40, { seq: 1999, type: 'failed', code: OTHER.code, message: OTHER.message }] } }
+  for (const [name, now] of Object.entries(CASES)) {
+    play = now
+    for (const [lang, code] of [['js', JS], ['rust', 'x'], ['cpp', 'x']]) {
+      r = await press({ lang, kind: 'submit', code })
+      if (lang === 'js') say(r.out.verdict === 'accepted' && r.out.where === 'here' && !r.out.fault && r.out.total > 8 && r.out.instead === 'The page and our server have different versions of this question right now.', `${name}: JavaScript runs in the browser`, `${r.out.passed} of ${r.out.total}`)
+      else say(r.out.verdict === null && r.said === OTHER.message && r.out.where === null, `${name}: ${lang} is told so`, lang === 'rust' ? r.said.slice(0, 74) : '')
+    }
+  }
   play = { gone: true }
   r = await press({ lang: 'rust', kind: 'submit', code: 'x' })
   say(r.said.startsWith('This run is not here any more.') && r.ms < 1500, 'the run is gone', r.said)

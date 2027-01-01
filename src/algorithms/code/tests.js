@@ -23,7 +23,7 @@ const seedOf = (name) => { let h = 7; for (const c of name) h = (Math.imul(h, 31
 
 // Files written before `hidden` say the same in `cases` and `large`, without sentences.
 const sizes = (name, n, make) => ({ name: `${name}, size ${n.toLocaleString('en-US')}`, size: n, make })
-const hiddenOf = ({ hidden, cases = [], large = [], worst }) => hidden ?? [...cases, ...large.flatMap((n) => [sizes('Random', n, 'random'), ...(worst ? [sizes('Hardest', n, 'worst')] : [])])]
+export const hiddenOf = ({ hidden, cases = [], large = [], worst }) => hidden ?? [...cases, ...large.flatMap((n) => [sizes('Random', n, 'random'), ...(worst ? [sizes('Hardest', n, 'worst')] : [])])]
 
 function made(problem, { name, size, make }) {
   const by = make === 'worst' ? (_, n) => problem.worst(n) : make === 'random' ? problem.random : make

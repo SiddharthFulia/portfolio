@@ -83,6 +83,7 @@ function atFirst({ fault, results, ...out }) {
 
 /* ── The ways a press can go ── */
 const NOT_THERE = new Set(['OLD', 'NOT_READY', 'AWAY'])
+const OTHER = 'The page and our server have different versions of this question right now.'
 const INPUT = new Set(['VALIDATION', 'CLIENT_KEY', 'INPUT']) // it would be refused again
 
 export async function judge({ lang, version, problem, code, kind = 'run', own = [], only, open = false, signal, onTest, onLoad, onLine }) {
@@ -139,7 +140,7 @@ export async function judge({ lang, version, problem, code, kind = 'run', own = 
     if (!e?.code) throw e
     if (e.code === 'NOT_READY' || e.code === 'OLD') notReady()
     const instead = e.message
-    if (inBrowser && !INPUT.has(e.code)) return byHere({ instead })
+    if (inBrowser && !INPUT.has(e.code)) return byHere({ instead: e.code === 'QUESTION' ? OTHER : instead })
     if (STANDARD.includes(lang) && NOT_THERE.has(e.code)) return byService({ instead })
     return no({ fault: e.code === 'AWAY' && navigator.onLine === false ? 'offline' : e.code === 'AWAY' || e.code === 'OLD' ? 'away' : 'refused', text: instead, wait: e.retryAfterMs / 1000 || 0 })
   }

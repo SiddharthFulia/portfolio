@@ -5,6 +5,7 @@
 //
 // Throws a JudgeError when nothing came of it. `tests` are those of the page: what the server
 // says about a test is put to what the page knows of it.
+import { stateOf } from '../code/state.js'
 import { cancel, follow, JudgeError, order } from './line.js'
 
 const MB = 1048576, SAVED = 2000 // ms to wait for the name in the history
@@ -25,7 +26,7 @@ function told(known, t, open) {
 export async function onServer({ problem, lang, version, code, kind, tests, only, open, limits, signal, onTest, onLine }) {
   const own = tests.filter((t) => t.group === 'own'), others = tests.filter((t) => t.group !== 'own')
   const given = await order({
-    slug: problem.slug, lang, ...(version && { version }), code, kind: only ? 'run' : kind, ...(open && { open: true }),
+    slug: problem.slug, state: stateOf(problem, lang), lang, ...(version && { version }), code, kind: only ? 'run' : kind, ...(open && { open: true }),
     ...(only && { only: others.map((t) => t.from ?? t.name) }), ...(own.length && { own: own.map((t) => t.input) }),
   }, signal)
   const stop = () => cancel(given.id)
