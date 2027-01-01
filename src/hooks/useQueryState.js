@@ -16,9 +16,10 @@ import { useSearchParams } from 'react-router-dom'
  *   serialize fn(value)  → string          default: String
  *   allowed:  [val, ...] whitelist         (rejects unknown URL values, falls back to default)
  *   replace:  bool, use replaceState       default: true (no history pile-up)
+ *   drops:    name of another param that goes out of the URL with the old value
  */
 export default function useQueryState(key, defaultValue, opts = {}) {
-  const { parse = (s) => s, serialize = (v) => String(v), allowed, replace = true } = opts
+  const { parse = (s) => s, serialize = (v) => String(v), allowed, replace = true, drops = '' } = opts
   const [searchParams, setSearchParams] = useSearchParams()
 
   const read = () => {
@@ -50,9 +51,10 @@ export default function useQueryState(key, defaultValue, opts = {}) {
       const isDefault = serialized === serialize(defaultValue)
       if (isDefault || resolved == null || resolved === '') sp.delete(key)
       else sp.set(key, serialized)
+      if (drops) sp.delete(drops)
       return sp
     }, { replace })
-  }, [value, key, defaultValue, serialize, setSearchParams, replace])
+  }, [value, key, defaultValue, serialize, setSearchParams, replace, drops])
 
   return [value, update]
 }

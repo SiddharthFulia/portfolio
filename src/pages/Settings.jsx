@@ -60,7 +60,7 @@ function SettingsInner() {
   // ?tab= mirrors the active Tabs key so refreshing or sharing the URL
   // preserves which pane the user was viewing. Defaults to 'overview',
   // which is omitted from the URL so /settings stays clean.
-  const [tab, setTab] = useQueryState('tab', 'overview', { allowed: TABS.map((t) => t.key) })
+  const [tab, setTab] = useQueryState('tab', 'overview', { allowed: TABS.map((t) => t.key), drops: 'table' }) // ?table= is for the Database tab only
   const [server, setServer] = useState(null)
   const [dbStats, setDbStats] = useState(null)
   const [diskStats, setDiskStats] = useState(null)

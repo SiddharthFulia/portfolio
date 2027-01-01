@@ -5,7 +5,7 @@
 //            (settings/database/). On a narrow window it lies over the list.
 //
 // Everything here only reads; the server refuses anything else.
-import { memo, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { CodeOutlined, MessageOutlined, ReloadOutlined, TableOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { adminDbTables } from '../../api/ai'
 import useMedia from '../../hooks/useMedia'
@@ -67,10 +67,17 @@ function Chosen({ name, known, view, setView, size, onSize }) {
 }
 
 export default function DbExplorer() {
-  const wide = useMedia('(min-width: 1024px)'), [chosen, choose, back] = useChosen('table', wide), [find, setFind] = useState(''), [view, setView] = useState('rows'), [size, setSize] = useState(50)
+  const wide = useMedia('(min-width: 1024px)'), [chosen, choose, back] = useChosen('table', wide, true), [find, setFind] = useState(''), [view, setView] = useState('rows'), [size, setSize] = useState(50)
   const fresh = useRef(false), { data, error, busy, again } = useAnswer('tables', () => adminDbTables({ refresh: fresh.current }))
   const tables = [...(data?.tables ?? [])].sort(bySize), q = find.trim().toLowerCase(), shown = q ? tables.filter((t) => t.name.toLowerCase().includes(q)) : tables
-  const on = chosen ?? (wide ? tables[0]?.name ?? null : null), stop = shown.some((t) => t.name === on) ? on : shown[0]?.name, rows = tables.reduce((n, t) => n + (t.rowCount || 0), 0)
+  const on = tables.some((t) => t.name === chosen) ? chosen : wide ? tables[0]?.name ?? null : null, stop = shown.some((t) => t.name === on) ? on : shown[0]?.name, rows = tables.reduce((n, t) => n + (t.rowCount || 0), 0)
+
+  // Somebody was led to a table further down: the list shows it, and the page stays where it is.
+  const list = useRef(null), here = !!data
+  useEffect(() => {
+    const row = wide && list.current?.querySelector('[aria-selected=true]')
+    if (row) list.current.scrollTop += Math.min(0, row.offsetTop - list.current.scrollTop) + Math.max(0, row.offsetTop + row.offsetHeight - list.current.scrollTop - list.current.clientHeight)
+  }, [on, wide, here])
 
   if (!data) {
     return <div className="hs"><section aria-label="Tables" className="hs-panel">{error && !busy ? <Refused head="The tables didn't come" error={error} onAgain={again} /> : <div className="hs-card space-y-3" aria-busy>{Array.from({ length: 8 }, (_, i) => <Bone key={i} className="h-11" />)}</div>}</section></div>
@@ -84,7 +91,7 @@ export default function DbExplorer() {
           <Button variant="subtle" className="hs-icon" aria-label="Refresh the list of tables" title="Refresh the list" loading={busy} icon={<ReloadOutlined />} onClick={() => { fresh.current = true; again() }} />
         </div>
         <div className="db-find"><Find label="Find a table" value={find} onChange={setFind} /><Stale error={error} /></div>
-        <div className="hs-scroll show-scrollbar" role="listbox" aria-label="Tables" onKeyDown={walk} data-lenis-prevent={wide || undefined}>
+        <div ref={list} className="hs-scroll show-scrollbar" role="listbox" aria-label="Tables" onKeyDown={walk} data-lenis-prevent={wide || undefined}>
           {shown.map((t) => <Entry key={t.name} table={t} most={tables[0].rowCount} on={t.name === on} stop={t.name === stop} onPick={choose} />)}
           {!shown.length && <p className="hs-none hs-center">No table has &quot;{find.trim()}&quot; in its name.</p>}
         </div>
