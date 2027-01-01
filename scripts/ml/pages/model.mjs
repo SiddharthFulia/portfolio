@@ -18,6 +18,23 @@ async function ready(path, more) {
 const LONG = 240000 // the transformer may train for a minute, and takes two beside other tests
 const trained = (page) => until(page, () => !document.querySelector('.mls-track[data-live]') && document.querySelector('.mls-count b'), null, LONG)
 
+/** On a phone: the button beside the settings trains, says Stop while a run goes on, and ends it. Quick runs are over before it changes. */
+async function stops(slug) {
+  const on = await ready(`/ml/${slug}`, { size: 'phone' }), { page } = on, name = `/ml/${slug} phone`, go = page.locator('.mlm-short-go > :is([data-train], [data-stop])')
+  if (!on.there) return on.close()
+  await trained(page); await until(page, () => document.querySelector('.mlm-short-go > [data-train]'))
+  say(await go.isVisible() && /^Train/.test(await go.innerText()), `${name}: the button says Train when nothing trains`, await go.innerText())
+  await go.click(); await wait(page, 1300)
+  const [live, word] = await page.evaluate(() => [!!document.querySelector('.mls-track[data-live]'), document.querySelector('.mlm-short-go > :is([data-train], [data-stop])').innerText.trim()])
+  if (live && await page.locator('.mls-track[data-live]').count()) {
+    say(word === 'Stop', `${name}: the button says Stop while a run trains`, word); await shot(on, `${slug}-stop`)
+    await go.click(); say(await until(page, () => !document.querySelector('.mls-track[data-live]') && /^Train/.test(document.querySelector('.mlm-short-go > [data-train]')?.innerText ?? ''), null, 30000), `${name}: Stop ends the run, and the button says Train again`)
+    say(!(await page.locator('.mlm-problem').count()) && await page.locator('.mls-count b').count(), `${name}: the stopped run stays on show`)
+  }
+  quiet(on, 'after Stop')
+  await on.close()
+}
+
 /** Nothing lies on top of its neighbour: the tiles of the data, the buttons beside each other. */
 const clear = (page) => page.evaluate(() => {
   const out = []
@@ -261,7 +278,7 @@ export default async function model(names) {
   const all = names.length ? MODELS.filter((m) => names.includes(m.slug)) : MODELS, families = new Set()
   for (const { slug, family } of all) {
     const t = Date.now()
-    if (!LOOK) await Promise.all([first(slug), settings(slug), compare(slug), below(slug), live(slug)])
+    if (!LOOK) await Promise.all([first(slug), settings(slug), compare(slug), below(slug), live(slug), stops(slug)])
     const whole = !families.has(family); families.add(family)
     const sizes = whole ? Object.keys(SIZES).flatMap((size) => ['dark', 'light'].map((theme) => [size, theme])) : [['wide', 'dark'], ['phone', 'light'], ...(LOOK ? [['narrow', 'dark'], ['low', 'light'], ['large', 'dark'], ['tablet', 'light'], ['small', 'dark'], ['lying', 'light']] : [])]
     const see = async () => { while (sizes.length) {
