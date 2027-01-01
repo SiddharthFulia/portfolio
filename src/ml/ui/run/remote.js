@@ -10,7 +10,7 @@
 //           onClear()          what was drawn is no longer true, it begins anew
 import { followRun, getRunModel, MlError, moveRun, newRun, orderId, pauseRun, putPiece, resumeRun, stopRun } from '../../../api/ml.js'
 import { wakeModel } from '../../core/client.js'
-import { again, dropRun, keepRun, keptRun } from './kept.js'
+import { again, keepRun, keptRun, leaveRun } from './kept.js'
 import { pack } from './pack.js'
 import { sender as sending } from './stream.js'
 import { framesOf, framesOfCurves, revive } from './revive.js'
@@ -37,13 +37,16 @@ const stateOf = (run) => ({
   memory: run.memory ?? null, temperature: run.temperature ?? null, ms: run.ms ?? null,
 })
 
-function make(slug, ears) {
+function make(slug, ears, begun = null) {
   const away = new AbortController()
-  let id = null, status = null, link = null, sender = null, model = null, over = false, gone = false, drawn = 0, known = -1
+  let wish = null // the newest one: it may be there before anybody can send
+  let told = null // recipe and ranges of a file that this browser has read
+  let id = begun, status = null, link = null, sender = null, model = null, over = false, gone = false, drawn = 0, known = -1
 
   const tell = (change) => { if (gone) return; status = change.status ?? status; ears.onRemote(change) }
-  const finish = (change = {}) => { over = true; sender?.stop(); sender = null; if (id) dropRun(id); tell({ status: 'over', position: null, file: null, ...change }) }
+  const finish = (change = {}, all = false) => { over = true; sender?.stop(all); sender = null; if (id) leaveRun(id); tell({ status: 'over', position: null, file: null, ...change }) }
   const fail = (error) => { if (gone || over) return; finish(); ears.onError(error) }
+  const done = (result) => ears.onDone(told ? { ...result, ...told } : result)
   const place = (e) => ({ position: e.position || null, inLine: e.inLine ?? null, estimateMs: e.estimateMs ?? null })
   const most = (run) => ({ memory: run?.memory ?? null, temperature: run?.temperature ?? null, ms: run?.ms ?? null })
 
@@ -56,20 +59,20 @@ function make(slug, ears) {
         tell({ status: 'running', position: null, estimateMs: null, why: null, until: null })
         if (e.attempt > 1 && !e.goesOn && drawn) { drawn = 0; known = -1; ears.onClear() }
         break
-      case 'run.feed': { const { type, at, ...feed } = e; tell({ feed }); sender?.want(e); break }
+      case 'run.feed': { const { type, at, ...feed } = e; wish = feed; tell({ feed }); sender?.want(feed); break }
       case 'run.paused': sender?.pause(); tell({ status: 'paused', position: null, why: e.why, until: e.until ?? null }); break
       case 'run.progress': {
         const list = framesOf(e)
         drawn += list.length
         tell({ status: 'running', memory: e.memory ?? null, temperature: e.temperature ?? null, ms: e.ms ?? null })
-        if (e.pieces?.length) ears.onLearned?.(e.pieces)
+        if (e.pieces?.length) sender?.learned(e.pieces)
         ears.onFrames(list, { old: e.step <= known })
         break
       }
       case 'run.done':
       case 'run.stopped':
-        finish({ ...most(e.run), notKept: e.notKept ?? null })
-        ears.onDone(revive(e.result) ?? { slug, stopped: 'user', scores: { train: {}, test: null }, held: null, seen: null })
+        finish({ ...most(e.run), notKept: e.notKept ?? null }, e.type === 'run.done')
+        done(revive(e.result) ?? { slug, stopped: 'user', scores: { train: {}, test: null }, held: null, seen: null })
         break
       case 'run.failed': fail(new MlError(e.code ?? 'FAILED', e.message ?? '')); break
       default:
@@ -87,14 +90,24 @@ function make(slug, ears) {
     const { sendRun } = await sending()
     if (gone || over) return
     sender?.stop()
-    sender = sendRun({ runId: id, from, put: putPiece, options }, { onReport: (r) => { if (!gone) ears.onReport(r) }, onError: (e) => fail(e) })
+    sender = sendRun({ runId: id, from, put: putPiece, options }, { onReport: (r) => { if (!gone) ears.onReport(r) }, onError: (e) => {
+      sender = null
+      if (from.file && (e.reason === 'FILE' || e.reason === 'OTHER')) { // it was moved or changed meanwhile: the run rests until it is picked again
+        tell({ file: { name: from.file.name, size: from.survey?.print.size ?? from.file.size } })
+        pauseRun(id).catch(() => {})
+        return
+      }
+      stopRun(id).catch(() => {}); fail(e)
+    } })
+    if (wish) sender.want(wish)
   }
 
   return {
     away, tell, fail, feed,
     get left() { return gone || over },
+    knows(facts) { told = facts ?? null },
     listen(run) {
-      id = run.id; known = run.step ?? -1
+      id = run.id; known = run.step ?? -1; wish = run.feed ?? wish
       tell({ ...stateOf(run), link: 'open' })
       link = followRun(id, { onEvent: hear, onLink: (state) => tell({ link: state }), onGone: fail })
     },
@@ -105,7 +118,7 @@ function make(slug, ears) {
       if (list.length) ears.onFrames(list, { old: true })
       if (run.status === 'failed') { fail(new MlError(run.code ?? 'FAILED', run.error ?? '')); return }
       finish(most(run))
-      ears.onDone(revive(run.result) ?? { slug, stopped: 'user', scores: run.scores ?? { train: {}, test: null }, held: null, seen: null })
+      done(revive(run.result) ?? { slug, stopped: 'user', scores: run.scores ?? { train: {}, test: null }, held: null, seen: null })
     },
     handle: {
       /** It says itself when it has ended: what it has learned by then may still be worth something. */
@@ -139,13 +152,14 @@ export function startRemote(job, ears) {
   ;(async () => {
     run.tell({ id: null, where: job.where, status: large ? 'reading' : 'sending', link: 'open' })
     let order = null, from = null
-    const options = { params: job.params, way: job.way, seed: job.seed }
+    const options = { slug: job.slug, params: job.params, way: job.way, seed: job.seed }
     if (large) {
-      from = job.file ? { file: job.file, recipe: job.recipe, survey: job.survey } : { made: job.large }
-      const { orderOf } = await sending(), reading = orderOf(from, { ...options, slug: job.slug }, { onReport: ears.onReport })
+      from = job.file ? { file: job.file, recipe: job.recipe, survey: job.survey, asked: job.asked } : { made: job.large }
+      const { orderOf } = await sending(), reading = orderOf(from, options, { onReport: ears.onReport })
       run.away.signal.addEventListener('abort', () => reading.stop())
       order = await reading.result
-      from = { ...from, survey: order.survey }
+      from = { ...from, survey: order.survey, settled: order.settled }
+      run.knows({ recipe: order.recipe, columns: order.columns })
       if (run.left) return
       run.tell({ status: 'sending' })
     }
@@ -154,8 +168,8 @@ export function startRemote(job, ears) {
     if (run.left) { stopRun(made.id).catch(() => {}); return }
     run.listen(made)
     if (large) {
-      const { file, ...rest } = from
-      keepRun({ id: made.id, where: job.where, slug: job.slug, name: file?.name ?? null, print: order.file.print, from: rest, options })
+      const { file, survey, ...rest } = from // the rows that were drawn for pictures are not needed to send it
+      keepRun({ id: made.id, where: job.where, slug: job.slug, name: file?.name ?? null, print: order.file.print, from: { ...rest, survey: survey && { ...survey, sample: null } }, options, told: { recipe: order.recipe, columns: order.columns } })
       await run.feed(from, options)
     }
   })().catch((e) => { if (!run.left) run.fail(e) })
@@ -164,16 +178,16 @@ export function startRemote(job, ears) {
 
 const KEPT = 20 * 3600_000 // the server keeps the events of a finished run for a day
 export function openRemote(run, ears) {
-  const mine = make(run.model, ears)
-  queueMicrotask(() => {
+  const mine = make(run.model, ears, run.id)
+  keptRun(run.id).then((kept) => {
+    if (mine.left) return
+    mine.knows(kept?.told)
     if (run.finishedAt && Date.now() - run.finishedAt > KEPT) { mine.remember(run); return }
     mine.listen(run)
     if (run.finishedAt || !run.feed) return
     // Rows that are made from a seed need nobody to pick a file.
-    keptRun(run.id).then((kept) => {
-      if (kept?.from.made) mine.feed(kept.from, kept.options)
-      else mine.tell({ file: kept?.from.survey ? { name: kept.name, size: kept.from.survey.print.size } : 'elsewhere' })
-    })
+    if (kept?.from?.made) mine.feed(kept.from, kept.options)
+    else mine.tell({ file: kept?.from?.survey ? { name: kept.name, size: kept.from.survey.print.size } : 'elsewhere' })
   })
   return mine.handle
 }

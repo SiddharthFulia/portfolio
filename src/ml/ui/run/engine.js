@@ -65,5 +65,5 @@ export async function goingOn() {
 
 export async function fileOf(id) {
   const kept = await keptRun(id)
-  return kept?.from.survey ? { name: kept.name, size: kept.from.survey.print.size } : null
+  return kept?.from?.survey ? { name: kept.name, size: kept.from.survey.print.size } : null
 }

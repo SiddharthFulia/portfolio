@@ -3,7 +3,8 @@
 // model has learned so far. Never the file itself. Where a browser refuses to keep
 // things, a run simply cannot be continued later.
 //
-//   { id, where, slug, name, print, from: { survey, recipe } | { made }, options, keep?, curve?, at }
+//   { id, where, slug, name, print, from: { survey, settled, recipe } | { made }, options, keep?, curve?, told?: { recipe, columns }, at }
+// Of a run elsewhere that is over, { id, where, slug, name, told } stays: what its columns mean.
 import { reader } from './stream.js'
 
 const DAYS = 14 * 86_400_000
@@ -24,6 +25,8 @@ const work = (mode, act) => open().then((db) => new Promise((yes, no) => {
 
 export const keepRun = (entry) => work('readwrite', (s) => s.put({ ...entry, at: Date.now() })).then(() => true, () => false)
 export const dropRun = (id) => work('readwrite', (s) => s.delete(id)).catch(() => {})
+/** It is over: only what its columns mean is still of use. */
+export const leaveRun = (id) => keptRun(id).then((e) => (e?.told ? keepRun({ id, where: e.where, slug: e.slug, name: e.name, told: e.told }) : dropRun(id)))
 export const keptRun = (id) => work('readonly', (s) => s.get(id)).catch(() => undefined)
 /** All of them, the newest first. Old ones go. */
 export async function keptRuns() {
@@ -40,7 +43,7 @@ const not = (code, message) => Object.assign(new Error(message), { code })
  * seed need no file. → { from }, or an error with the code NOT_KEPT, NO_FILE, OTHER_FILE or FILE_UNREADABLE.
  */
 export async function again(kept, file) {
-  if (!kept) throw not('NOT_KEPT', 'This run was begun in another browser, so only that one can go on with it.')
+  if (!kept?.from) throw not('NOT_KEPT', 'This run was begun in another browser, so only that one can go on with it.')
   if (kept.from.made) return { from: kept.from }
   if (!file) throw not('NO_FILE', 'The file has to be picked again.')
   const { printOf, samePrint } = await reader()
