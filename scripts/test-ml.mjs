@@ -562,6 +562,16 @@ async function core() {
     const end = async (close, at) => { const run = R.runModel(walk(close)); let k = 0; for await (const _ of run) if (++k === at) run.stop(); const { stopped, words } = await run.result; return `${stopped} ${words}`; };
     const got = [await end(true, 3), await end(false, 3), await end(true, 99)]; ok(got.join(' | ') === 'user It ended early. | user null | null null', `result.words: ${got.join(' | ')}`);
   }
+  { // how long the scores may take after a stop: a model that needs 100 ms for 256 rows, on a clock of its own
+    const R = await load('src/ml/core/run.js'), n = 20000, data = { X: new Float64Array(n), y: new Float64Array(n), n, d: 1 }; let now = 0, asked = 0;
+    const timed = async (when) => {
+      asked = 0; let run = null;
+      const model = { slug: 'x', task: 'regression', split: 'none', needs: { y: 'number', rows: [1, n], features: [1, 1] }, params: [], save: () => null, * train() { for (let i = 0; i < 3; i++) if (yield { phase: 'a', step: i, of: 3, values: {} }) break; return 1; }, predict(_, X, rows) { now += 100; if (++asked === when) run.stop(); return new Float64Array(rows); } };
+      run = R.runModel(model, { data, look: false }); for await (const _ of run) if (when === 0) run.stop(); const r = await run.result; return `${asked} ${Math.ceil(r.scored.train / 256)} ${r.stopped}`;
+    };
+    performance.now = () => now; let got; try { got = [await timed(-1), await timed(0), await timed(10)].join(' | '); } finally { delete performance.now; }
+    ok(got === '79 79 null | 31 31 user | 41 41 user', `scores after a stop (parts asked, parts scored): ${got}`);
+  }
   { // the least answer a model can take
     const R = await load('src/ml/core/run.js'), m = { needs: { y: 'number', low: 0, rows: [2, 9], features: [1, 9] } }, of = (...y) => R.problemWith(m, { X: Float64Array.of(1, 2), y: Float64Array.from(y), n: 2, d: 1 });
     ok(of(0, 2) === null && of(3, -1) === 'Row 2 has the answer -1. This model takes only numbers from 0 upwards.', `needs.low: ${of(0, 2)} | ${of(3, -1)}`);
