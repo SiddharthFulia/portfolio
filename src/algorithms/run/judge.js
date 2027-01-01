@@ -12,7 +12,7 @@ import { isRight, testsFor } from '../code/tests.js'
 import { canMark } from '../code/room.js'
 import { runHere } from './here.js'
 import { runThere } from './server.js'
-import { LIMITS } from './limits.js'
+import { LIMITS, limitsOf } from './limits.js'
 
 // What the right answers are is worked out by our own last approach, which has
 // passed all tests before it was published. Once for each test and visit.
@@ -62,7 +62,7 @@ const refused = (text, wait) => `${text || 'The compiler service takes no more r
 
 /** One plain sentence for what stopped a run. */
 export function faultSaid({ fault, text, line, wait }, lang) {
-  const at = line ? ` in line ${line}` : '', seconds = (LIMITS.test[lang] ?? 3000) / 1000
+  const at = line ? ` in line ${line}` : '', seconds = limitsOf(null, lang).time / 1000
   switch (fault) {
     case 'slow': return `Stopped after ${seconds} seconds${at}. Is there a loop that never ends?`
     case 'ended': return `It ended here without an answer: too slow, too much memory, or a crash.${text ? ` ${text}` : ''}`

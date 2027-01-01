@@ -11,7 +11,7 @@ import { fieldsOf, isClass, stays } from '../code/langs/shared.js'
 import { openCage } from '../../lib/cage.js'
 import harness from './harness.py?raw'
 import jsWorker from './js-worker.js?raw'
-import { LIMITS } from './limits.js'
+import { LIMITS, limitsOf } from './limits.js'
 import { pyodideFiles } from './pyodide-files.js'
 import pythonWorker from './python-worker.js?raw'
 
@@ -32,14 +32,14 @@ async function python(onLoad) {
   if (kept && !kept.gone) return kept.ready
   const files = await pyodideFiles(onLoad)
   onLoad?.(1)
-  kept = place(pythonWorker, { harness, memory: LIMITS.memory }, files)
+  kept = place(pythonWorker, { harness, memory: LIMITS.python }, files)
   return kept.ready
 }
 export const dropPython = () => { kept?.end(); kept = null }
 
 const jobs = {
-  js: (problem, code, inputs) => ({ code, guard: guardSource.replace(/^export /gm, ''), support: support('js', problem), call: callOf(problem, (x) => x), inputs, limit: LIMITS.test.js, output: LIMITS.output, answer: LIMITS.answer }),
-  python: (problem, code, inputs) => ({ job: JSON.stringify({ code, support: support('python', problem), call: callOf(problem, snake), inputs, output: LIMITS.output, answer: LIMITS.answer }), count: inputs.length, limit: LIMITS.test.python }),
+  js: (problem, code, inputs) => ({ code, guard: guardSource.replace(/^export /gm, ''), support: support('js', problem), call: callOf(problem, (x) => x), inputs, limit: limitsOf(problem, 'js').time, output: LIMITS.output, answer: LIMITS.answer }),
+  python: (problem, code, inputs) => ({ job: JSON.stringify({ code, support: support('python', problem), call: callOf(problem, snake), inputs, output: LIMITS.output, answer: LIMITS.answer }), count: inputs.length, limit: limitsOf(problem, 'python').time }),
 }
 function callOf(problem, own) {
   const { call } = problem
@@ -59,7 +59,7 @@ export async function runHere({ lang, problem, code, inputs, onTest, onLoad, sig
   // Only messages with this word count. It is made for this run and reaches the
   // worker through the port, before a line of the visitor's code has run.
   const token = Array.from(crypto.getRandomValues(new Uint32Array(4)), (x) => x.toString(36)).join('')
-  const limit = LIMITS.test[lang] + 900 // the worker stops itself first, and can then name the line
+  const limit = limitsOf(problem, lang).time + 900 // the worker stops itself first, and can then name the line
   return new Promise((done) => {
     let at = -1, timer
     const finish = (more = {}, hard = lang !== 'python') => {

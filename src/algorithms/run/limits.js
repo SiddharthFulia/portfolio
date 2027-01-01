@@ -1,11 +1,29 @@
-// The limits of the code panel, in one place. The page says them too.
+// The limits of the code panel, in one place. The page, the tests of the library and
+// the server all take them from here. No imports: it also runs in plain Node.
+//
+//   limitsOf(problem, lang)    → { time: ms, memory: MB } for one test
+//   limitSaid(problem, lang)   → "1 s · 256 MB"
+//
+// One second and 256 MB are what Codeforces gives most of its problems. A problem that
+// needs more says so itself, `time` in ms and `memory` in MB, meant for C++. Slower
+// languages get a multiple. Java 2, C# 2 and Python 5 are what CodeChef's forum lists
+// and HackerEarth publishes, Kotlin 2 and Go 2 come from HackerEarth too:
+//   https://discuss.codechef.com/t/time-limit-for-different-languages-in-codechef-contests/13180
+//   https://www.hackerearth.com/docs/wiki/developers/judge/
+// Rust and JavaScript are our own choice: Rust becomes machine code like C++, and
+// a JavaScript engine compiles what runs often, like Java does.
+const TIME = 1000, MEMORY = 256
+export const TIMES = { c: 1, cpp: 1, rust: 1, go: 2, java: 2, kotlin: 2, csharp: 2, js: 2, ts: 2, python: 5 }
+
+export const limitsOf = (problem, lang) => ({ time: (problem?.time ?? TIME) * (TIMES[lang] ?? 1), memory: problem?.memory ?? MEMORY })
+export const limitSaid = (problem, lang) => { const { time, memory } = limitsOf(problem, lang); return `${time / 1000} s · ${memory} MB` }
+
 export const LIMITS = {
   code: 20 * 1024, // letters of code
-  test: { js: 3000, python: 6000 }, // ms for one test
-  whole: 45000, // ms for one press
+  whole: 60000, // ms for one press in the browser
   output: 16 * 1024, // letters a solution may print in one test
   answer: 3 * 1024 * 1024, // letters of an answer; the largest right one is checked to stay below two thirds
-  memory: 384 * 1024 * 1024, // bytes for Python
+  python: 384 * 1024 * 1024, // bytes for Python in the browser, with Python itself in it
   ownTests: 12,
   ownText: 20000, // letters in one input field
 }
