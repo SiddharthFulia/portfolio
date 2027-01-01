@@ -47,10 +47,10 @@ const server = createServer(async (req, res) => {
     if (!asks()) { s.refused++; end(409, { feed: feed() }, 'NOT_WANTED'); return }
     s.here.add(k); end(200, { taken: true }); shout(); return
   }
-  for await (const b of req) void b
+  const body = []; for await (const b of req) body.push(b)
   if (req.url.includes('/events')) { res.writeHead(200, { 'Content-Type': 'text/event-stream' }); for (const e of s.kept) res.write(e); s.ears.add(res); s.wish = ''; shout(); return }
   if (req.url.endsWith('/pause')) { s.status = 'paused'; close(); say('run.paused', { why: 'visitor' }); end(200, { run: run() }); return }
-  if (req.url.endsWith('/resume')) { inLine('resumed'); end(200, { run: run() }); return }
+  if (req.url.endsWith('/resume')) { s.print = JSON.parse(Buffer.concat(body).toString() || '{}'); inLine('resumed'); end(200, { run: run() }); return }
   if (req.method === 'POST') { inLine('new'); end(202, { run: run() }); return }
   end(404, null, 'NOT_FOUND')
 })
@@ -81,7 +81,7 @@ const load = (n) => import(`data:text/javascript;base64,${Buffer.from(`${outputF
 const seen = [], ears = { onRemote: (c) => seen.push(c), onReport() {}, onFrames() {}, onClear() {}, onDone: () => { ears.done = true }, onError: (e) => { ears.error = e } }
 const run = it.startRemote({ slug: 'x', where: 'server', large: { id: 'm', rows: 1, seed: 1 }, params: {}, seed: 1, name: 'n' }, ears)
 ok('it begins', await until(() => s.next >= 10), s); await run.hold(); await rest(40); const before = s.puts
-await rest(700); ok('nothing is sent while it rests', s.puts === before, `${before} ${s.puts}`); await run.goOn(); await rest(LINE - 100); ok('and nothing while it waits in the line', s.puts === before && s.status === 'queued', `${before} ${s.puts} ${s.status}`)
+await rest(700); ok('nothing is sent while it rests', s.puts === before, `${before} ${s.puts}`); disk.stores.get('runs').clear(); disk.stores.get('facts').clear(); await run.goOn(); ok('it goes on with the print of its file, also when the browser has lost what it kept', JSON.stringify(s.print).includes('"sum":"a"'), s.print); await rest(LINE - 100); ok('and nothing while it waits in the line', s.puts === before && s.status === 'queued', `${before} ${s.puts} ${s.status}`)
 ok('the page knows the names of the classes before the first picture', seen.findIndex((c) => c.classes?.join() === 'no,yes') < seen.findIndex((c) => c.status === 'running') && seen.some((c) => c.classes)); ok('it goes on and ends', await until(() => ears.done || ears.error, 40_000) && !ears.error, ears.error?.message); clearInterval(learn)
 const whole = ALL * SIZE, factor = s.sent / (PARTS * SIZE)
 ok('each byte of the file goes out once for each pass, and once more what the server threw away when the run lost its place', s.sent <= whole + s.lost * SIZE, { factor, puts: s.puts, lost: s.lost })
