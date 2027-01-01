@@ -98,7 +98,7 @@ test('the PC: only what can work is offered', () => {
 })
 
 test('the PC: what stands there, and what to do once', () => {
-  const says = (how) => P.standing(freshPc(how), () => '1 Jan, 20:00'); assert.match(says('off').text, /last heard of on 1 Jan, 20:00/); assert.equal(says('off').once, false); assert.equal(says('never').once, true); assert.equal(says('manual').once, true); assert.equal(says('on').text, null); assert.match(says('starter').text, /can be started from here/)
+  const says = (how) => P.standing(freshPc(how), () => '1 Jan, 20:00'); assert.match(says('off').text, /last heard of on 1 Jan, 20:00/); assert.equal(says('off').once, false); assert.match(says('never').text, /an older version of its program runs there\. That one does its work as before/, 'silence doesn\'t mean that it does nothing'); assert.equal(says('never').once, false); assert.equal(says('manual').once, true); assert.equal(says('on').text, null); assert.match(says('starter').text, /can be started from here/)
   const on = freshPc('on'), of = (name) => P.stateOf(on.programs.find((p) => p.name === name))[0]; assert.equal(of('learning'), 'Waits for the card to be free'); assert.equal(of('sentinel'), 'Switched off on the PC'); assert.equal(P.stateOf({ state: 'new word' })[0], 'Not known'); assert.equal(P.workSays(on.programs[1]), 'A video, 30%'); assert.equal(P.workSays({ work: [] }), '')
 })
 

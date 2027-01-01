@@ -36,7 +36,7 @@ export const canAll = (pc) => {
 export function standing(pc, when) {
   if (!pc.on) {
     return pc.seenAt ? { head: 'The PC is off or asleep', text: `It was last heard of on ${when(pc.seenAt)}. As soon as it is on, it shows up here by itself.`, once: pc.startsWithWindows === false }
-      : { head: 'Nothing has been heard of the PC yet', text: 'It is off or asleep, or its starter isn\'t set up.', once: true }
+      : { head: 'Nothing has been heard of the PC yet', text: 'It is off or asleep, or an older version of its program runs there. That one does its work as before, and the buttons come with the next version. Once that is there, double-click install-starter.bat in the folder of the worker: from then on the PC can be started from here whenever Windows is running.', once: false }
   }
   if (!pc.watcher) return { head: 'The PC is on', text: 'None of its programs is running. They can be started from here.', once: false }
   return { head: 'The PC is on', text: pc.startsWithWindows === false ? 'Everything works as long as its window stays open.' : null, once: pc.startsWithWindows === false }
