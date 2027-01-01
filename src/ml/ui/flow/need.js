@@ -95,11 +95,11 @@ export function placeFor(id, job, model, status, speed) {
           : `It would take longer than the ${time(limit?.ms ?? 0)} a run may have.`
     return most >= Math.max(least, 1) ? not('TOO_BIG', most === top ? why : `${why} ${count(most)} rows would fit.`, { rows: most }) : not('TOO_BIG', `${why} Smaller settings would help.`)
   }
-  const left = status?.you?.pieceBytesLeft, heavy = streams ? n * ((job.columns || 1) + 1) * 4 * passes : 0 // as the server counts it
+  const left = status?.you?.pieceBytesLeft, heavy = streams ? n * ((job.columns || 1) + 1) * 4 * passes : 0 // as the server counts it, before the pieces are compressed
   // The rows of a file are a guess until it was read to its end: near the limit the server decides, which counts exactly.
   if (id !== 'browser' && Number.isFinite(left) && heavy > left * 1.1) return not('PIECES_USED', `${job.file ? 'This file' : 'These rows'} would be ${passes > 1 ? `sent ${passes} times, about ${size(heavy)} in all` : `about ${size(heavy)} to send`}. You have ${size(left)} left for today. In this browser nothing has to be sent.`)
   const here = id === 'browser', fair = sample ? `Learns from a fair sample of ${many(sample)} rows out of ${many(n)}.` : ''
-  if (streams) out.say = here ? 'Reads the file piece by piece. It stays on this device.' : `The file is sent there piece by piece, about ${size(heavy)}${passes > 1 ? ` in ${passes} passes` : ''}. The file itself is not kept.${heavy > SLOW ? ' On a slow line that takes long. In this browser nothing has to be sent.' : ''}`
+  if (streams) out.say = here ? 'Reads the file piece by piece. It stays on this device.' : `The file is sent there piece by piece, at most ${size(heavy)}${passes > 1 ? ` in ${passes} passes` : ''}. The file itself is not kept.${heavy > SLOW ? ' On a slow line that can take long. In this browser nothing has to be sent.' : ''}`
   else if (sent) out.say = `${fair} ${here ? 'The rows stay on this device.' : `${sample ? 'These rows' : 'The rows'}, the names of the columns and the name of the table are sent there for this run.`}`.trim()
   else if (sample) out.say = fair
   return out
