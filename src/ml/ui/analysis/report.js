@@ -7,6 +7,7 @@
 //     tex      (formula) → MathML, from KaTeX          font   css of an embedded typeface, or ''               from    the address of this site, or ''
 //     drawn    drawnOf(): the model's own picture, for models that don't answer row by row
 //     credit   who made the table and its licence, lines of text with addresses; '' for a table of the visitor
+//     open     for a model without an answer: what fewer.js worked out, openOf() of open.js
 //     ending   why the run stopped before it was done, endingOf() of ui/studio/ending.js
 //   partOf(…the same) → only what stands in <main>, to put into a page that is already shown
 // html`…` escapes whatever is put into it. Only what another html`…` made goes in as it is.
@@ -14,6 +15,7 @@ import * as A from '../../core/analysis.js'
 import { readable } from '../../core/fit.js'
 import { ticksOf } from '../../stage/fmt.js'
 import { settingText } from './runs.js'
+import * as F from './fewer.js'
 import * as S from './say.js'
 
 /* ── Text that can't become markup ── */
@@ -104,10 +106,51 @@ function traits(f, m, half = false) {
   const d = f.data.d, at = (g, j) => m.values[g * d + j], wide = (j) => { const v = m.ids.map((_, g) => at(g, j)); return Math.max(...v) - Math.min(...v) }, cols = Array.from({ length: d }, (_, j) => j).sort((a, b) => wide(b) - wide(a)).slice(0, half ? 7 : 10), ids = m.ids.slice(0, 8)
   return figure('What sets the groups apart', ids.slice(0, 3).map((_, g) => S.groupTraits(m, f, undefined, g)).join(' '), html`<div class="swipe"><table class="cross" style="min-width:${roomOf(ids.map(S.group))}px"><thead><tr><td></td>${ids.map((g) => html`<th scope="col">${S.group(g)}</th>`)}</tr></thead><tbody>${cols.map((j) => html`<tr><th scope="row">${S.bare(f.columns[j])}</th>${ids.map((_, g) => { const v = at(g, j); return html`<td style="background:${mix(Math.min(1, Math.abs(v) / 2) * 0.6, v < 0 ? [31, 111, 196] : [201, 72, 15])}">${S.plain(Math.round(v * 100) / 100)}</td>` })}</tr>`)}</tbody></table></div>`, { wide: !half, note: `Deviations from the mean of all rows: 1 is high, −1 is low.${d > cols.length ? ` The ${cols.length} columns that differ most, out of ${big(d)}.` : ''}` })
 }
-function training({ steps, loss, held, id, more }) {
-  const best = held ? A.bestStep(held) : -1, name = id === 'loss' ? 'loss' : id, words = S.curves({ steps, loss, held, settled: A.settledAt(loss), best, name, more }), list = [{ label: held ? 'Rows it learned from' : up(name), x: steps, y: loss, tone: MAIN }, ...(held ? [{ label: 'Held-out rows', x: steps, y: held, tone: TONES[0] }] : [])]
-  return figure('How the training went', words, html`${list.length > 1 && key(list)}${lines({ list, names: ['Step', up(name)], words, whole: true, dot: best >= 0 && best < steps.length - 1 ? [steps[best], held[best]] : null })}`)
+function training({ steps, loss, held, id, more, name = id, title = 'How the training went', note = '', x = 'Step', forest = false }) {
+  const best = held ? A.bestStep(held) : -1, words = forest ? S.settling({ steps, loss }) : S.curves({ steps, loss, held, settled: A.settledAt(loss), best, name, more }), list = [{ label: held ? 'Rows it learned from' : up(name), x: steps, y: loss, tone: MAIN }, ...(held ? [{ label: 'Held-out rows', x: steps, y: held, tone: TONES[0] }] : [])]
+  return figure(title, words, html`${list.length > 1 && key(list)}${lines({ list, names: [x, up(name)], words, whole: true, dot: best >= 0 && best < steps.length - 1 ? [steps[best], held[best]] : null })}`, { note })
 }
+
+/* ── Models without an answer. What is shown comes from fewer.js; open: { map, keeps, ties, near, copies } or { strange, limit } ── */
+const WARM = [201, 72, 15], COOL = [31, 111, 196]
+/** One dot of class i: filled, then hollow, then a square, so that more than eight can be told apart. */
+const dot = (x, y, i) => i < 0 ? html`<circle cx="${x}" cy="${y}" r="1.3" fill="#b9b9be"/>` : i < 8 ? html`<circle cx="${x}" cy="${y}" r="1.9" fill="${TONES[i]}"/>` : i < 16 ? html`<circle cx="${x}" cy="${y}" r="1.7" fill="#fff" stroke="${TONES[i % 8]}" stroke-width="1"/>` : html`<rect x="${r1(x - 1.6)}" y="${r1(y - 1.6)}" width="3.2" height="3.2" fill="${TONES[i % 8]}"/>`
+const classKey = (classes, none) => html`<p class="key">${classes.map((label, i) => html`<span><svg width="9" height="9" viewBox="0 0 5 5" aria-hidden="true">${dot(2.5, 2.5, i)}</svg>${label}</span>`)}${none && html`<span><svg width="9" height="9" viewBox="0 0 5 5" aria-hidden="true">${dot(2.5, 2.5, -1)}</svg>${none}</span>`}</p>`
+function mapped(f, { m, hue }) {
+  const { on, n, k } = m.places, x = Array.from({ length: n }, (_, i) => on[2 * i]), y = Array.from({ length: n }, (_, i) => on[2 * i + 1]), names = F.newNames(f, 2), words = S.onMap(hue.a, hue, m.near.K), step = Math.max(1, n / DOTS), few = Array.from({ length: Math.min(n, DOTS) }, (_, i) => Math.floor(i * step)), [lo, hi] = ends(hue.v), marks = hue.classes && F.folded(hue.v, hue.classes)
+  const tone = (v) => mix(0.22 + 0.78 * ((v - lo) / (hi - lo)), COOL), seen = marks && new Set(marks.c)
+  return figure('The rows in the new columns', words, html`${marks && classKey(marks.classes, seen.has(-1) && (marks.none ?? 'No class'))}${field({ x: airy(ends(x)), y: airy(ends(y)), names: [names[0], k > 1 ? names[1] : ''], high: 240, words }, (X, Y) => html`${few.map((i) => (marks ? dot(X(x[i]), Y(y[i]), marks.c[i]) : Number.isFinite(hue.v[i]) && html`<circle cx="${X(x[i])}" cy="${Y(y[i])}" r="1.9" fill="${tone(hue.v[i])}"/>`))}`)}`, { note: S.join(marks ? `Coloured by “${S.bare(hue.name)}”.` : `The darker, the higher is “${S.bare(hue.name)}”: from ${S.value(lo, hue.name)} to ${S.value(hi, hue.name)}.`, S.aboutMap(m.places, f.slug), few.length < n ? `${big(few.length)} of them are drawn.` : '') })
+}
+function kept(f, m) {
+  let sum = 0
+  const x = m.values.map((_, i) => i + 1), words = S.keeps(m), list = [{ label: 'Together with those before', x, y: m.values.map((v) => (sum += v)), tone: MAIN }, { label: 'This one alone', x, y: m.values, tone: TONES[0] }, { label: '90%', x: [1, x.length], y: [0.9, 0.9], tone: QUIET, dash: true }]
+  return figure('How much the new columns keep', words, html`${key(list)}${lines({ list, range: [0, 1.02], names: ['New columns', 'Kept'], words, whole: true, dot: [m.k, list[0].y[m.k - 1]] })}`, { note: `The dot is this model${f.slug === 'kernel-pca' ? '. The differences are measured as the kernel sees them' : ''}.` })
+}
+function cells(v, [h, w], words, rgb) { const top = Math.max(...Array.from(v, Math.abs), 1e-12); return html`<svg class="photo" viewBox="0 0 ${w} ${h}" role="img" aria-label="${words}">${Array.from(v, (c, j) => html`<rect x="${(j % w) + 0.04}" y="${Math.floor(j / w) + 0.04}" width="0.92" height="0.92" fill="${mix(0.05 + 0.95 * (Math.abs(c) / top) ** 0.8, rgb(c))}"/>`)}</svg>` }
+function tied(f, T) {
+  const names = F.newNames(f, T.k).slice(0, 6), signal = f.slug === 'independent-components', title = signal ? 'Which columns a signal is in' : 'What the new columns are made of', photo = F.photo(f.data)
+  if (photo) return figure(`${title}: ${names[0].toLowerCase()}`, `${names[0]} makes some points of the picture brighter and others darker.`, cells(Float64Array.from({ length: T.d }, (_, j) => T.pull[j * T.k]), photo, 'Where it makes the picture brighter and darker', (v) => (v < 0 ? COOL : WARM)), { note: 'Orange points get brighter as it grows, blue ones darker.' })
+  const cols = F.tiedMost(T, 9), half = roomOf(names) <= HALF
+  return figure(title, S.ties(T, f.columns, names), html`<div class="swipe"><table class="cross" style="min-width:${roomOf(names)}px"><thead><tr><td></td>${names.map((n) => html`<th scope="col">${n}</th>`)}</tr></thead><tbody>${cols.map((j) => html`<tr><th scope="row">${S.bare(f.columns[j])}</th>${names.map((_, c) => { const v = T.r[j * T.k + c]; return html`<td style="background:${mix(Math.abs(v) ** 1.2 * 0.6, v < 0 ? COOL : WARM)}">${S.plain(Math.round(v * 100) / 100)}</td>` })}</tr>`)}</tbody></table></div>`, { wide: !half, note: `1: both rise together, −1: one falls as the other rises.${T.d > cols.length ? ` The ${cols.length} columns with the strongest ties, out of ${big(T.d)}.` : ''}${T.of > names.length ? ` The first ${names.length} of ${big(T.of)} new columns.` : ''}` })
+}
+function stayed(t) {
+  const x = Array.from(t.share, (_, i) => i + 1), words = S.stays(t), list = [{ label: 'On this map', x, y: t.share, tone: MAIN }, { label: 'By chance', x, y: t.chance, tone: QUIET, dash: true }]
+  return figure('Do neighbours stay neighbours?', words, html`${key(list)}${lines({ list, range: [0, 1.02], names: ['Nearest rows that are compared', 'Share that stays'], words, whole: true, dot: [t.K, t.near] })}`, { note: S.trusted(t, t.of) })
+}
+function rebuilt(f, m) {
+  const from = `Measured on ${S.count(m.n)} it ${m.held ? 'has not seen' : 'learned from'}.`, photo = F.photo(f.data)
+  if (photo) { const { worst, share } = F.spots(m), words = S.copiesOfPictures(Math.floor(worst / photo[1]), worst % photo[1], share); return figure('Where the copies go wrong', words, cells(m.lost, photo, words, () => [154, 91, 0]), { note: `The darker a point, the more of it is lost. ${from}` }) }
+  const words = S.copies(m.columns), few = m.columns.slice(0, 10)
+  return few.length > 0 && figure('Which columns it rebuilds worst', words, bars(few.map((c) => ({ name: S.bare(c.name), value: c.share, text: S.percent(c.share, 0) })), { most: Math.max(1, few[0].share), words }), { note: `The share of the differences that is lost.${m.columns.length > few.length ? ` The ${few.length} worst of ${big(m.columns.length)} columns.` : ''} ${from}` })
+}
+const strange = ({ L, list, say: words, note }, half) => figure('The most unusual rows', words, bars(list.slice(0, half ? 8 : 12).map((e) => ({ name: `${up(L.rowName(e.i))}${e.cls || e.text ? ': ' : ''}${[e.cls, e.text].filter(Boolean).join(', ')}`, value: e.score, text: S.plain(e.score) })), { words, pairs: true }), { note })
+function limited(f, { U, line, name, note }) {
+  const now = F.above(U.score, line.start, line.yes), words = S.atLimit(now, U.n, name), H = 120, base = line.down ? 62 : 104, { scale, up: u, down: d } = line, share = (c) => { const s = c.reduce((a, v) => a + v, 0) || 1; return Array.from(c, (v) => v / s) }, a = share(u), b = d && share(d), top = Math.max(...a, ...(b ?? [0])) || 1, wide = W / a.length, at = r1(scale.at(line.start) * W)
+  const bar = (v, i, down) => { const h = r1((v / top) * (down ? 40 : base - 6)); return v > 0 && html`<rect x="${r1(i * wide + 0.6)}" width="${r1(wide - 1.2)}" y="${down ? base + 1 : r1(base - h)}" height="${h}" fill="${down ? '#a9a9ae' : '#c9480f'}"/>` }
+  return figure('Where the line is drawn', words, html`${name && key([{ label: `Really ${name}`, tone: '#c9480f' }, { label: 'All others', tone: '#a9a9ae' }])}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${words}">${a.map((v, i) => bar(v, i, false))}${b?.map((v, i) => bar(v, i, true))}<line x1="${at}" x2="${at}" y1="2" y2="${H - 16}" stroke="${INK}" stroke-width="1.4"/><text x="0" y="${H - 4}">${S.plain(scale.lo)}</text><text x="${Math.min(W - 60, Math.max(60, at))}" y="${H - 4}" text-anchor="middle">${S.plain(line.start)}</text><text x="${W}" y="${H - 4}" text-anchor="end">${S.plain(scale.hi)}</text></svg>${name && html`<table class="cross"><thead><tr><td></td><th scope="col">Marked</th><th scope="col">Not marked</th></tr></thead><tbody><tr><th scope="row">Is ${S.named(name)}</th><td>${big(now.tp)}</td><td>${big(now.fn)}</td></tr><tr><th scope="row">Is not</th><td>${big(now.fp)}</td><td>${big(now.tn)}</td></tr></tbody></table>`}`, { note })
+}
+/** The pictures of a model without an answer, the most telling first. */
+const opened = (f, o) => (o ? [o.map && mapped(f, o.map), o.strange && strange(o.strange, true), o.limit && !o.limit.line.scale.flat && limited(f, o.limit), o.keeps?.values.length > 1 && kept(f, o.keeps), o.ties && tied(f, o.ties), o.near && stayed(o.near), o.copies && rebuilt(f, o.copies)].filter(Boolean) : [])
 /** What each place of a picture is worth to the model. */
 function places(m, [h, w], words) {
   const top = Math.max(...m.columns.map((c) => c.mean), 1e-12)
@@ -123,6 +166,7 @@ const fact = (name, value) => (value === null || value === undefined || value ==
 const asked = ({ facts: f, data: t, page, result }) => {
   const own = S.ownColumns(t?.columns).length || f.columns.length, from = t?.picture ? `the ${big(own)} brightness values of a picture` : S.count(own, 'column')
   if (!own && f.kind === 'class' && result?.d) return `To be predicted: one of ${big(f.k)} classes, from ${S.count(result.d, 'column')}.` // the rows lie where it was trained
+  if (own && f.kind === 'other' && (f.asked === 'reduction' || f.asked === 'anomaly')) return f.asked === 'anomaly' ? `To be found: rows that are unlike the others, by ${from}.` : `To be made: fewer columns out of ${from}.`
   if (!own || (f.kind !== 'class' && f.kind !== 'number' && f.kind !== 'groups')) return readable(page?.about ?? '', { years: true })
   return f.kind === 'groups' ? `To be found: groups of rows that are alike, by ${from}.` : S.bare(f.target) && `To be predicted: “${S.bare(f.target)}”${S.unitOf(f.target) ? ` in ${S.unitOf(f.target)}` : ''}, from ${from}.`
 }
@@ -162,12 +206,14 @@ function formula({ page, tex }) {
 /** What the model drew of itself at its last step. */
 const itself = ({ src, w, h, title, legend = [] }) => /^data:image\/png;base64,[\w+/=]+$/.test(src) && figure(title || 'The last step', '', html`${legend.length > 0 && key(legend.map((l) => ({ ...l, tone: /^rgb\([\d, ]+\)$/.test(l.tone) ? l.tone : QUIET, shape: /^M[\d .,MLAZ-]+$/.test(l.shape) ? l.shape : null })))}<img src="${src}" width="${w}" height="${h}" alt="${title}">`, { note: title ? 'At the last step of the training.' : '' })
 /** first: the picture that says most, for page one. rest: all the others. */
-function pictures({ facts: f, curve, looks, groups, drawn }) {
+function pictures({ facts: f, curve, looks, groups, drawn, open }) {
   const rows = f.at?.y && f.at.n > 1, out = [], apartBy = groups?.means?.ids.length > 1 && f.data.d > 1 && groups.means
   let first = null
   if (f.kind === 'class' && rows) first = mixups(f, true), out.push(f.k > 4 && f.k <= 12 && !String(first).includes('<table class="cross') && mixups(f), looks && looksAt(f, looks), f.at.P && f.present > 1 && f.k <= 50 && found(f), f.at.P && trust(f))
   if (f.kind === 'number' && rows) first = against(f, 200), out.push(!f.r.exact && left(f), looks && looksAt(f, looks))
   if (f.kind === 'groups' && f.at) { const few = apartBy && roomOf(apartBy.ids.slice(0, 8).map(S.group)) <= HALF; first = few ? traits(f, apartBy, true) : f.groups.groups.length > 1 && sizes(f); out.push(few && f.groups.groups.length > 1 && sizes(f), groups?.s?.groups.length > 1 && apart(groups.s), apartBy && (!few || f.data.d > 7) && traits(f, apartBy)) }
+  const own = opened(f, open)
+  if (own.length) { first = own[0]; out.push(...own.slice(1), drawn && f.slug !== 't-sne' && f.slug !== 'umap' && itself(drawn)) } // those two draw nothing but the map
   if (!first && drawn) first = itself(drawn)
   if (curve) { if (first) out.push(training(curve)); else first = training(curve) }
   return { first: first || null, rest: out.some(Boolean) ? html`<section><h2>More pictures</h2><div class="figs">${out}</div></section>` : '' }
