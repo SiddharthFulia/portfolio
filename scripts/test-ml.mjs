@@ -391,12 +391,22 @@ async function one(slug, only, showAll) {
   // half the time (such a run is taken on and then cut off by the clock), and one of more than 20 times the time, when the run went all its steps and did not just end early.
   await part('costs', async () => {
     if (!ready) return;
-    const most = odd ? main?.n ?? 0 : Math.min(200000, model.needs.rows[1]), small = Math.min(most, Math.max(50, model.needs?.rows[0] ?? 0)), d = odd ? 0 : Math.min(Math.max(10, model.needs.features[0]), model.needs.features[1]), kept = new Map();
+    const most = odd && !main?.n ? 0 : Math.min(200000, model.needs.rows[1], odd ? Math.floor(1e7 / main.d) : Infinity), small = Math.min(most, Math.max(50, model.needs?.rows[0] ?? 0)), d = odd ? 0 : Math.min(Math.max(10, model.needs.features[0]), model.needs.features[1]), kept = new Map();
     const table = (n, plain) => {
       const key = `${n} ${plain}`; if (kept.has(key)) return kept.get(key); if (kept.size > 3) kept.clear();
-      const data = !odd ? bulk(n, d, plain) : !main?.n || n >= main.n ? main : model.task === 'sequence' ? { ...main, X: main.X.slice(0, n * main.d), y: main.y?.slice(0, n) ?? null, n } : some(main, n);
+      let data = main;
+      if (!odd) data = bulk(n, d, plain);
+      else if (main?.n && n !== main.n) { if (n < main.n && model.task !== 'sequence') data = some(main, n); else { const i = inputOf(main, Int32Array.from({ length: n }, (_, r) => r % main.n)); data = { ...main, X: i.X, y: i.y, n }; goOn(data); } }
       kept.set(key, data); return data;
     };
+    /** A longer series is the same one over and over, but its clock (a column that grows from row to row) goes on. */
+    function goOn({ X, n }) {
+      const { d, n: all } = main;
+      for (let j = 0; j < d; j++) {
+        let grows = all > 1; for (let r = 1; r < all && grows; r++) grows = main.X[r * d + j] > main.X[(r - 1) * d + j];
+        if (grows) { const turn = (main.X[(all - 1) * d + j] - main.X[j]) * (all / (all - 1)); for (let r = all; r < n; r++) X[r * d + j] += Math.floor(r / all) * turn; }
+      }
+    }
     const promise = (data, way, params) => { const i = inputOf(data); return model.cost({ n: i.n, d: i.d, params: cleanParams(model, params), way, classes: i.classes, look: false }).ops / 1e6; };
     /** A run on the clock, in ms of a free machine: the shortest and the longest it may have taken, and the share of its own steps that it went. */
     const clock = async (data, way, params, limit) => {
@@ -406,7 +416,7 @@ async function one(slug, only, showAll) {
     };
     let tried = 0, least = Infinity, top = 0; const refused = [];
     for (const way of ways) {
-      let n = odd ? most : Math.min(2000, most);
+      let n = odd ? Math.min(main?.n ?? 0, most) : Math.min(2000, most);
       for (let k = 0; k < 5 && n; k++) {                    // a size where the usual run is long enough for the clock
         const t = await clock(table(n, true), way, {}, 3000); if (t.ended && t.long >= 300 && t.long <= 1000) break;
         const next = Math.max(small, Math.min(most, Math.round(n * (t.ended ? Math.max(0.15, Math.min(10, 450 / Math.max(20, t.long))) : 0.2)))); if (next === n) break; n = next;
@@ -430,7 +440,7 @@ async function one(slug, only, showAll) {
       }
     }
     if (refused.length) notes.push(`${refused.length} settings did not run, the first: ${refused[0]}`);
-    facts.push(`${tried} settings, promise ${least.toPrecision(2)} to ${top.toPrecision(2)} × the time`);
+    facts.push(`${tried} settings, ${top ? `promise ${least.toPrecision(2)} to ${top.toPrecision(2)} × the time` : 'all under 20 ms'}`);
   });
 
   await part('large', async () => {
