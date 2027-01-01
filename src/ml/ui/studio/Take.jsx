@@ -6,7 +6,9 @@ import { finished } from '../../../lib/finished'
 import { saveBlob } from '../../../lib/saveFile'
 import { num } from '../../stage/fmt.js'
 import { many, plural } from './facts.js'
+import Credit from '../parts/Credit'
 import { Trouble } from './others'
+import { creditOf } from '../../data/index.js'
 import { cells, prepare, readTable, withColumns } from '../../data/import.js'
 
 const PART = 20000, clean = (name) => String(name).replace(/\.[a-z]{2,5}$/i, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 50) || 'table'
@@ -32,7 +34,7 @@ export async function answersFor({ run, table, recipe, task, classes, onShare })
 
 const fileOf = (table, { columns, n }) => withColumns(table, columns.map(({ name, get }) => ({ name, values: Array.from({ length: n }, (_, i) => get(i)) })))
 /** Without `table` (a run of another day, a large file, a model out of a file) there are no answers to take along. */
-export default function Take({ run, table, recipe, fields, classes, task, slug, title, name }) {
+export default function Take({ run, table, recipe, fields, classes, task, slug, title, name, set }) {
   const pick = useRef(null), [busy, setBusy] = useState(null), [second, setSecond] = useState(null), [trouble, setTrouble] = useState(null)
   const file = `${clean(name)}-${clean(title)}`
   const guard = (what, work) => async () => {
@@ -41,7 +43,7 @@ export default function Take({ run, table, recipe, fields, classes, task, slug, 
     setBusy(null)
   }
   const model = guard('model', async () => {
-    const saved = { made: 'siddharthfulia.com/ml', v: 1, model: slug, title, way: run.result.way, params: run.result.params, seed: run.result.seed, scores: run.result.scores, name, task, fields, recipe, state: await run.save() }
+    const saved = { made: 'siddharthfulia.com/ml', v: 1, model: slug, title, way: run.result.way, params: run.result.params, seed: run.result.seed, scores: run.result.scores, name, ...(set ? { data: creditOf(set.id) } : {}), task, fields, recipe, state: await run.save() }
     saveBlob(new Blob([JSON.stringify(saved)], { type: 'application/json' }), `${file}.json`)
   })
   const answers = guard('answers', async () => saveBlob(await fileOf(table, await answersFor({ run, table, recipe, task, classes })), `${file}.csv`))
@@ -69,6 +71,7 @@ export default function Take({ run, table, recipe, fields, classes, task, slug, 
         <Button icon={<FileUp size={17} />} loading={busy === 'second'} onClick={() => pick.current.click()} className="!min-h-[48px]">Choose a second file</Button>
         <input ref={pick} type="file" hidden data-second accept=".csv,.tsv,.txt,.json,.jsonl,text/*,application/json" onChange={(e) => { const [f] = e.target.files; e.target.value = ''; if (f) open(f) }} />
       </div>
+      {set && <div className="mlst-wide"><Credit of={set} /></div>}
       {trouble && <div className="mlst-wide"><Trouble of={trouble} quiet /></div>}
       {second && (
         <div className="mlst-wide mlst-second">

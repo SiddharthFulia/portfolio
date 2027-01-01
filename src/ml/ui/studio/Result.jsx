@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FileText } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import { still } from '../../../components/redesign/motion'
+import { creditOf, setOf } from '../../data/index.js'
 import { useRead } from '../run/training.js'
 import { fieldsOf } from './facts.js'
 import { Beside } from './Compare'
@@ -12,7 +13,7 @@ import Try from './Try'
 
 /** The model at work. Needs the recipe that turns a row of the table into numbers. */
 export function Use({ run, job, result }) {
-  const { slug, model, table, data, task, entry, source, large } = job, full = result.recipe ?? job.full
+  const { slug, model, table, data, task, entry, source, large } = job, full = result.recipe ?? job.full, set = source.kind === 'sample' ? setOf(source.id) : null
   // of a large file the page has the beginning only, and the run knows the ranges of all of it
   const fields = useMemo(() => (table && full && full !== job.full ? fieldsOf(table, full).map((f) => { const c = result.columns?.find((x) => x.name === f.name); return c && Number.isFinite(c.min) && Number.isFinite(c.max) ? { ...f, min: c.min, max: c.max } : f }) : job.fields), [table, full, job, result])
   if (!full || !fields || !model.predict || model.task === 'reduction') return null
@@ -26,7 +27,7 @@ export function Use({ run, job, result }) {
       </section>
       <section className="ml-part" aria-labelledby="mlst-keep">
         <h2 id="mlst-keep" className="text-h2">Take it <span className="serif-accent text-grad">with you</span></h2>
-        <Take run={run} table={large ? null : table} recipe={full} fields={fields} classes={classes} task={task} slug={slug} title={entry.title} name={source.name} />
+        <Take run={run} table={large ? null : table} recipe={full} fields={fields} classes={classes} task={task} slug={slug} title={entry.title} name={source.name} set={set?.source.url ? set : null} />
       </section>
     </>
   )
@@ -53,7 +54,7 @@ export default function Result({ run, job, beside, onOther }) {
       {beside.runs.length > 1 && <Beside runs={beside.runs} onDrop={beside.drop} />}
       <Soon high={0}><NotKept run={run} /></Soon>
       <Use run={run} job={job} result={result} />
-      {report && <Soon><Report {...of} name={`${source.name}, ${entry.title}`} onClose={() => setReport(false)} /></Soon>}
+      {report && <Soon><Report {...of} credit={source.kind === 'sample' ? creditOf(source.id) : ''} name={`${source.name}, ${entry.title}`} onClose={() => setReport(false)} /></Soon>}
     </>
   )
 }
