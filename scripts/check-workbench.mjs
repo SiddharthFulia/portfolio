@@ -63,7 +63,7 @@ const LEFT_OUT = {
   '/ai/:legacyId': 'old chat links',
   '/chess/m/:matchId': 'one online match: needs its link',
   '/play/:code': 'one room: needs its link',
-  '/player': 'one person’s own card and progress: the seal in the menu and beside every game leads there',
+  '/player': 'one person’s own card, progress and machine learning: the seal in the menu and beside every game leads there',
   '/ai/video/:id': 'one finished video',
   '/ai/video/edit/p/:id': 'one project of the video editor',
   '/ai/video/cinema/:id': 'one film',
