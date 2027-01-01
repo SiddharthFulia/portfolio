@@ -30,7 +30,7 @@ export async function open(path, { size = 'wide', theme = 'dark', calm = false, 
 /** What a careful reader sees: nothing wider than the window, no cut words, no small targets, a name on everything. */
 export async function look(on, when = '') {
   const found = await on.page.evaluate((touch) => {
-    const root = document.querySelector('.ml'), out = [], seen = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('[aria-hidden="true"], [hidden], .katex-mathml, .ant-slider, [inert]') }
+    const root = document.querySelector('.ml'), out = [], seen = (e) => { if (!e.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('[aria-hidden="true"], [hidden], .katex-mathml, .ant-slider, [inert]') }
     const named = (e) => `${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).split(' ').slice(0, 2).join('.')} “${(e.innerText ?? e.getAttribute('aria-label') ?? '').trim().slice(0, 32).replaceAll('\n', ' ')}”`
     if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`the page is ${document.documentElement.scrollWidth} wide, the window ${innerWidth}`)
     const ids = [...document.querySelectorAll('[id]')].map((e) => e.id), twice = ids.filter((id, i) => id && ids.indexOf(id) !== i)
