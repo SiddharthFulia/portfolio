@@ -147,7 +147,7 @@ export async function standIn(port = 3171) {
         tell({ ...(used && { used }), end: job.end, freedBytes: job.freedBytes, code: own ? own.code : died ? 'DIED' : bad ? { deploy: 'WENT_BACK', restart: 'NOT_UP' }[kind] ?? (ids.length > 1 ? 'NOT_ALL' : 'NOT_DONE') : null, say: own ? own.say : died ? 'It broke off without a word about how. What stands above was done.' : bad ? 'Not everything worked.' : 'Done.' }); return
       }
       const [ms, line, act, real] = all[i]
-      setTimeout(() => { act?.(); if (line) tell(typeof line === 'function' ? line() : line); next(i + 1) }, real ? ms : slow(ms))
+      setTimeout(() => { if (mine !== s) return; act?.(); if (line) tell(typeof line === 'function' ? line() : line); next(i + 1) }, real ? ms : slow(ms))
     }
     s.jobs.unshift(job); s.jobs.length = Math.min(50, s.jobs.length)
     if (long) {
