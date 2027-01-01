@@ -7,7 +7,7 @@ const text = (x) => `${x}`.replace('-', '−')
 const moves = (n) => (n === 1 ? '1 move' : `${n} moves`)
 
 export default {
-  rank: 1002,
+  rank: 1020,
   title: 'Turn the wheels of a lock in stretches',
   also: ['combination lock range rotation', 'minimum operations to match digits', 'increment or decrement a subarray modulo ten'],
   level: 'very hard',

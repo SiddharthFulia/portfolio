@@ -2,7 +2,7 @@ const walk = (gains) => gains.reduce((list, g) => [...list, list.at(-1) + g], [0
 const path = (heights, last = heights.length - 1) => ({ points: heights.map((h, i) => [i, h]), lines: heights.slice(1).map((_, i) => (i < last ? [i, i + 1] : [i, i + 1, 'gone'])) })
 
 export default {
-  rank: 1001,
+  rank: 1002,
   title: 'Highest point of a hike',
   also: ['highest altitude', 'largest prefix sum', 'maximum running total'],
   level: 'easy',
