@@ -17,6 +17,7 @@
 // across tabs, not within the same one).
 
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import box from "../lib/vaultBox";
 
 const STORAGE_KEY  = "sid-vault-token";
 const CHANGE_EVENT = "sid-vault-change";
@@ -93,6 +94,7 @@ export function VaultProvider({ children }) {
 
   const logout = useCallback(() => {
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    box.closed(); // whoever logs out doesn't want to be asked for the password at once
     window.dispatchEvent(new Event(CHANGE_EVENT));
     setToken(null);
   }, []);
@@ -100,6 +102,7 @@ export function VaultProvider({ children }) {
   const openLoginModal  = useCallback(() => setLoginModalOpen(true),  []);
   const closeLoginModal = useCallback(() => {
     setLoginModalOpen(false);
+    if (!readToken()) box.closed(); // from here on only a press brings it back
     // If the user dismissed without unlocking, resolve waiters with false.
     setPendingResolvers((prev) => { prev.forEach((r) => r(false)); return []; });
   }, []);

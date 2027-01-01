@@ -9,15 +9,15 @@ import { pauseOf } from './ml'
 import { del, get, post, vaultHeaders, withVaultRetry } from './request'
 
 const AT = ENDPOINTS.ADMIN_ML, BASE = `${import.meta.env.VITE_BE_URL || 'http://localhost:4001'}${AT}`
-const SHORT = { timeout: 10_000 }, LONG = { timeout: 120_000 } // two hundred at once, or everything of somebody, take their time
+const SHORT = { timeout: 10_000 }, LOOK = { ...SHORT, lookup: true }, LONG = { timeout: 120_000 } // two hundred at once, or everything of somebody, take their time
 const settled = async (asked) => { try { return { data: (await asked).data, error: null, status: 200 } } catch (err) { return { data: null, error: err.message, status: err.status ?? 0 } } }
 
 /** What was trained in the last days, by model, place and end. */
 export const mlDays = (days) => settled(get(AT, { days }, SHORT))
 /** kind: runs, datasets, models or people -> { items, next, total } */
-export const mlList = (kind, { q, ...list }) => settled(q ? post(`${AT}/search`, { kind, q, ...list }, SHORT) : get(`${AT}/${kind}`, list, SHORT))
+export const mlList = (kind, { q, ...list }) => settled(q ? post(`${AT}/search`, { kind, q, ...list }, LOOK) : get(`${AT}/${kind}`, list, SHORT))
 /** How these stand now. What is gone isn't among them. */
-export const mlThese = (kind, ids) => settled(post(`${AT}/search`, { kind, ids }, SHORT))
+export const mlThese = (kind, ids) => settled(post(`${AT}/search`, { kind, ids }, LOOK))
 export const mlStop = (id) => settled(post(`${AT}/runs/${id}/stop`, {}, SHORT))
 /** One or up to 200 at once -> { deleted: { runs, datasets, models, bytes }, missing } */
 export const mlDelete = (kind, ids) => settled(ids.length === 1 ? del(`${AT}/${kind}/${ids[0]}`, LONG) : post(`${AT}/delete`, { kind, ids }, LONG))
@@ -45,7 +45,7 @@ export function watchMl({ onEvent, onLink }) {
     let quiet = null
     try {
       // The window of the vault may stand open for as long as it takes: only the line itself has a clock.
-      const res = await withVaultRetry(async () => { clearTimeout(quiet); quiet = hush(); const got = await fetch(`${BASE}/live`, { cache: 'no-store', signal: open.signal, headers: { Accept: 'text/event-stream', ...vaultHeaders() } }); clearTimeout(quiet); return got })
+      const res = await withVaultRetry(async () => { clearTimeout(quiet); quiet = hush(); const got = await fetch(`${BASE}/live`, { cache: 'no-store', signal: open.signal, headers: { Accept: 'text/event-stream', ...vaultHeaders() } }); clearTimeout(quiet); return got }, `GET ${AT}/live`)
       if (!res.ok) { const body = await res.json().catch(() => null); throw Object.assign(new Error(body?.message ?? ''), { status: res.status, rest: body?.retryAfterMs }) }
       quiet = hush()
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parse = createFrameParser()

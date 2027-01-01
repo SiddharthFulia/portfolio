@@ -2,6 +2,7 @@ import { requireVaultUnlock } from '../contexts/VaultContext';
 import { readAnswer, unparsed } from '../lib/plainError';
 import { keyFor } from '../lib/browserKey';
 import { askAgain } from '../lib/askAgain';
+import box from '../lib/vaultBox';
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 
@@ -9,11 +10,10 @@ const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 // always returns the latest value (no stale state if user logged in/out
 // mid-session). BE only enforces it on protected routes — sending it on
 // open routes is harmless.
+const vaultToken = () => { try { return localStorage.getItem('sid-vault-token'); } catch { return null; } };
 export function vaultHeaders() {
-  try {
-    const t = localStorage.getItem('sid-vault-token');
-    return t ? { Authorization: `Bearer ${t}` } : {};
-  } catch { return {}; }
+  const t = vaultToken();
+  return t ? { Authorization: `Bearer ${t}` } : {};
 }
 
 // Detect "the BE said no, you need vault auth" — either a 401 status
@@ -30,7 +30,12 @@ function isVaultMissing(res, body) {
 // user unlocks then retry exactly once. `runRequest` is a thunk that
 // makes the fetch call fresh each time so the Authorization header is
 // re-read after login. Anything other than a vault-miss bubbles up.
-export async function withVaultRetry(runRequest) {
+// Somebody who closed the box isn't asked again by what the page does on its
+// own (lib/vaultBox.js). `name`: the method and the address; a lookup needs it,
+// without one the request counts as something that somebody has pressed.
+export async function withVaultRetry(runRequest, name = '') {
+  const sent = vaultToken(), from = box.begins();
+  if (sent) box.opened();
   const res = await runRequest();
   if (res.ok) return res;
 
@@ -42,8 +47,12 @@ export async function withVaultRetry(runRequest) {
   }
   if (!isVaultMissing(res, body)) return res;
 
+  // The vault was opened while this one was on its way: the refusal is about the login before.
+  const now = vaultToken();
+  if (now && now !== sent) return runRequest();
   // a token the server just refused has expired: drop it, or the prompt is skipped
-  try { localStorage.removeItem('sid-vault-token'); window.dispatchEvent(new Event('sid-vault-change')); } catch {}
+  if (now) try { localStorage.removeItem('sid-vault-token'); window.dispatchEvent(new Event('sid-vault-change')); } catch {}
+  if (!box.mayAsk(name, from)) return res;
   const unlocked = await requireVaultUnlock();
   if (!unlocked) return res;       // user cancelled — return original 401
   return runRequest();              // retry with the freshly-stored token
@@ -73,7 +82,7 @@ export async function get(endpoint, params = {}, options = {}) {
     signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
   });
 
-  const res = await withVaultRetry(options.once ? runRequest : () => askAgain(runRequest, { signal: options.signal, useless }));
+  const res = await withVaultRetry(options.once ? runRequest : () => askAgain(runRequest, { signal: options.signal, useless }), `GET ${url}`);
 
   if (!res.ok) {
     // Try to read the error message from JSON body
@@ -91,6 +100,7 @@ export async function get(endpoint, params = {}, options = {}) {
   return readAnswer(res);
 }
 
+// `lookup: true`: it only asks, and the question travels in the body so that no name gets into an address.
 export async function post(endpoint, body = {}, options = {}) {
   const runRequest = () => fetch(`${BE_URL}${endpoint}`, {
     method: 'POST',
@@ -99,7 +109,7 @@ export async function post(endpoint, body = {}, options = {}) {
     signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
   });
 
-  const res = await withVaultRetry(runRequest);
+  const res = await withVaultRetry(runRequest, `${options.lookup ? 'GET' : 'POST'} ${endpoint}`);
 
   if (!res.ok) {
     let msg = `Request failed: ${res.status}`;
@@ -124,7 +134,7 @@ export async function del(endpoint, options = {}) {
     signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
   });
 
-  const res = await withVaultRetry(runRequest);
+  const res = await withVaultRetry(runRequest, `DELETE ${endpoint}`);
   if (!res.ok) {
     let msg = `Request failed: ${res.status}`;
     try { const b = await res.json(); if (b?.message) msg = unparsed(b.message); } catch {}
@@ -143,7 +153,7 @@ export async function patch(endpoint, body = {}, options = {}) {
     signal: options.signal || (options.timeout ? AbortSignal.timeout(options.timeout) : undefined),
   });
 
-  const res = await withVaultRetry(runRequest);
+  const res = await withVaultRetry(runRequest, `PATCH ${endpoint}`);
   if (!res.ok) {
     let msg = `Request failed: ${res.status}`;
     try { const b = await res.json(); if (b?.message) msg = unparsed(b.message); } catch {}

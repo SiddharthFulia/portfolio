@@ -912,7 +912,7 @@ export async function adminDiskStats() { try { const data = await get(ENDPOINTS.
 // Starts measuring and answers at once; adminDiskStats has the result when it is done.
 export async function adminDiskMeasure(again) { try { const data = await post(ENDPOINTS.ADMIN_DISK_MEASURE, { again }, { timeout: 15000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminMeshStats() { try { const data = await get(ENDPOINTS.ADMIN_MESH_STATS, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message, status: err.status } } }
-export async function adminLabCopies(weeks) { try { const data = await get(ENDPOINTS.ADMIN_LAB_COPIES, { weeks }, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+export async function adminLabCopies(weeks) { try { const data = await get(ENDPOINTS.ADMIN_LAB_COPIES, { weeks }, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message, status: err.status } } }
 // Cloudinary management (§74) — Settings → Cloudinary tab.
 export async function adminCloudinaryUsage() { try { const data = await get(ENDPOINTS.ADMIN_CLOUDINARY_USAGE, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message, status: err.status } } }
 export async function adminCloudinaryResources({ type = 'video', prefix = 'ai-videos', max = 30, next } = {}) {
@@ -940,13 +940,13 @@ export const adminScoreboardLines = (params) => settled(get(`${ENDPOINTS.ADMIN_S
 export const adminScoreboardRemove = (id) => settled(del(`${ENDPOINTS.ADMIN_SCOREBOARDS}/lines/${id}`, { timeout: 10000 }));
 // Rooms, where people play with each other: Settings → Rooms tab.
 export const adminRooms = () => settled(get(ENDPOINTS.ADMIN_ROOMS, {}, { timeout: 10000, once: true }));
-export const adminRoomMatches = ({ q, ...list }) => settled(q ? post(`${ENDPOINTS.ADMIN_ROOMS}/matches/search`, { q, ...list }, { timeout: 10000 }) : get(`${ENDPOINTS.ADMIN_ROOMS}/matches`, list, { timeout: 10000 })); // a name stays out of the address, as below
+export const adminRoomMatches = ({ q, ...list }) => settled(q ? post(`${ENDPOINTS.ADMIN_ROOMS}/matches/search`, { q, ...list }, { timeout: 10000, lookup: true }) : get(`${ENDPOINTS.ADMIN_ROOMS}/matches`, list, { timeout: 10000 })); // a name stays out of the address, as below
 export const adminRoomDays = (params) => settled(get(`${ENDPOINTS.ADMIN_ROOMS}/days`, params, { timeout: 10000 }));
 export const adminRoomEnd = (id) => settled(del(`${ENDPOINTS.ADMIN_ROOMS}/${id}`, { timeout: 10000 }));
 export const adminRoomName = (name) => settled(post(`${ENDPOINTS.ADMIN_ROOMS}/names`, { name }, { timeout: 10000 }));
 // Accounts, and how much each game is liked and played: Settings → Players and Settings → Games.
 // A search goes in the body: web servers keep every address in their logs, and a name or an ID has no business there.
-export const adminPlayers = ({ q, ...list }) => settled(q ? post(`${ENDPOINTS.ADMIN_PLAYERS}/search`, { q, ...list }, { timeout: 10000 }) : get(ENDPOINTS.ADMIN_PLAYERS, list, { timeout: 10000 }));
+export const adminPlayers = ({ q, ...list }) => settled(q ? post(`${ENDPOINTS.ADMIN_PLAYERS}/search`, { q, ...list }, { timeout: 10000, lookup: true }) : get(ENDPOINTS.ADMIN_PLAYERS, list, { timeout: 10000 }));
 export const adminPlayersSummary = () => settled(get(`${ENDPOINTS.ADMIN_PLAYERS}/summary`, {}, { timeout: 10000 }));
 export const adminPlayer = (no) => settled(get(`${ENDPOINTS.ADMIN_PLAYERS}/${no}`, {}, { timeout: 10000 }));
 export const adminPlayerRemove = (no) => settled(del(`${ENDPOINTS.ADMIN_PLAYERS}/${no}`, { timeout: 15000 }));
@@ -984,7 +984,7 @@ export async function adminDbTables({ refresh = false } = {}) {
   try {
     const data = await get(ENDPOINTS.ADMIN_DB_TABLES, refresh ? { refresh: 1 } : {}, { timeout: 15000 });
     return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
+  } catch (err) { return { data: null, error: err.message, status: err.status }; }
 }
 export async function adminDbTable(name, { limit = 50, offset = 0, orderBy, order = 'desc' } = {}) {
   try {
@@ -992,7 +992,7 @@ export async function adminDbTable(name, { limit = 50, offset = 0, orderBy, orde
     if (orderBy) params.orderBy = orderBy;
     const data = await get(`${ENDPOINTS.ADMIN_DB_TABLE}/${encodeURIComponent(name)}`, params, { timeout: 20000 });
     return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
+  } catch (err) { return { data: null, error: err.message, status: err.status }; }
 }
 // Both /query and /ask intentionally avoid the wrapped `post()` helper:
 // on a 400 (rejected SQL) we need the BE's `data` payload (generatedSql,

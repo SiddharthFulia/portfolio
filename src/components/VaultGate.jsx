@@ -20,6 +20,7 @@ export function setVaultToken(token) {
   try {
     if (token) localStorage.setItem(STORAGE_KEY, token)
     else localStorage.removeItem(STORAGE_KEY)
+    window.dispatchEvent(new Event('sid-vault-change')) // VaultContext hears of it: the rest of the page knows, too
   } catch {}
 }
 
