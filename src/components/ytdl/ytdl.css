@@ -26,7 +26,9 @@
 .yt-thumb > img + img { clip-path: inset(0 calc(100% - var(--pct) * 1%) 0 0); transition: clip-path 600ms linear; }
 .yt-thumb > i { position: absolute; top: 0; bottom: 0; left: calc(var(--pct) * 1%); width: 2px; background: rgb(var(--accent-c)); box-shadow: 0 0 12px rgb(var(--accent-c)); transition: left 600ms linear; }
 .yt-row[data-state="saved"] .yt-thumb > img, .yt-row[data-state="failed"] .yt-thumb > img { opacity: 0.45; filter: grayscale(0.8); }
-.yt-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.yt-acts, .yt-log { grid-column: 1 / -1; }
+.yt-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.yt-log { order: 1; }
 @media (min-width: 768px) {
   .yt-row { grid-template-columns: 176px minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 16px; }
   .yt-acts { grid-column: 3; justify-content: flex-end; }

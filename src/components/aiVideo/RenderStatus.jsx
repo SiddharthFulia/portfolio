@@ -5,6 +5,7 @@ import { Modal } from 'antd'
 import { CaretRightOutlined, ExpandAltOutlined, PauseOutlined } from '@ant-design/icons'
 import { ThinkingOrb } from 'thinking-orbs'
 import { Button, WorkerWait } from '../ui'
+import OrderLog from '../order/OrderLog'
 import { Fill, Roll } from '../redesign/motion'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import Monitor from './Monitor'
@@ -104,6 +105,8 @@ export default function RenderStatus({ jobId, status, job, worker, aspect, pause
           </div>
         </div>
       </Monitor>
+
+      {worker && <OrderLog queue="video" job={jobId} state={status} />}
 
       {(allLogs.length > 0 || onTogglePause) && (
         <section aria-label="What the worker says" className="vs-panel overflow-hidden">

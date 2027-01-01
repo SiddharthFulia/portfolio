@@ -22,6 +22,7 @@ import { Arrive, Result, send } from "../components/redesign/motion";
 import { Bench, Panel, Stage } from "../components/vision/Stage";
 import { Pair } from "../components/sentinel/Views";
 import RoomSketch, { PieceArt } from "../components/room/RoomSketch";
+import OrderLog from "../components/order/OrderLog";
 import { plain, UNREADABLE, unparsed } from '../lib/plainError';
 import "../styles/room.css";
 
@@ -480,6 +481,7 @@ export default function RoomDesign() {
               }
             />
           )}
+          {(stage === "rendering" || stage === "done") && <OrderLog queue="room" job={jobId} state={stage === "done" ? "completed" : "processing"} />}
 
           {stage === "done" && (clip
             ? <Pair leftName="Your room" rightName="Pictured new" dock={doneDock} right={result}

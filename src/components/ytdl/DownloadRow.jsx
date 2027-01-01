@@ -4,6 +4,7 @@ import { CustomerServiceOutlined, DeleteOutlined, DownloadOutlined, VideoCameraO
 import { ytdlFileUrl } from '../../api/ai'
 import { Roll } from '../redesign/motion'
 import { Button, WorkerWait } from '../ui'
+import OrderLog from '../order/OrderLog'
 import { videoId } from './Screen'
 import { unparsed } from '../../lib/plainError'
 import './ytdl.css'
@@ -75,6 +76,7 @@ export default function DownloadRow({ job, mine, busy, onSave, onRetry, onDismis
         {failed && !mine && <p className="mt-1.5 text-sm st-bad">{why}</p>}
         {state === 'saved' && <p className="mt-1.5 text-sm text-ink-2">Saved, the file is off the server.</p>}
       </div>
+      {mine && job.worker === 'home' && (live || failed) && <OrderLog className="yt-log" queue="download" job={job.id} state={job.status} />}
       <div className="yt-acts">
         {ready && <Button variant="primary" className="min-h-[48px] !px-6 font-semibold" icon={<DownloadOutlined />} href={ytdlFileUrl(job.id)} onClick={(e) => onSave(e, job)}>Save</Button>}
         {failed && <Button className="min-h-[48px] !px-5 font-semibold" disabled={busy} onClick={() => onRetry(job)}>Try again</Button>}

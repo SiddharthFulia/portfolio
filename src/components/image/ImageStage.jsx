@@ -16,6 +16,7 @@ import Compare from '../studio/Compare'
 import { LogLines } from '../studio/JobLog'
 import { notice } from '../../lib/notice'
 import { Button, WorkerWait } from '../ui'
+import OrderLog from '../order/OrderLog'
 import PcOff from '../ai/PcOff'
 
 // Gemini refuses some photos of people; its reason is in the error text.
@@ -169,6 +170,7 @@ export default function ImageStage({
       </div>
 
       {shows === 'work' && <Progress job={job} status={job?.status} openLog={openLog} />}
+      {job?.imageId && job.engine !== 'cloud' && ['work', 'result', 'error'].includes(shows) && <OrderLog className="mt-5" queue="image" job={job.imageId} state={job.status} />}
       {shows === 'idle' && sample?.by && <p className="st-note mt-3">A real result from {sample.by}.</p>}
     </div>
   )

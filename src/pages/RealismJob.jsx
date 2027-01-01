@@ -12,6 +12,7 @@ import { watchJob } from "../lib/jobWatcher";
 import { Button, ButtonLink } from "../components/ui";
 import { workerForProvider } from "../lib/workerStatus";
 import { Facts, Film, JobLog, JobStage } from "../components/aiVideo/JobParts";
+import OrderLog from "../components/order/OrderLog";
 import { plain, readAnswer } from '../lib/plainError';
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
@@ -131,6 +132,7 @@ export default function RealismJob() {
           )}
         </section>
 
+        {row && workerForProvider(row.provider) && <OrderLog className="mb-5" queue="video" job={jobId} state={status} />}
         <JobLog logs={logs} live={active} empty={active ? undefined : "No lines were kept for this job."}>
           <Button size="large" variant="subtle" onClick={fetchOnce} icon={<ReloadOutlined />}>Refresh</Button>
         </JobLog>

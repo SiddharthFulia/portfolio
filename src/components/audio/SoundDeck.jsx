@@ -12,6 +12,7 @@ import { Arrive } from '../redesign/motion'
 import { LogLines } from '../studio/JobLog'
 import Player from '../studio/Player'
 import { Button, WorkerWait } from '../ui'
+import OrderLog from '../order/OrderLog'
 import Says from './Says'
 import './audio.css'
 
@@ -197,6 +198,7 @@ export default function SoundDeck({
           <LogLines logs={job.logs} />
         </div>
       )}
+      {job?.jobId && ['work', 'result', 'error'].includes(shows) && <OrderLog className="mt-5" queue="audio" job={job.jobId} state={job.status} />}
       {shows === 'result' && stems && (stems.lyrics ? (
         <div className="mo-unfold mt-6">
           <div className="flex items-center justify-between gap-3">

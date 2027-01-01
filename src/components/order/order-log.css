@@ -1,0 +1,33 @@
+/* What becomes of an order (OrderLog.jsx): on every AI page and in Settings → Queues. */
+.ol { --ol-good: color-mix(in srgb, var(--cat-game) 52%, rgb(var(--ink-1-c))); --ol-bad: color-mix(in srgb, var(--rose) 55%, rgb(var(--ink-1-c))); min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: rgb(var(--ink-1-c) / 0.025); color: rgb(var(--ink-1-c)); text-align: left; }
+.ol .ol-head.ol-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 16px; border-radius: 15px; text-align: left; }
+.ol-head > b { flex: 1; min-width: 0; font-size: 0.9375rem; font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; white-space: normal; }
+.ol-head > span { flex: none; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.ol-turn { flex: none; font-size: 0.6875rem; color: rgb(var(--ink-2-c)); transition: rotate 0.2s; }
+.ol[data-open] .ol-turn { rotate: 180deg; }
+@media (hover: hover) { .ol-head:hover > span { color: rgb(var(--ink-1-c)); } }
+.ol :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ol-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: rgb(var(--accent-c)); }
+.ol-dot[data-tone="good"] { background: var(--ol-good); }
+.ol-dot[data-tone="bad"] { background: var(--ol-bad); }
+.ol-dot:is([data-tone="wait"], [data-tone="none"]) { background: none; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-3-c)); }
+
+.ol-lines { max-height: min(46vh, 19rem); overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 14px; border-top: 1px solid var(--line); scrollbar-width: thin; }
+.ol-lines li { position: relative; display: grid; grid-template-columns: 4.25rem 9px minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 7px 0; font-size: 0.875rem; line-height: 1.5; }
+.ol-lines time { font-size: 0.75rem; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
+.ol-lines li > i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--ink-3-c)); translate: 1px -1px; }
+.ol-lines li + li > i::before { content: ""; position: absolute; bottom: calc(100% + 5px); left: 3px; width: 1px; height: 1.35rem; background: var(--line-strong, var(--line)); }
+.ol-lines li > span { min-width: 0; overflow-wrap: anywhere; color: rgb(var(--ink-2-c)); }
+.ol-lines li:last-child > span { color: rgb(var(--ink-1-c)); }
+.ol-lines li:last-child > i { background: rgb(var(--accent-c)); }
+.ol-lines li[data-step="finished"] > i { background: var(--ol-good); }
+.ol-lines li[data-step="failed"] > i { background: var(--ol-bad); }
+.ol-lines li[data-step="failed"] > span { color: var(--ol-bad); }
+.ol-part { display: block; height: 3px; margin: 7px 0 3px; overflow: hidden; border-radius: 2px; background: var(--line-strong, var(--line)); }
+.ol-part i { display: block; height: 100%; border-radius: inherit; background: rgb(var(--accent-c)); transform-origin: 0 50%; transition: transform 0.8s var(--ease-out); }
+.ol-none { padding: 12px 16px 16px; border-top: 1px solid var(--line); font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+@media (max-width: 400px) { .ol-lines li { grid-template-columns: 3.6rem 9px minmax(0, 1fr); gap: 9px; } .ol-head > span { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .ol-lines li:last-child { animation: ol-in 0.3s var(--ease-out); } .ol-dot[data-tone="now"] { animation: ol-beat 1.8s ease-in-out infinite; } }
+@media (prefers-reduced-motion: reduce) { .ol-turn, .ol-part i { transition: none; } }
+@keyframes ol-in { from { opacity: 0; translate: 0 4px; } }
+@keyframes ol-beat { 50% { opacity: 0.45; } }

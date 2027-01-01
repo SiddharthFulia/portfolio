@@ -27,7 +27,9 @@ export const hasKey = () => key !== null
 const dropKey = (sent = key) => { if (sent === key) key = null }
 
 const vaultKey = () => { try { return localStorage.getItem(TOKEN) } catch { return null /* switched off */ } }
-const headers = (more) => { const token = vaultKey(); return { ...(token && { Authorization: `Bearer ${token}` }), ...(key && { 'X-Care-Key': key }), ...more } }
+const headers = (more, mine = true) => { const token = vaultKey(); return { ...(token && { Authorization: `Bearer ${token}` }), ...(mine && key && { 'X-Care-Key': key }), ...more } }
+// src/api/queues.js and src/api/orderLog.js ask in the same way, with whole paths (/admin/queues/…, /orders/…). There the vault is enough. The PC's logs (/admin/pc/…) have a whole path too, and need the second key.
+const isWhole = (path) => /^\/(admin|orders)\//.test(path), urlOf = (path) => (isWhole(path) ? API : BASE) + path, needsKey = (path) => !isWhole(path) || path.startsWith('/admin/pc/')
 /** The window of the vault. → true once it is open again. */
 export async function openVault() {
   try { localStorage.removeItem(TOKEN); window.dispatchEvent(new Event('sid-vault-change')) } catch { /* switched off */ }
@@ -44,16 +46,16 @@ async function refusal(res, sent) {
 }
 
 /** → the answer, once the server agrees to give one. */
-const send = (url, init, more) => withKeyOfNow(vaultKey, async () => {
+const send = (path, init, more) => withKeyOfNow(vaultKey, async () => {
   const sent = key
   let res
-  try { res = await fetch(url, { cache: 'no-store', ...init, headers: headers(more) }) } catch { throw silent() }
+  try { res = await fetch(urlOf(path), { cache: 'no-store', ...init, headers: headers(more, needsKey(path)) }) } catch { throw silent() }
   if (!res.ok) throw await refusal(res, sent)
   return res
 })
 
-async function once(method, path, body, patience = PATIENCE) {
-  const sent = key, res = await send(BASE + path, { method, signal: AbortSignal.timeout(patience), body: body && JSON.stringify(body) }, body && { 'Content-Type': 'application/json' })
+export async function once(method, path, body, patience = PATIENCE) {
+  const sent = key, res = await send(path, { method, signal: AbortSignal.timeout(patience), body: body && JSON.stringify(body) }, body && { 'Content-Type': 'application/json' })
   let got
   try { got = await res.json() } catch { throw silent() }
   const failed = failureIn(got)
@@ -62,7 +64,7 @@ async function once(method, path, body, patience = PATIENCE) {
   throw new CareError(failed.code, failed.message, { ...failed, status: 500 })
 }
 /** For what the owner does: a vault that closed meanwhile is opened first. */
-async function wanted(method, path, body, patience) {
+export async function wanted(method, path, body, patience) {
   try { return await once(method, path, body, patience) } catch (e) {
     if (e.code !== 'VAULT' || !(await openVault())) throw e
     return once(method, path, body, patience)
@@ -98,13 +100,14 @@ export const getPc = () => once('GET', '/pc')
 export const pressPc = (order) => wanted('POST', '/pc', order).then((d) => d.job)
 
 /** One connection to a stream. Ends when the server or the line ends it: whoever asked for it goes on from there.
-    `parser` makes events out of the text. The usual one gives their data, without their names. */
-async function listen(path, { signal, onOpen, onEvent, parser = createFrameParser }, base = BASE) {
+    `parser` makes events out of the text. The usual one gives their data, without their names.
+    `who`: headers that say who asks, where that isn't only the vault. */
+export async function listen(path, { signal, onOpen, onEvent, parser = createFrameParser, who }) {
   const ends = new AbortController(), end = () => ends.abort()
   let quiet = setTimeout(end, PATIENCE)
   signal.addEventListener('abort', end)
   try {
-    const res = await send(base + path, { signal: ends.signal }, { Accept: 'text/event-stream' })
+    const res = await send(path, { signal: ends.signal }, { Accept: 'text/event-stream', ...who })
     onOpen()
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parse = parser()
     for (;;) {
@@ -120,4 +123,4 @@ export const readJob = (id, after, how) => listen(`/jobs/${encodeURIComponent(id
 /** What is at work right now: the whole first, then what changes (care/workStore.js). */
 export const readWork = (how) => listen('/work/live', how)
 /** The lines the programs on the PC write, of all of them or of one, from the one after `after` on (care/pcLines.js). */
-export const readPcLogs = ({ program, after }, how) => listen(`/pc/logs?program=${encodeURIComponent(program)}${after ? `&after=${after}` : ''}`, how, `${API}/admin`)
+export const readPcLogs = ({ program, after }, how) => listen(`/admin/pc/logs?program=${encodeURIComponent(program)}${after ? `&after=${after}` : ''}`, how)

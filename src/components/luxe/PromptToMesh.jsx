@@ -17,6 +17,7 @@ import { submitMeshJob, getMeshStatus, uploadSourceImage } from '../../api/ai'
 import notify from '../../utils/notify'
 import { watchJob } from '../../lib/jobWatcher'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
+import OrderLog from '../order/OrderLog'
 import PromptHelper from '../PromptHelper'
 import useQueryState from '../../hooks/useQueryState'
 import PcOff from '../ai/PcOff'
@@ -523,6 +524,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
           progressMessage={progressMessage} error={error}
         />
       )}
+      <OrderLog queue="mesh" job={jobId} state={status} />
 
       {/* How it looks, and what to do with it */}
       <Panel className="!h-auto">

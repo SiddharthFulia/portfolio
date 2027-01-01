@@ -7,6 +7,7 @@ import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 import { Button } from './ui'
 import { Result } from './redesign/motion'
 import { JobLog, JobStage, JobStop } from './aiVideo/JobParts'
+import OrderLog from './order/OrderLog'
 
 // Shared detail page for any single job/asset in the studio stack. URL pattern:
 //   <tool>/:id    →  /ai/video/<videoId>, /ai/image/<imageId>, /ai/audio/<jobId>,
@@ -185,6 +186,7 @@ export default function JobDetailPage({
         </section>
         </Result>
 
+        {!hideLogs && worker && <OrderLog className="mb-5" queue={lane} job={id} state={status} />}
         {!hideLogs && !missing && (
           <JobLog logs={allLogs} live={live} paused={paused} empty={live ? undefined : 'No lines were kept for this job.'}>
             {live && (

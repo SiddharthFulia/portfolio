@@ -14,6 +14,7 @@ import { Button, WorkerPulse, WorkerWait } from '../components/ui'
 import DropFile from '../components/aiVideo/DropFile'
 import FilmTile from '../components/aiVideo/FilmTile'
 import { JobLog } from '../components/aiVideo/JobParts'
+import OrderLog from '../components/order/OrderLog'
 import Lips from '../components/aiVideo/Lips'
 import { plainLog } from '../components/aiVideo/logText'
 import Monitor from '../components/aiVideo/Monitor'
@@ -295,6 +296,7 @@ export default function LipSync() {
           </section>
         </div>
 
+        {job?.jobId && <OrderLog className="mt-8" queue="lipsync" job={job.jobId} state={job.status} />}
         {job?.logs?.length > 0 && <div className="mt-8"><JobLog logs={job.logs} live={working} /></div>}
 
         <div className="mt-16">

@@ -8,6 +8,7 @@ import AudioRecorder from '../components/AudioRecorder'
 import CameraCapture from '../components/CameraCapture'
 import VoiceCloneAnalysis from '../components/VoiceCloneAnalysis'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
+import OrderLog from '../components/order/OrderLog'
 import { submitDeepfakeJob, getDeepfakeStatus, listDeepfakeJobs, fileToDataUrl } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
@@ -364,6 +365,7 @@ function DeepfakeInner() {
                 <div className="w-full">
                   <JobLogsAgentPlan lane="deepfake" jobId={job.jobId}
                     status={status} progressMessage={job?.progressMessage} error={job?.error} />
+                  <OrderLog className="mt-3" queue="deepfake" job={job.jobId} state={status} />
                 </div>
               )}
             </div>
