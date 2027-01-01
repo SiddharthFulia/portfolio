@@ -24,6 +24,9 @@ export function runOf(source, { id = null, name = null, at = null, data = null, 
   }
 }
 
+/** The same training twice: model, way, settings, seed and answers. */
+const told = ({ model, way, params, seed, n }) => JSON.stringify([model, way, Object.entries(params ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)), seed, n])
+const twins = (a, b) => a.seed != null && told(a) === told(b) && equal(a.held?.rows ?? null, b.held?.rows ?? null) && equal(a.held?.predictions ?? null, b.held?.predictions ?? null)
 const MAIN = { class: ['accuracy'], number: ['mae', 'rmse', 'r2'], groups: ['silhouette'], other: [] }
 const equal = (a, b) => a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]))
 const scoreOf = (run, id) => { const s = run.scores?.test ?? (run.kind === 'class' || run.kind === 'number' ? null : run.scores?.train); return s && Number.isFinite(s[id]) ? s[id] : NaN }
@@ -31,7 +34,7 @@ const kindOf = (run) => run.kind ?? ({ classification: 'class', regression: 'num
 
 /**
  * list: for each run { run, value, text, low, high, beside (one against the best: duel or twoShares), rank }. score: { id, label, form, up }.
- * alike: all learned the same thing from the same table. same: the best two were measured on the same rows. best, next: entries of the list or null.
+ * alike: all learned the same thing from the same table. twice: the best two are the same training. same: the best two were measured on the same rows. best, next: entries of the list or null.
  */
 export function compareRuns(runs, chosen = null, { target = '', scoreNames = {} } = {}) {
   const kind = kindOf(runs[0] ?? {}), first = runs[0]?.data ?? {}, alike = runs.every((r) => kindOf(r) === kind && ['title', 'n', 'd', 'target'].every((k) => r.data?.[k] === first[k]))
@@ -48,7 +51,7 @@ export function compareRuns(runs, chosen = null, { target = '', scoreNames = {} 
     return { same: false, d: kind === 'class' ? A.twoShares(Math.round(a.value * x.truth.length), x.truth.length, Math.round(b.value * y.truth.length), y.truth.length) : null }
   }
   if (best) for (const e of ranked) if (e !== best) e.beside = against(best, e)
-  return { kind, score, list, alike, best, next, duel: next?.beside?.d ?? null, same: next?.beside?.same ?? true }
+  return { kind, score, list, alike, best, next, twice: !!next && best.value === next.value && twins(best.run, next.run), duel: next?.beside?.d ?? null, same: next?.beside?.same ?? true }
 }
 
 /** How a setting reads. p: its entry in model.params, or nothing when the model is not at hand. */

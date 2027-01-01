@@ -353,12 +353,13 @@ export const noNotes = 'Nothing stands out. These data are ready for a training.
 
 const LUCK = 'A difference this small can be luck. Choose the simpler or quicker one.', SURE = 'The difference is larger than chance explains.', OTHER = 'They were not measured on the same rows; the same seed makes the comparison fairer.'
 /** Several runs beside each other: the best one, and how much that means. C: compareRuns (runs.js). */
-export function runsHead({ kind, alike, best, next, duel: d, same, score }) {
+export function runsHead({ kind, alike, best, next, twice, duel: d, same, score }) {
   if (!alike) return { head: 'These runs can\'t be ranked.', note: 'They learned from different tables or answer different questions. Below is what each one says for itself.' }
   if (!best) return { head: 'None of these runs has a score to compare.', note: 'Hold back some rows when you train, then the runs can be measured on them.' }
   const name = (e) => `“${e.run.name}”`, how = (e) => (kind === 'class' ? `${e.text} right` : score.id === 'mae' ? `off by ${e.text} on average` : `${score.label} ${e.text}`)
   if (!next) return { head: `Only ${name(best)} has a score to compare: ${how(best)}.`, note: 'The others were not measured on held-out rows.' }
   const luck = !d ? (kind === 'groups' ? 'The silhouette says how clearly the groups are apart, not whether they are the right ones.' : 'Whether that is more than luck can\'t be told from the scores alone.') : d.sure ? SURE : LUCK
+  if (twice) return { head: `${name(best)} and ${name(next)} are the same training twice: ${how(best)}.`, note: 'The same model with the same settings and the same seed gives the same result. Change a setting to see a difference.' }
   if (best.value === next.value) return { head: `${name(best)} and ${name(next)} are equally good: ${how(best)}.`, note: join(d && 'onlyA' in d ? alone(d, best, next) : '', 'Choose the simpler or quicker one.', same ? '' : OTHER) }
   const then = kind === 'class' ? `${name(next)} gets ${next.text} right.` : score.id === 'mae' ? `${name(next)} is off by ${next.text}.` : `${name(next)} has ${next.text}.`
   return { head: `${name(best)} is best: ${how(best)}.`, note: join(then, d && 'onlyA' in d ? alone(d, best, next) : '', luck, same || kind === 'groups' ? '' : OTHER) }
