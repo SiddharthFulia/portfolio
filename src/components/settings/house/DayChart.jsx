@@ -7,6 +7,7 @@
 //   say     (value) => '14 joined'
 //   rest    { value, words } to stand there while no day is chosen
 //   time    the number is seconds: the scale counts in hours or minutes
+//   more    (day) => what else there is to say about a day that is pointed at
 //   label   what the chart shows, for screen readers
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { longDay, number, shortDay, today, weekday } from './say'
@@ -26,7 +27,7 @@ const column = (x, wide, high, floor) => {
   return `M${x} ${floor}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + wide - r}Q${x + wide} ${y} ${x + wide} ${y + r}V${floor}Z`
 }
 
-export default function DayChart({ days, field, say, rest, time = false, label, busy = false, className = '' }) {
+export default function DayChart({ days, field, say, rest, more, time = false, label, busy = false, className = '' }) {
   const box = useRef(null), [[width, height], setSize] = useState([0, 0]), [at, setAt] = useState(null)
   const n = days.length, first = days[0]?.day, value = (i) => days[i]?.[field] ?? 0
   useLayoutEffect(() => {
@@ -56,7 +57,7 @@ export default function DayChart({ days, field, say, rest, time = false, label, 
     e.preventDefault()
     setAt((i) => Math.min(n - 1, Math.max(0, (i ?? n - 1) + step)))
   }
-  const line = there ? { value: say(value(at)), words: nameOf(at) } : rest
+  const line = there ? { value: say(value(at)), words: `${nameOf(at)}${more ? more(days[at]) : ''}` } : rest
 
   return (
     <figure className={`hs-chart ${className}`} data-busy={busy || undefined}>
@@ -64,7 +65,7 @@ export default function DayChart({ days, field, say, rest, time = false, label, 
       <div className="hs-plot">
         <div
           ref={box} className="hs-days" role="slider" tabIndex={0} aria-label={label} aria-valuemin={1} aria-valuemax={n} aria-valuenow={(there ? at : n - 1) + 1}
-          aria-valuetext={there ? `${say(value(at))} ${nameOf(at)}` : `${rest.value} ${rest.words}`}
+          aria-valuetext={there ? `${line.value} ${line.words}` : `${rest.value} ${rest.words}`}
           onPointerMove={point} onPointerDown={point} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAt(null) }} onKeyDown={key} onBlur={() => setAt(null)}
         >
           {lines.map((l) => <i key={l.at} className="hs-line" style={{ bottom: `${l.at * 100}%` }} />)}

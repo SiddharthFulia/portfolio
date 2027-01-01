@@ -1,0 +1,56 @@
+/* Small parts of the settings (parts.jsx, Pager.jsx). Colours and panels are those of house.css. */
+.hs { --pt-good: color-mix(in srgb, var(--cat-game) 52%, rgb(var(--ink-1-c))); --pt-bad: color-mix(in srgb, var(--rose) 55%, rgb(var(--ink-1-c))) }
+
+.pt-box { display: flex; flex-direction: column; overflow: clip; padding-bottom: 10px; }
+.pt-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; min-height: 44px; padding: max(18px, var(--hs-pad) - 10px) var(--hs-pad) 12px; }
+.pt-top > :first-child { flex: 1 1 11rem; min-width: 0; }
+.pt-top h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.pt-top p { margin-top: 2px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.pt-do, .pt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pt-tools { padding: 0 var(--hs-pad) 14px; }
+.pt-pad { padding: 0 var(--hs-pad) max(14px, var(--hs-pad) - 14px); }
+.hs :is(.pt-top, .pt-tools, .pt-do, .pt-pad) .ant-btn:not(.rail-option, .rail-more) { min-height: 44px; }
+.pt-quiet { color: rgb(var(--ink-2-c)); }
+.pt-none { padding: 14px 0; font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); overflow-wrap: anywhere; }
+
+.hs .pt-find.pt-find { flex: 1 1 12rem; min-height: 46px; padding-block: 0; padding-right: 0; border-radius: 14px; background: rgb(var(--ink-1-c) / 0.045); border-color: var(--line-strong); }
+.pt-find .ant-input-clear-icon { display: grid; place-items: center; width: 44px; height: 44px; }
+
+.pt-mark { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; }
+.pt-mark i { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-3-c)); }
+.pt-mark[data-tone="good"] i { background: var(--pt-good); box-shadow: none; }
+.pt-mark[data-tone="bad"] i { background: var(--pt-bad); box-shadow: none; }
+.pt-mark[data-tone="now"] i { background: var(--accent); box-shadow: none; }
+
+.pt-meter { position: relative; display: block; height: 3px; overflow: hidden; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.09); }
+.pt-meter i { position: absolute; inset: 0; min-width: 3px; border-radius: inherit; background: var(--hs-bar); transform: scaleX(var(--part)); transform-origin: 0 50%; }
+.pt-meter[data-tone="bad"] i { background: var(--pt-bad); }
+
+.pt-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px clamp(20px, 3.4vw, 44px); }
+.pt-figures > div { display: grid; align-content: start; min-width: 0; }
+.pt-figures > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.pt-figures dt { font-size: 0.8125rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
+.pt-figures dd:not(.pt-note, .pt-under) { margin-top: 4px; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 300; line-height: 1.2; letter-spacing: -0.035em; }
+.pt-figures dd span:not(.pt-meter) { font-size: 0.9375rem; font-weight: 400; letter-spacing: 0; color: rgb(var(--ink-2-c)); }
+.pt-under { margin-top: 10px; }
+.pt-note { margin-top: 7px; font-size: 0.8125rem; line-height: 1.45; color: rgb(var(--ink-2-c)); }
+@media (min-width: 768px) { .pt-figures { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .pt-figures > :last-child:nth-child(odd) { grid-column: auto; } }
+
+.pt-bars > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 7px 16px; padding: 9px 0 11px; font-size: 0.9375rem; line-height: 1.45; }
+.pt-bars > li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.pt-bars b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.pt-bars .pt-meter { grid-column: 1 / -1; }
+
+.pt-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: 64px; padding: 10px calc(var(--hs-pad) - 10px) 2px var(--hs-pad); border-top: 1px solid var(--line); font-size: 0.875rem; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
+.pt-pager > p { min-width: 0; }
+.pt-pager > p b { font-weight: 500; color: rgb(var(--ink-1-c)); }
+.pt-more { flex-basis: 100%; order: 9; }
+.pt-pages { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.hs .pt-pages .ant-btn.ant-btn { width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+.pt-pages label { display: flex; align-items: center; gap: 8px; margin-inline: 8px; white-space: nowrap; }
+.pt-pages .ant-input-number { width: 4.25rem; min-height: 40px; }
+.pt-pages .ant-input-number input { text-align: center; }
+.pt-page-size .ant-select { min-width: 5.5rem; min-height: 40px; }
+
+@media (prefers-reduced-motion: no-preference) { .pt-meter i { transition: transform 0.5s var(--ease-out); } }
+@media (forced-colors: active) { .pt-meter i { background: Highlight; } }
