@@ -1,0 +1,202 @@
+// /ml/<slug>: trains by itself, answers to every control, and everything below it works.
+import { MODELS } from '../../../src/ml/list.js'
+import { SIZES, look, open, quiet, say, shot } from './kit.mjs'
+
+const wait = (page, ms) => page.waitForTimeout(ms)
+const until = (page, f, arg, timeout = 15000) => page.waitForFunction(f, arg, { timeout }).then(() => true, () => false)
+const step = (page) => page.$eval('.mls-count', (e) => Number(e.querySelector('b')?.textContent.replace(/\D/g, '') ?? -1))
+const query = (page) => page.evaluate(() => location.search)
+const key = (page, name) => page.locator('.mls-keys').first().getByRole('button', { name, exact: true })
+
+/** The page with its first run over, or at least on its way. */
+async function ready(path, more) {
+  const on = await open(path, more), { page } = on
+  on.there = await until(page, () => document.querySelector('.mlm-parts') && document.querySelector('.mls-count b'), null, 60000)
+  return on
+}
+const trained = (page) => until(page, () => !document.querySelector('.mls-track[data-live]') && document.querySelector('.mls-count b'), null, 60000)
+
+/** Nothing lies on top of its neighbour: the tiles of the data, the buttons beside each other. */
+const clear = (page) => page.evaluate(() => {
+  const out = []
+  for (const row of document.querySelectorAll('.mlm-tiles, .mlm-short-go, .mlm-acts, .mlm-go, .mls-keys')) {
+    const all = [...row.children].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()), box = row.getBoundingClientRect()
+    if (all.some((a, i) => a.right > box.right + 1.5 || all.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1))) out.push(row.className)
+  }
+  return out
+})
+
+async function first(slug) {
+  const on = await ready(`/ml/${slug}`, { size: 'low' }), { page } = on, name = `/ml/${slug}`
+  if (!say(on.there, `${name}: a run comes by itself`)) { quiet(on); return on.close() }
+  const seen = await page.evaluate(() => Object.fromEntries(['.mlm-stage', '.mlm-controls', '[data-train], [data-stop]', '.mls-main .mls-box', '.mls-play'].map((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return [q, !!r && r.width > 40 && r.top >= 0 && (q === '.mlm-stage' || q === '.mlm-controls' ? r.top < 260 : r.bottom <= innerHeight)] })))
+  say(Object.values(seen).every(Boolean), `${name}: picture, controls and Train stand on the first screen`, Object.keys(seen).filter((q) => !seen[q]).join(' '))
+  const under = await page.evaluate(() => { const top = document.querySelector('.mlm-foot')?.getBoundingClientRect().top + 18; return [...document.querySelectorAll('.mlm-controls .ml-param')].filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.top < top && r.bottom > top + 2 }).length })
+  say(under === 0, `${name}: no setting stands half under the button`)
+  say(await query(page) === '', `${name}: its own start leaves the address bare`, await query(page))
+  await trained(page)
+
+  // the bar
+  await key(page, 'Start over').click(); await wait(page, 200)
+  if (await key(page, 'Pause').count()) await key(page, 'Pause').click()
+  const a = await step(page); await wait(page, 700); say(await step(page) === a, `${name}: stands still when paused`)
+  await page.locator('.mls-track .ant-slider-handle').first().focus(); const at = () => page.locator('.mls-track .ant-slider-handle').first().getAttribute('aria-valuenow').then(Number), b = await at()
+  await key(page, 'One step forward').click(); await wait(page, 150); say(await at() === b + 1, `${name}: one step forward`)
+  await key(page, 'One step back').click(); await wait(page, 150); say(await at() === b, `${name}: one step back`)
+  await key(page, 'To the end').click(); await wait(page, 300); say(await key(page, 'One step forward').isDisabled(), `${name}: to the end`)
+  await page.locator('.mls-track .ant-slider-handle').first().press('ArrowLeft'); await wait(page, 200); say(await key(page, 'One step forward').isEnabled(), `${name}: the slider moves the run`)
+  const speed = page.locator('.mls-speed').first(), was = await speed.innerText(); await speed.click(); say(await speed.innerText() !== was, `${name}: another speed`)
+  quiet(on, 'after the bar')
+  await on.close()
+}
+
+async function settings(slug) {
+  const on = await ready(`/ml/${slug}`), { page } = on, name = `/ml/${slug}`, train = page.locator('.mlm-controls [data-train]')
+  if (!on.there) return on.close()
+  const fine = async (what) => {
+    if (await train.count() && /settings/.test(await train.innerText())) await train.click()
+    await wait(page, 450); const ok = await until(page, () => document.querySelector('.mlm-problem') || (!document.querySelector('.mls-track[data-live]') && document.querySelector('.mls-count b')), null, 90000)
+    say(ok && !(await page.locator('.mlm-problem').count()), `${name}: trains with ${what}`, await page.locator('.mlm-problem').innerText({ timeout: 300 }).catch(() => 'no end'))
+    if (await page.locator('.mlm-problem').count()) { await page.getByRole('button', { name: 'Back to the start settings' }).click(); await wait(page, 500) }
+    quiet(on, `with ${what}`)
+  }
+  const tiles = page.locator('.mlm-tile'), sets = await tiles.count()
+  for (let i = 0; i < sets; i++) { await tiles.nth(i).click(); await fine(`the data ${await tiles.nth(i).getAttribute('aria-label')}`) }
+  if (sets) await tiles.first().click()
+  const list = page.locator('.mlm-controls .mlm-ways .ant-select'), rail = page.locator('.mlm-controls .mlm-ways .rail-option')
+  for (let i = 0, n = await rail.count(); i < n; i++) { await rail.nth(i).click(); await fine(`the way ${await rail.nth(i).innerText()}`) }
+  if (await list.count()) {
+    const n = MODELS.find((m) => m.slug === slug).ways
+    for (let i = 0; i < n; i++) { await list.click(); const o = page.locator('.mlm-way-list .ant-select-item-option').nth(i), what = (await o.innerText()).split('\n')[0]; await o.click(); await fine(`the way ${what}`) }
+  }
+  await page.goto(page.url().split('?')[0]); await until(page, () => document.querySelector('.mls-count b'))
+  const fold = page.locator('.mlm-controls .mlm-fold'); if (await fold.count()) await fold.click()
+  for (let i = 0, n = await page.locator('.mlm-controls .ml-param').count(); i < n; i++) {
+    const p = page.locator('.mlm-controls .ml-param').nth(i), slider = p.locator('.ant-slider-handle'), what = (await p.innerText()).split('\n')[0]
+    if (await slider.count()) { for (const end of ['End', 'Home']) { await slider.press(end); await fine(`${what} at its ${end === 'End' ? 'most' : 'least'}`) } await page.goto(page.url().split('?')[0]); await until(page, () => document.querySelector('.mls-count b')); if (await fold.count()) await fold.click() }
+    else if (await p.locator('.ant-switch').count()) { await p.locator('.ant-switch').click(); await fine(`${what} changed`); await p.locator('.ant-switch').click(); await fine(`${what} changed back`) }
+  }
+  await on.close()
+}
+
+async function compare(slug) {
+  const on = await ready(`/ml/${slug}`), { page } = on, name = `/ml/${slug}`, go = page.getByRole('button', { name: /^Compare two/ })
+  if (!on.there || !(await go.count())) return on.close()
+  await go.click()
+  say(await until(page, () => document.querySelectorAll('.mlm-half canvas, .mlm-half .mls-box').length > 1, null, 30000), `${name}: two runs stand beside each other`)
+  say(await until(page, () => document.querySelector('.mlm-duel'), null, 90000), `${name}: and are compared in numbers`); await shot(on, `${slug}-two`)
+  say(await until(page, () => /vs=/.test(location.search), null, 3000), `${name}: the second run stands in the address`)
+  await page.getByRole('button', { name: 'Back to one run' }).click(); say(await until(page, () => !/vs=/.test(location.search) && document.querySelector('.mlm-stage'), null, 4000), `${name}: and back to one run`)
+  quiet(on, 'after the comparison'); await on.close()
+}
+
+async function below(slug) {
+  const on = await ready(`/ml/${slug}`), { page } = on, name = `/ml/${slug}`
+  if (!on.there) return on.close()
+  await trained(page)
+  const parts = page.locator('.mlm-toc a')
+  for (let i = 0, n = await parts.count(); i < n; i++) {
+    const id = (await parts.nth(i).getAttribute('href')).slice(1); await parts.nth(i).click()
+    say(await until(page, (x) => { const r = document.getElementById(x)?.getBoundingClientRect(); return r && r.top < innerHeight * 0.9 && r.bottom > 80 && (r.top < 180 || scrollY + innerHeight > document.documentElement.scrollHeight - 4) }, id, 6000), `${name}: the list leads to ${id}`)
+  }
+  const shows = page.locator('.mlm-steps .mlm-show'), many = await shows.count()
+  say(many > 0, `${name}: a phase can be seen in the run`)
+  for (let i = 0; i < many; i++) {
+    const title = await page.locator('.mlm-steps > li:has(.mlm-show) h3').nth(i).innerText(); await shows.nth(i).click()
+    say(await until(page, (t) => scrollY < 400 && [...document.querySelectorAll('.mls-rail [data-on]')].some((e) => (e.getAttribute('aria-label') ?? e.innerText).trim() === t), title, 5000), `${name}: “See it” shows ${title}`)
+  }
+  for (const n of ['Next step', 'Show all', 'Start over']) { const b = page.locator('.mlm-derive').getByRole('button', { name: n }); if (await b.count()) { const was = await page.locator('.mlm-derive li').count(); await b.click(); await wait(page, 120); say(await page.locator('.mlm-derive li').count() !== was, `${name}: the derivation, ${n}`) } }
+  for (let i = 0, tabs = page.locator('.mlm-code [role="tab"]'), n = await tabs.count(); i < n; i++) {
+    await tabs.nth(i).click(); await page.locator('.mlm-code').getByRole('button', { name: /^Copy/ }).click(); await wait(page, 150)
+    const copied = await page.evaluate(() => navigator.clipboard.readText()); say(/^(import|from|#|""")/m.test(copied) && copied.length > 80, `${name}: the code can be copied, ${await tabs.nth(i).innerText()}`)
+  }
+  const wide = await page.$$eval('.mlm-formula', (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 2).length)
+  if (wide) console.log(`      ${name}: ${wide} formulas wider than their box at 1366`)
+  const links = await page.$$eval('.mlm-related a, .mlm-trail a, .mlm-next a', (l) => l.map((a) => a.getAttribute('href')))
+  say(links.every((h) => h === '/ml' || /^\/ml\?family=\w+#models$/.test(h) || MODELS.some((m) => h === `/ml/${m.slug}`)), `${name}: its links lead to pages that exist`, links.join(' '))
+  quiet(on, 'below the picture'); await on.close()
+
+  const phone = await ready(`/ml/${slug}#code`, { size: 'phone' }); await wait(phone.page, 900)
+  say(await phone.page.$eval('details#code', (d) => d.open) && !(await phone.page.$eval('details#math', (d) => d.open)), `${name}: on a phone a link opens its part and no other`)
+  await phone.page.locator('details#math > summary').click(); say(await phone.page.$eval('details#math', (d) => d.open), `${name}: a part opens`)
+  const set = phone.page.getByRole('button', { name: 'Settings', exact: true })
+  if (await set.count()) { await set.click(); say(await until(phone.page, () => document.querySelector('.mlm-sheet')), `${name}: the settings come as a sheet`); await phone.page.keyboard.press('Escape'); await wait(phone.page, 400); say(!(await phone.page.locator('.mlm-sheet').count()), `${name}: and go with Escape`) }
+  quiet(phone); await phone.close()
+}
+
+/** What can be done with a trained model, and a world that the visitor draws. */
+async function live(slug) {
+  const on = await ready(`/ml/${slug}`), { page } = on, name = `/ml/${slug}`
+  if (!on.there) return on.close()
+  const draw = page.getByRole('button', { name: 'Draw your own' }), tiles = page.locator('.mlm-controls .mlm-tile')
+  for (let i = 0, n = await tiles.count(); i < n && /^(World)$/.test(await page.locator('.mlm-tiles').first().getAttribute('aria-label')) && !(await draw.count()); i++) { await tiles.nth(i).click(); await wait(page, 200) }
+  if (await draw.count()) {
+    await draw.click(); const grid = page.locator('.mlm-grid'), said = () => page.locator('.mlm-draw > .sr-only').innerText()
+    for (const b of await page.locator('.mlm-brushes > button').all()) await b.click()
+    await page.getByRole('radio', { name: 'Ice', exact: true }).click(); await grid.focus()
+    for (const k of ['ArrowRight', 'ArrowRight', 'ArrowDown', 'Enter']) await page.keyboard.press(k)
+    say(/Ice/.test(await said()), `${name}: a cell is painted with the keyboard`, await said())
+    await page.getByRole('button', { name: 'Undo' }).click(); await page.getByRole('button', { name: 'Empty it' }).click()
+    for (const size of ['Columns', 'Rows']) for (const end of ['Home', 'End', 'ArrowLeft']) await page.locator('.mlm-draw').getByRole('slider', { name: size }).press(end)
+    await page.getByRole('button', { name: 'As it was at first' }).click(); await page.getByRole('radio', { name: 'Cliff', exact: true }).click()
+    const r = await grid.boundingBox(); await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down(); await page.mouse.move(r.x + r.width / 2 + 50, r.y + r.height / 2, { steps: 4 }); await page.mouse.up()
+    const go = page.getByRole('button', { name: 'Train on it' })
+    if (await go.isDisabled()) { say(await page.locator('.mlm-draw-wrong').innerText() !== '', `${name}: says why it can't train on a drawing`); await page.getByRole('button', { name: 'Undo' }).click() }
+    await go.click(); say(await until(page, () => /world=\d/.test(location.search) && !document.querySelector('.mlm-draw') && document.querySelector('.mls-count b'), null, 30000), `${name}: trains on the drawn world, and the address knows it`)
+    quiet(on, 'after the drawing'); await page.goto(page.url().split('?')[0]); await until(page, () => document.querySelector('.mlm-parts') && document.querySelector('.mls-count b'), null, 60000)
+  }
+  if (!(await page.locator('#try').count())) return on.close()
+  await trained(page); await page.evaluate(() => document.getElementById('try').scrollIntoView())
+  say(await until(page, () => document.querySelector('.mlm-try > .mlm-box') && !document.querySelector('.mlm-try > [data-wait]'), null, 60000), `${name}: the trained model can be tried`); await wait(page, 900); await shot(on, `${slug}-try`)
+  for (const ask of await page.locator('.mlm-ask').all()) {
+    const title = await ask.getAttribute('aria-label'), answers = () => until(page, (t) => { const a = [...document.querySelectorAll('.mlm-ask')].find((e) => e.getAttribute('aria-label') === t)?.querySelector('.mlm-answer'); return a?.getAttribute('aria-busy') === 'false' && a.children.length && !a.querySelector('[role="alert"]') }, title, 30000)
+    say(await answers(), `${name}: “${title}” answers by itself`, await ask.locator('.mlm-answer').innerText().catch(() => ''))
+    for (const h of await ask.locator('.ant-slider-handle').all()) for (const end of ['Home', 'End']) await h.press(end)
+    for (const t of await ask.locator('input[type="text"], input.ant-input').all()) { const was = await t.inputValue(); for (const x of ['', '???', was]) { await t.fill(x); await wait(page, 300) } }
+    const go = ask.locator('button[type="submit"]'); if (await go.count()) await go.click()
+    say(await answers(), `${name}: “${title}” answers with every field at its ends`, await ask.locator('.mlm-answer').innerText().catch(() => '')); quiet(on, `after “${title}”`)
+  }
+  if (await page.locator('.mlm-play').count()) {
+    const box = page.locator('.mlm-play'), words = box.locator('.mlm-play-say'), a = await words.innerText(); await wait(page, 1600); say(await words.innerText() !== a, `${name}: the agent acts by itself`, a)
+    for (const b of await box.locator('.mlm-hands button').all()) { await b.click(); await wait(page, 120) }
+    if (await box.getByRole('button', { name: 'Play', exact: true }).count()) await box.getByRole('button', { name: 'Play', exact: true }).click()
+    await box.getByRole('button', { name: 'Pause' }).click(); const c = await words.innerText(); await wait(page, 1300); say(await words.innerText() === c, `${name}: and rests when asked to`); quiet(on, 'after playing')
+  }
+  const picture = (q) => page.$eval(q, (c) => c.toDataURL())
+  if (await page.locator('.mlm-make').count()) {
+    const dot = page.getByRole('slider', { name: /Place in the small space/ }), made = () => page.locator('.mlm-made').evaluate((e) => e.querySelector('canvas')?.toDataURL() ?? e.innerText), a = await made()
+    await dot.focus(); for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowLeft'); await wait(page, 150); const b = await made(); say(b !== a, `${name}: another place makes something else`)
+    const r = await page.locator('.mlm-map').boundingBox(); await page.mouse.move(r.x + 20, r.y + 20); await page.mouse.down(); await page.mouse.up(); await wait(page, 150); say(await made() !== b, `${name}: a press on the map moves the dot`)
+    if (await page.getByRole('radio', { name: 'What it makes' }).count()) { const was = await picture('.mlm-map canvas'); await page.getByRole('radio', { name: 'What it makes' }).click(); await wait(page, 500); say(await picture('.mlm-map canvas') !== was, `${name}: the map of all it can make`) }
+    quiet(on, 'after the small space')
+  }
+  if (await page.locator('.mlm-pad').count()) {
+    const says = page.locator('.mlm-pad-says > p'), r = await page.locator('.mlm-pad-ink').boundingBox(), at = (x, y) => page.mouse.move(r.x + r.width * x, r.y + r.height * y, { steps: 6 })
+    await until(page, () => /reads/.test(document.querySelector('.mlm-pad-says > p').innerText)); say(/reads 3/.test(await says.innerText()), `${name}: reads the three it starts with`, await says.innerText())
+    await page.getByRole('button', { name: 'Wipe' }).click(); await wait(page, 200); say(!/reads/.test(await says.innerText()), `${name}: says nothing about an empty square`)
+    await at(0.5, 0.15); await page.mouse.down(); await at(0.5, 0.85); await page.mouse.up(); await wait(page, 600); say(/reads/.test(await says.innerText()), `${name}: answers to a drawn line`, await says.innerText())
+    await page.getByRole('button', { name: 'From the data' }).click(); await wait(page, 600); say(/reads/.test(await says.innerText()), `${name}: answers to a row of the data`); quiet(on, 'after the pad')
+  }
+  if (await page.locator('.mlm-message').count()) {
+    const says = page.locator('.mlm-message .mlm-answer-text'), first = await says.innerText(), text = page.getByLabel('Your message')
+    await page.getByRole('button', { name: 'A usual one' }).click(); await wait(page, 700); say(await says.innerText() !== first, `${name}: another message, another answer`, first)
+    for (const x of ['', 'xyzzy', '   ', 'free free free']) { await text.fill(x); await wait(page, 400) } quiet(on, 'after the messages')
+  }
+  await on.close()
+}
+
+export default async function model(names) {
+  const all = names.length ? MODELS.filter((m) => names.includes(m.slug)) : MODELS, families = new Set()
+  for (const { slug, family } of all) {
+    const t = Date.now()
+    await Promise.all([first(slug), settings(slug), compare(slug), below(slug), live(slug)])
+    const whole = !families.has(family); families.add(family)
+    const sizes = whole ? Object.keys(SIZES).flatMap((size) => ['dark', 'light'].map((theme) => [size, theme])) : [['wide', 'dark'], ['phone', 'light']]
+    const see = async () => { while (sizes.length) { const [size, theme] = sizes.shift(), on = await ready(`/ml/${slug}`, { size, theme }); await wait(on.page, 700); await shot(on, `${slug}-${theme}`); const over = await clear(on.page); say(!over.length, `${on.name}: nothing lies on top of something else`, over.join(', ')); await look(on); await on.close() } }
+    await Promise.all([see(), see(), see(), see()])
+    const calm = await ready(`/ml/${slug}`, { calm: true }); await trained(calm.page); await wait(calm.page, 400)
+    say(await key(calm.page, 'One step forward').isDisabled(), `/ml/${slug}: with less movement the finished picture stands there`); await calm.close()
+    console.log(`      ${slug}: ${Math.round((Date.now() - t) / 1000)} s`)
+  }
+  const none = await open('/ml/k-meens'); say(await none.page.getByText('K-means', { exact: true }).first().isVisible(), '/ml/k-meens: names the model that comes nearest'); await look(none); await none.close()
+}
