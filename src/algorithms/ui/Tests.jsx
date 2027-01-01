@@ -7,7 +7,8 @@
 //
 // Hidden tests show their names only. `open` is true once somebody has solved the
 // problem or opened a solution: then each shows its input, the right answer and the
-// mistake it catches, and can be run alone.
+// mistake it catches, and can be run alone. The list is one stop for the Tab key, arrow
+// keys go through it: nobody has to pass twenty tests on the way to Run.
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, ChevronUp, Clock, Lock, Minus, Play, Plus, Trash2, X } from 'lucide-react'
@@ -102,8 +103,9 @@ function Detail({ problem, lang, test, printed, open, busy, onOnly, onRemove, on
   }, [missing, problem, name]) // eslint-disable-line react-hooks/exhaustive-deps
   const want = test.want ?? (worked?.name === name ? worked.x : undefined)
   const wanted = want === undefined ? null : spell(want), given = got === undefined ? null : spell(got)
-  // Where several answers are right, a difference to ours is no mistake in itself.
-  const marks = useMemo(() => (status === 'wrong' && !problem.same && wanted !== null && given !== null ? differ(wanted, given) : null), [status, problem, wanted, given])
+  // In any order: only what one side lacks is marked. Where quite different answers are right, a difference to ours is no mistake in itself.
+  const loose = typeof problem.same === 'string', several = typeof problem.same === 'function'
+  const marks = useMemo(() => (status === 'wrong' && !several && wanted !== null && given !== null ? differ(wanted, given, loose) : null), [status, several, loose, wanted, given])
   const happened = [test.fault && faultSaid(test, lang), test.changed && `The input ${test.changed} is not as it was before the call. This task wants it unchanged.`].filter(Boolean)
   return (
     <div className="alg-detail">
@@ -125,7 +127,7 @@ function Detail({ problem, lang, test, printed, open, busy, onOnly, onRemove, on
           <div><dt>Input</dt><dd>{input}</dd></div>
           {(wanted !== null || given !== null || test.long > 0) && (
             <div className="alg-pair">
-              {wanted !== null && <div><dt>{problem.same ? 'One right answer' : 'Wanted'}</dt><dd>{marks ? <Marked of={marks.want} /> : cut(wanted)}</dd></div>}
+              {wanted !== null && <div><dt>{several ? 'One right answer' : loose ? 'Wanted, in any order' : 'Wanted'}</dt><dd>{marks ? <Marked of={marks.want} /> : cut(wanted)}</dd></div>}
               {given !== null && <div data-bad={status === 'wrong' || undefined}><dt>Got</dt><dd>{marks ? <Marked of={marks.got} /> : cut(given)}</dd></div>}
               {given === null && test.long > 0 && <div><dt>Got</dt><dd>{status === 'wrong' ? 'A different answer' : 'An answer'}, too long to show here ({count(test.long)} letters)</dd></div>}
             </div>
@@ -171,7 +173,7 @@ export const Tests = memo(function Tests({ problem, lang, run, rows, open, chose
             <ul key={group} aria-label={`${name} tests`} data-group={group} onKeyDown={onKeyDown}>
               {some.map((t) => (
                 <li key={t.name}>
-                  <Button variant="bare" className="alg-test" data-status={t.status} aria-pressed={t === test && !adding} aria-controls={id} onClick={() => onChoose(t.name)}>
+                  <Button variant="bare" className="alg-test" data-status={t.status} aria-pressed={t === test && !adding} tabIndex={t === test ? undefined : -1} aria-controls={id} onClick={() => onChoose(t.name)}>
                     <Sign test={t} locked={group === 'hidden' && !open} now={busy && run.now === t.name} /><span>{t.name}</span>
                     <small>{t.status ? (t.status === 'right' ? (t.ms === null || t.ms === undefined ? 'Right' : brief(t.ms)) : said(t)) : ''}</small>
                   </Button>
