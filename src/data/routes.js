@@ -49,7 +49,7 @@ const PAGES = [
   { path: "/osint", title: "OSINT Hub", blurb: `${COUNTS.osint} live lookup tools and a directory of 1,000+ more`, cat: "tool" },
   { path: "/lab", title: "Interactive Lab", blurb: `${COUNTS.lab} demos to play with, most with code to copy`, cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects code snippets copy react next vue svelte angular tailwind" },
   { path: "/algorithms", title: "Algorithms", blurb: `${COUNTS.algorithms} lessons step by step, and problems to solve in your own code`, cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
-  { path: "/ml", title: "Machine Learning", blurb: `${COUNTS.ml} models you train yourself and watch while they learn, with the maths behind each`, cat: "tool", featured: true, drawer: "ml", added: "2027-01-01", keywords: "ml ai models regression classification clustering neural network deep learning statistics data science scikit-learn pytorch" },
+  { path: "/ml", title: "Machine Learning", blurb: `${COUNTS.ml} models you train yourself and watch while they learn, with the maths behind each`, cat: "tool", featured: true, drawer: "ml", added: "2027-01-01", keywords: "ml ai math mathematics models regression classification clustering neural network deep learning statistics data science scikit-learn pytorch" },
   // The workshop of that section; the menu keeps it in that drawer
   { path: "/ml/studio", title: "ML Studio", what: "Train on your own table", blurb: "Bring a table, choose what to predict, train a model and see how good it is", cat: "tool", inside: "ml", added: "2027-01-01", keywords: "machine learning train model csv dataset data predict automl rtx 5090 gpu" },
   // Belongs with the games; the menu keeps it in that drawer
