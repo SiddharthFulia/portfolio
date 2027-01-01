@@ -85,7 +85,7 @@ export default {
       id: 'every-last-step',
       name: 'Try every last multiplication',
       time: 'O(3ⁿ)', space: 'O(n)',
-      cost: 'n is the number of tables. Each table more makes three times as many calls, because every shorter part is asked for again from both sides. 20 tables need over a thousand million calls, and there are only 210 different parts.',
+      cost: 'n is the number of tables. Each table more makes three times as many calls, because every shorter part is asked for again from both sides. 20 tables need over a billion calls, and there are only 210 different parts.',
       idea: [
         'Whatever the order is, at the end two tables are left. One was made from a left part of the row, the other one from the rest. So split the row at one place, ask for the lowest price of both parts, and add the price of this last multiplication.',
         'Do that for every place where the row can be split, and keep the smallest sum. A part with a single table costs nothing.',
