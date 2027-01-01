@@ -40,7 +40,7 @@ export default {
     name: 'bestBags',
     takes: {
       stones: { type: 'int[][]', label: 'Stones [grams, points]', min: 1, max: 1000000, least: 1, upTo: 1000, most: 6, width: 2 },
-      days: { type: 'int[][]', label: 'Days [missing, limit]', min: 0, max: 1000, least: 1, upTo: 200000, most: 5, width: 2 },
+      days: { type: 'int[][]', label: 'Days [missing, limit]', min: 0, max: 1000, least: 1, upTo: 160000, most: 5, width: 2 },
     },
     gives: 'int[]',
     valid: ({ stones, days }) => (stones.some((s) => s[0] > 1000) ? 'A stone weighs 1 to 1,000 grams.' : days.some((d) => d[0] >= stones.length) ? 'The missing stone must be one of the list, counted from 0.' : undefined),
@@ -52,7 +52,7 @@ export default {
   ],
   limits: [
     { is: '1 to 1,000 stones of 1 to 1,000 grams, bags for 0 to 1,000 grams', so: 'One table for all stones takes a million steps. That is cheap once, but not once for each day.' },
-    { is: '1 to 200,000 days', so: 'All days are known beforehand, so they may be answered in any order. Days that miss the same stone can share a table.' },
+    { is: '1 to 160,000 days', so: 'All days are known beforehand, so they may be answered in any order. Days that miss the same stone can share a table.' },
     { is: 'Each stone has 1 to 1,000,000 points', so: 'All stones together have at most 1 billion points, which fits in 32 bits.' },
   ],
   hints: [
@@ -83,9 +83,9 @@ export default {
     { name: 'Only one of each', in: { stones: [[2, 7], [5, 1]], days: [[1, 6]] }, breaks: 'Going up through the weights. Then stone 0 is packed three times and gives 21.', catches: ['Walks up through the weights and packs stones twice'] },
     { name: 'The first and the last one', in: { stones: [[2, 5], [2, 9], [2, 4]], days: [[0, 2], [2, 2]] }, breaks: 'Counting the stones from 1. The last one has the number 2 here.', catches: ['Counts the missing stone from 1'] },
     { name: 'The same stone for weeks', in: { stones: [[1, 2], [3, 9], [2, 5]], days: [[1, 3], [0, 5], [1, 2], [1, 3], [0, 4]] }, breaks: 'Keeping only one day for each stone, or returning the answers in the order in which they were found.' },
-    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Packing a new bag for each day. 200,000 tables with a million steps each do not get done.', catches: ['each-day-anew', 'from-both-ends: python'] },
-    { name: 'Largest size, light stones', size: 200000, make: (r, n) => { const k = Math.max(1, Math.min(1000, Math.ceil(n / 50))); return { stones: r.list(k, () => [r.int(1, 3), r.int(1, 1000000)]), days: r.list(n, () => [r.int(0, k - 1), 1000]) } }, breaks: 'A fast way that counts on heavy stones. Here every stone goes through the whole table.', catches: ['each-day-anew', 'from-both-ends: python'] },
-    { name: 'Largest size, one stone is always away', size: 200000, make: (r, n) => { const k = Math.max(1, Math.min(1000, Math.ceil(n / 50))); return { stones: r.list(k, () => [r.int(1, 1000), 1000000]), days: r.list(n, () => [k - 1, r.int(900, 1000)]) } }, breaks: 'Packing anew although the same stone is away. One table answers all 200,000 days here.', catches: ['each-day-anew', 'from-both-ends: python'] },
+    { name: 'Largest size, by chance', size: 160000, make: 'random', breaks: 'Packing a new bag for each day. 160,000 tables with a million steps each do not get done.', catches: ['each-day-anew', 'from-both-ends: python'] },
+    { name: 'Largest size, light stones', size: 160000, make: (r, n) => { const k = Math.max(1, Math.min(1000, Math.ceil(n / 50))); return { stones: r.list(k, () => [r.int(1, 3), r.int(1, 1000000)]), days: r.list(n, () => [r.int(0, k - 1), 1000]) } }, breaks: 'A fast way that counts on heavy stones. Here every stone goes through the whole table.', catches: ['each-day-anew', 'from-both-ends: python'] },
+    { name: 'Largest size, one stone is always away', size: 160000, make: (r, n) => { const k = Math.max(1, Math.min(1000, Math.ceil(n / 50))); return { stones: r.list(k, () => [r.int(1, 1000), 1000000]), days: r.list(n, () => [k - 1, r.int(900, 1000)]) } }, breaks: 'Packing anew although the same stone is away. One table answers all 160,000 days here.', catches: ['each-day-anew', 'from-both-ends: python'] },
   ],
   random(r, n) {
     const k = n ? Math.max(1, Math.min(1000, Math.ceil(n / 50))) : r.int(1, 6), top = n ? 1000 : r.int(4, 12)
@@ -97,7 +97,7 @@ export default {
       id: 'each-day-anew',
       name: 'Pack a new bag for each day',
       time: 'O(days · n · w)', space: 'O(w)', growth: false,
-      cost: 'n is the number of stones and w the largest limit. One bag takes up to n · w steps, a million at the largest size. For 200,000 days that is 200 billion.',
+      cost: 'n is the number of stones and w the largest limit. One bag takes up to n · w steps, a million at the largest size. For 160,000 days that is 160 billion.',
       idea: [
         'For one day this is the usual bag with single things. Keep the most points for each weight from 0 to the limit, and put in the stones one after the other. The missing one is left out.',
         'For each stone go through the weights from the heaviest down. Then the number for the smaller weight does not hold this stone yet, and nothing is packed twice.',
@@ -206,7 +206,7 @@ vector<int> bestBags(const vector<vector<int>>& stones, const vector<vector<int>
       id: 'from-both-ends',
       name: 'Tables from the left and from the right',
       time: 'O(n · w + days · w)', space: 'O(n · w)', growth: false,
-      cost: 'Two times n tables with w numbers, 2 million at the largest size. Then each day looks at up to w ways to share the limit: together 200 million sums. In Python that is too slow, the other languages get through.',
+      cost: 'Two times n tables with w numbers, 2 million at the largest size. Then each day looks at up to w ways to share the limit: together 160 million sums. In Python that is too slow, the other languages get through.',
       idea: [
         'Whatever stone is missing, the others are a piece at the beginning of the list and a piece at the end. So keep one table for the first stone, for the first two, for the first three and so on, and the same from the other end.',
         'For a day take the table of the stones before the missing one and that of the stones behind it. A bag holds some grams of the front stones, and the rest may be filled with stones from the back. Try all ways to share the limit between the two.',
