@@ -15,8 +15,14 @@ export function whereTimed({ ms, lang, by, where }) {
   return browser && timeSaid(ms) ? 'timed in the browser, not on our server' : null
 }
 export const MB = 1048576
-/** From bytes, as the server keeps them. */
-export const memorySaid = (bytes) => { if (bytes === null || bytes === undefined) return null; const mb = bytes / MB; return mb < 0.1 ? 'under 0.1 MB' : `${mb < 9.95 ? Number(mb.toFixed(1)) : Math.round(mb)} MB` }
+const ROOMS = [256, 512, 1024] // what a program may have
+/** From bytes, as the server keeps them. Measured from outside, a program seems to take up to 15 MB less than it does:
+    so "about", up to the next ten, but never above the limit that it kept to. */
+export function memorySaid(bytes) {
+  if (bytes === null || bytes === undefined) return null
+  const mb = bytes / MB, most = ROOMS.find((room) => mb <= room) ?? Infinity
+  return mb < 10 ? 'under 10 MB' : `about ${Math.min(most, Math.ceil(mb / 10) * 10)} MB`
+}
 export const langSaid = (id) => languageOf(id)?.name ?? (id ? id[0].toUpperCase() + id.slice(1) : 'Unknown')
 /** "C++23, GCC 15" or "Java 21", from the id of a version alone: an old run may be of one that is no longer there. */
 export function versionSaid(lang, version) {

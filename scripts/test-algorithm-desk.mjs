@@ -277,7 +277,7 @@ if (due('server')) {
   say(await until('Connecting again'), 'a connection that breaks is said'); say(await page.locator('.alg-cells > i[data-status=right]').count() === 3 && await page.locator('.alg-cells > i[data-status=slow]').count() === 1, 'what has come so far stays'); go()
   say(await page.ends('Time limit exceeded 18 of 19') && JSON.stringify(await page.box('.alg-editor')) === JSON.stringify(editor), `and it goes on to its end, nothing has moved: ${await page.status.textContent()}`)
   const meters = (await page.locator('.alg-meter').allInnerTexts()).map((x) => x.replace(/\s+/g, ' '))
-  say(/^Time over 1 s$/.test(meters[0]) && /^Memory 31 of 256 MB$/.test(meters[1]) && await page.locator('.alg-meter[data-full]').count() === 1, `time and memory against their limits: ${meters.join(', ')}`); await page.shot('server-time')
+  say(/^Time over 1 s$/.test(meters[0]) && /^Memory about 40 of 256 MB$/.test(meters[1]) && await page.locator('.alg-meter[data-full]').count() === 1, `time and memory against their limits: ${meters.join(', ')}`); await page.shot('server-time')
   const sent = asked.find((x) => x.slug)
   say(sent.lang === 'rust' && sent.version === '2021' && sent.kind === 'submit' && sent.code === 'struct Solution;' && !sent.open, `the order: ${JSON.stringify(sent)}`)
   // Stopped in the first test: no time at all comes, and the bar says so

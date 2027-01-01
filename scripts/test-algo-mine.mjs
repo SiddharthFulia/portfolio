@@ -130,10 +130,10 @@ test('a run as run/judge.js gives it, and as the server tells it again', async (
   for (const [said, id, more, error] of cases) {
     it.keepRun('e', run({ lang: 'js', verdict: said, memory: 12.25, ...more }), `// ${said}`)
     const fresh = it.mineNow().fresh[0]
-    assert.deepEqual([fresh.verdict, fresh.error, it.memorySaid(fresh.memory)], [id, error, '12 MB'], said)
+    assert.deepEqual([fresh.verdict, fresh.error, it.memorySaid(fresh.memory)], [id, error, 'about 20 MB'], said)
     await until(`${said} saved`, () => it.mineNow().fresh[0].id)
     const back = await it.api.getRun(it.mineNow().fresh[0].id)
-    assert.deepEqual([back.verdict, back.error, back.lang, it.memorySaid(back.memory), it.langSaid(back.lang)], [id, error, 'js', '12 MB', 'JavaScript'], `${said}, from the server`)
+    assert.deepEqual([back.verdict, back.error, back.lang, it.memorySaid(back.memory), it.langSaid(back.lang)], [id, error, 'js', 'about 20 MB', 'JavaScript'], `${said}, from the server`)
   }
   for (const verdict of ['stopped', 'unknown']) it.keepRun('e', run({ verdict }), 'x')
   assert.equal(it.mineNow().fresh.length, cases.length, 'a try with an input of their own, or a stopped one, is not in the history')
@@ -187,7 +187,7 @@ test('the words', async () => {
   assert.deepEqual([{ by: 'browser', lang: 'js', ms: 3 }, { by: 'browser', lang: 'cpp', ms: 3 }, { by: 'judge', lang: 'python', ms: 3 }, { by: 'browser', lang: 'js', ms: null }, { by: 'browser', where: 'service', lang: 'java', ms: 3 }, { by: 'browser', where: 'here', lang: 'python', ms: 3 }, { lang: 'js', ms: 3 }].map(it.whereTimed), [timed, null, null, null, null, timed, null])
   assert.deepEqual([['cpp', 'gcc15-23'], ['c', 'gcc15-17'], ['python', 'pypy3.12'], ['python', '3.14'], ['js', '24'], ['js', null], ['rust', '2024'], ['csharp', '14']].map((v) => it.versionSaid(...v)),
     ['C++23, GCC 15', 'C17, GCC 15', 'PyPy 3.12', 'Python 3.14', 'JavaScript, Node.js 24', 'JavaScript', 'Rust 2024', 'C# 14'])
-  assert.deepEqual([null, 40_000, 4.25 * it.MB, 9.97 * it.MB, 18.4 * it.MB, 256 * it.MB].map(it.memorySaid), [null, 'under 0.1 MB', '4.3 MB', '10 MB', '18 MB', '256 MB'])
+  assert.deepEqual([null, 0, 40_000, 9.97 * it.MB, 41.1 * it.MB, 50 * it.MB, 251 * it.MB, 256 * it.MB, 300 * it.MB, 509 * it.MB].map(it.memorySaid), [null, 'under 10 MB', 'under 10 MB', 'under 10 MB', 'about 50 MB', 'about 50 MB', 'about 256 MB', 'about 256 MB', 'about 300 MB', 'about 510 MB'])
   const noon = new Date(2027, 0, 5, 12).getTime()
   assert.deepEqual([0, 61e3, 3 * 3600e3, 20 * 3600e3].map((ago) => it.whenSaid(noon - ago, false, noon).split(',')[0]), ['just now', '1 minute ago', 'today', 'yesterday'])
   assert.deepEqual([it.daySaid(noon, noon), it.daySaid(noon - 864e5, noon), it.daySaid(noon - 6 * 864e5, noon)], ['Today', 'Yesterday', 'Wednesday, 30 December 2026'])
