@@ -1,11 +1,14 @@
 // The parts of a problem file that need no running: are all fields there, in the
 // right size, with names that exist, and written the way this site writes?
-import { SECTION_BY_ID, LEVELS, TECHNIQUES } from '../../src/algorithms/sections.js'
+import { SECTIONS, SECTION_BY_ID, LEVELS, TECHNIQUES } from '../../src/algorithms/sections.js'
+import { partList } from './files.mjs'
 import { LANGUAGES, STANDARD, withoutMarks } from '../../src/algorithms/code/languages.js'
 import { snake } from '../../src/algorithms/code/forms.js'
 import { typeOf } from '../../src/algorithms/code/values.js'
 import { checkViews } from '../../src/algorithms/scene/check.js'
 import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'
+
+const PARTS = Object.fromEntries(await Promise.all(SECTIONS.map(async ({ id }) => [id, (await partList(id)) ?? []])))
 
 // Words no function and no parameter can be called by, in at least one of the languages
 const TAKEN = new Set(`and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield
@@ -71,7 +74,8 @@ export function checkText(p, slugs) {
   }
   if (p.parts) for (const [id, part] of Object.entries(p.parts)) {
     if (id !== p.section && !p.sections?.includes(id)) bad(`parts: it does not belong to the topic "${id}". Name that in sections`)
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(part)) bad(`parts: "${part}" is no part`)
+    const known = (PARTS[id] ?? []).map((x) => x.id)
+    if (!known.includes(part)) bad(`parts: there is no part "${part}" in ${id}, only ${known.join(', ')}`)
   }
   for (const [f, least, most, of] of [['time', 500, 5000, 'ms, for C++'], ['memory', 64, 512, 'MB']]) if (p[f] !== undefined && !(Number.isInteger(p[f]) && p[f] >= least && p[f] <= most)) bad(`${f} is ${p[f]}, ${least} to ${most} (${of}) are possible`)
   for (const t of p.tags) if (!TECHNIQUES.includes(t)) bad(`tag "${t}" is not in TECHNIQUES of sections.js`)
@@ -219,11 +223,16 @@ export function checkText(p, slugs) {
   return out
 }
 
-// Two pages with the same sample. Short lists such as [1, 2, 3] may meet.
+// Two pages with the same sample. A short one such as a ring of three may be there too, but no second one with it.
 export function sameSamples(problems, wanted) {
-  const at = new Map(), out = []
+  const at = new Map(), out = [], short = new Map()
   for (const p of problems) for (const e of p.examples) for (const v of new Set([JSON.stringify(e.in), ...Object.values(e.in).map((v) => JSON.stringify(v)).filter((v) => v.length > 16)].filter((v) => v.length > 12))) at.set(v, new Set([...(at.get(v) ?? []), p.slug]))
-  for (const [v, slugs] of at) if (slugs.size > 1 && [...slugs].some((s) => wanted.has(s))) out.push([[...slugs].find((s) => wanted.has(s)), `the sample ${v.slice(0, 60)} stands in ${[...slugs].join(' and ')}`])
+  for (const [v, set] of at) {
+    const slugs = [...set], own = slugs.find((s) => wanted.has(s)), both = slugs.join(' and ')
+    if (slugs.length < 2 || !own) continue
+    if (v.length > 30 || short.has(both)) out.push([own, `the sample ${v.slice(0, 60)}${short.has(both) ? ` and ${short.get(both).slice(0, 60)} stand` : ' stands'} in ${both}`])
+    short.set(both, v)
+  }
   return out
 }
 
@@ -234,16 +243,19 @@ const pieces = (t) => { const w = t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' 
 export function twins(problems, wanted) {
   const at = new Map(), all = []
   for (const p of problems) for (const [name, t] of p.texts ?? []) {
-    if (t.length < 60 || (p.rank < FIRST && name.startsWith('breaks of '))) continue
+    // What a limit means is the same fact again and again: how many calls Python allows, what fits into 32 bits.
+    if (t.length < 60 || /^(meaning of )?limit /.test(name) || (p.rank < FIRST && name.startsWith('breaks of '))) continue
     const i = all.push({ p, name, set: pieces(t) }) - 1
     for (const s of all[i].set) at.set(s, [...(at.get(s) ?? []), i])
   }
+  // For what an approach is good and what a test finds may be said in the same words, but not word for word.
+  const most = ({ name }) => (/, use$|^breaks of |^name of wrong/.test(name) ? 0.9 : 0.5)
   const out = []
   all.forEach((a, i) => {
     if (!wanted.has(a.p.slug)) return
     const shared = new Map()
     for (const s of a.set) for (const j of at.get(s)) if (j !== i) shared.set(j, (shared.get(j) ?? 0) + 1)
-    for (const [j, n] of shared) { const b = all[j]; if ((j > i || !wanted.has(b.p.slug)) && n / Math.min(a.set.size, b.set.size) > 0.5) out.push([a.p.slug, `${a.name} says nearly the same as ${b.name} of ${b.p.slug}`]) }
+    for (const [j, n] of shared) { const b = all[j]; if ((j > i || !wanted.has(b.p.slug)) && (2 * n) / (a.set.size + b.set.size) > Math.max(most(a), most(b))) out.push([a.p.slug, `${a.name} says nearly the same as ${b.name} of ${b.p.slug}`]) }
   })
   return out
 }
