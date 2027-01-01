@@ -68,7 +68,7 @@ for (const [c, w] of Object.entries(it.WORDS)) {
 }
 const given = (type, known) => { const line = README && readFileSync(README, 'utf8').split('\n').find((l) => l.startsWith(`| \`${type}\` |`)); return [...new Set([...known, ...(line?.match(/`why: [^`]*`|why: [^`]*`/)?.[0].matchAll(/'(\w+)'/g) ?? [])].map((m) => (typeof m === 'string' ? m : m[1])))] }
 for (const why of given('run.queued', ['new', 'slice', 'late', 'restart', 'resumed', 'moved', 'busy'])) ok(`waiting because of '${why}' is known`, Object.hasOwn(it.QUEUED, why) && !/[—–$]|\b(?:simply|just)\b/i.test(it.QUEUED[why] ?? ''))
-for (const why of given('run.paused', ['late', 'away', 'visitor'])) ok(`a rest because of '${why}' is known`, Object.hasOwn(it.PAUSED, why))
+for (const why of given('run.paused', ['late', 'away', 'visitor', 'time', 'card'])) ok(`a rest because of '${why}' is known`, Object.hasOwn(it.PAUSED, why) && !/[—–$]|\b(?:simply|just)\b/i.test(it.PAUSED[why].say))
 for (const c of ['FULL', 'TOO_LARGE', 'DISK_FULL']) ok(`a model that was not kept (${c}) has a sentence`, /^The result is complete/.test(it.NOT_KEPT[c]) && !/[—–$]|\b(?:simply|just|storage|database|undefined)\b/i.test(it.NOT_KEPT[c]))
 ok('a code nobody knows still gets words', it.wordsFor({ code: 'NEVER_SEEN' }).ways.length > 0)
 ok('the reason of the file reader counts', it.wordsFor({ code: 'input', reason: 'OTHER', message: 'x' }).ways[0].id === 'pick')

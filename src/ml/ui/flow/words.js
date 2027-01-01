@@ -103,6 +103,8 @@ export function wordsFor(error) {
 export const PAUSED = {
   visitor: { title: 'The run rests', say: 'You paused it. Nothing that it learned is lost.' },
   late: { title: 'The run rests, it got no more rows', say: 'The parts of your file came too slowly, three times in a row. Nothing that it learned is lost.' },
+  time: { title: 'The run rests, your time for today is used up', say: 'The server and the card are shared, so everybody has the same time in a day. Nothing that it learned is lost. Go on with it tomorrow.' },
+  card: { title: 'The run rests, the graphics card is away', say: 'Its PC was switched off or does something else. Nothing that it learned is lost. Go on when the card is back.' },
   away: { title: 'Ready to go on', say: 'The run stopped when its page was closed. What it has learned is still there.' },
 }
 export const QUEUED = {
