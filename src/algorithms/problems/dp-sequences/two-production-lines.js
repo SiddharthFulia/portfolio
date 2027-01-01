@@ -95,7 +95,7 @@ export default {
           if (time < best) {
             best = time
             kept = way
-            yield draw(['add', 'better'], `${since ? `After ${since} ${since === 1 ? 'way that was' : 'ways that were'} no quicker: ` : ''}lines ${way.join(', ')} take ${time} s${turns ? `, ${turns === 1 ? 'one change' : `${turns} changes`} included` : ''}. ${plan ? 'The quickest so far.' : 'This is the first one.'}`.replace(/^l/, 'L'), { plan, time, best }, way, 'good')
+            yield draw(['add', ...(turns ? ['change'] : []), 'better'], `${since ? `After ${since} ${since === 1 ? 'way that was' : 'ways that were'} no quicker: ` : ''}lines ${way.join(', ')} take ${time} s${turns ? `, ${turns === 1 ? 'one change' : `${turns} changes`} included` : ''}. ${plan ? 'The quickest so far.' : 'This is the first one.'}`.replace(/^l/, 'L'), { plan, time, best }, way, 'good')
             since = 0
           } else since++
         }
@@ -112,7 +112,7 @@ def quickest_way(first, second, change):
             line = plan >> i & 1                   #@ add
             time += second[i] if line else first[i]  #@ add
             if line != before:
-                time += change                     #@ add
+                time += change                     #@ change
             before = line
         if time < best:                            #@ better
             best, best_plan = time, plan           #@ better
@@ -127,7 +127,7 @@ function quickestWay(first, second, change) {
     for (let i = 0; i < n; i++) {
       const line = (plan >> i) & 1;                  //@ add
       time += line ? second[i] : first[i];           //@ add
-      if (line !== before) time += change;           //@ add
+      if (line !== before) time += change;           //@ change
       before = line;
     }
     if (time < best) {                               //@ better
@@ -142,14 +142,15 @@ function quickestWay(first, second, change) {
 class Solution {
   static int[] quickestWay(int[] first, int[] second, int change) {
     int n = first.length, best = Integer.MAX_VALUE;
-    long bestPlan = 0;
-    for (long plan = 0; plan < 1L << n; plan++) {    //@ plan
+    // From 62 stations on there are more ways than could ever be tried.
+    long all = n < 62 ? 1L << n : Long.MAX_VALUE, bestPlan = 0;
+    for (long plan = 0; plan < all; plan++) {        //@ plan
       int time = 0;
       long before = plan & 1;
       for (int i = 0; i < n; i++) {
         long line = plan >> i & 1;                   //@ add
         time += line == 1 ? second[i] : first[i];    //@ add
-        if (line != before) time += change;          //@ add
+        if (line != before) time += change;          //@ change
         before = line;
       }
       if (time < best) {                             //@ better
@@ -170,13 +171,14 @@ using namespace std;
 
 vector<int> quickestWay(const vector<int>& first, const vector<int>& second, int change) {
   int n = first.size(), best = INT_MAX;
-  long long bestPlan = 0;
-  for (long long plan = 0; plan < 1LL << n; plan++) {  //@ plan
+  // From 62 stations on there are more ways than could ever be tried.
+  long long all = n < 62 ? 1LL << n : LLONG_MAX, bestPlan = 0;
+  for (long long plan = 0; plan < all; plan++) {     //@ plan
     int time = 0, before = plan & 1;
     for (int i = 0; i < n; i++) {
       int line = plan >> i & 1;                      //@ add
       time += line ? second[i] : first[i];           //@ add
-      if (line != before) time += change;            //@ add
+      if (line != before) time += change;            //@ change
       before = line;
     }
     if (time < best) {                               //@ better
@@ -226,10 +228,10 @@ vector<int> quickestWay(const vector<int>& first, const vector<int>& second, int
         for (let i = n - 1; i >= 0; i--) {
           way[i] = line
           const cells = range(i, n).map((k) => [way[k] - 1, k]), before = from[line - 1][i]
-          if (i) yield { at: 'back', say: `Station ${i} on line ${line}: the arrow comes from line ${before}${before === line ? '' : ', so here the jar was carried over'}.`, vars: { change, i, line }, times: times({ good: cells }), best: table(n - 1, { good: cells, now: [[before - 1, i - 1]] }) }
+          if (i) yield { at: 'back', say: `Station ${i}, counted from 0, on line ${line}: the arrow comes from line ${before}${before === line ? '' : ', so here the jar was carried over'}.`, vars: { change, i, line }, times: times({ good: cells }), best: table(n - 1, { good: cells, now: [[before - 1, i - 1]] }) }
           line = before
         }
-        yield { at: ['back', 'end'], say: `Station 0 was on line ${way[0]}. ${n > 1 ? `The lines are ${way.join(', ')}, and they take ${all[last - 1][n - 1]} s.` : 'That is the whole way.'}`, vars: { change }, times: times({ good: cellsOf(way) }), best: table(n - 1, { good: cellsOf(way) }, arrowsOf(way)) }
+        yield { at: ['back', 'end'], say: `The first station was on line ${way[0]}. ${n > 1 ? `The lines are ${way.join(', ')}, and they take ${all[last - 1][n - 1]} s.` : 'That is the whole way.'}`, vars: { change }, times: times({ good: cellsOf(way) }), best: table(n - 1, { good: cellsOf(way) }, arrowsOf(way)) }
         return way
       },
       code: {
