@@ -15,6 +15,7 @@ import MediaPoster from '../redesign/media/MediaPoster'
 import { Bone, Button, ButtonLink } from '../ui'
 import Beside from './house/Beside'
 import DayChart from './house/DayChart'
+import Measures from './house/Measures'
 import { EVERY_GAME, byTitle, count, gameOf, longDay, number, peak, spent, spentParts } from './house/say'
 import { NoAnswer, Nothing, Stale } from './house/States'
 import useAnswer from './house/useAnswer'
@@ -31,31 +32,8 @@ const KEYS = Object.keys(MEASURES)
 const inWindow = (of, key) => of?.[`${key}Window`] ?? 0
 const place = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 
-/** The three numbers. Only one of them is reached with Tab, the arrows choose. */
-function Measures({ of, by, onBy, small = false }) {
-  const key = (e) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-    if (!step) return
-    e.preventDefault()
-    const next = KEYS[(KEYS.indexOf(by) + step + KEYS.length) % KEYS.length]
-    onBy(next)
-    e.currentTarget.querySelector(`[data-key=${next}]`).focus()
-  }
-  return (
-    <div role="radiogroup" aria-label="What is shown" className="hs-measures" data-small={small || undefined} onKeyDown={key}>
-      {KEYS.map((k) => {
-        const [large, unit] = MEASURES[k].parts(inWindow(of, k))
-        return (
-          <Button key={k} variant="bare" role="radio" aria-checked={k === by} tabIndex={k === by ? 0 : -1} data-key={k} onClick={() => onBy(k)}>
-            <span className="hs-name">{MEASURES[k].name}</span>
-            <b>{large}{unit && <span> {unit}</span>}</b>
-            <span className="hs-ever">{MEASURES[k].parts(of?.[k] ?? 0).join(' ')} in all</span>
-          </Button>
-        )
-      })}
-    </div>
-  )
-}
+/** The three numbers of one game, or of all. */
+const measured = (of) => KEYS.map((key) => ({ key, name: MEASURES[key].name, parts: MEASURES[key].parts(inWindow(of, key)), under: `${MEASURES[key].parts(of?.[key] ?? 0).join(' ')} in all` }))
 
 function Days({ days, by, busy, label }) {
   const m = MEASURES[by], best = peak(days, by)
@@ -72,7 +50,7 @@ function Game({ id, of, by, onBy, span, ranks, onAgain }) {
         <MediaPoster slug={g.media} alt={`A picture of ${g.title}`} play={false} className="hs-picture" frame={g.near && { poster: g.near }} fallback={<span />} />
         <div><h3>{g.title}</h3><p>{g.kind}</p></div>
       </header>
-      <Measures of={of} by={by} onBy={onBy} small />
+      <Measures items={measured(of)} by={by} onBy={onBy} small />
       {error && !data ? <NoAnswer status={status} what="The days of this game" onAgain={() => { again(); onAgain() }} /> : !data ? <Bone className="mt-6 h-56" /> : <Days days={data.days} by={by} busy={busy} label={g.title} />}
       <p className="hs-note">
         {rank ? `${place(rank)} of ${ranks[by].size} games by ${MEASURES[by].name.toLowerCase()}. ` : ''}
@@ -130,7 +108,7 @@ export default function GamesTab() {
         </div>
         {!data ? <div className="hs-lead-in" aria-busy><Bone className="h-60" /><Bone className="h-60" /></div> : (
           <div className="hs-lead-in" data-old={old || undefined}>
-            <Measures of={totals} by={by} onBy={setBy} />
+            <Measures items={measured(totals)} by={by} onBy={setBy} />
             <Days days={data.days} by={by} busy={busy} label="all games" />
           </div>
         )}
