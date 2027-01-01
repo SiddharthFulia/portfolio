@@ -10,7 +10,9 @@ import Coffee from "../components/support/Coffee";
 import Reveal from "../components/redesign/motion/Reveal";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import HyperspaceHero from "../components/effects/hyperspace/HyperspaceHero";
+import { quiet } from "../components/effects/quiet";
 import { useSiteTheme, cssVar } from "../components/redesign/theme";
+import { hasGL } from "../lib/webgl";
 import { getTier } from "../lib/perfTier";
 import { Arrive, Fill, still } from "../components/redesign/motion";
 import "../styles/bench.css";
@@ -105,11 +107,6 @@ const QUICK_LINK =
 
 // The fox is a bonus. Without WebGL he is left out from the start, and if his
 // model fails to load he leaves without taking the contact form down with him.
-const hasWebGL = () => {
-  const gl = document.createElement('canvas').getContext('webgl');
-  gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  return !!gl;
-};
 class IfItLoads extends Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -117,9 +114,11 @@ class IfItLoads extends Component {
 }
 
 // three.js and the fox are big, so they arrive after the page and its form are
-// up, and he only runs while he is on screen.
+// up, and he only runs while he is on screen. He comes in a quiet moment: the
+// graphics card has just begun with the tunnel, and his canvas would wait for it.
 const FoxScene = lazy(async () => {
   const [{ Canvas }, { Fox }] = await Promise.all([import("@react-three/fiber"), import("../models/Fox")]);
+  await quiet();
   return {
     default: ({ currentAnimation, accentLight, frameloop }) => (
       <Canvas camera={{ position: [0, 0, 5], fov: 75, near: 0.1, far: 1000 }} frameloop={frameloop}>
@@ -324,7 +323,7 @@ const Contact = () => {
   const [currentAnimation, setCurrentAnimation] = useState("idle");
   const [field, setField] = useState(null); // the one being filled in
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [foxFits] = useState(hasWebGL);
+  const [foxFits] = useState(hasGL);
   const writing = currentAnimation === "walk"; // the fox walks, the tunnel eases off
   const mode = useSiteTheme();
   const reduce = useReducedMotion();
