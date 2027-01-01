@@ -103,6 +103,8 @@
 .am-bars i:last-child { grid-column: 2 / -1; height: 5px; border-radius: 3px; background: linear-gradient(color-mix(in srgb, var(--hue) var(--hue-part, 100%), rgb(var(--ink-1-c))) 0 0) 0 / calc(var(--part) * 100%) 100% no-repeat rgb(var(--ink-1-c) / 0.1); }
 [data-theme='light'] .am-bars { --hue-part: 80%; }
 .am-ways { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 4px; }
+.am-bars:last-child { margin-bottom: 48px; } /* the line that is still on its way */
+.am-player .am-bars:last-child { margin-bottom: 0; }
 .am-ways a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
 .am-ways a:hover { color: rgb(var(--accent-words-c)); }
 

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { pathOf } from '../entry.js'
 import { LEVELS, levelOf } from '../sections.js'
+import './practice.css'
 
 /** One step of a stair for easy, four for very hard: a level is never told by its colour alone. */
 export const Stair = ({ id }) => <i className="alg-stair" aria-hidden style={{ '--hue': levelOf(id).hue, '--n': LEVELS.findIndex((l) => l.id === id) + 1 }} />

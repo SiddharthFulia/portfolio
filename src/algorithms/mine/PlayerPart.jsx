@@ -18,7 +18,7 @@ const LAST = 3, ALL = {}
 
 export default function PlayerPart() {
   const work = useWork(), { solved, tried, stars, phase } = work, { runs, drop } = useRuns(ALL), go = useNavigate()
-  const some = Object.keys(solved).length + Object.keys(tried).length + Object.keys(stars).length + runs.length > 0
+  const settled = ['ready', 'away', 'old'].includes(phase), some = settled && Object.keys(solved).length + Object.keys(tried).length + Object.keys(stars).length + runs.length > 0
   const { list } = useProblems(some), bySlug = useMemo(() => new Map((list ?? []).map((p) => [p.slug, p])), [list])
   if (!some) return null
   const keeps = phase !== 'old', open = ({ slug, lang, version, code }) => go(`${pathOf(slug)}?lang=${lang}`, { state: { given: { lang, version, code } } })

@@ -45,6 +45,7 @@ export default function History() {
   const days = useMemo(() => { const out = []; for (const r of runs) { const name = daySaid(r.at); if (out.at(-1)?.name !== name) out.push({ name, runs: [] }); out.at(-1).runs.push(r) } return out }, [runs])
   const open = ({ slug, lang, version, code }) => go(`${pathOf(slug)}?lang=${lang}`, { state: { given: { lang, version, code } } })
 
+  const settled = ['ready', 'away', 'old'].includes(work.phase) // before that every number would be too small
   const solved = Object.keys(work.solved).filter((slug) => !list || bySlug.has(slug)).length, tried = Object.keys(work.tried).filter((slug) => !work.solved[slug]).length, stars = Object.keys(work.stars).length
   return (
     <section className="am-history" aria-label="History">
@@ -52,8 +53,8 @@ export default function History() {
         <div className="am-card"><h2>The last weeks</h2><Weeks /></div>
         <div className="am-card">
           <h2>Solved</h2>
-          <LevelBars rows={list} solved={work.solved} />
-          <p className="am-ways"><Link to="/algorithms?view=problems&state=solved&order=last">{solved.toLocaleString('en-US')} solved</Link>{work.phase !== 'old' && <><Link to="/algorithms?view=problems&state=tried&order=last">{tried.toLocaleString('en-US')} tried</Link><Link to="/algorithms?view=starred">{stars.toLocaleString('en-US')} starred</Link></>}</p>
+          <LevelBars rows={settled ? list : null} solved={work.solved} />
+          {settled && <p className="am-ways"><Link to="/algorithms?view=problems&state=solved&order=last">{solved.toLocaleString('en-US')} solved</Link>{work.phase !== 'old' && <><Link to="/algorithms?view=problems&state=tried&order=last">{tried.toLocaleString('en-US')} tried</Link><Link to="/algorithms?view=starred">{stars.toLocaleString('en-US')} starred</Link></>}</p>}
         </div>
       </div>
       <div className="am-runs-top">

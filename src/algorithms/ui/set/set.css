@@ -15,6 +15,11 @@
 .as-levels small b { font-weight: 600; color: color-mix(in srgb, var(--cat-game) 55%, rgb(var(--ink-1-c))); }
 .as-levels > button[aria-pressed='true'] small { color: rgb(var(--ink-1-c)); }
 
+/* Numbers of six figures and more need the room. */
+.as-levels[data-long] > button { gap: 7px; padding-inline: 11px 10px; }
+.as-levels[data-long] small { font-size: 0.875rem; }
+@media (max-width: 899px) { .as-levels[data-long] > button > .alg-stair { display: none; } }
+
 /* ── Filters ── */
 .as-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .as-selects { display: flex; flex: 1; flex-wrap: wrap; gap: 10px; min-width: 0; }
