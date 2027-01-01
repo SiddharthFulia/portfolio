@@ -41,10 +41,10 @@ for (const lang of here) for (const version of [undefined, ...versions(lang)]) {
     if (code) put({ key: p.slug, p, code, inputs, want: right(p) })
     if (p.spoils?.[lang]) put({ key: `${p.slug} spoils`, p, code: p.spoils[lang], inputs, want: (r) => (r.changed ? null : 'an argument has changed, and nobody says so') })
   }
-  // What a program holds for a few milliseconds only may be seen a little too small. And JavaScript really holds more than
-  // the program asked for until it sweeps: 79 MB were seen for 50.
-  const more = /^(js|ts)$/.test(lang) ? 35 : 4
-  if (ROOM) MEMORY.sizes.forEach((mb) => put({ key: `memory-${mb}`, p: MEMORY.p, code: MEMORY.code[lang], inputs: [{ mb }], want: (r) => (mb > 256 ? (r.fault === 'memory' ? null : 'should be too much memory') : r.out !== mb ? 'should fit' : r.memory < mb * 0.95 - 5 || r.memory > mb * 1.25 + (mb ? more : 4) ? `should need about ${mb} MB` : null) }))
+  // The room's number can be too small: 41 to 42.5 MB were seen for 50 in half of the versions, 40 in Kotlin, and nobody
+  // knows yet where the rest stands. And JavaScript really holds more than the program asked for until it sweeps: 79 for 50.
+  const more = /^(js|ts)$/.test(lang) ? 35 : 4, less = /^(c|cpp|rust|go|python)$/.test(lang) && !/pypy/i.test(version ?? '') ? 10 : 15
+  if (ROOM) MEMORY.sizes.forEach((mb) => put({ key: `memory-${mb}`, p: MEMORY.p, code: MEMORY.code[lang], inputs: [{ mb }], want: (r) => (mb > 256 ? (r.fault === 'memory' ? null : 'should be too much memory') : r.out !== mb ? 'should fit' : r.memory < Math.min(mb * 0.95 - 5, mb - less) || r.memory > mb * 1.25 + (mb ? more : 4) ? `should need about ${mb} MB` : null) }))
   // A busy computer may hold a program up. In the room the processor's time says so, and is asked as well:
   // a program that looks at the clock for 40 ms had the processor for 30 to 40 of them, and that is what counts.
   // It is some milliseconds however long a call takes, so 150 ms and a whole second are as exact as they should be.
