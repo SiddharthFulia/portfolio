@@ -10,11 +10,9 @@ import useSeen from '../../../hooks/useSeen'
 import { useRead } from '../run/training.js'
 import { leftWords, many, size } from './fmt.js'
 import Rest, { resting } from './Rest.jsx'
-import { UNKEPT } from './words.js'
+import { PHASE, UNKEPT } from './words.js'
 import { makeRiver } from './river.js'
 import './flow.css'
-
-const PHASE = { survey: 'Looking through the file', measure: 'Measuring every column', train: 'Training', score: 'Checking on rows it has not seen' }
 
 function Number({ name, value, more }) {
   return <div><dt>{name}</dt><dd className="ml-num">{value}{more && <i> {more}</i>}</dd></div>
@@ -78,7 +76,7 @@ function Picture({ t, flow, remote, state, count, quiet }) {
       <canvas ref={box} className="mlf-river" role="img" aria-label={`Piece ${piece} of ${pieces ?? 'the file'}, pass ${pass + 1} of ${passes ?? 1}. ${size(held)} of ${size(bytesAll)} are in memory.`} />
       <dl className="mlf-numbers">
         <Number name="Rows per second" value={!quiet && rowsPerSecond ? many(rowsPerSecond) : '–'} />
-        <Number name="Rows this pass" value={many(rows)} more={rowsAll ? `of ${many(rowsAll)}` : null} />
+        <Number name="Rows this pass" value={!rows && flow.phase === 'unpack' ? '–' : many(rows)} more={rowsAll ? `of ${many(rowsAll)}` : null} />
         <Number name="Read this pass" value={size(bytes)} more={`of ${size(bytesAll)}`} />
         <Number name="In memory now" value={held ? size(held) : 'nothing'} />
       </dl>

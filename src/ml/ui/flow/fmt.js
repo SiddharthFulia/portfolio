@@ -5,7 +5,7 @@ const few = (v) => (v < 9.95 ? String(Number(v.toFixed(1))) : Math.round(v).toLo
 export const rows = (n) => Math.round(n).toLocaleString('en-US')
 /** 1,333 · 65,536 · 1.2 million · 48 million */
 export const many = (n) => (n < 1e6 ? rows(n) : n < 1e9 ? `${few(n / 1e6)} million` : `${few(n / 1e9)} billion`)
-export const size = (b) => (b >= GB * 0.995 ? `${few(b / GB)} GB` : b >= MB * 0.95 ? `${few(b / MB)} MB` : b >= KB ? `${Math.round(b / KB)} KB` : `${Math.round(b)} bytes`)
+export const size = (b) => (b >= GB * 0.995 ? `${few(b / GB)} GB` : b >= MB * 0.95 ? `${few(b / MB)} MB` : b >= KB ? `${Math.round(b / KB)} KB` : `${Math.round(b)} byte${Math.round(b) === 1 ? '' : 's'}`)
 /** A time that was measured or runs down: 0.4 s · 24 s · 3 min · 2 h 10 min */
 export function time(ms) {
   const s = ms / 1000

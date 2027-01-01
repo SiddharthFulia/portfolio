@@ -7,9 +7,11 @@
 //   ears    onFrames(list, { old }) onDone(result) onError(error) as in engine.js, and
 //           onRemote(change)   for t.remote
 //           onReport(report)   for t.flow: the pieces of a large file
+//           onLog(facts)       for t.log: what happened (facts.js)
 //           onClear()          what was drawn is no longer true, it begins anew
 import { followRun, getRunModel, MlError, moveRun, newRun, orderId, pauseRun, putPiece, resumeRun, stopRun } from '../../../api/ml.js'
 import { wakeModel } from '../../core/client.js'
+import { makeFacts } from './facts.js'
 import { again, keepRun, keptRun, leaveRun } from './kept.js'
 import { pack } from './pack.js'
 import { sender as sending } from './stream.js'
@@ -18,8 +20,8 @@ import { framesOf, framesOfCurves, onlyMeasured, revive } from './revive.js'
 const PACK = 7.5 * 1024 * 1024, SMALL = 4000 // bytes of numbers in one pack, and how many go as JSON
 
 /** What goes to the server: { run } as JSON, or { bytes }: a pack. */
-export function wordsOf({ slug, way, params, seed, where, name, data, from, dataset, recipe, order, request, look = true }) {
-  const run = { model: slug, way, params, seed, where, name, look, request }
+export function wordsOf({ slug, way, params, seed, where, auto, name, data, from, dataset, recipe, order, request, look = true }) {
+  const run = { model: slug, way, params, seed, where: auto ? 'auto' : where, name, look, request }
   if (order) return { run: { ...run, data: { file: order.file, stats: order.stats } } }
   if (dataset) return { run: { ...run, data: { dataset, recipe } } }
   if (from?.set) return { run: { ...run, data: { set: from.set, rows: from.rows, seed: from.seed, noise: from.noise } } }
@@ -32,7 +34,7 @@ export function wordsOf({ slug, way, params, seed, where, name, data, from, data
 }
 
 const stateOf = (run) => ({
-  id: run.id, where: run.where, status: run.stopping ? 'stopping' : ['running', 'paused', 'queued', 'feeding'].includes(run.status) ? run.status : 'over',
+  id: run.id, where: run.where, auto: Boolean(run.auto), status: run.stopping ? 'stopping' : ['running', 'paused', 'queued', 'feeding'].includes(run.status) ? run.status : 'over',
   position: run.position || null, inLine: run.inLine ?? null, estimateMs: run.estimateMs ?? null, feed: run.feed ?? null, why: run.why ?? null, until: run.until ?? null,
   memory: run.memory ?? null, temperature: run.temperature ?? null, ms: run.ms ?? null,
 })
@@ -66,7 +68,7 @@ function make(slug, ears, begun = null) {
   function hear(e) {
     if (gone || over) return
     switch (e.type) {
-      case 'run.queued': if (forget(e)) sender?.forget(); tell({ status: 'queued', why: e.why ?? null, ...place(e) }); break
+      case 'run.queued': if (forget(e)) sender?.forget(); tell({ status: 'queued', why: e.why ?? null, ...(e.where && { where: e.where }), ...place(e) }); break
       case 'run.place': tell(place(e)); break
       case 'run.started':
         tell({ status: 'running', position: null, estimateMs: null, why: null, until: null })
@@ -74,6 +76,7 @@ function make(slug, ears, begun = null) {
         if (e.attempt > 1 && !e.goesOn && drawn) { drawn = 0; known = -1; ears.onClear() }
         break
       case 'run.feed': { const { type, at, ...feed } = e; wish = e; tell({ feed }); sender?.want(feed); break }
+      case 'run.log': ears.onLog?.(e.lines ?? []); break
       case 'run.paused': forget(e); tell({ status: 'paused', position: null, why: e.why, until: e.until ?? null }); sender?.pause(e.why); break
       case 'run.progress': {
         const list = measured(framesOf(e))
@@ -120,6 +123,7 @@ function make(slug, ears, begun = null) {
   return {
     away, tell, fail, feed,
     get left() { return gone || over },
+    get id() { return id },
     knows(facts) { told = facts ?? null; const classes = told?.recipe?.target?.classes; if (classes) tell({ classes }) },
     notes(entry) { mine = entry; return keepRun(entry) },
     listen(run) {
@@ -164,15 +168,29 @@ function make(slug, ears, begun = null) {
   }
 }
 
+const PATIENCE = 120_000, turns = (ms) => new Promise((go) => { setTimeout(go, Math.min(20_000, Math.max(500, ms ?? 2000)) * (0.8 + Math.random() * 0.4)) })
+/** The order goes out. When a hundred come in the same minute the server asks for patience: that is ours, the visitor hears of it after two minutes. */
+async function take(words, left) {
+  const from = Date.now()
+  for (;;) {
+    try { return await newRun(wordsOf(words)) } catch (e) {
+      if (words.auto && e.code === 'VALIDATION' && e.field === 'where') words = { ...words, auto: false } // a server of before, that can't choose itself: the place this page has picked
+      else if (e.code === 'BUSY' && !left() && Date.now() - from < PATIENCE) { await turns(e.retryAfterMs); if (left()) throw e }
+      else throw e
+    }
+  }
+}
+
 export function startRemote(job, ears) {
   const run = make(job.slug, ears), large = job.file || job.large
+  const facts = makeFacts(large ? ears.onLog : null) // until the order is out; after that the server tells them
   ;(async () => {
     run.tell({ id: null, where: job.where, status: large ? 'reading' : 'sending', link: 'open' })
     let order = null, from = null
     const options = { slug: job.slug, params: job.params, way: job.way, seed: job.seed }
     if (large) {
       from = job.file ? { file: job.file, recipe: job.recipe, survey: job.survey, asked: job.asked } : { made: job.large }
-      const { orderOf } = await sending(), reading = orderOf(from, options, { onReport: ears.onReport })
+      const { orderOf } = await sending(), reading = orderOf(from, options, { onReport: (r) => { facts.reads(r); ears.onReport(r) } })
       run.away.signal.addEventListener('abort', () => reading.stop())
       order = await reading.result
       from = { ...from, survey: order.survey, settled: order.settled }
@@ -180,16 +198,16 @@ export function startRemote(job, ears) {
       if (run.left) return
       run.tell({ status: 'sending' })
     }
-    const made = await newRun(wordsOf({ ...job, order, request: orderId() }))
+    const made = await take({ ...job, order, request: orderId() }, () => run.left)
     // Stopped or left while the order was on its way: then it has to end there as well.
     if (run.left) { stopRun(made.id).catch(() => {}); return }
     run.listen(made)
     if (large) {
       const { file, survey, ...rest } = from // the rows that were drawn for pictures are not needed to send it
-      run.notes({ id: made.id, where: job.where, slug: job.slug, name: file?.name ?? null, print: order.file.print, from: { ...rest, survey: survey && { ...survey, sample: null } }, options, told: { recipe: order.recipe, columns: order.columns } }).then((ok) => { if (!ok && !run.left) run.tell({ unkept: true }) })
+      run.notes({ id: made.id, where: made.where, slug: job.slug, name: file?.name ?? null, print: order.file.print, from: { ...rest, survey: survey && { ...survey, sample: null } }, options, told: { recipe: order.recipe, columns: order.columns } }).then((ok) => { if (!ok && !run.left) run.tell({ unkept: true }) })
       await run.feed(from, options)
     }
-  })().catch((e) => { if (!run.left) run.fail(e) })
+  })().catch((e) => { if (run.left) return; if (!run.id) facts.failed(e); run.fail(e) })
   return run.handle
 }
 

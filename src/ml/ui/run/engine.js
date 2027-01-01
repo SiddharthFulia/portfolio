@@ -4,12 +4,14 @@
 //     job    { slug, data, params, way, seed, where: 'browser' | 'server' | 'gpu', name?,
 //              from: { set, rows, seed, noise } | dataset: id, recipe | file, recipe | large: { id, bytes, seed },
 //              look, show, share, budget }          data: as src/ml/data loads it
-//     ears   onFrames(list, { old }) onDone(result) onError(error) onRemote(change) onReport(report) onClear()
+//              auto: the place was chosen by itself (flow/auto.js). Away from this browser the server may then take the better of its two places
+//     ears   onFrames(list, { old }) onDone(result) onError(error) onRemote(change) onReport(report) onLog(facts) onClear()
 //   findRun(id) → { job, live, open(ears) }         a run that goes on somewhere, rests, or is over
 //   goingOn() → [Run] or null                       those of this visitor that wait, work or rest
 //   fileOf(id) → { name, size } or null            the file a run began with, for "pick the same file again"
 import { getRun, listRuns, MlError } from '../../../api/ml.js'
 import { startRun as begin } from '../../core/client.js'
+import { makeFacts } from './facts.js'
 import { keptRun, keptRuns } from './kept.js'
 import { learnSpeed } from './speed.js'
 
@@ -29,14 +31,19 @@ function later(load, ears) {
 }
 
 export function startRun(job, ears) {
-  const { slug, where = 'browser', ...options } = job
-  const done = (result) => { if (where === 'browser') learnSpeed(result); ears.onDone(result) }
+  const { slug, where = 'browser', auto = false, ...options } = job
   if (where !== 'browser') {
     try { localStorage.setItem(AWAY, '1') } catch { /* then nobody is asked later */ }
-    return later(() => remote().then((m) => m.startRemote(job, { ...ears, onDone: done })), ears)
+    return later(() => remote().then((m) => m.startRemote(where === 'auto' ? { ...job, where: 'server', auto: true } : job, ears)), ears)
   }
   if (job.file || job.large) return later(() => here().then((m) => m.startHere(job, ears)), ears)
-  const run = begin(slug, options, { onFrames: ears.onFrames, onResult: done, onError: ears.onError })
+  const facts = makeFacts(ears.onLog, { auto })
+  facts.begin(job.data)
+  const run = begin(slug, options, {
+    onFrames: (list) => { facts.frames(list); ears.onFrames(list) },
+    onResult: (result) => { facts.done(result); learnSpeed(result); ears.onDone(result) },
+    onError: (error) => { facts.failed(error); ears.onError(error) },
+  })
   return { stop: run.stop, end: run.drop, predict: run.predict, save: run.save }
 }
 

@@ -50,6 +50,7 @@ export const WORDS = {
   QUEUE_FULL: { title: 'The line is full', say: 'So many people are waiting that a place in the line would take too long. Try again in a few minutes.', ways: ['here', 'retry'] },
   BUSY: { title: 'Very busy right now', own: true, say: 'The server had no hand free for this run. Try it again in a moment.', ways: ['retry', 'here'] },
   GPU_OFF: { title: 'The graphics card is off right now', say: ({ data }) => `It is in a PC that is not always on. ${data?.server === false ? 'In this browser the model can be trained at any time.' : 'The server can take this run.'}`, ways: ['server', 'here'] },
+  PLACE_OFF: { title: 'This place is switched off right now', say: 'It takes no new runs for a while. Training in this browser works as always.', ways: ['here', 'retry'] },
   NOT_AVAILABLE: { title: 'Training there rests for a moment', say: 'The server and the card take no runs right now. Training in this browser works as always.', ways: ['here', 'retry'] },
   FULL: { title: 'You have kept as much as fits', say: 'Delete a data set or a run that you no longer need. With an account there is more room.', ways: ['saved', 'signIn', 'here'] },
   DISK_FULL: { title: 'There is no room there right now', say: 'The server is full for the moment. Nothing of yours is lost. Training in this browser works as always.', ways: ['here', 'retry'] },
@@ -100,6 +101,9 @@ export function wordsFor(error) {
   return { code: e.code ?? 'UNKNOWN', title: e.title ?? w.title, say, ways: w.ways.map((id) => ({ id, label: WAYS[id](given) })), retryAfterMs: e.retryAfterMs ?? null }
 }
 
+/* ── Where a run from a file is ── */
+export const PHASE = { unpack: 'Unpacking the file', survey: 'Looking through the file', measure: 'Measuring every column', train: 'Training', score: 'Checking on rows it has not seen' }
+
 /* ── Why a run rests, and why it stands in the line again ── */
 export const PAUSED = {
   visitor: { title: 'The run rests', say: 'You paused it. Nothing that it learned is lost.' },
@@ -117,6 +121,8 @@ export const QUEUED = {
   resumed: null,
   moved: null,
 }
+/** It went to the other line by itself, because nobody had picked a place by hand. */
+export const MOVED = 'Its turn comes sooner here, so your run went over by itself.'
 
 /** The page could not note what it needs to go on with this run on another day (`t.remote.unkept`). */
 export const UNKEPT = 'This run goes on as long as this page stays open. It can’t be taken up again later, because this browser has no room for it or doesn’t allow it.'

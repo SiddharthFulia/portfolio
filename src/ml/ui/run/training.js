@@ -16,6 +16,7 @@
 //          temperature, ms, why, until, loads (reports come, nothing was learned yet), left (ms still to go, null while
 //          that would be a guess) }
 // flow     null, or the newest report about the pieces of a large file (src/ml/data/pieces.js)
+// log      what has happened, one fact after the other (facts.js), for flow/Log.jsx. The same list while it grows; `logged` says how many there were
 // trouble  null, or what `error` was: { code, message, data, retryAfterMs }
 //
 // state: 'idle' | 'running' | 'done' | 'stopped' | 'failed'. `frames` keeps being the
@@ -26,6 +27,7 @@ import { still } from '../../../components/redesign/motion'
 import { findRun, startRun } from './engine.js'
 
 const LONG = 24, QUICK = 22, SLOW = 1.3 // seconds for a whole run at speed 1, and frames a second at most and at least
+const LINES = 5000, MORE = 500 // of the log: so many stay, and the oldest go in heaps
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 /** Frames a second, the same wherever a run plays: a long one takes some 24 seconds, in a short one every step can be read. */
 export const paceOf = (count, speed = 1) => clamp(count / LONG, SLOW, QUICK) * speed
@@ -42,6 +44,8 @@ export class Training {
   trouble = null
   remote = null
   flow = null
+  log = []
+  logged = 0
   job = null
   seen = true
   #run = null
@@ -67,7 +71,7 @@ export class Training {
     return this
   }
   #begin(job, begin, { play = true, live = false } = {}) {
-    Object.assign(this, { job, frames: [], count: 0, at: 0, state: 'running', result: null, error: null, trouble: null, remote: null, flow: null, playing: play && !still() })
+    Object.assign(this, { job, frames: [], count: 0, at: 0, state: 'running', result: null, error: null, trouble: null, remote: null, flow: null, log: [], logged: 0, playing: play && !still() })
     const mine = (act) => (...a) => { if (run === this.#run) { act(...a); this.#tell() } }
     let run = null // some places speak before they have given back their handle
     const ears = {
@@ -86,6 +90,7 @@ export class Training {
       }),
       onRemote: mine((change) => { this.remote = { ...this.remote, ...change } }),
       onReport: mine((report) => { this.flow = report }),
+      onLog: mine((lines) => { for (const line of lines) this.log.push(line); this.logged += lines.length; if (this.log.length > LINES + MORE) this.log.splice(0, MORE) }),
       onClear: mine(() => { this.frames = []; this.count = 0; this.at = 0 }),
     }
     this.#run = null

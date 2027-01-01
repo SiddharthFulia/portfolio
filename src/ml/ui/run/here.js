@@ -2,6 +2,7 @@
 // made while it runs (src/ml/data/pieces-client.js). It can rest, and go on another day with
 // the same file: the look at the file is kept once, what the model has learned every 20 seconds (kept.js).
 import { orderId } from '../../../api/ml.js'
+import { makeFacts } from './facts.js'
 import { again, dropRun, keepRun } from './kept.js'
 import { reader } from './stream.js'
 
@@ -15,6 +16,7 @@ export async function startHere(job, ears, kept = null) {
   let run = null, gone = false, over = false, keep = kept?.keep ?? null
   let from = kept?.from ?? (job.file ? { file: job.file, recipe: job.recipe, survey: job.survey, asked: job.asked } : { made: job.large })
 
+  const facts = makeFacts((lines) => { if (!gone) ears.onLog?.(lines) }, { auto: job.auto, resumed: Boolean(keep) })
   const tell = (change) => { if (!gone) ears.onRemote(change) }
   const entry = () => { const { file, ...rest } = from; return { id, where: 'browser', slug: job.slug, name: job.file?.name ?? kept?.name ?? null, print: from.survey?.print ?? null, from: rest, options, keep, curve: thin(curve) } }
   let unkept = false, writing = null, rested = null // rested: whoever pressed Pause waits for this
@@ -24,22 +26,23 @@ export async function startHere(job, ears, kept = null) {
   /** The first look at the whole file is asked for by itself, because going on another day needs it. */
   async function look() {
     if (!from.file || from.survey) return
-    run = surveyFile(from.file, { asked: from.asked, onReport: (report) => { if (!gone && !over) ears.onReport(report) } })
+    run = surveyFile(from.file, { asked: from.asked, onReport: (report) => { if (!gone && !over) { facts.report(report); ears.onReport(report) } } })
     const survey = await run.result
     run.drop()
+    facts.looked(survey.n, survey.columns?.length, from.file.size)
     from = { ...from, survey }
     if (!over && !gone) keepNow()
   }
   function begin() {
     const mine = startStream(job.slug, from, { ...options, resume: keep ?? undefined }, {
-      onFrames: (list) => { if (run !== mine || gone) return; learn(list); if (!rests) tell({ status: 'running', why: null }); ears.onFrames(list, { old: false }) },
-      onReport: (report) => { if (run === mine && !gone) ears.onReport(report) },
+      onFrames: (list) => { if (run !== mine || gone) return; learn(list); facts.frames(list); if (!rests) tell({ status: 'running', why: null }); ears.onFrames(list, { old: false }) },
+      onReport: (report) => { if (run === mine && !gone) { facts.report(report); ears.onReport(report) } },
       onOpen: (classes) => { if (run === mine && classes) tell({ classes }) },
       onSettled: (settled) => { if (run !== mine || over) return; from = { ...from, settled }; keepNow() },
-      onKeep: (now) => { if (run !== mine || over) return; keep = now; keepNow() },
+      onKeep: (now) => { if (run !== mine || over) return; keep = now; facts.kept(now); keepNow() },
       onRest: () => { if (run === mine) Promise.race([writing, new Promise((go) => { setTimeout(go, 5000) })]).then(() => rested?.()) },
-      onResult: (result) => { if (run !== mine || gone) return; over = true; rested?.(); dropRun(id); tell({ status: 'over' }); ears.onDone(result) },
-      onError: (error) => { if (run !== mine || gone || over) return; over = true; rested?.(); tell({ status: 'over' }); ears.onError(error) },
+      onResult: (result) => { if (run !== mine || gone) return; over = true; rested?.(); dropRun(id); facts.done(result); tell({ status: 'over' }); ears.onDone(result) },
+      onError: (error) => { if (run !== mine || gone || over) return; over = true; rested?.(); facts.failed(error); tell({ status: 'over' }); ears.onError(error) },
     })
     run = mine
     if (!from.file && !keep) keepNow() // a file was kept after the look at it
@@ -48,10 +51,13 @@ export async function startHere(job, ears, kept = null) {
   if (kept) {
     if (from.survey) tell({ file: { name: kept.name, size: from.survey.print.size } })
     if (curve.length) ears.onFrames(curve, { old: true })
-  } else look().then(() => { if (!over && !gone) begin() }, (e) => { if (over || gone) return; over = true; tell({ status: 'over' }); ears.onError(e) })
+  } else {
+    facts.begin()
+    look().then(() => { if (!over && !gone) begin() }, (e) => { if (over || gone) return; over = true; facts.failed(e); tell({ status: 'over' }); ears.onError(e) })
+  }
 
   return {
-    stop() { over = true; rested?.(); run?.stop(); dropRun(id); tell({ status: 'over', file: null }) },
+    stop() { over = true; rested?.(); run?.stop(); facts.stopped(); dropRun(id); tell({ status: 'over', file: null }) },
     /** What it has learned by now is kept already; the worker goes with the page. */
     end() { gone = true; rested?.(); run?.drop() },
     predict: (X, n, how) => run.predict(X, n, how),
@@ -64,12 +70,13 @@ export async function startHere(job, ears, kept = null) {
       run.pause()
       await still
       rested = null
-      if (!over && rests) tell({ status: 'paused', why: 'visitor' })
+      if (!over && rests) { facts.gave('visitor'); tell({ status: 'paused', why: 'visitor' }) }
     },
     async goOn(file) {
-      if (run && !file) { rests = false; run.resume(); tell({ status: 'running', why: null }); return }
+      if (run && !file) { rests = false; facts.goesOn(); run.resume(); tell({ status: 'running', why: null }); return }
       from = (await again(entry(), file)).from
       rests = false
+      facts.goesOn()
       begin()
       tell({ status: 'running', why: null, file: null })
     },
