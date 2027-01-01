@@ -6,12 +6,24 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.ur
 export const BASE = process.env.BASE_URL ?? 'http://localhost:4173', SHOTS = process.env.SHOTS
 export const SIZES = { wide: [1366, 768], low: [1366, 650], large: [1920, 1080], small: [1024, 768], tablet: [744, 1133], phone: [390, 844], narrow: [320, 640], lying: [844, 390] }
 
-let good = 0, fallback = false
+let good = 0
 export const wrong = []
 export const say = (ok, text, more = '') => { if (ok) good++; else { wrong.push(text); console.log(`FAIL  ${text}${more ? `: ${more}` : ''}`) } return ok }
 export const done = (what) => { console.log(`${what}: ${good} checks, ${wrong.length} wrong`); return wrong.length ? 1 : 0 }
 
 export const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
+
+// The fonts come from outside like for everybody, or every width would be measured in another font. Each file is fetched once for all pages.
+const FONTS = /^fonts\.(googleapis|gstatic)\.com$/, kept = new Map()
+const fetched = (url, agent) => fetch(url, { headers: { 'user-agent': agent } }).then(async (r) => { if (!r.ok) throw new Error(`${r.status}`); return { status: 200, headers: { 'content-type': r.headers.get('content-type'), 'access-control-allow-origin': '*' }, body: Buffer.from(await r.arrayBuffer()) } })
+async function font(route) {
+  const url = route.request().url(), agent = (await route.request().allHeaders())['user-agent']?.replace('Headless', '') // another browser gets other files
+  for (let i = 0; i < 4; i++) {
+    if (!kept.has(url)) kept.set(url, fetched(url, agent))
+    try { return await route.fulfill(await kept.get(url)) } catch { kept.delete(url); await new Promise((r) => setTimeout(r, 500 * 2 ** i)) }
+  }
+  return route.abort().catch(() => {})
+}
 
 /** A page with everything that goes wrong on it written down. `api`: how the server answers, else it is not there. */
 export async function open(path, { size = 'wide', theme = 'dark', calm = false, api } = {}) {
@@ -21,12 +33,12 @@ export async function open(path, { size = 'wide', theme = 'dark', calm = false, 
   const page = await context.newPage(), errors = []
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)))
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|CORS/.test(m.text())) errors.push(m.text().slice(0, 200)) })
-  // the fonts come from outside like for everybody, or every width would be measured in another font
-  await page.route((url) => !url.href.startsWith(BASE) && /^https?:/.test(url.href) && !/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname), (route) => (api ? api(route) : route.abort()))
+  await page.route((url) => !url.href.startsWith(BASE) && /^https?:/.test(url.href), (route) => (FONTS.test(new URL(route.request().url()).hostname) ? font(route) : api ? api(route) : route.abort()))
   await page.goto(BASE + path, { waitUntil: 'load', timeout: 90000 })
   await page.waitForSelector('.ml h1', { timeout: 60000 })
-  const own = await page.evaluate(() => Promise.race([document.fonts.ready.then(() => [...document.fonts].some((f) => f.status === 'loaded')), new Promise((r) => setTimeout(r, 8000, false))]))
-  if (!own && !fallback) { fallback = true; console.log('note  the fonts of the site did not come, widths are those of the fallback font') }
+  // by name: the fonts of the formulas are our own and always there
+  const own = await page.evaluate(() => Promise.race([Promise.all(['400 16px "Work Sans"', '600 16px "Work Sans"', 'italic 32px "Instrument Serif"'].map((f) => document.fonts.load(f))).then((all) => all.every((l) => l.length && l.every((f) => f.status === 'loaded')), () => false), new Promise((r) => setTimeout(r, 20000, false))]))
+  if (!own) say(false, `${path} ${size} ${theme}: the fonts of the site are there`, 'its widths are those of another font')
   return { page, errors, touch, size, close: () => context.close(), name: `${path} ${size} ${theme}${calm ? ' calm' : ''}` }
 }
 
