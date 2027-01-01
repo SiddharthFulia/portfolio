@@ -74,6 +74,7 @@ export default {
     { name: 'Two pairs', in: { vouchers: [1, 2, 1, 2], price: 3 } },
     { name: 'Values with one and two digits', in: { vouchers: [12, 3, 9, 10, 2], price: 12 } },
     { name: 'Large values, high price', in: { vouchers: [50, 50, 50, 50, 50, 50, 50, 50, 50, 49], price: 400 } },
+    { name: 'The smallest price', in: { vouchers: [1, 1, 2], price: 1 } },
   ],
   same: 'any order inside too',
   large: [12, 16],

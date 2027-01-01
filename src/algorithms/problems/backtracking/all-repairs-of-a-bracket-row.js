@@ -118,6 +118,7 @@ export default {
     { name: 'Everything is wrong at the front', in: { row: '))a(b)' } },
     { name: 'Everything is wrong at the end', in: { row: '(b)a((' } },
     { name: 'Five must go', in: { row: '()())))((()()' } },
+    { name: 'A single bracket', in: { row: '(' } },
   ],
   large: [14, 20],
   random: (r, n) => {
