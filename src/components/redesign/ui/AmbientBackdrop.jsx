@@ -20,11 +20,8 @@ export default function AmbientBackdrop({ hues = ["var(--accent)", "var(--rose)"
   const fallback = useSyncExternalStore(ambientFallbackStore.subscribe, ambientFallbackStore.get, () => true);
   const huesKey = hues.join(",");
 
-  useEffect(() => {
-    if (fallback || !ref.current) return;
-    return registerAmbientField(ref.current, hues);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fallback, huesKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => registerAmbientField(ref.current, hues), [huesKey]);
 
   // The blobs stand at a percentage of the page, so they move when it grows. The browser must not
   // hold on to one of them: it would scroll along and carry away what somebody is looking at.

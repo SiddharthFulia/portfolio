@@ -10,9 +10,15 @@
 // a pixel or two in REST ms, so a page at rest gets ten pictures a second; while
 // it scrolls they follow it at up to 60/30. Paused when document.hidden or no
 // field is on screen.
-// Fallback (no WebGL, context lost, low tier, reduced motion): the DOM
-// gradient spans in AmbientBackdrop — same gradients, no blur filter.
+// The canvas comes in a quiet moment and fades in: asked for while a page
+// starts, the graphics card held it up for half a second. The DOM gradient spans
+// in AmbientBackdrop (same gradients, no blur filter) stand there instead without
+// WebGL, after a lost context, on the low tier and with reduced motion.
+import { isCalm } from '../components/effects/calm';
+import { buildPrograms } from '../components/effects/gl';
+import { quiet } from '../components/effects/quiet';
 import { getTier, dropTier } from './perfTier';
+import { hasGL, rememberGL } from './webgl';
 
 // Mirrors AmbientBackdrop's BLOB_POSITIONS (fractions instead of % strings).
 const BLOBS = [
@@ -45,8 +51,8 @@ void main() {
   gl_FragColor = vec4(acc, min(a, 1.0)); // premultiplied
 }`;
 
-// ── fallback store (useSyncExternalStore-compatible) ───────────────────
-let fallback = null; // null = undecided, boolean once known
+// ── who draws: true if the spans do (useSyncExternalStore-compatible) ──────
+let fallback = null;
 const listeners = new Set();
 const setFallback = (v) => {
   if (fallback === v) return;
@@ -55,28 +61,14 @@ const setFallback = (v) => {
 };
 export const ambientFallbackStore = {
   subscribe(cb) { listeners.add(cb); return () => listeners.delete(cb); },
-  get() {
-    if (fallback === null) fallback = decideFallback();
-    return fallback;
-  },
+  get: () => (fallback ??= isCalm() || !hasGL()),
 };
-
-function decideFallback() {
-  if (typeof window === 'undefined') return true;
-  try {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-  } catch { /* noop */ }
-  if (getTier() === 'low') return true;
-  const c = document.createElement('canvas');
-  const gl = c.getContext('webgl', { alpha: true }) || c.getContext('experimental-webgl', { alpha: true });
-  return !gl;
-}
 
 // ── canvas singleton ───────────────────────────────────────────────────
 const fields = new Set(); // { el, hues, colors, strength, rect }
+let stage = 'none'; // 'coming' while it is built, 'ready', or 'never' once it failed
 let canvas = null;
 let gl = null;
-let program = null;
 let uni = null;
 const REST = 100;
 let raf = 0;
@@ -116,28 +108,27 @@ function measure(field) {
 function remeasureAll() { fields.forEach(measure); }
 function recolorAll() { fields.forEach(resolveColors); wake(); }
 
-function ensureCanvas() {
-  if (canvas) return true;
+async function begin() {
+  if (stage !== 'none') return;
+  if (isCalm()) { setFallback(true); return; }
+  stage = 'coming';
+  const left = () => !fields.size;
+  await quiet(left);
+  if (left()) { stage = 'none'; return; } // the page went before it came to this
   canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;width:100%;height:100%;';
-  document.body.appendChild(canvas);
+  canvas.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;width:100%;height:100%;opacity:0;transition:opacity 600ms ease-out;';
   gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-  if (!gl) { teardown(); return false; }
-
+  rememberGL(!!gl);
+  if (!gl) { teardown(); return; }
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); teardown(); }, { once: true });
-
-  const mk = (type, src) => {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    return sh;
-  };
-  program = gl.createProgram();
-  gl.attachShader(program, mk(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(program, mk(gl.FRAGMENT_SHADER, FRAG));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { teardown(); return false; }
+  const kit = await buildPrograms(gl, { blobs: [VERT, FRAG] }, () => stage === 'never');
+  if (kit) await quiet();
+  if (stage === 'never') return;
+  if (!kit) { teardown(); return; }
+  const { program } = kit.blobs;
+  uni = kit.blobs.u;
+  document.body.appendChild(canvas);
   gl.useProgram(program);
 
   const buf = gl.createBuffer();
@@ -147,13 +138,6 @@ function ensureCanvas() {
   gl.enableVertexAttribArray(aPos);
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-  uni = {
-    count: gl.getUniformLocation(program, 'uCount'),
-    center: gl.getUniformLocation(program, 'uCenter'),
-    sigma: gl.getUniformLocation(program, 'uSigma'),
-    color: gl.getUniformLocation(program, 'uColor'),
-    alpha: gl.getUniformLocation(program, 'uAlpha'),
-  };
   gl.enable(gl.SCISSOR_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -163,7 +147,19 @@ function ensureCanvas() {
   document.addEventListener('visibilitychange', onVis);
   window.addEventListener('themechange', recolorAll);
   ro = new ResizeObserver(remeasureAll);
-  return true;
+
+  stage = 'ready';
+  fields.forEach(adopt);
+  frame(performance.now());
+  if (stage !== 'ready') return; // lost again with the first picture
+  setFallback(false);
+  requestAnimationFrame(() => { if (canvas) canvas.style.opacity = '1'; });
+}
+
+function adopt(field) {
+  resolveColors(field);
+  measure(field);
+  ro.observe(field.el);
 }
 
 function qualityScale() {
@@ -284,11 +280,11 @@ function frame(now) {
       colors[i * 3 + 2] = col[2];
       alphas[i] = field.strength;
     }
-    gl.uniform1i(uni.count, n);
-    gl.uniform2fv(uni.center, centers);
-    gl.uniform1fv(uni.sigma, sigmas);
-    gl.uniform3fv(uni.color, colors);
-    gl.uniform1fv(uni.alpha, alphas);
+    gl.uniform1i(uni.uCount, n);
+    gl.uniform2fv(uni.uCenter, centers);
+    gl.uniform1fv(uni.uSigma, sigmas);
+    gl.uniform3fv(uni.uColor, colors);
+    gl.uniform1fv(uni.uAlpha, alphas);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }
@@ -313,20 +309,15 @@ function teardown() {
   if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
   canvas = null;
   gl = null;
-  program = null;
   sizedFor = '';
+  stage = 'never';
   setFallback(true);
 }
 
 export function registerAmbientField(el, hues) {
-  if (ambientFallbackStore.get()) return () => {};
-  if (!ensureCanvas()) return () => {};
   const field = { el, hues, colors: [], strength: 0.1, rect: null };
-  resolveColors(field);
-  measure(field);
   fields.add(field);
-  ro.observe(el);
-  startLoop();
+  if (stage === 'ready') { adopt(field); startLoop(); } else begin();
   return () => {
     fields.delete(field);
     if (ro) ro.unobserve(el);
