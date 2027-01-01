@@ -2,7 +2,7 @@
 // known, the numbers are those of the run, and every sentence can be read. Run by test-analysis.mjs; `node scripts/ml/test-analysis.mjs facts` alone.
 import { readdirSync } from 'node:fs'
 import { problemWith, runModel } from '../../src/ml/core/run.js'
-import { curvesOf, factsOf, heldOf } from '../../src/ml/ui/analysis/facts.js'
+import { AT_ONCE, curvesOf, factsOf, heldOf } from '../../src/ml/ui/analysis/facts.js'
 
 const MODELS = new URL('../../src/ml/models/', import.meta.url), TRY = ['penguins', 'auto-mpg', 'blobs', 'flats', 'moons', 'messages', 'series', 'ratings', 'digits']
 
@@ -13,6 +13,9 @@ export default ({ A, is, yes, same, loadSet }) => {
     return { result: await run.result, frames }
   }
   return {
+    'facts: ways that solve at once': async () => {
+      for (const [slug, ways] of Object.entries(AT_ONCE)) { const model = (await import(new URL(`${slug}/model.js`, MODELS))).default, there = model.ways.map((w) => w.id); if (ways !== true) for (const w of ways) yes(`${slug} has the way ${w}`, there.includes(w)) }
+    },
     'facts: every model': async () => {
       const kinds = {}
       for (const slug of readdirSync(MODELS).filter((s) => !s.startsWith('_')).sort()) {

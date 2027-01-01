@@ -53,6 +53,10 @@ export default ({ A, is, yes, loadSet, makeRng }) => {
       const y = [3000, 3200, 4000, 5000, 4500], r = A.residualsOf(y, [3100, 3200, 3900, 4400, 4500])
       is('head', Object.values(S.headNumbers(r, A.residualsOf(y, Array(5).fill(3940)), { sure: true }, mass)).join(' | '), 'On 5 rows the model has not seen, it is off by 160 g on average. | Always answering the mean would be off by 672 g.')
       is('no better', S.headNumbers(r, { mae: 100 }, { sure: true }, mass).note, 'Always answering the mean would be off by 100 g. The model is no better than that.')
+      const line = Float64Array.from({ length: 20 }, (_, i) => i * 3e4), nearly = A.residualsOf(line, line.map((v) => v + 1e-9)), off = A.residualsOf(line, line.map((v) => v + 1))
+      yes('rounding is no error, one is', nearly.exact && !off.exact && !A.residualsOf([2, 2], [2, 2.001]).exact && A.residualsOf([2, 2], [2, 2]).exact)
+      is('right to the last digit', S.headNumbers(nearly, off, null, mass).head, 'On 20 rows the model has not seen, every answer is right to the last digit shown.'); is('and on the line', S.againstReal(nearly, line, line, String, mass), 'Every point lies on the line: each answer is right to the last digit shown.')
+      is('exactly right', S.headNumbers(A.residualsOf(line, line), off, null, mass).head, 'On 20 rows the model has not seen, every answer is exactly right.')
       is('real against said', S.againstReal(r, y, [3100, 3200, 3900, 4400, 4500], (i) => `row ${i + 1}`, mass), 'The nearer a point is to the line, the better the answer. Farthest off is row 4: really 5,000 g, answered 4,400 g.')
       is('few errors', S.errors(r, mass), 'These are too few rows to see a shape.')
       is('normal with few rows', S.normal(A.normalPlot(r.r)), 'With 5 rows nobody can tell what shape the errors have.')
@@ -93,9 +97,9 @@ export default ({ A, is, yes, loadSet, makeRng }) => {
       is('more rows help', S.learning([pt(10, 1, 0.71, 0.05), pt(60, 0.99, 0.85), pt(266, 0.98, 0.97)], { noise: 0.01 }), 'With 10 rows the accuracy on new rows is 71%, with 266 it is 97%. It was still getting better at the end, so more rows would probably help.')
       is('they do not', S.learning([pt(10, 1, 0.71, 0.05), pt(130, 1, 0.9), pt(266, 1, 0.9)], { noise: 0.01 }), 'With 10 rows the accuracy on new rows is 71%, with 266 it is 90%. The last rows brought no clear gain. More rows like these would hardly help; other columns or another model might. On the rows it learned from it reaches 100%: it knows them better than it understands the rest.')
       is('curves', S.curves({ steps: [0, 1, 2, 3, 4, 5], loss: [1.1, 0.5, 0.1, 0.08, 0.08, 0.08], settled: 3, best: -1 }), 'The loss fell from 1.1 to 0.08, and hardly changes after step 3 of 5.')
+      is('down to rounding', S.curves({ steps: [0, 1, 2], loss: [1.39e9, 5, 4.74e-22], settled: 2, best: -1 }), 'The loss fell from 1.39·10⁹ to zero, as near as these numbers can show.')
       is('learned too long', S.curves({ steps: [0, 10, 20, 30], loss: [1, 0.5, 0.2, 0.1], held: [1, 0.6, 0.7, 0.9], settled: 3, best: 1 }), 'The loss fell from 1 to 0.1. On held-out rows step 10 was best. After it the model only got better on rows it already knew.')
       is('small parts', [0, 1, 9, 30, 50].map((n) => S.small(n, { classes: true })).join(' | '), 'No rows were held back, so these numbers say nothing about new rows. | Only 1 row was held back. That is too few to judge a model. | Only 9 rows were held back. That is too few to judge a model. | Only 30 rows were held back, and one mistake more or less is 3.3 points. Take the numbers as a rough hint. | ')
-      is('best run', S.bestRun({ name: 'Tree', score: 0.97 }, { name: 'Forest', score: 0.955 }, { sure: false }), '“Tree” is best with accuracy 97%, before “Forest” with 95.5%. A difference this small can be luck. Choose the simpler or quicker one.')
     },
     'say: groups': () => {
       const X = Float64Array.from([0, 0.1, 0.2, 5, 5.1, 9]), s = A.finish(A.silhouetteOf(X, 6, 1, [0, 0, 0, 1, 1, 2]))

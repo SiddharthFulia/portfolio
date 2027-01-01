@@ -75,8 +75,8 @@ export function factsOf({ model = null, task = null, data = null, result, names 
     f.guess = mean
     f.r = A.residualsOf(at.y, at.p); f.g = A.residualsOf(at.y, new Float64Array(at.n).fill(mean)); f.duel = A.duel(at.y, at.p, new Float64Array(at.n).fill(mean), { classes: false, power: 1 })
     Object.assign(f, S.headNumbers(f.r, f.g, f.duel, ctx, { seen: !held }))
-    score('mae', { value: f.r.mae, label: 'Off on average', text: S.value(f.r.mae, target), than: { value: f.g.mae, text: S.value(f.g.mae, target), name: 'always the mean' } })
-    score('rmse', { value: f.r.rmse, text: S.value(f.r.rmse, target), say: WHAT.rmse }); score('r2', { value: f.r.r2 })
+    score('mae', { value: f.r.mae, label: 'Off on average', text: f.r.exact ? 'about 0' : S.value(f.r.mae, target), than: { value: f.g.mae, text: S.value(f.g.mae, target), name: 'always the mean' } })
+    score('rmse', { value: f.r.rmse, text: f.r.exact ? 'about 0' : S.value(f.r.rmse, target), say: WHAT.rmse }); score('r2', { value: f.r.r2 })
   } else if (kind === 'groups' && at) {
     const sizes = new Map(); let noise = 0
     for (const v of at.p) if (v >= 0) sizes.set(v, (sizes.get(v) ?? 0) + 1); else noise++
@@ -92,6 +92,14 @@ export function factsOf({ model = null, task = null, data = null, result, names 
   f.small = kind === 'class' || kind === 'number' ? (held ? S.small(at.n, { classes: kind === 'class' }) : at ? 'No rows were held back, so these numbers say nothing about new rows.' : '') : ''
   return f
 }
+
+/** Ways that work the answer out at once. Their loss on the way belongs to a sum that is half done, so it is no curve of learning. true: every way of the model. */
+export const AT_ONCE = {
+  'autoregression': ['least', 'yule'], 'bayesian-linear-regression': ['rows'], 'cross-validation': true, 'exponential-smoothing': ['grid', 'hand'], 'gaussian-naive-bayes': true, 'gaussian-process': ['fixed'],
+  'hidden-markov-model': ['count'], 'hierarchical-clustering': true, 'k-nearest-neighbours': true, 'kalman-filter': ['fixed'], 'kernel-pca': true, 'kernel-ridge': true, 'linear-discriminant-analysis': true, 'linear-regression': ['exact'],
+  'markov-chain': ['count', 'mix', 'smooth'], 'pca': ['eigen', 'svd'], 'polynomial-regression': true, 'regularisation': true, 'ridge-regression': ['cholesky', 'svd'], 'text-naive-bayes': true,
+}
+export const atOnce = (slug, way) => AT_ONCE[slug] === true || !!AT_ONCE[slug]?.includes?.(way)
 
 /** The values of a run over its steps: { steps, values: { loss: […] }, held: name or null } from frames or from the curves of the server. */
 export function curvesOf(source) {

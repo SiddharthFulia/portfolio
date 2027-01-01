@@ -2,7 +2,7 @@
 // Plain strings. Names of columns stand in “ ”, names of classes only where they would be misread (a number, a letter, yes and no).
 // A sentence never says more than its numbers: where there are too few rows to tell, it says that.
 // Tests: scripts/ml/analysis-say.mjs
-import { num } from '../../stage/fmt.js'
+import { num, words } from '../../stage/fmt.js'
 
 const ok = Number.isFinite
 const big = (n) => Math.round(n).toLocaleString('en-US')
@@ -33,6 +33,9 @@ export const column = (name) => `“${bare(name)}”`
 const AMBIGUOUS = new Set(['yes', 'no', 'true', 'false', 'none', 'other', 'others', 'the', 'a', 'and', 'or', 'not', 'all', 'usual', 'left', 'right', 'up', 'down', 'high', 'low', 'good', 'bad'])
 /** The name of a class inside a sentence. */
 export const named = (name) => { const s = String(name ?? '').trim(); return s === '' ? 'the class without a name' : /^[\d.,+−-]+$/.test(s) || s.length < 3 || AMBIGUOUS.has(s.toLowerCase()) ? `“${s}”` : s }
+export const plain = (v) => num(v)
+/** learningRate → Learning rate */
+export const nameOfId = (id) => words(id)
 /** A value with its unit: 312 g */
 export const value = (v, name) => { const u = unitOf(name); return `${num(v)}${u ? (u === '%' ? u : ` ${u}`) : ''}` }
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -71,7 +74,7 @@ function againstGuess(d, name, them) {
 export function headNumbers(r, g, d, { target }, { seen = false } = {}) {
   if (!r.n) return { head: 'There are no answers to look at.', note: '' }
   const rows = seen ? count(r.n) : `${count(r.n)} the model has not seen`, off = (v) => value(v, target)
-  if (r.mae === 0) return { head: `On ${rows}, every answer is exactly right.`, note: 'That is rare with real data. Check that no column holds the answer itself.' }
+  if (r.exact) return { head: `On ${rows}, every answer is ${r.mae === 0 ? 'exactly right' : 'right to the last digit shown'}.`, note: 'That is rare with real data. Check that no column holds the answer itself.' }
   const head = `On ${rows}, it is off by ${off(r.mae)} on average.`, other = `Always answering the mean would be off by ${off(g?.mae)}`
   if (!g || !ok(g.mae)) return { head, note: '' }
   if (g.mae <= r.mae) return { head, note: `${other}. The model is no better than that.` }
@@ -144,7 +147,7 @@ export function calibration(q, luck) {
 
 export function againstReal(r, y, p, rowName, { target }) {
   if (r.n === 1) return `The real value is ${value(y[0], target)}, the model says ${value(p[0], target)}.`
-  if (r.mae === 0) return 'Every point lies on the line: each answer is exactly right.'
+  if (r.exact) return `Every point lies on the line: each answer is ${r.mae === 0 ? 'exactly right' : 'right to the last digit shown'}.`
   return `The nearer a point is to the line, the better the answer. Farthest off is ${rowName(r.far)}: really ${value(y[r.far], target)}, answered ${value(p[r.far], target)}.`
 }
 export function errors(r, { target }) {
@@ -222,10 +225,11 @@ export function learning(list, { form = 'percent', up = true, noise = 0, score =
   return join(first, more, ok(gap) && gap > Math.max(3 * noise, form === 'percent' ? 0.05 : Math.abs(z.train) * 0.5) ? `On the rows it learned from it reaches ${write(z.train)}: it knows them better than it understands the rest.` : '')
 }
 /** The main curve over the training, and the same on held-out rows when the model measured it. */
+const nil = (v, from) => v !== 0 && Math.abs(v) <= 1e-12 * Math.abs(from) // what is left is rounding
 export function curves({ steps, loss, held = null, settled, best, name = 'loss' }) {
   const v = Array.from(loss).filter(ok)
   if (v.length < 2) return 'This training has one step, so there is no curve.'
-  const fell = v.at(-1) < v[0], end = steps[settled] < steps.at(-1) * 0.8 && settled > 0, first = `The ${name} ${v.at(-1) === v[0] ? `is ${num(v[0])} at both ends` : `${fell ? 'fell' : 'rose'} from ${num(v[0])} to ${num(v.at(-1))}`}${end ? `, and hardly changes after step ${big(steps[settled])} of ${big(steps.at(-1))}` : ''}.`
+  const fell = v.at(-1) < v[0], end = steps[settled] < steps.at(-1) * 0.8 && settled > 0, first = `The ${name} ${v.at(-1) === v[0] ? `is ${num(v[0])} at both ends` : `${fell ? 'fell' : 'rose'} from ${num(v[0])} to ${nil(v.at(-1), v[0]) ? 'zero, as near as these numbers can show' : num(v.at(-1))}`}${end ? `, and hardly changes after step ${big(steps[settled])} of ${big(steps.at(-1))}` : ''}.`
   if (!held || best < 0) return join(first, !end && fell && v.length > 4 && v.at(-1) < v.at(-2) ? 'It was still falling when the training ended: more steps may help.' : '')
   return join(first, steps[best] < steps.at(-1) * 0.9 ? `On held-out rows step ${big(steps[best])} was best. After it the model only got better on rows it already knew.` : 'On held-out rows it was best at the end, so it did not learn too long.')
 }
@@ -346,15 +350,36 @@ export const noNotes = 'Nothing stands out. These data are ready for a training.
 
 /* ── Runs side by side ── */
 
-/** best, next: { name, score }, d: duel or twoShares of the two, same: measured on the same rows. form as in SCORES. */
-export function bestRun(best, next, d, { form = 'percent', same = true, label = 'accuracy' } = {}) {
-  const write = (v) => (form === 'percent' ? percent(v) : num(v))
-  if (!best) return 'None of these runs has a score on held-out rows.'
-  if (!next) return `Only “${best.name}” has a score on held-out rows.`
-  if (best.score === next.score) return `“${best.name}” and “${next.name}” are equally good, ${label} ${write(best.score)}.`
-  const first = `“${best.name}” is best with ${label} ${write(best.score)}, before “${next.name}” with ${write(next.score)}.`
-  return join(first, !d ? 'Whether that is more than luck can\'t be told from the scores alone.' : d.sure ? 'The difference is larger than chance explains.' : 'A difference this small can be luck. Choose the simpler or quicker one.', same ? '' : 'They were not measured on the same rows; the same seed and share make the comparison fairer.')
+const LUCK = 'A difference this small can be luck. Choose the simpler or quicker one.', SURE = 'The difference is larger than chance explains.', OTHER = 'They were not measured on the same rows; the same seed makes the comparison fairer.'
+/** Several runs beside each other: the best one, and how much that means. C: compareRuns (runs.js). */
+export function runsHead({ kind, alike, best, next, duel: d, same, score }) {
+  if (!alike) return { head: 'These runs can\'t be ranked.', note: 'They learned from different tables or answer different questions. Below is what each one says for itself.' }
+  if (!best) return { head: 'None of these runs has a score to compare.', note: 'Hold back some rows when you train, then the runs can be measured on them.' }
+  const name = (e) => `“${e.run.name}”`, how = (e) => (kind === 'class' ? `${e.text} right` : score.id === 'mae' ? `off by ${e.text} on average` : `${score.label} ${e.text}`)
+  if (!next) return { head: `Only ${name(best)} has a score to compare: ${how(best)}.`, note: 'The others were not measured on held-out rows.' }
+  const luck = !d ? (kind === 'groups' ? 'The silhouette says how clearly the groups are apart, not whether they are the right ones.' : 'Whether that is more than luck can\'t be told from the scores alone.') : d.sure ? SURE : LUCK
+  if (best.value === next.value) return { head: `${name(best)} and ${name(next)} are equally good: ${how(best)}.`, note: join(d && 'onlyA' in d ? alone(d, best, next) : '', 'Choose the simpler or quicker one.', same ? '' : OTHER) }
+  const then = kind === 'class' ? `${name(next)} gets ${next.text} right.` : score.id === 'mae' ? `${name(next)} is off by ${next.text}.` : `${name(next)} has ${next.text}.`
+  return { head: `${name(best)} is best: ${how(best)}.`, note: join(then, d && 'onlyA' in d ? alone(d, best, next) : '', luck, same || kind === 'groups' ? '' : OTHER) }
 }
+const alone = (d, a, b) => (d.onlyA + d.onlyB ? `Of the same ${count(d.n)}, ${big(d.onlyA)} ${verb(d.onlyA, 'is', 'are')} right only with “${a.run.name}” and ${big(d.onlyB)} only with “${b.run.name}”.` : d.a === d.n ? 'Both are right on every row.' : 'They are right and wrong on the same rows.')
+/** One run against the best, in a few words. d: duel or twoShares (best, this one). */
+export function behind({ beside, value: v }, best, { kind, score }, target) {
+  const d = beside?.d, luck = d ? (d.sure ? ', more than luck' : ', can be luck') : ''
+  if (v === best.value) return 'equally good'
+  if (d && 'onlyA' in d) return `${big(d.a - d.b)} fewer right${luck}`
+  if (kind === 'class') return `${points(best.value - v)} lower${luck}`
+  return score.id === 'mae' ? `${value(v - best.value, target)} more${luck}` : ''
+}
+/** The curves of several runs. raw: their losses are counted the same way. */
+export function curvesOfRuns({ raw, lines }) {
+  if (!raw) return 'Different models count their loss in different ways. So each curve goes from its first value, 1, to its lowest, 0. It shows how quickly each one learned, not how good it is.'
+  const low = lines.map((l) => { const v = Math.min(...l.y); return { label: l.label, v: nil(v, l.y[0]) ? 0 : v } }).sort((a, b) => a.v - b.v)
+  return low[0].v === low[1].v ? `The lowest loss is the same for “${low[0].label}” and “${low[1].label}”: ${num(low[0].v)}.` : `“${low[0].label}” comes to the lowest loss on the rows it learned from, ${num(low[0].v)}. That alone does not make it better on new rows.`
+}
+export const noCurve = (names) => (names.length ? `${listOf(names.map((n) => `“${n}”`), 6)} ${verb(names.length, 'works its answer out at once, so it has', 'work their answers out at once, so they have')} no curve.` : '')
+/** 0.4 s, 12 s, 3 min 20 s */
+export const time = (ms) => (!ok(ms) ? '–' : ms < 1000 ? `${num(Math.max(1, Math.round(ms)) / 1000, 2)} s` : ms < 59500 ? `${num(ms / 1000, 2)} s` : `${Math.floor(Math.round(ms / 1000) / 60)} min ${Math.round(ms / 1000) % 60} s`)
 
 /* ── One row ── */
 

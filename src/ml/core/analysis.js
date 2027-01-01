@@ -287,7 +287,7 @@ export function twoShares(hitsA, nA, hitsB, nB) {
 
 /* ── Numbers ────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/** The errors of a model that says numbers: r = truth − answer, so a positive one means the answer was too low. */
+/** The errors of a model that says numbers: r = truth − answer, so a positive one means the answer was too low. exact: nothing is left but rounding. */
 export function residualsOf(y, p, n = p.length) {
   const r = new Float64Array(n);
   let s = 0, a = 0, far = 0, m = 0;
@@ -296,7 +296,7 @@ export function residualsOf(y, p, n = p.length) {
   let around = 0;
   for (let i = 0; i < n; i++) around += (y[i] - m) ** 2;
   const sorted = ascending(r), size = ascending(r.map(Math.abs));
-  return { r, n, ...moments(r), median: quantile(sorted, 0.5), half: quantile(size, 0.5), most: quantile(size, 0.9), rmse: Math.sqrt(s / n), mae: a / n, r2: around > 0 ? 1 - s / around : s === 0 ? 1 : 0, far };
+  return { r, n, ...moments(r), median: quantile(sorted, 0.5), half: quantile(size, 0.5), most: quantile(size, 0.9), rmse: Math.sqrt(s / n), mae: a / n, r2: around > 0 ? 1 - s / around : s === 0 ? 1 : 0, far, exact: a === 0 || a / n <= 1e-6 * Math.sqrt(around / n) };
 }
 /**
  * Counts in bins of equal width: { edges, counts, n }. Without `bins` their number is chosen as numpy's "auto" does (Sturges, or finer by

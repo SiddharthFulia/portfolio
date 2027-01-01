@@ -4,15 +4,17 @@ import * as A from '../../core/analysis.js'
 import { startRun } from '../../core/client.js'
 import { Button } from '../../../components/ui'
 import View from '../../stage/View.jsx'
-import { curvesOf, heldOf } from './facts.js'
+import { atOnce, curvesOf, heldOf } from './facts.js'
 import * as S from './say.js'
 import { Chapter, Working } from './parts.jsx'
 import { useWork } from './use.js'
 
-/** The curve that is worth showing, or null: { steps, loss, held, id }. */
-export function mainCurve(run, result) {
+/** The curve that is worth showing, or null: { steps, loss, held, id }. None for a way that learns nothing step by step. */
+export function mainCurve(run, result, kind = 'other') {
+  if (atOnce(run?.job?.slug ?? result.slug, result.way)) return null
   const { steps, values } = curvesOf(result.curves ?? run?.frames), id = values.loss ? 'loss' : ['error', 'inertia', 'likelihood', 'reward', 'value'].find((i) => values[i]), held = id === 'loss' ? heldOf(values) : null
-  return id && values[id].filter(Number.isFinite).length > 2 ? { steps, id, loss: values[id], held: held ? values[held] : null } : null
+  const real = id ? values[id].filter(Number.isFinite) : [], moves = real.filter((v, i) => i && v !== real[i - 1]).length, falls = real.some((v) => v < real[0])
+  return moves > 2 && (falls || kind === 'class' || kind === 'number') ? { steps, id, loss: values[id], held: held ? values[held] : null } : null
 }
 export function Curve({ curve, settled = null }) {
   const { steps, loss, held, id } = curve, best = held ? A.bestStep(held) : -1, end = settled ?? A.settledAt(loss), name = id === 'loss' ? 'loss' : id
