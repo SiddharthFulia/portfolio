@@ -254,7 +254,7 @@ try {
           const [cut, high, lit] = await page.evaluate(async (i) => { document.querySelectorAll('.mls-rail button')[i].click(); await new Promise((f) => setTimeout(f, 30)); const e = document.querySelector('.mls-phase'), b = document.querySelector('.mls-phases'); return [e ? e.scrollWidth > e.clientWidth : b.querySelector('ol').scrollWidth > b.clientWidth, b.clientHeight, e?.textContent ?? ''] }, i)
           highs.add(high); if (cut) fail(`run ${name} at ${width}`, `the name of phase ${i + 1} is cut: ${lit}`)
         }
-        const thin = await page.evaluate(() => innerWidth < 700 && innerHeight >= 560 ? [...document.querySelectorAll('.mls-rail button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).length : 0); if (thin) fail(`run ${name} at ${width}`, `${thin} stations are smaller than a finger`)
+        const thin = await page.evaluate(() => innerWidth < 700 || matchMedia('(pointer: coarse)').matches ? [...document.querySelectorAll('.mls-rail button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).length : 0); if (thin) fail(`run ${name} at ${width}`, `${thin} stations are smaller than a finger`)
         if (highs.size > 1) fail(`run ${name} at ${width}`, 'the row of phases changes its height', [...highs].join(', '))
       }
       check(`run ${name} at ${width}x${height}`)

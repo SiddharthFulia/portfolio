@@ -88,9 +88,9 @@ function Rail({ list, most, lit, seen, go }) {
   useLayoutEffect(() => {
     const look = () => {
       const wide = [...all.current.children].map((e) => Math.ceil(e.getBoundingClientRect().width)), room = box.current.clientWidth + 14, left = box.current.clientWidth - 20 - Math.max(...wide) // the name has 9 px on both sides
-      const finger = innerHeight >= 560 && (innerWidth < 700 || matchMedia('(pointer: coarse)').matches), one = Math.min(DOT, Math.floor(left / wide.length))
+      const finger = innerWidth < 700 || matchMedia('(pointer: coarse)').matches, one = Math.min(DOT, Math.floor(left / wide.length))
       setDot(wide.reduce((a, b) => a + b + STATION, 0) <= room ? 0 : one < (finger ? DOT : 32) ? 1 : one)
-      // A finger needs 44 px: dots that don't fit beside each other stand in two rows then, except on a telephone that lies.
+      // A finger needs 44 px: dots that don't fit beside each other stand in two rows then.
       const rows = finger ? Math.ceil(most / Math.max(1, Math.floor(box.current.clientWidth / DOT))) : 1
       setPer(rows > 1 ? Math.ceil(most / rows) : 0)
     }
