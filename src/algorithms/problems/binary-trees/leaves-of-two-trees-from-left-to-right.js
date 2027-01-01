@@ -71,7 +71,7 @@ export default {
   },
   examples: [
     { in: { first: [13, 4, 6, null, 10, 2, 11, 7, 3, 15], second: [8, 7, 5, null, null, 9, 11, 3, 15] }, out: true, why: 'Both show the figures 7, 3, 15, 11. In the first one the 11 hangs highest, in the second one the 7 does, but from left to right the row is the same.' },
-    { in: { first: [5, 2, 8], second: [5, 8, 2] }, out: false, why: 'The same two figures, but 2, 8 is another row than 8, 2.' },
+    { in: { first: [5, 2, 8, 4, 7], second: [6, 4, 3, null, null, 8, 7] }, out: false, why: 'The same three figures, but 4, 7, 8 is another row than 4, 8, 7.' },
     { in: { first: [4, 1, 7], second: [4, 1] }, out: false, why: 'The first row is 1, 7. The second one stops after the 1.' },
   ],
   limits: [
