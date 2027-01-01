@@ -480,7 +480,7 @@ function mostEqual(towers, k) {
     { title: 'Forgetting to sort', text: 'The rule “step in height times towers in the window” holds only when the newcomer is at least as tall as all the others. In the given order the price can even fall below 0.', wrong: 'Slides the window without sorting first', shows: { towers: [9, 1, 5], k: 0 } },
     { title: 'Aiming at the tallest tower', text: 'The best height is often further down, where many towers stand close together. Every height that occurs has to be tried.', wrong: 'Always raises to the tallest tower', shows: { towers: [1, 1, 9], k: 0 } },
     { title: 'Using up all bricks', text: 'Bricks may be left over. The question is whether the price is at most k, not whether it is exactly k.', wrong: 'Wants every loose brick to be used up', shows: { towers: [2, 3], k: 5 } },
-    { title: 'Keeping the price in 32 bits', text: 'Four towers of height 1 beside one of a billion need almost 4 billion bricks. In an `int` this turns into a negative number, which is below k, and the window never shrinks again. Multiply in `long`.' },
+    { title: 'Keeping the price in 32 bits', text: 'Four towers of height 1 beside one of a billion need almost 4 billion bricks. In an `int` this turns into a negative number, which is below k, and the window never shrinks again. Multiply in 64 bits.' },
   ],
   questions: [
     { q: 'Why is the final height always one that is there already?', a: 'Take a group that ended at some height, with every tower raised by at least one. Take one brick off each of them again. They are still equal, and it cost less. Repeat this until one of them stands as it did at the beginning.' },

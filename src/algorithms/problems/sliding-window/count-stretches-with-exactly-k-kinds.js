@@ -511,7 +511,7 @@ function countPeriods(soups, k) {
     { title: 'Adding one for each last day', text: 'If the first soups of the window come again later, the period can begin on several days. In 4, 7, 4 both the days 0 to 2 and the days 1 to 2 have two soups.', wrong: 'Adds only one period for each last day', shows: { soups: [4, 7, 4], k: 2 } },
     { title: 'Adding the whole length at exactly k', text: 'That the window has k soups does not mean that each shorter one has them. The last day alone, for example, has one soup only.', wrong: 'Takes every day of a window with k soups as a first day', shows: { soups: [1, 2], k: 2 } },
     { title: 'Taking old spare days along', text: 'The spare days lie in front of a day that has to leave now. A period cannot begin before a gap, so they are lost with it.', wrong: 'Keeps the spare days when a soup has to leave', shows: { soups: [1, 2, 1, 3], k: 2 } },
-    { title: 'Counting in 32 bits', text: 'With 100,000 days of the same soup and k = 1 the answer is 5,000,050,000. That is more than twice the largest `int`. Only the total needs `long`, the places do not.' },
+    { title: 'Counting in 32 bits', text: 'With 100,000 days of the same soup and k = 1 the answer is 5,000,050,000. That is more than twice the largest `int`. Only the total needs 64 bits, the places do not.' },
   ],
   questions: [
     { q: 'Why does a single plain window not work for exactly k?', a: 'Because the question “is it too long?” has no clear answer. With k soups inside, both a longer and a shorter period may be right as well. For “at most k” every shorter one is right, so one end is enough.' },

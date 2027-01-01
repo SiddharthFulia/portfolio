@@ -405,7 +405,7 @@ function multiplyLongNumbers(first, second) {
     { title: 'A zero in front of the product', text: 'n digits times m digits fill n + m places or one less. If the first place stays empty, its zero must not be written. 12 · 12 = 144 has only three digits.', wrong: 'Leaves an empty place in front as a zero', shows: { first: '12', second: '12' } },
     { title: 'Not moving the rows', text: 'The 3 in 34 stands for 30. If its row begins under the ones, it counts as 3 only. Then 236 · 34 becomes 1652, as if it were 236 · 7.', wrong: 'Adds the rows without moving them to the left', shows: { first: '30', second: '12' } },
     { title: 'Losing the only zero', text: 'If one number is 0, all places are 0. Whoever cuts off every zero in front returns an empty text. One digit has to stay in any case.', wrong: 'Cuts off all zeros in front, also the only one', shows: { first: '0', second: '7' } },
-    { title: 'Trusting a normal number', text: 'A number in JavaScript is exact up to about 16 digits, a `long` in Java and C++ up to 18. Two factors of 10 digits are too much for the first, and with 1,000 digits nothing helps but working digit by digit.' },
+    { title: 'Trusting a normal number', text: 'A number in JavaScript is exact up to about 16 digits, a 64-bit number in Java and C++ up to 18. Two factors of 10 digits are too much for the first, and with 1,000 digits nothing helps but working digit by digit.' },
     { title: 'Mixing up the two directions', text: 'The text begins with the largest digit, but the places are counted from the ones. The digit at place i stands at `n - 1 - i` in the text. Turning both texts around first saves this thinking.' },
   ],
   questions: [

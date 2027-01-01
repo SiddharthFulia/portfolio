@@ -32,7 +32,7 @@ export default {
   ],
   limits: [
     { is: '4 to 200 slips', so: 'That makes 65 million groups of four, but only 1.3 million groups of three. The fourth slip should not cost a loop of its own.' },
-    { is: 'Each amount between -1,000,000,000 and 1,000,000,000', so: 'Four of them can make 4 billion. That is too much for 32 bits, so Java and C++ need a `long` for the sum.' },
+    { is: 'Each amount between -1,000,000,000 and 1,000,000,000', so: 'Four of them can make 4 billion. That is too much for 32 bits, so Java and C++ need 64 bits for the sum.' },
     { is: 'A gap between -4,000,000,000 and 4,000,000,000', so: 'The gap comes as a 64 bit number in Java and C++.' },
   ],
   hints: [
@@ -573,7 +573,7 @@ function fourSlips(slips, gap) {
     { title: 'The same group more than once', text: 'Two slips over the same amount lead to equal groups. Either sort each group and keep it in a set, or sort the slips and skip an amount that had the same role just before.', wrong: 'Lists a group again for other slips with the same amounts', shows: { slips: [1, 2, 3, 4, 4], gap: 10 } },
     { title: 'Throwing double slips away', text: 'Two slips over 1 are two slips, and a group may need both. Only equal groups are too many, not equal amounts.', wrong: 'Keeps only one slip of each amount', shows: { slips: [2, 2, 6, 7], gap: 17 } },
     { title: 'Skipping one step too early', text: 'The test for the second slip has to begin at `j > i + 1`. Without that, j is compared with the slip that i holds, and every group whose two smallest amounts are equal gets lost.', wrong: 'Skips the second slip when it is equal to the first', shows: { slips: [0, 0, 3, 5], gap: 8 } },
-    { title: 'A sum that does not fit into 32 bits', text: 'In Java and C++ the sum of four `int` values is an `int` again and runs over at about 2.1 billion. Turn the first one into a `long` before you add. JavaScript and Python have no such trouble here.' },
+    { title: 'A sum that does not fit into 32 bits', text: 'In Java and C++ the sum of four `int` values is an `int` again and runs over at about 2.1 billion. Turn the first one into a 64-bit number before you add. JavaScript and Python have no such trouble here.' },
     { title: 'Using a slip in both pairs', text: 'If all pairs are stored first and then matched, a pair can meet another one that shares a slip with it. Store only pairs that lie completely in front of the two slips in your hand.' },
   ],
   questions: [

@@ -216,7 +216,7 @@ vector<long long> allResults(const string& line) {
       id: 'solve-each-part-once',
       name: 'Solve each part once and keep its results',
       time: 'O(4ⁿ)', space: 'O(4ⁿ)', growth: false,
-      cost: 'For 10 numbers 55 parts are solved in place of 19,683. But the numbers that are joined only fall from 26,928 to 9,891, as the answer alone has 4,862 of them. So it is about seven times as fast, not 300 times.',
+      cost: 'For 10 numbers 55 parts are solved in place of 19,683. But the numbers that are joined only fall from 26,928 to 9,891, as the answer alone has 4,862 of them. With the calls that fall away it is six to seven times as fast when measured, not 300 times.',
       idea: [
         'Whichever sign is chosen, the parts are always neighbours in the line. A line of 4 numbers has only 10 such parts, single numbers included. Yet the first solution makes 27 calls, so it solves many of them again.',
         'Keep the results of each part in a map, with the text of the part as the key. When a part is asked for that is already there, read its list instead of working it out.',

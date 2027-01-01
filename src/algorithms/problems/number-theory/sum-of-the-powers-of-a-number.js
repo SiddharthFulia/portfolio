@@ -428,7 +428,7 @@ function bowsFromLastPack(a, n, m) {
     { title: 'Losing a size on the way', text: 'Half of 5 is 2, and twice 2 is only 4. Without the step for odd depths the fifth size is never counted. Depths such as 4 or 8 come out right all the same, so test an odd one.', wrong: 'Forgets the missing size when the depth is odd', shows: { a: 3, n: 5, m: 16 } },
     { title: 'Going up to the power of n', text: 'There are `n` numbers, and the first one is 1. So the last one is `a` to the power of `n - 1`. In many books the sum goes up to the power of `n`, and that is one number more.', wrong: 'Counts one size too many', shows: { a: 2, n: 3, m: 10 } },
     { title: 'Forgetting a = 1', text: 'The formula from school then divides 0 by 0. All numbers in the row are 1, so the sum is `n`. The way with the halved nest does this by itself.' },
-    { title: 'Multiplying in 32 bits', text: 'Two rests below 90,000,000 multiply to a number of up to 16 digits. In Java and C++ both have to be `long` before they are multiplied, not only the result.' },
+    { title: 'Multiplying in 32 bits', text: 'Two rests below 90,000,000 multiply to a number of up to 16 digits. In Java and C++ both have to be 64-bit numbers before they are multiplied, not only the result.' },
   ],
   questions: [
     { q: 'What is such a sum called?', a: 'A geometric series. Each number is the one before it times the same factor. Without rests the formula from school is enough: `a` to the power of `n`, minus 1, divided by `a - 1`.' },

@@ -37,7 +37,7 @@ export default {
     { in: { steps: [0, 3, 0], goal: 3 }, out: 4, why: 'The 3 has to go forwards. Each 0 can go in both directions, and that makes 2 · 2 ways.' },
   ],
   limits: [
-    { is: '1 to 50 numbers', so: 'With 50 numbers there are 2⁵⁰ ways to choose the directions, more than a thousand million million. All of them together still fit into a `long`.' },
+    { is: '1 to 50 numbers', so: 'With 50 numbers there are 2⁵⁰ ways to choose the directions, more than a thousand million million. All of them together still fit into 64 bits.' },
     { is: 'Each number is from 0 to 100', so: 'The counter never gets further than 5,000 fields away, so there are at most 10,001 fields it can stand on.' },
     { is: 'The goal is from −5,000 to 5,000', so: 'It may be further away than all numbers together. Then the answer is 0.', met: ({ steps, goal }) => Math.abs(goal) > sumOf(steps) },
   ],

@@ -441,7 +441,7 @@ function countRuns(socks, k) {
     { title: 'Adding the two sides', text: 'You choose a start and an end, both at once. With 3 starts and 2 ends these are 3 · 2 = 6 pairs. Adding counts how often you can move one end while the other one stays.', wrong: 'Adds the choices left and right instead of multiplying them', shows: { socks: [2, 2, 5, 2], k: 1 } },
     { title: 'Counting the even drawers only', text: 'Two even drawers in front of the group are three choices: take none, one or both. With a gap of 0 the side has one choice, not none, otherwise the product becomes 0.', wrong: 'Forgets that adding no even drawer is a choice too', shows: { socks: [5, 2], k: 1 } },
     { title: 'Counting at most k', text: 'A window that only shrinks when it has too many also counts the runs with fewer. You would have to subtract the runs with at most k − 1.', wrong: 'Counts the runs with at most k single socks', shows: { socks: [4, 5], k: 1 } },
-    { title: 'Multiplying in 32 bits', text: 'With 50,000 even drawers on each side the product is 2.5 billion. In Java and C++ it is not enough that the total is a `long`. The two factors must be too, or the product overflows before it is added.' },
+    { title: 'Multiplying in 32 bits', text: 'With 50,000 even drawers on each side the product is 2.5 billion. In Java and C++ it is not enough that the total is a 64-bit number. The two factors must be too, or the product overflows before it is added.' },
   ],
   questions: [
     { q: 'What about k = 0?', a: 'Then there is no group that a run could belong to. The runs without a single sock lie completely inside one stretch of even drawers. A stretch of m drawers has m · (m + 1) / 2 of them, and you add that up over all stretches.' },

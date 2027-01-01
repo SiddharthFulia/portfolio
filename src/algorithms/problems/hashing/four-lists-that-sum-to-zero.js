@@ -440,7 +440,7 @@ function waysToOpen(a, b, c, d) {
     { title: 'Using a set in place of a map', text: 'The same sum can come from several pairs, 3 − 1 and −2 + 4 both make 2. Each of them opens the safe with the matching pair on the right, so their number has to be kept.', wrong: 'Remembers which sums there are, but not how often', shows: { a: [1, 2], b: [2, 1], c: [-1, -2], d: [-2, -1] } },
     { title: 'Throwing out equal numbers', text: 'Two equal numbers on a ring are two places, and each of them is a setting of its own. Without doubles the count gets too small.', wrong: 'Counts equal numbers on a ring only once', shows: { a: [1], b: [1], c: [1], d: [-3, -3, -3] } },
     { title: 'Forgetting to turn the sign around', text: 'The two halves have to cancel each other. If the right half makes 5, the left one has to make −5 and not 5.', wrong: 'Looks for the same sum on the right, not for the opposite', shows: { a: [1, 2], b: [3], c: [2], d: [2, 3] } },
-    { title: 'Counting in a 32-bit number', text: 'With 300 zeros on every ring all 8.1 billion settings open the safe. In Java and C++ the counter has to be a `long`, or it runs over without a word.' },
+    { title: 'Counting in a 32-bit number', text: 'With 300 zeros on every ring all 8.1 billion settings open the safe. In Java and C++ the counter has to be a 64-bit number, or it runs over without a word.' },
   ],
   questions: [
     { q: 'Why two and two, and not one and three?', a: 'The work is the sum of both sides. One and three costs n + n³ steps, two and two costs n² + n². With 300 numbers per ring that is about 27 million against 180,000.' },

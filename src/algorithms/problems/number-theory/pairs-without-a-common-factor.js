@@ -533,7 +533,7 @@ function goodPairs(teeth) {
     { title: 'Only looking if one divides the other', text: '4 does not divide 6 and 6 does not divide 4, and still they share the 2. What counts is a number that divides both.', wrong: 'Asks if one number divides the other', shows: { teeth: [4, 6] } },
     { title: 'Taken away twice', text: 'A pair like 6 and 12 shares the 2 and also the 3. If you take away the pairs of each prime, this one goes twice and has to be added again at the 6.', wrong: 'Takes away for each prime and never adds back', shows: { teeth: [6, 12] } },
     { title: 'A sign for 4, 8 and 9', text: 'Whoever shares the 4 shares the 2 as well and is at 0 by then. Every factor that contains a prime twice gets the sign 0. If not, pairs are counted that do not fit.', wrong: 'Gives a sign to the 4 and the 9 as well', shows: { teeth: [4, 8] } },
-    { title: 'The count does not fit into 32 bits', text: 'With 100,000 gears there are almost 5 billion pairs. In Java and C++ the sum has to be a `long`, and so does the number of gears before it is multiplied.' },
+    { title: 'The count does not fit into 32 bits', text: 'With 100,000 gears there are almost 5 billion pairs. In Java and C++ the sum has to be a 64-bit number, and so does the number of gears before it is multiplied.' },
   ],
   questions: [
     { q: 'What is the Möbius function?', a: 'The sign from the last way. It is 1 for the number 1, 0 for every number that contains a prime twice, and else 1 or -1, depending on whether the number of its primes is even or odd.' },
