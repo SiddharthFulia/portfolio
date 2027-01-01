@@ -124,7 +124,7 @@ export default function CloudinaryTab() {
       {picked.length > 0 && (
         <div className="cr-dock" data-own-corner role="region" aria-label="What was chosen">
           <div className="cr-pick">
-            <p aria-live="polite"><b>{count(picked.length, ...one)} chosen</b>, {size(picked.reduce((n, f) => n + (f.bytes || 0), 0))}{picked.length > AT_ONCE && `. The first ${AT_ONCE} go at once, then the next.`}</p>
+            <p aria-live="polite"><b>{count(picked.length, ...one)} chosen</b>, {size(picked.reduce((n, f) => n + (f.bytes || 0), 0))}{picked.length > AT_ONCE && `. Only the first ${AT_ONCE} go at once.`}</p>
             <div><Button variant="ghost" onClick={() => setChosen(new Set())}>Choose none</Button><Button variant="danger" loading={deleting} icon={<DeleteOutlined />} onClick={remove}>Delete {Math.min(picked.length, AT_ONCE)}</Button></div>
           </div>
         </div>

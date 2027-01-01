@@ -291,25 +291,25 @@ function SettingsInner() {
     <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2 sm:justify-end">
       <span>Refresh every</span>
       <span className="flex gap-2">
-      <InputNumber
-        aria-label="Refresh every"
-        value={pollValue}
-        min={minForUnit}
-        step={pollUnit === 's' ? 0.1 : 100}
-        formatter={(v) => String(v ?? '')} // 2, not 2.0
-        onChange={handlePollValueChange}
-        className="!w-20"
-      />
-      <Select
-        aria-label="Seconds or milliseconds"
-        value={pollUnit}
-        onChange={(u) => setPollUnit(u)}
-        options={[
-          { value: 'ms', label: 'ms' },
-          { value: 's',  label: 's' },
-        ]}
-        className="!w-[4.5rem]"
-      />
+        <InputNumber
+          aria-label="Refresh every"
+          value={pollValue}
+          min={minForUnit}
+          step={pollUnit === 's' ? 0.1 : 100}
+          formatter={(v) => String(v ?? '')} // 2, not 2.0
+          onChange={handlePollValueChange}
+          className="!w-20"
+        />
+        <Select
+          aria-label="Seconds or milliseconds"
+          value={pollUnit}
+          onChange={(u) => setPollUnit(u)}
+          options={[
+            { value: 'ms', label: 'ms' },
+            { value: 's',  label: 's' },
+          ]}
+          className="!w-[4.5rem]"
+        />
       </span>
       {pollMs < fastest && <span>Here every {fastest / 1000} s, never faster</span>}
     </div>
