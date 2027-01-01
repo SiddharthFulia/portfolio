@@ -3,6 +3,7 @@
 //
 //   limitsOf(problem, lang)    → { time: ms, memory: MB } for one test
 //   limitSaid(problem, lang)   → "1 s · 256 MB"
+//   limitNote(problem, lang)   → the same in two sentences, with what counts
 //
 // One second and 256 MB are what Codeforces gives most of its problems. A problem that
 // needs more says so itself, `time` in ms and `memory` in MB, meant for C++. Slower
@@ -17,6 +18,12 @@ export const TIMES = { c: 1, cpp: 1, rust: 1, go: 2, java: 2, kotlin: 2, csharp:
 
 export const limitsOf = (problem, lang) => ({ time: (problem?.time ?? TIME) * (TIMES[lang] ?? 1), memory: problem?.memory ?? MEMORY })
 export const limitSaid = (problem, lang) => { const { time, memory } = limitsOf(problem, lang); return `${time / 1000} s · ${memory} MB` }
+
+const TIMES_SAID = { 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times' }
+export const limitNote = (problem, lang) => {
+  const { time, memory } = limitsOf(problem, lang), times = TIMES_SAID[TIMES[lang]]
+  return `Each test may take ${time / 1000} s and ${memory} MB${times ? `, which is ${times} the time C++ gets` : ''}. Only your solution counts: not the start of the language, not reading the input, and not the memory the language needs for itself.`
+}
 
 export const LIMITS = {
   code: 20 * 1024, // letters of code

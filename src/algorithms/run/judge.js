@@ -1,86 +1,130 @@
-// One press on Run or Submit: every test gets one result, and one sentence says
-// how it went.
+// One press on Run or Submit: every test gets one result, and the whole a verdict.
 //
-//   judge({ lang, problem, code, tests, onTest, onLoad, signal })
-//     → { tests: [{ ...test, status, got, want, long, changed, ms, line, text, printed }], fault, stopped, passed }
-//     changed   the argument that should have stayed as it was: then the answer counts as wrong
-//     long   letters of a wrong answer that found no room in what the sandbox prints
+//   judge({ lang, version, problem, code, kind, own, only, open, signal, onTest, onLoad, onLine })
+//     kind     'run': the samples and `own` [{ name, input }] · 'submit': all tests
+//     only     [names]: these tests and no others
+//     open     hidden tests show their input, the answers and what was printed
+//     onTest   (i, test, count), as soon as one is over
+//     onLoad   (0..1) while Python is loaded
+//     onLine   { stage: 'queued', position, estimateMs } · { stage: 'compiling' | 'running' } · { stage: 'again' }, the
+//              connection is gone for now. With again: true it begins anew: forget the tests told so far
 //
-// status  right · wrong · slow · error · loud (printed too much) · skipped
-import { languageOf, withoutMarks } from '../code/languages.js'
-import { isRight } from '../code/tests.js'
-import { testsFor } from '../code/fit.js'
-import { canMark } from '../code/room.js'
-import { runHere } from './here.js'
-import { runThere } from './server.js'
+//   → { kind, lang, version, verdict, passed, total, ms, memory, compileMs, tests, stopped, fault, where, limits, id, instead }
+//     verdict  accepted · wrong · time · memory · error · compile · output · stopped · unknown, null when nothing ran
+//     tests    [{ name, group, breaks, size…, status, ms, memory, limit, input, want, got, printed, changed, long, fault, text, line }]
+//     status   right · wrong · slow · memory · error · loud · skipped · unknown
+//     ms       of the slowest test; memory in MB or null
+//     where    'here' in this browser · 'server' ours · 'service' the public compiler service
+//     id       its name in the visitor's history, when the server has written it down
+//     instead  why the server didn't do it, a sentence, when the browser did it in its place
+//     fault    { fault, text, line } that stopped all of it. Words: run/words.js
+//
+// JavaScript and Python do small tests in the browser, at once. All else is for our server; when
+// it is full or away those two go on here. What does the work is loaded with the first press.
+import { STANDARD, languageOf, withoutMarks } from '../code/languages.js'
+import { inputOf, isRight, testsOf } from '../code/tests.js'
+import { languagesNow, loadLanguages, notReady, serverLost } from './languages.js'
 import { LIMITS, limitsOf } from './limits.js'
 
-// What the right answers are is worked out by our own last approach, which has
-// passed all tests before it was published. Once for each test and visit.
+let browser = null
+const here = () => (browser ??= import('./here.js').catch((e) => { browser = null; throw e }))
+/** Python stays loaded between two runs. This lets it go. */
+export const dropPython = () => { browser?.then((m) => m.dropPython(), () => {}) }
+const rest = (ms) => new Promise((go) => { setTimeout(go, ms) })
+
+/* ── The right answers ── worked out by our own last approach, which has passed all tests
+   before it was published. Once for each test and visit. */
 const known = new WeakMap()
 async function answers(problem, tests, signal) {
-  const of = known.get(problem) ?? known.set(problem, new Map()).get(problem)
-  const key = (t) => `${t.group} ${t.name} ${t.group === 'own' ? JSON.stringify(t.input) : ''}`
+  const of = known.get(problem) ?? known.set(problem, new Map()).get(problem), key = (t) => `${t.group} ${t.name} ${t.group === 'own' ? JSON.stringify(t.input) : ''}`
   const open = tests.filter((t) => t.want === undefined && !of.has(key(t)))
-  if (open.length) {
-    const { results } = await runHere({ lang: 'js', problem, code: withoutMarks(problem.approaches.at(-1).code.js).text, inputs: open.map((t) => t.input), signal })
+  if (open.length && !signal?.aborted) {
+    const { runHere } = await here(), { results } = await runHere({ lang: 'js', problem, code: withoutMarks(problem.approaches.at(-1).code.js).text, inputs: open.map((t) => t.input), signal, limit: 10_000, fine: false })
     results.forEach((r, i) => { if (r?.text !== undefined) of.set(key(open[i]), JSON.parse(r.text)) })
   }
-  return tests.map((t) => (t.want === undefined ? { ...t, want: of.get(key(t)) } : t))
+  return tests.map((t) => (t.want === undefined && of.has(key(t)) ? { ...t, want: of.get(key(t)) } : t))
+}
+/** The right answer to one test, also to one that has not run, or undefined. */
+export const answerOf = async (problem, test, signal) => (await answers(problem, [{ ...test, input: inputOf(test) }], signal))[0].want
+
+/* ── What became of a test ── */
+const STATUS = { slow: 'slow', whole: 'slow', memory: 'memory', loud: 'loud', long: 'loud' }
+function told(problem, t, r, limit) {
+  const { input, ...about } = t
+  if (!r) return { ...about, input, status: 'skipped', ms: null, memory: null, limit }
+  const { text, fault, wrong, ms = null, ...more } = r, form = { ...about, input, ...more, ms, memory: null, limit }
+  if (fault) return { ...form, status: STATUS[fault] ?? 'error', fault, ...(text && { text }) }
+  if (ms > limit) return { ...form, status: 'slow', fault: 'slow' }
+  if (wrong || r.changed) return { ...form, status: 'wrong' }
+  if (text === undefined) return { ...form, status: 'unknown' }
+  let got
+  try { got = JSON.parse(text) } catch { return { ...form, status: 'error', fault: 'unread' } }
+  return { ...form, got, status: t.want === undefined ? 'unknown' : isRight(problem, { out: got }, t.want, input) ? 'right' : 'wrong' }
+}
+const closed = ({ name, group, size, status, ms, memory, limit }) => ({ name, group, ...(size && { size }), status, ms, memory, limit })
+
+const VERDICT = { wrong: 'wrong', slow: 'time', memory: 'memory', error: 'error', loud: 'output' }
+function verdictOf(tests, { fault, stopped }) {
+  if (stopped) return 'stopped'
+  if (fault) return { compile: 'compile', spelling: 'compile', missing: 'compile', slow: 'time', memory: 'memory', deep: 'error', error: 'error', crash: 'error', loud: 'output' }[fault.fault] ?? null
+  const bad = tests.find((t) => t.status in VERDICT)
+  return bad ? VERDICT[bad.status] : tests.length && tests.every((t) => t.status === 'right') ? 'accepted' : 'unknown'
 }
 
-export async function judge({ lang, problem, code, tests, onTest, onLoad, signal }) {
-  const here = languageOf(lang).runs === 'here'
-  if (code.length > LIMITS.code) return { tests: [], fault: { fault: 'large' } }
-  const worked = async (some) => (signal?.aborted ? some.map((t) => ({ ...t, want: null })) : answers(problem, some, signal))
-  const list = here ? await worked(tests) : await testsFor(lang, problem, code, tests, worked)
-  if (!list) return { tests: [], fault: { fault: 'full' } }
-  if (signal?.aborted) return { tests: [], stopped: true }
-  const verdict = (t, r) => {
-    if (!r) return { ...t, status: 'skipped' }
-    const { text, value, fault, mark, ...rest } = r
-    if (fault) return { ...t, ...rest, text, fault, status: fault === 'slow' || fault === 'ended' ? 'slow' : fault === 'loud' ? 'loud' : 'error' }
-    if (r.changed && value === undefined && text === undefined) return { ...t, ...rest, status: 'wrong' }
-    if (mark !== undefined) {
-      if (!canMark(problem)) return { ...t, ...rest, status: 'loud', fault: 'long' }
-      if (t.want === undefined) return { ...t, ...rest, status: 'unknown' }
-      const right = isRight(problem, { mark }, t.want)
-      return { ...t, ...rest, ...(right && { got: t.want }), status: right ? 'right' : 'wrong' }
-    }
-    let got = value
-    if (text !== undefined) try { got = JSON.parse(text) } catch { return { ...t, ...rest, status: 'error', fault: 'error', text: 'The answer could not be read' } }
-    return { ...t, ...rest, got, status: t.want === undefined ? 'unknown' : isRight(problem, { out: got }, t.want, t.input) && !r.changed ? 'right' : 'wrong' }
+/* ── The ways a press can go ── */
+const NOT_THERE = new Set(['OLD', 'NOT_READY', 'AWAY'])
+const INPUT = new Set(['VALIDATION', 'CLIENT_KEY', 'INPUT']) // it would be refused again
+
+export async function judge({ lang, version, problem, code, kind = 'run', own = [], only, open = false, signal, onTest, onLoad, onLine }) {
+  const limits = limitsOf(problem, lang), wanted = ({ name }) => !only || only.includes(name)
+  const mine = only || kind === 'run' ? own.filter(wanted).map((t) => ({ ...t, group: 'own' })) : []
+  let tests = testsOf(problem, only ? 'run' : kind).filter(wanted)
+  if (only && tests.length + mine.length < only.length) tests = testsOf(problem, 'submit').filter(wanted)
+  tests.push(...mine)
+  const shown = (t) => (open || t.group !== 'hidden' ? t : closed(t))
+  const whole = (out) => {
+    const ran = out.tests.map((t) => t.ms).filter((ms) => ms !== null)
+    return { kind: only ? 'run' : kind, lang, version, verdict: verdictOf(out.tests, out), passed: out.tests.filter((t) => t.status === 'right').length, total: out.tests.length || tests.length, ms: ran.length ? Math.max(...ran) : null, memory: null, compileMs: null, stopped: false, limits, ...out, ...(out.fault && { fault: { limit: limits.time, ...out.fault } }), tests: out.tests.map(shown) }
   }
-  const run = here ? runHere : runThere
-  const out = await run({ lang, problem, code, inputs: list.map((t) => t.input), signal, onLoad, onTest: (i, r) => onTest?.(i, verdict(list[i], r), list.length) })
-  const judged = list.map((t, i) => verdict(t, out.results[i]))
-  return { tests: out.fault ? [] : judged, fault: out.fault, stopped: out.stopped, printed: out.printed, passed: !out.fault && !out.stopped && judged.every((t) => t.status === 'right') }
-}
+  const no = (fault, more) => whole({ tests: [], fault, where: null, ...more })
+  const stopped = () => whole({ tests: [], stopped: true, where: null })
+  if (code.length > LIMITS.code) return no({ fault: 'large' })
 
-const inA = (s) => (s < 90 ? `${Math.ceil(s)} seconds` : s < 5400 ? `${Math.ceil(s / 60)} minutes` : `${Math.ceil(s / 3600)} hours`)
-/** The sentence of the server, and when to come back if it does not say so itself. */
-const refused = (text, wait) => `${text || 'The compiler service takes no more runs right now.'}${wait && !/\b(again|next|wait)\b/i.test(text) ? ` Try again in ${inA(wait)}.` : ''} JavaScript and Python run in your browser as often as you like.`
+  const byHere = async (more) => {
+    onLine?.({ stage: 'running', ...(more && { again: true }) })
+    const { runHere } = await here(), list = await answers(problem, tests.map((t) => ({ ...t, input: inputOf(t) })), signal)
+    if (signal?.aborted) return stopped()
+    const out = await runHere({ lang, problem, code, inputs: list.map((t) => t.input), signal, onLoad, onTest: (i, r) => onTest?.(i, shown(told(problem, list[i], r, limits.time)), list.length) })
+    return whole({ tests: out.fault ? [] : list.map((t, i) => told(problem, t, out.results[i], limits.time)), fault: out.fault, stopped: !!out.stopped, printed: out.fault?.printed, where: 'here', ...more })
+  }
+  const byService = async (more) => {
+    onLine?.({ stage: 'compiling', ...(more && { again: true }) })
+    const service = await import('./service.js'), out = await service.byService({ lang, problem, code, tests, answers: (some) => answers(problem, some, signal), signal })
+    const list = out.tests.map((t, i) => told(problem, t, out.results[i], limits.time))
+    if (!out.fault && !out.stopped) list.forEach((t, i) => onTest?.(i, shown(t), list.length))
+    return whole({ tests: out.fault ? [] : list, fault: out.fault, stopped: !!out.stopped, printed: out.printed, where: 'service', ...more })
+  }
 
-/** One plain sentence for what stopped a run. */
-export function faultSaid({ fault, text, line, wait }, lang) {
-  const at = line ? ` in line ${line}` : '', seconds = limitsOf(null, lang).time / 1000
-  switch (fault) {
-    case 'slow': return `Stopped after ${seconds} seconds${at}. Is there a loop that never ends?`
-    case 'ended': return `It ended here without an answer: too slow, too much memory, or a crash.${text ? ` ${text}` : ''}`
-    case 'loud': return 'Stopped: it printed or returned too much.'
-    case 'late': return 'The compiler service took all of its 3 seconds before the first test began. Press again.'
-    case 'long': return 'The answer is too long: the compiler service has room for about 1,000 letters in all tests together.'
-    case 'deep': return `The calls went too deep${at}. Is the case missing that ends them?`
-    case 'memory': return `It ran out of memory${at}.`
-    case 'spelling': return `This cannot be read${at}: ${text}`
-    case 'compile': return `It does not compile${at}.`
-    case 'missing': return 'The function from the task is not there. Keep its name as it is in the empty solution.'
-    case 'large': return `The code may have up to ${LIMITS.code / 1024} KB.`
-    case 'full': return 'The code and the samples together are too long for the compiler service, which takes 20 KB.'
-    case 'unready': return 'Python could not be loaded. Check the connection and try again, or use JavaScript, which needs nothing.'
-    case 'refused': return refused(text, wait)
-    case 'away': return 'The compiler service does not answer right now. JavaScript and Python run in your browser.'
-    case 'crash': return `The program crashed.${text ? ` ${text}` : ''}`
-    default: return `${text || 'Something went wrong'}${at}`
+  const inBrowser = languageOf(lang).runs === 'here', entryNow = () => languagesNow().find((l) => l.id === lang)
+  let entry = entryNow()
+  const usual = !version || (entry.versions.find((v) => v.id === version)?.default ?? true)
+  if (inBrowser && usual && tests.every((t) => t.group !== 'hidden')) return byHere()
+  await Promise.race([loadLanguages(), rest(2500)])
+  if (signal?.aborted) return stopped()
+  entry = entryNow()
+  if (entry.where === 'here') return byHere()
+  if (entry.where === 'service') return byService()
+  if (!entry.ready) return no({ fault: navigator.onLine === false ? 'offline' : entry.soon && !serverLost() ? 'later' : 'away' })
+  try {
+    const { onServer } = await import('./server.js')
+    return await onServer({ problem, lang, version, code, kind, tests, only, open, limits, signal, onTest, onLine })
+  } catch (e) {
+    if (signal?.aborted) return stopped()
+    if (!e?.code) throw e
+    if (e.code === 'NOT_READY' || e.code === 'OLD') notReady()
+    const instead = e.message
+    if (inBrowser && !INPUT.has(e.code)) return byHere({ instead })
+    if (STANDARD.includes(lang) && NOT_THERE.has(e.code)) return byService({ instead })
+    return no({ fault: e.code === 'AWAY' && navigator.onLine === false ? 'offline' : e.code === 'AWAY' || e.code === 'OLD' ? 'away' : 'refused', text: instead, wait: e.retryAfterMs / 1000 || 0 })
   }
 }

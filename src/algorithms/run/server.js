@@ -1,60 +1,64 @@
-// Runs the languages that need a compiler through the server, which hands them to
-// a public service. All tests of one press are one program.
+// A press on Run or Submit that our own server judges, from the order to the result.
 //
-//   runThere({ lang, problem, code, inputs, signal }) → the same as runHere
+//   onServer({ problem, lang, version, code, kind, tests, only, open, limits, signal, onTest, onLine })
+//     → the result of run/judge.js, with `id`, its name in the visitor's history
 //
-// That service takes 20 KB of source and gives it a few seconds. How often somebody
-// may ask is up to the server: its own sentence says so, and that is shown. It stops a
-// program that prints more than 1,000 letters; how the programs keep to it: code/room.js.
-import { program, readPrinted } from '../code/programs.js'
+// Throws a JudgeError when nothing came of it. `tests` are those of the page: what the server
+// says about a test is put to what the page knows of it.
+import { cancel, follow, JudgeError, order } from './line.js'
 
-// The same for the whole visit: the server keeps the answers to a program it has seen.
-const token = Array.from(crypto.getRandomValues(new Uint32Array(3)), (x) => (x % 36).toString(36)).join('')
-const WAIT = 28000
-const KINDS = { d: 'deep', m: 'memory', e: 'error' }
-const cut = (text, n = 1200) => (text.length > n ? `${text.slice(0, n)}\n…` : text)
+const MB = 1048576, SAVED = 2000 // ms to wait for the name in the history
+const megabytes = (bytes) => (bytes == null ? null : bytes / MB)
 
-/** Why there is no answer. `code` and `retryAfterMs` are left out by some versions of runCode. */
-function refusal({ error, code, retryAfterMs }) {
-  if (code === 'TOO_LARGE' || /too (long|large)/i.test(error ?? '')) return { fault: 'full' }
-  if (!error || /^(Request|Run) failed/.test(error)) return { fault: 'away' }
-  return { fault: 'refused', text: error.slice(0, 300), wait: retryAfterMs / 1000 || 0 }
-}
-
-export async function runThere({ lang, problem, code, inputs, signal }) {
-  const results = Array(inputs.length).fill(null)
-  const ask = new AbortController(), stop = () => ask.abort()
-  const limit = setTimeout(stop, WAIT)
-  signal?.addEventListener('abort', stop)
-  const { runCode } = await import('../../api/codeRun')
-  const { data, ...no } = await runCode({ language: lang, code: program(lang, problem, code, inputs, { token }), signal: ask.signal })
-  clearTimeout(limit)
-  signal?.removeEventListener('abort', stop)
-  if (signal?.aborted) return { results, stopped: true }
-  if (typeof (data?.stdout ?? data?.stderr ?? data?.compile_output) !== 'string') return { results, fault: refusal(no) }
-  // What a crash prints arrives in compile_output too; only a compiler says "error:".
-  const stdout = String(data.stdout ?? ''), stderr = tidy(data.stderr), compiler = /\berror: /.test(data.compile_output) ? tidy(data.compile_output) : ''
-  const late = data.runtime_ms >= (data.limits?.run_timeout_ms ?? Infinity) || data.exit_code === 137
-  const read = readPrinted(stdout.replaceAll('\r', ''), inputs.length, token)
-  const printed = cut(read.printed, 4000) + (read.lost ? `${/[^\n]$/.test(read.printed) ? '\n' : ''}… and ${read.lost.toLocaleString('en-US')} more letters. In Java and C++ only the first ones fit.` : '')
-  if (!read.begun) {
-    if (compiler.trim()) return { results, fault: { fault: 'compile', text: cut(ownLines(compiler, lang)), line: lineIn(compiler, lang) } }
-    return { results, fault: { fault: late ? 'late' : 'crash', text: cut(stderr) } }
+/** A test as the page shows it. What is longer than 2,000 letters comes shortened, and `long` says how long it is. */
+function told(known, t, open) {
+  // A hidden one says its name and how it went, nothing else.
+  if (t.group === 'hidden' && !open) known = { name: t.name, group: t.group, ...(known?.size && { size: known.size }) }
+  const { ms = null, memory, limit, status, changed, output, got, want, gotCut, wantCut, fault } = t, { input, want: first, ...about } = known ?? { name: t.name, group: t.group }
+  return {
+    ...about, status, ms, memory: megabytes(memory), limit, ...(input !== undefined && { input }), ...((want ?? first) !== undefined && { want: want ?? first }),
+    ...(got !== undefined && { got }), ...(gotCut && { long: gotCut.long, gotCut: gotCut.text }), ...(wantCut && { wantCut: wantCut.text }), ...(changed && { changed }), ...(output && { printed: output }),
+    ...(fault && { fault: fault.fault, ...(fault.text && { text: fault.text }), ...(fault.line && { line: fault.line }) }),
   }
-  // It stopped in the middle: the first test without an answer is the one.
-  const first = read.results.findIndex((r) => !r)
-  read.results.forEach((r, i) => {
-    if (r) results[i] = r.kind ? { fault: KINDS[r.kind], text: r.error, line: r.line } : r.changed ? { changed: r.changed, ms: r.ms } : r.mark ? { mark: r.mark, long: r.long, ms: r.ms } : { value: r.out, ms: r.ms }
-    else if (i === first) results[i] = late ? { fault: 'slow' } : { fault: 'ended', text: cut(stderr) }
-  })
-  return { results, printed }
 }
 
-// The sandbox goes on after a compiler has failed, and says so in lines of its own.
-const tidy = (text) => String(text ?? '').replace(/^(?:chmod: [\s\S]*|error: compilation failed\s*)$/m, '').replace(/^Sandbox keeper received.*$/gm, '')
+export async function onServer({ problem, lang, version, code, kind, tests, only, open, limits, signal, onTest, onLine }) {
+  const own = tests.filter((t) => t.group === 'own'), others = tests.filter((t) => t.group !== 'own')
+  const given = await order({
+    slug: problem.slug, lang, ...(version && { version }), code, kind: only ? 'run' : kind, ...(open && { open: true }),
+    ...(only && { only: others.map((t) => t.name) }), ...(own.length && { own: own.map((t) => t.input) }),
+  }, signal)
+  const stop = () => cancel(given.id)
+  signal?.addEventListener('abort', stop)
+  // The order was on its way when somebody pressed Stop.
+  if (signal?.aborted) { stop(); throw signal.reason }
 
-// Compilers call the file by the name they were given; the visitor only knows their code.
-const NAMES = { java: /(?:\S*[\\/])?([\w.]+)\.java:(\d+):/, cpp: /(?:\S*[\\/])?your-code:(\d+):/ }
-const ownLines = (text, lang) => text.replaceAll('\r', '').split('\n').map((l) => (lang === 'java' ? l.replace(/^(?:\S*[\\/])?[\w.]+\.java:(\d+):/, 'Line $1:') : l.replace(/^(?:\S*[\\/])?your-code:(\d+):(\d+):/, 'Line $1:'))).filter((l) => !/^\S*: In (function|member function)|^In file included/.test(l)).join('\n').trim()
-// Newer versions of the server write "Line 12: error: …" themselves.
-const lineIn = (text, lang) => { const m = text.match(NAMES[lang]) ?? text.match(/^Line (\d+)\b/m); return m ? +m[m.length - 1] : undefined }
+  let total = tests.length, seen = [], result = null, late
+  const waited = new AbortController(), end = () => waited.abort()
+  signal?.addEventListener('abort', end)
+  const placeOf = ({ position, estimateMs, again }) => { if (again) seen = []; onLine?.(position > 0 ? { stage: 'queued', position, estimateMs, ...(again && { again }) } : { stage: 'queued', ...(again && { again }) }) }
+  // Own inputs have other names there. They always stand at the end.
+  const known = (n, t) => (t.group === 'own' ? own[n - (total - own.length)] : others.find((x) => x.name === t.name))
+  placeOf(given)
+  try {
+    const saved = await follow(given.id, {
+      signal: waited.signal,
+      again: () => onLine?.({ stage: 'again' }),
+      over: () => (result ? null : undefined),
+      hear(e) {
+        if (e.type === 'queued') placeOf(e)
+        else if (e.type === 'compiling') { total = e.total ?? total; if (e.again) seen = []; onLine?.({ stage: 'compiling', ...(e.again && { again: true }) }) } else if (e.type === 'test') {
+          if (!seen[e.n]) { seen[e.n] = true; onTest?.(e.n, told(known(e.n, e), e, open), total) }
+        } else if (e.type === 'failed') throw new JudgeError(e.code, e.message, { final: true })
+        else if (e.type === 'done') { result = e; late = setTimeout(end, SAVED) } else if (e.type === 'saved') return e.id ?? null
+        return undefined
+      },
+    }).catch((e) => { if (!result || signal?.aborted) throw e; return undefined })
+    const { error, line, ours, verdict } = result, list = (result.tests ?? []).map((t, n) => told(known(n, t), t, open))
+    return {
+      kind: only ? 'run' : kind, lang, version: result.version ?? version, verdict, passed: result.passed, total: result.total, ms: result.ms, memory: megabytes(result.memory), compileMs: result.compileMs ?? null,
+      tests: list, stopped: !!result.stopped, where: 'server', limits, ...(saved && { id: saved }), ...(result.same && { same: true }),
+      ...(error && { fault: { fault: ours ? 'missing' : verdict === 'compile' ? 'compile' : 'error', text: error, line } }),
+    }
+  } finally { clearTimeout(late); signal?.removeEventListener('abort', stop); signal?.removeEventListener('abort', end) }
+}
