@@ -42,7 +42,7 @@ export default {
     },
   },
   examples: [
-    { in: { row: '(??)??', opening: [5, 3, 8, 1], closing: [1, 2, 1, 3] }, out: 12, why: 'The row becomes ((())) for 5 + 3 + 1 + 3. The cheaper bracket in every gap would cost only 5, but it gives ())))( and that is not valid.' },
+    { in: { row: '??(??)', opening: [2, 5, 7, 3], closing: [6, 4, 3, 1] }, out: 11, why: 'The row becomes ((())) for 2 + 5 + 3 + 1. The cheaper bracket in every gap would cost only 10, but it gives ()())) and there the last bracket has no partner.' },
     { in: { row: '????', opening: [5, 2, 3, 9], closing: [3, 4, 4, 2] }, out: 13, why: 'Two rows are valid. (()) costs 5 + 2 + 4 + 2 = 13 and ()() costs 5 + 4 + 3 + 2 = 14.' },
     { in: { row: '())?', opening: [1], closing: [1] }, out: -1, why: 'The third bracket closes something that was never opened. The gap comes too late to help.' },
   ],
@@ -62,10 +62,10 @@ export default {
       const at = [...row].map((c) => (c === '?' ? k++ : null)), prices = (list) => at.map((g) => (g === null ? null : list[g]))
       const draw = (say, signs, tone = {}) => ({ say, table: { rows: [[...signs], prices(opening), prices(closing)], left: ['row', '(', ')'], tone } })
       yield draw('Four gaps. Below each one stands what an opening and a closing bracket costs there.', row)
-      yield draw('The cheaper one in every gap makes 1 + 2 + 1 + 1 = 5.', '())))(', { now: [[2, 1], [2, 2], [2, 4], [1, 5]] })
-      yield draw('But this row is not valid. The third bracket closes something, and nothing is open.', '())))(', { bad: [[0, 2]] })
-      yield draw('So two gaps have to be opened. This row is valid, for 5 + 2 + 8 + 3 = 18.', '(())()', { now: [[1, 1], [2, 2], [1, 4], [2, 5]] })
-      yield draw('This one is valid too and costs the least: 5 + 3 + 1 + 3 = 12.', '((()))', { good: [[1, 1], [1, 2], [2, 4], [2, 5]] })
+      yield draw('The cheaper one in every gap makes 2 + 4 + 3 + 1 = 10.', '()()))', { now: [[1, 0], [2, 1], [2, 3], [2, 4]] })
+      yield draw('But this row is not valid. The last bracket closes something, and nothing is open.', '()()))', { bad: [[0, 5]] })
+      yield draw('So one more gap has to be opened. This row is valid, for 2 + 4 + 3 + 3 = 12.', '()()()', { now: [[1, 0], [2, 1], [2, 3], [1, 4]] })
+      yield draw('This one is valid too and costs the least: 2 + 5 + 3 + 1 = 11.', '((()))', { good: [[1, 0], [1, 1], [2, 3], [2, 4]] })
     },
   },
   hidden: [
@@ -73,8 +73,8 @@ export default {
     { name: 'No gap at all', in: { row: '(())', opening: [], closing: [] }, breaks: 'Code that needs a first price. The row is valid as it is and costs 0.' },
     { name: 'Too many open', in: { row: '(((?', opening: [2], closing: [7] }, breaks: 'Looking only at closing brackets that come too early. Here none does, but two brackets stay open at the end.', catches: ['Does not look at what is open at the end'] },
     { name: 'First the dear ones', in: { row: '??', opening: [9, 1], closing: [1, 9] }, breaks: 'Going by the prices only. The first gap has to be opened and the last one closed, here for 18.', catches: ['Takes the cheaper one in every gap', 'Only makes both kinds equally many'] },
-    { name: 'The cheapest opening bracket is not it', in: { row: '(??)', opening: [5, 4], closing: [4, 1] }, breaks: 'Opening the gap where that costs least. What counts is how much more it costs than closing: 1 more in the first gap, 3 more in the second.', catches: ['Opens where opening is cheapest'] },
-    { name: 'The earlier gap is better', in: { row: '(??)', opening: [2, 9], closing: [1, 1] }, breaks: 'Opening the gap where the trouble shows. The one before it can be turned for 1 instead of 8.', catches: ['Opens the gap where it gets stuck'] },
+    { name: 'The cheapest opening bracket is not it', in: { row: '(??())', opening: [5, 4], closing: [4, 1] }, breaks: 'Opening the gap where that costs least. What counts is how much more it costs than closing: 1 more in the first gap, 3 more in the second.', catches: ['Opens where opening is cheapest'] },
+    { name: 'The earlier gap is better', in: { row: '(??())', opening: [2, 9], closing: [1, 1] }, breaks: 'Opening the gap where the trouble shows. The one before it can be turned for 1 instead of 8.', catches: ['Opens the gap where it gets stuck'] },
     { name: 'A fixed bracket is too much', in: { row: '(?))??', opening: [7, 6, 1], closing: [2, 3, 2] }, breaks: 'Checking only at gaps whether something is open. Here the trouble shows at a bracket that was there before.', catches: ['Takes the cheaper one in every gap'] },
     { name: 'Nothing to open so far', in: { row: '))??', opening: [1, 2], closing: [3, 4] }, breaks: 'Going on when no gap is there to turn. Two gaps could be opened later, and then both kinds are equally many, but the row begins with a closing bracket.', catches: ['Only makes both kinds equally many', 'Takes the cheaper one in every gap'] },
     { name: 'The cheap one comes too late', in: { row: '??)(??', opening: [8, 9, 1, 1], closing: [1, 1, 5, 5] }, breaks: 'Choosing the cheapest gaps of the whole row. One of the first two has to be open before the third sign, for 7 or 8 more.', catches: ['Only makes both kinds equally many', 'Takes the cheaper one in every gap'] },
@@ -122,7 +122,7 @@ export default {
           const some = next.some((x) => x < Infinity), fromBelow = (d) => (best[d - 1] ?? Infinity) + up, fromAbove = (d) => (best[d + 1] ?? Infinity) + down
           const meet = range(0, next.length).find((d) => fromBelow(d) < Infinity && fromAbove(d) < Infinity)
           const end = meet === undefined ? '' : ` At depth ${meet} two ways meet, for ${fromBelow(meet)} and for ${fromAbove(meet)}. The ${fromBelow(meet) === fromAbove(meet) ? 'price is the same' : 'lower one stays'}.`
-          yield { at: [sign === '(' ? 'opens' : sign === ')' ? 'closes' : 'gap', 'move'], say: !some ? 'No depth is left that could be reached. From here on nothing helps.' : sign === '?' ? `The gap at place ${i}: opening costs ${up} and leads a line down, closing costs ${down} and leads a line up.${end}` : sign === '(' ? 'An opening bracket moves every price to the next depth and costs nothing.' : `A closing bracket moves every price one depth back.${best[0] < Infinity ? ' The one at depth 0 is lost, because nothing was open there.' : ''}`, vars: { i }, table: draw({ now: next.flatMap((x, d) => (x < Infinity ? [[d, i + 1]] : [])) }) }
+          yield { at: [sign === '(' ? 'opens' : sign === ')' ? 'closes' : 'gap', 'move'], say: !some ? 'No depth is left that could be reached. From here on nothing helps.' : sign === '?' ? `The gap at index ${i}: opening costs ${up} and leads a line down, closing costs ${down} and leads a line up.${end}` : sign === '(' ? 'An opening bracket moves every price to the next depth and costs nothing.' : `A closing bracket moves every price one depth back.${best[0] < Infinity ? ' The one at depth 0 is lost, because nothing was open there.' : ''}`, vars: { i }, table: draw({ now: next.flatMap((x, d) => (x < Infinity ? [[d, i + 1]] : [])) }) }
         }
         const found = columns.at(-1)[0]
         yield { at: 'end', say: found < Infinity ? `At the end nothing may be open. The lowest price for depth 0 is ${found}.` : 'Depth 0 has no price at the end, so the row cannot be made valid.', vars: {}, table: draw(found < Infinity ? { good: [[0, row.length]] } : {}) }
@@ -253,7 +253,7 @@ long long cheapestFill(const string& row, const vector<int>& opening,
         'And since each turn was needed, no valid row has fewer opening brackets. If too many are open at the end, there is none.',
       ],
       use: 'Whenever a decision can be taken back later for a known price: decide the cheap way first, and keep the ways back in a heap.',
-      views: { row: { type: 'row', label: 'row as it is filled now' }, extras: { type: 'map', label: 'closed gaps: place, extra price to open it' } },
+      views: { row: { type: 'row', label: 'row as it is filled now' }, extras: { type: 'map', label: 'closed gaps: index, extra price to open it' } },
       *steps({ row, opening, closing }) {
         const now = [...row], extras = new Map()
         let total = 0, depth = 0, k = 0
@@ -284,7 +284,7 @@ long long cheapestFill(const string& row, const vector<int>& opening,
             extras.delete(place)
             total += extra
             depth += 2
-            yield { at: 'turn', say: `One gap so far has to be open. Place ${place} is the cheapest to turn, for ${extra < 0 ? `${-extra} less` : `${extra} more`}. The count rises from −1 to 1.`, vars: { total, depth }, ...show(i, { good: [place] }) }
+            yield { at: 'turn', say: `One gap so far has to be open. Index ${place} is the cheapest to turn, for ${extra < 0 ? `${-extra} less` : `${extra} more`}. The count rises from −1 to 1.`, vars: { total, depth }, ...show(i, { good: [place] }) }
           }
         }
         yield { at: 'end', say: depth ? `At the end ${depth} are still open, and every gap that is open had to be. There is no valid row.` : `Nothing is open at the end. The row is valid and costs ${total}.`, vars: { total, depth }, ...show(row.length, depth ? {} : { good: range(0, row.length).filter((i) => row[i] === '?') }) }
@@ -561,8 +561,8 @@ function cheapestFill(row, opening, closing) {
   ],
   mistakes: [
     { title: 'Deciding for each gap alone', text: 'The cheaper bracket in each gap gives the lowest sum, but hardly ever a valid row. What a gap may be depends on all signs before it and behind it.', wrong: 'Takes the cheaper one in every gap', shows: { row: '??', opening: [3, 1], closing: [2, 4] } },
-    { title: 'Comparing opening prices', text: 'The closing price has been paid already when a gap is turned. So the question is how much more the opening bracket costs, not what it costs.', wrong: 'Opens where opening is cheapest', shows: { row: '(??)', opening: [6, 5], closing: [5, 1] } },
-    { title: 'Turning the gap you stand at', text: 'The trouble shows at one place, but it can be cured at every gap before it. Keep all of them, and take the one with the smallest difference.', wrong: 'Opens the gap where it gets stuck', shows: { row: '(??)', opening: [3, 7], closing: [2, 2] } },
+    { title: 'Comparing opening prices', text: 'The closing price has been paid already when a gap is turned. So the question is how much more the opening bracket costs, not what it costs.', wrong: 'Opens where opening is cheapest', shows: { row: '(??())', opening: [6, 5], closing: [5, 1] } },
+    { title: 'Turning the gap you stand at', text: 'The trouble shows at one place, but it can be cured at every gap before it. Keep all of them, and take the one with the smallest difference.', wrong: 'Opens the gap where it gets stuck', shows: { row: '(??())', opening: [3, 7], closing: [2, 2] } },
     { title: 'Forgetting the order', text: 'As many opening as closing brackets is not enough: )( has one of each. An opening bracket only helps against closing ones that come after it.', wrong: 'Only makes both kinds equally many', shows: { row: '??', opening: [6, 1], closing: [1, 6] } },
     { title: 'Returning the total without a last look', text: 'If brackets are still open behind the last sign, the row is not valid. That happens when too many opening ones were there from the start.', wrong: 'Does not look at what is open at the end', shows: { row: '((?', opening: [1], closing: [1] } },
   ],
