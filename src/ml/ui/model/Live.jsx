@@ -55,14 +55,14 @@ export function Flow({ page, model, t, ways, names }) {
 }
 
 function Way({ way, text, run, all, i, now, view, names, loss, of, onTake }) {
-  const at = useRead(all ?? nothing, (x) => x.places[i] ?? 0), [count, result] = useRead(run, (r) => [r.count, r.result])
+  const at = useRead(all ?? nothing, (x) => x.places[i] ?? 0), [count, result, learns] = useRead(run, (r) => [r.count, r.result, r.state === 'running']), newest = learns ? run.frames[count - 1] : null
   return (
     <article className="mlm-way" aria-label={way.label} style={cell(of, i)}>
       <h3 className="text-h3"><Mark i={i} /> {way.label}</h3>
       <div className="mlm-way-view">{count > 0 && <View id={view.id ?? view} small frames={run.frames} at={Math.min(at, count - 1)} names={names} />}</div>
       <p>{plain(text?.say ?? way.say)}</p>
       {text && <dl><div><dt>Good</dt><dd><Said>{text.good}</Said></dd></div><div><dt>Bad</dt><dd><Said>{text.bad}</Said></dd></div></dl>}
-      <p className="mlm-way-here ml-num">{result ? `${readable(result.steps)} ${result.steps === 1 ? 'round' : 'rounds'}${Number.isFinite(result.values?.[loss]) ? `, ${loss} ${shown(+result.values[loss].toPrecision(3))}` : ''}` : '\u00a0'}</p>
+      <p className="mlm-way-here ml-num" data-learns={learns || undefined}>{result ? `${readable(result.steps)} ${result.steps === 1 ? 'round' : 'rounds'}${Number.isFinite(result.values?.[loss]) ? `, ${loss} ${shown(+result.values[loss].toPrecision(3))}` : ''}` : newest ? `Learning, round ${readable(newest.step)}${newest.of ? ` of ${readable(newest.of)}` : ''}` : '\u00a0'}</p>
       <Button className="!min-h-[44px]" disabled={now} icon={<Play size={16} aria-hidden />} onClick={onTake}>{now ? 'On the stage now' : 'Train this way'}</Button>
     </article>
   )
