@@ -193,9 +193,9 @@ export function runStream(model, source, { params = {}, way = null, seed = 1, pa
     else state = part.begin({ ...context, rng: rng.fork('begin') });
     let begin = clock(), last = begin, keptAt = begin;
     const time = () => worked + clock() - begin;
-    keepNow = () => ({ v: 1, slug: model.slug, way: plan.way, params: plan.params, seed: chance, share: part0, passes: all, d, rows, parts, at: [Math.floor(spot / parts), spot % parts], learned, phase: now, values, ms: Math.round(time()), model: pack(part.keep(state)), kept: pack({ held: held.keep(), seen: seen.keep() }) });
+    keepNow = () => ({ v: 1, slug: model.slug, way: plan.way, params: plan.params, seed: chance, share: part0, passes: all, d, rows, parts, at: [Math.floor(spot / parts), spot % parts], done: spot % parts ? report.sums() : [0, 0], learned, phase: now, values, ms: Math.round(time()), model: pack(part.keep(state)), kept: pack({ held: held.keep(), seen: seen.keep() }) });
 
-    const report = reporter({ onReport, source, rows, parts, passes: all, extra: () => held.bytes + seen.bytes + (X?.byteLength ?? 0), time, done: () => step / of });
+    const report = reporter({ onReport, source, rows, parts, passes: all, extra: () => held.bytes + seen.bytes + (X?.byteLength ?? 0), time, done: () => step / of, from: saved });
     let X = null, y = null;
     const frameOf = (found) => {
       const f = { phase: now = found?.phase ?? now, step, of, values: found?.values ?? values ?? {} };
@@ -385,9 +385,10 @@ function merge(a, b, d) {
 }
 
 // Ten times a second at the most: where the run is, how quick it is, and which pieces are in memory
-function reporter({ onReport, source, rows, parts, passes, extra, time, done }) {
+function reporter({ onReport, source, rows, parts, passes, extra, time, done, from = null }) {
   const now = new Map(), gone = [], marks = [];
-  let phase = 'train', sent = 0, pass = 0, piece = 0, inPass = 0, bytesIn = 0, allRows = 0, allBytes = 0;
+  // after a pause the counts of this pass go on where they were
+  let phase = 'train', sent = 0, [pass, piece] = from?.at ?? [0, 0], [inPass, bytesIn] = from?.done ?? [0, 0], allRows = 0, allBytes = 0;
   const key = (p) => `${p.pass}/${p.number}`;
   const show = (force = false) => {
     const t = clock();
@@ -411,6 +412,7 @@ function reporter({ onReport, source, rows, parts, passes, extra, time, done }) 
   return {
     tell, phase(p) { phase = p; show(true); },
     piece(p, number, n, bytes) { if (p !== pass) { pass = p; inPass = bytesIn = 0; } piece = number + 1; inPass += n; bytesIn += bytes; allRows += n; allBytes += bytes; show(); },
+    sums: () => [inPass, bytesIn],
     end(how) { phase = how === 'pause' ? phase : 'done'; now.clear(); show(true); },
   };
 }
