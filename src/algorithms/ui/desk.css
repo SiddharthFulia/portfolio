@@ -152,6 +152,11 @@
 .alg-panel > .alg-bar > .alg-small { flex: none; }
 .alg-panel .ant-select { height: 44px; }
 .alg-lang { min-width: 118px; }
+/* Where there is little room the version says less, then it is cut. The language and the buttons stay whole. */
+.alg-bar > .alg-tools:has(> .alg-version) { flex: 0 1 auto; min-width: 0; }
+.alg-tools > :is(.alg-lang, .alg-sides) { flex: none; }
+.alg-tools > .alg-version { flex: 0 1 auto; min-width: 0; }
+@container (max-width: 600px) { .alg-version .alg-more { display: none; } }
 .alg-panel > .alg-code { flex: 1 1 0; min-height: 90px; max-height: none; border-radius: 0; box-shadow: none; }
 .alg-panel > .alg-editor:focus-within { box-shadow: inset 0 2px 0 -0.5px var(--accent); }
 .alg-panel .alg-sheet { min-height: 100%; }
@@ -296,6 +301,13 @@ article > .alg-slow { margin-top: 12px; }
 @media (max-width: 379px) {
   [data-view='code'] .alg-go > .ant-btn > .ant-btn-icon { display: none; }
   .alg-lang { min-width: 104px; }
+}
+/* Language, version and three buttons in the 300 px of a small phone. */
+@container (max-width: 380px) {
+  .alg-panel > .alg-bar { gap: 4px; padding-inline: 8px; }
+  .alg-panel > .alg-bar > .alg-tools { gap: 4px; }
+  .alg-panel > .alg-bar > .alg-small { gap: 0; }
+  .alg-tools:has(> .alg-version) > .ant-select { min-width: 0; padding-inline: 7px; font-size: 0.875rem; }
 }
 /* While somebody types with a keyboard on the glass, the code has all the room there is. */
 [data-typing] :is(.alg-outcome, .alg-go, .alg-divider, .alg-extra) { display: none !important; }
