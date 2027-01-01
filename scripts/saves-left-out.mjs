@@ -30,6 +30,7 @@ export const LEFT_OUT = {
   'algo-monaco-theme': 'the look of the editor',
   'algo.code.*.*': 'typed code, up to any length: work, not progress',
   'algo-draft:*:*': 'typed code, up to any length: work, not progress',
+  'algo-desk': 'how the page of a problem is set up on this device, and whose solutions were opened',
   'play.lies.*': 'games for several: what was typed in a round, to go on after a reload',
   'sid-play-characters': 'games for several: the figures of this browser',
   'sid-play-key': 'games for several: the key of this browser',
