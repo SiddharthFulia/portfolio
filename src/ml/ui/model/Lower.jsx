@@ -1,6 +1,6 @@
 // Everything below the first screen, in its order and only what the model's page has.
 // It is a file of its own in the build and comes after the picture.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { still } from '../../../components/redesign/motion'
 import useMedia from '../../../hooks/useMedia'
@@ -13,6 +13,20 @@ import { useRead } from '../run/training'
 import Try, { boxesOf } from './live/Try'
 import { namesOf } from './Desk'
 import { MODELS } from '../../list.js'
+
+/** Goes to a part and keeps it as the goal for a few seconds: what opens above it on the way makes the page
+ * longer, and a scroll keeps the place it set out for. It ends as soon as the visitor does something else. */
+function walkTo(el, behavior) {
+  const go = () => el.scrollIntoView({ behavior, block: 'start' }), end = new AbortController(), all = el.closest('.ml') ?? el
+  let high = all.offsetHeight
+  const grown = new ResizeObserver(() => { if (all.offsetHeight !== high) { high = all.offsetHeight; go() } })
+  grown.observe(all)
+  const late = setTimeout(() => end.abort(), 4000)
+  end.signal.addEventListener('abort', () => { grown.disconnect(); clearTimeout(late) })
+  for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(e, () => end.abort(), { signal: end.signal, passive: true })
+  go()
+  return () => end.abort()
+}
 
 export default function Lower({ loaded, t, data, setup, setSetup, toStage }) {
   const { page, model } = loaded, fold = useMedia('(max-width: 767px)'), { hash } = useLocation()
@@ -37,11 +51,13 @@ export default function Lower({ loaded, t, data, setup, setSetup, toStage }) {
     { id: 'sources', name: 'Sources', title: 'Sources', has: page.sources?.length, of: () => <Sources page={page} /> },
   ].filter((p) => p.has)
 
+  const onWay = useRef(null)
+  useEffect(() => () => onWay.current?.(), [])
   const go = useCallback((id, how = still() ? 'auto' : 'smooth') => {
     const part = document.getElementById(id)?.closest('.mlm-part')
     if (!part) return
     setOpen((o) => new Set(o).add(part.id))
-    requestAnimationFrame(() => { const el = document.getElementById(id); el.scrollIntoView({ behavior: how, block: 'start' }); el.focus({ preventScroll: true }) })
+    requestAnimationFrame(() => { const el = document.getElementById(id); if (!el) return; onWay.current?.(); onWay.current = walkTo(el, how); el.focus({ preventScroll: true }) })
   }, [])
   // A link to a part opens it, also one inside the page.
   useEffect(() => { if (hash.length > 1) go(decodeURIComponent(hash.slice(1)), 'auto') }, [hash, go])
