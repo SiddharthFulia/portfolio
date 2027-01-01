@@ -14,13 +14,16 @@ import Level from '../parts/Level'
 const files = import.meta.glob('./drawings/*.js'), kept = {}
 const TASKS = { regression: 'predict a number', classification: 'sort into classes predict a class', clustering: 'find groups', reduction: 'fewer columns map', anomaly: 'odd rows outliers strays', sequence: 'time text forecast', pictures: 'images', generation: 'make new', control: 'games reward', recommend: 'films ratings taste', lesson: 'how training works' }
 const plain = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim()
-const WORDS = new Map(MODELS.map((m) => [m.slug, plain([m.title, m.slug, ...m.also, m.about, FAMILIES.find((f) => f.id === m.family).name, TASKS[m.task] ?? ''].join(' '))]))
+const KINDS = new Map(MODELS.map((m) => [m.slug, ` ${plain(`${FAMILIES.find((f) => f.id === m.family).name} ${TASKS[m.task] ?? ''}`)} `]))
+const WORDS = new Map(MODELS.map((m) => [m.slug, plain([m.title, m.slug, ...m.also, m.about, KINDS.get(m.slug)].join(' '))]))
+const NAMES = new Map(MODELS.map((m) => [m.slug, [m.title, ...m.also].map((n) => ` ${plain(n)} `)]))
 
-/** The models for these words, those with the words in their name first. */
+/** The models for these words: first the one that is called so, then whole words of a name, words that begin so, the kind of model, and pieces. */
 function found(words) {
-  const q = plain(words).split(' ').filter(Boolean)
+  const whole = plain(words), q = whole.split(' ').filter(Boolean)
   if (!q.length) return MODELS
-  const score = (m) => { const all = WORDS.get(m.slug), name = plain([m.title, ...m.also].join(' ')); return q.every((w) => all.includes(w)) ? 1 + q.filter((w) => name.includes(w)).length + (name.startsWith(q[0]) ? 1 : 0) : 0 }
+  const worth = (names, w) => (names.some((n) => n.includes(` ${w} `)) ? 3 : names.some((n) => n.includes(` ${w}`)) ? 2 : names.some((n) => n.includes(w)) ? 1 : 0)
+  const score = (m) => { const all = WORDS.get(m.slug), names = NAMES.get(m.slug); return q.every((w) => all.includes(w)) ? 1 + q.reduce((sum, w) => sum + Math.max(worth(names, w), KINDS.get(m.slug).includes(` ${w} `) ? 1.5 : 0), 0) + (names.includes(` ${whole} `) ? 20 : names.some((n) => n.startsWith(` ${whole}`)) ? 5 : 0) : 0 }
   return MODELS.map((m) => [score(m), m]).filter(([s]) => s).sort((a, b) => b[0] - a[0]).map(([, m]) => m)
 }
 
