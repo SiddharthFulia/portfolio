@@ -9,7 +9,7 @@ const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 // always returns the latest value (no stale state if user logged in/out
 // mid-session). BE only enforces it on protected routes — sending it on
 // open routes is harmless.
-function vaultHeaders() {
+export function vaultHeaders() {
   try {
     const t = localStorage.getItem('sid-vault-token');
     return t ? { Authorization: `Bearer ${t}` } : {};
@@ -30,7 +30,7 @@ function isVaultMissing(res, body) {
 // user unlocks then retry exactly once. `runRequest` is a thunk that
 // makes the fetch call fresh each time so the Authorization header is
 // re-read after login. Anything other than a vault-miss bubbles up.
-async function withVaultRetry(runRequest) {
+export async function withVaultRetry(runRequest) {
   const res = await runRequest();
   if (res.ok) return res;
 
