@@ -45,23 +45,27 @@ async function call(method, path, { body, signal, timeout = 15_000, cache = 'no-
   throw new AlgoError(code ?? (res.status >= 500 ? 'AWAY' : 'UNKNOWN'), message ?? 'That did not work. Try again in a moment.', { status: res.status, retryAfterMs: retryAfterMs ?? (Number(res.headers.get('Retry-After')) * 1000 || null) })
 }
 const at = encodeURIComponent
+// The server writes the names of languages out, the page has short ones (code/languages.js).
+const LANG = { javascript: 'js', typescript: 'ts' }, langHere = (id) => LANG[id] ?? id
+const runHere = (run) => ({ ...run, lang: langHere(run.lang) })
+const mineHere = (mine) => ({ ...mine, solved: mine.solved.map((s) => ({ ...s, ...(s.lang && { lang: langHere(s.lang) }), ...(s.langs && { langs: s.langs.map(langHere) }) })) })
 const query = (o) => { const q = new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString(); return q && `?${q}` }
 
 /** { stars: { slug: n }, solved: { slug: n } }, the same for everybody. The browser asks with its ETag. */
 export const getCounts = () => call('GET', '/counts', { cache: 'no-cache' })
 /** { stars: [{ slug, at }], solved: [{ slug, at, lang, langs, ms }], tried: [{ slug, at, runs }] } */
-export const getMine = () => call('GET', '/mine')
+export const getMine = () => call('GET', '/mine').then(mineHere)
 /** What was solved before the server kept it. The answer is the same as of getMine(). */
-export const bringSolved = (solved) => call('PUT', '/mine/solved', { body: { solved } })
+export const bringSolved = (solved) => call('PUT', '/mine/solved', { body: { solved } }).then(mineHere)
 /** { starred, count }: the number of everybody after this press. */
 export const putStar = (slug, on) => call(on ? 'PUT' : 'DELETE', `/stars/${at(slug)}`)
 
-/** → { id } */
+/** → { id }. `ms` in milliseconds, `memory` in bytes. */
 export const sendRun = (run) => call('POST', '/runs', { body: run })
 /** { runs, next, total }; `next` goes back as `after`. */
-export const listRuns = (where, signal) => call('GET', `/runs${query(where)}`, { signal })
+export const listRuns = (where, signal) => call('GET', `/runs${query(where)}`, { signal }).then((d) => ({ ...d, runs: d.runs.map(runHere) }))
 /** One run with its code and error; code is null when it is no longer kept. */
-export const getRun = (id, signal) => call('GET', `/runs/${at(id)}`, { signal }).then((d) => d.run)
+export const getRun = (id, signal) => call('GET', `/runs/${at(id)}`, { signal }).then((d) => runHere(d.run))
 /** What is gone already counts as deleted: the first answer may have been lost. */
 export const deleteRun = (id) => call('DELETE', `/runs/${at(id)}`).catch((e) => { if (e.code === 'NOT_FOUND') return { deleted: true }; throw e })
 /** what: some of 'runs', 'solved', 'stars' → { deleted: { runs, solved, stars } } */

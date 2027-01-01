@@ -13,6 +13,10 @@ import { allProblems } from './files.mjs'
 import { LEVELS, sectionsOf } from '../../src/algorithms/sections.js'
 
 const VERDICTS = ['accepted', 'wrong-answer', 'time-limit', 'memory-limit', 'runtime-error', 'compile-error', 'output-limit']
+// The server writes languages out and keeps memory in bytes, whatever a page calls them.
+const LANGS = ['javascript', 'python', 'java', 'cpp', 'c', 'typescript', 'rust', 'go', 'csharp', 'kotlin'], ALSO = { js: 'javascript', ts: 'typescript' }
+const langOf = (word) => { const lang = ALSO[word] ?? word; if (!LANGS.includes(lang)) throw new No(400, 'VALIDATION', 'This lang is not known.'); return lang }
+const whole = (n) => (Number.isFinite(n) && n >= 0 ? Math.round(n) : null)
 const MOST_CODE = 50_000, PAGE = 30
 const fresh = () => ({ stars: new Map(), solved: new Map(), tried: new Map(), runs: [] })
 class No extends Error { constructor(status, code, message, more) { super(message); Object.assign(this, { status, code, more }) } }
@@ -40,7 +44,7 @@ export async function standIn(port, { problems } = {}) {
   }
   const question = (slug) => known.get(slug) ?? (() => { throw new No(404, 'NO_QUESTION', 'There is no such question.') })()
   const mine = (me) => ({ stars: [...me.stars].map(([slug, at]) => ({ slug, at })), solved: [...me.solved].map(([slug, s]) => ({ slug, ...s })), tried: [...me.tried].map(([slug, t]) => ({ slug, ...t })) })
-  const row = ({ code, error, ...run }) => ({ ...run, hasError: !!error })
+  const row = ({ code, error, ...run }) => ({ ...run, hasError: !!error, hasCode: !!code })
   const among = (wanted, value) => !wanted || wanted.split(',').includes(value)
 
   const ROUTES = [
@@ -60,16 +64,17 @@ export async function standIn(port, { problems } = {}) {
     ['POST', /^\/runs$/, (me, _, b) => {
       question(b.slug)
       if (!VERDICTS.includes(b.verdict) || !['run', 'submit'].includes(b.kind) || typeof b.code !== 'string') throw new No(400, 'VALIDATION', 'Something in this run is missing.')
+      if (!(b.passed <= b.total) || (b.verdict === 'accepted' && b.passed < b.total)) throw new No(400, 'VALIDATION', 'So many tests can\'t have passed.')
       if (b.code.length > MOST_CODE) throw new No(413, 'TOO_LARGE', 'This code is too long to be kept.')
-      const run = { id: randomUUID(), slug: b.slug, kind: b.kind, lang: b.lang, version: b.version ?? null, verdict: b.verdict, passed: b.passed, total: b.total, ms: b.ms, memory: b.memory, failed: b.failed ?? null, error: b.error ?? null, code: b.code, by: 'browser', at: b.at ?? Date.now() }, p = me()
+      const run = { id: randomUUID(), slug: b.slug, kind: b.kind, lang: langOf(b.lang), version: b.version ?? null, verdict: b.verdict, passed: b.passed, total: b.total, ms: whole(b.ms), memory: whole(b.memory), failed: b.failed ?? null, error: b.error ?? null, code: b.code, by: 'browser', at: b.at ?? Date.now() }, p = me()
       p.runs = [run, ...p.runs].sort((x, y) => y.at - x.at)
       const was = p.solved.get(b.slug)
-      if (b.kind === 'submit' && b.verdict === 'accepted') { p.solved.set(b.slug, { at: was?.at ?? run.at, lang: b.lang, langs: [...new Set([...(was?.langs ?? []), b.lang])], ms: b.ms }); p.tried.delete(b.slug) }
+      if (b.kind === 'submit' && b.verdict === 'accepted') { p.solved.set(b.slug, { at: was?.at ?? run.at, lang: run.lang, langs: [...new Set([...(was?.langs ?? []), run.lang])], ms: run.ms }); p.tried.delete(b.slug) }
       else if (!was) p.tried.set(b.slug, { at: run.at, runs: (p.tried.get(b.slug)?.runs ?? 0) + 1 })
       return { id: run.id }
     }],
     ['GET', /^\/runs$/, (me, _, __, q) => {
-      const all = me().runs.filter((r) => among(q.get('slug'), r.slug) && among(q.get('verdict'), r.verdict) && among(q.get('lang'), r.lang) && among(q.get('level'), known.get(r.slug).level) && (!q.get('section') || known.get(r.slug).sections.some((s) => among(q.get('section'), s))))
+      const all = me().runs.filter((r) => among(q.get('slug'), r.slug) && among(q.get('verdict'), r.verdict) && among(q.get('lang') && langOf(q.get('lang')), r.lang) && among(q.get('level'), known.get(r.slug).level) && (!q.get('section') || known.get(r.slug).sections.some((s) => among(q.get('section'), s))))
       const from = q.get('after') ? all.findIndex((r) => r.id === q.get('after')) + 1 : 0, runs = all.slice(from, from + PAGE)
       return { runs: runs.map(row), next: from + PAGE < all.length ? runs.at(-1).id : null, total: all.length }
     }],

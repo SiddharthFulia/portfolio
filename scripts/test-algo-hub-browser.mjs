@@ -28,10 +28,10 @@ const DAY = 864e5, KEY = 'hub-test-'.padEnd(48, 'k'), OTHER = 'hub-test-'.padEnd
 const VERDICTS = ['accepted', 'wrong-answer', 'time-limit', 'runtime-error', 'compile-error', 'accepted', 'memory-limit', 'wrong-answer', 'output-limit']
 function past(key = KEY, { runs = 70, stars = 30, solved = 60 } = {}) {
   const me = { stars: new Map(), solved: new Map(), tried: new Map(), runs: [] }, now = Date.now()
-  for (let i = 0; i < solved; i++) me.solved.set(all[(i * 13) % all.length].slug, { at: now - i * DAY / 2, lang: 'python', langs: i % 5 ? ['python'] : ['python', 'java'], ms: 12 })
+  for (let i = 0; i < solved; i++) me.solved.set(all[(i * 13) % all.length].slug, { at: now - i * DAY / 2, lang: 'python', langs: i % 5 ? ['python'] : ['python', 'javascript'], ms: 12 })
   for (let i = 0; i < runs; i++) {
-    const p = all[(i * 37) % all.length], verdict = VERDICTS[i % VERDICTS.length], at = now - i * i * 9e6 - i * 61e3, lang = ['python', 'js', 'java', 'cpp'][i % 4]
-    me.runs.push({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, slug: p.slug, kind: i % 3 ? 'submit' : 'run', lang, version: '1', verdict, passed: 5, total: 24, ms: verdict === 'compile-error' ? null : 3 + i * 31, memory: i % 4 ? 18 + i : null, failed: /accepted|compile/.test(verdict) ? null : { name: 'A long list', group: 'hidden' }, error: verdict === 'compile-error' ? 'line 7: expected ;' : null, code: `print("run ${i}")`, by: 'browser', at })
+    const p = all[(i * 37) % all.length], verdict = VERDICTS[i % VERDICTS.length], at = now - i * i * 9e6 - i * 61e3, lang = ['python', 'javascript', 'java', 'cpp'][i % 4]
+    me.runs.push({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, slug: p.slug, kind: i % 3 ? 'submit' : 'run', lang, version: '1', verdict, passed: 5, total: 24, ms: verdict === 'compile-error' ? null : 3 + i * 31, memory: i % 4 ? (18 + i) * 1048576 : null, failed: /accepted|compile/.test(verdict) ? null : { name: 'A long list', group: 'hidden' }, error: verdict === 'compile-error' ? 'line 7: expected ;' : null, code: `print("run ${i}")`, by: 'browser', at })
     if (verdict !== 'accepted' && !me.solved.has(p.slug)) me.tried.set(p.slug, { at, runs: 1 })
   }
   for (let i = 0; i < stars; i++) me.stars.set(all[(i * 53) % all.length].slug, now - i * 7e7)

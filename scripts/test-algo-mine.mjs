@@ -28,7 +28,7 @@ async function visitor(kept = {}) {
 }
 const until = async (what, yes) => { for (let i = 0; i < 300; i += 1) { if (yes()) return; await new Promise((r) => setTimeout(r, 10)) } assert.fail(`waited for: ${what}`) }
 const ready = async (it) => { it.start(); await until('ready', () => it.mineNow().phase === 'ready') }
-const run = (more = {}) => ({ kind: 'submit', lang: 'python', version: '3.13', verdict: 'accepted', passed: 9, total: 9, ms: 12.34, memory: 18, tests: [], stopped: false, ...more })
+const run = (more = {}) => ({ kind: 'submit', lang: 'python', version: '3.13', verdict: 'accepted', passed: 9, total: 9, ms: 12.34, memory: 18.5, tests: [], stopped: false, ...more })
 
 test('a new guest asks only for what is the same for everybody', async () => {
   state.heard.length = 0
@@ -118,6 +118,29 @@ test('a run is there at once and saved after it', async () => {
   assert.equal((await it.api.listRuns({ slug: 'e' })).total, 2)
 })
 
+test('a run as run/judge.js gives it, and as the server tells it again', async () => {
+  const it = await visitor()
+  await ready(it)
+  const tests = (...status) => status.map((s, i) => ({ name: `test ${i}`, group: i ? 'hidden' : 'sample', status: s, ms: 1, memory: null, limit: 1000, ...(s === 'slow' && { fault: 'slow' }), ...(s === 'error' && { fault: 'error', text: 'name b is not defined', line: 4 }) }))
+  const cases = [
+    ['wrong', 'wrong-answer', { passed: 1, total: 2, tests: tests('right', 'wrong') }, null], ['time', 'time-limit', { passed: 1, total: 2, tests: tests('right', 'slow') }, null],
+    ['memory', 'memory-limit', { passed: 0, total: 1, tests: tests('memory') }, null], ['error', 'runtime-error', { passed: 1, total: 2, tests: tests('right', 'error') }, 'Line 4: name b is not defined'],
+    ['compile', 'compile-error', { passed: 0, total: 2, tests: [], fault: { fault: 'compile', text: "expected ';' on line 7", line: 7 } }, "expected ';' on line 7"], ['output', 'output-limit', { passed: 0, total: 1, tests: tests('loud') }, null], ['accepted', 'accepted', {}, null],
+  ]
+  for (const [said, id, more, error] of cases) {
+    it.keepRun('e', run({ lang: 'js', verdict: said, memory: 12.25, ...more }), `// ${said}`)
+    const fresh = it.mineNow().fresh[0]
+    assert.deepEqual([fresh.verdict, fresh.error, it.memorySaid(fresh.memory)], [id, error, '12 MB'], said)
+    await until(`${said} saved`, () => it.mineNow().fresh[0].id)
+    const back = await it.api.getRun(it.mineNow().fresh[0].id)
+    assert.deepEqual([back.verdict, back.error, back.lang, it.memorySaid(back.memory), it.langSaid(back.lang)], [id, error, 'js', '12 MB', 'JavaScript'], `${said}, from the server`)
+  }
+  for (const verdict of ['stopped', 'unknown']) it.keepRun('e', run({ verdict }), 'x')
+  assert.equal(it.mineNow().fresh.length, cases.length, 'a try with an input of their own, or a stopped one, is not in the history')
+  assert.deepEqual([(await it.api.listRuns({ lang: 'js' })).total, (await it.api.listRuns({ lang: 'python' })).total], [cases.length, 0])
+  await it.again(); assert.deepEqual(it.mineNow().solved.e.langs, ['js'], 'solved in the language as the lists call it')
+})
+
 test('nothing that goes wrong with a run reaches the page', async () => {
   const it = await visitor()
   await ready(it)
@@ -153,7 +176,7 @@ test('the words', async () => {
   const it = await visitor()
   assert.deepEqual(['Wrong answer', 'wrong_answer', 'Time Limit Exceeded', 'time-limit', 'accepted', 'Compile error'].map(it.verdictId), ['wrong-answer', 'wrong-answer', 'time-limit', 'time-limit', 'accepted', 'compile-error'])
   assert.deepEqual([null, 0.4, 12.6, 999.6, 1234, 12_345].map(it.timeSaid), [null, 'under 1 ms', '13 ms', '1000 ms', '1.23 s', '12.3 s'])
-  assert.deepEqual([null, 4.25, 18.4, 256].map(it.memorySaid), [null, '4.3 MB', '18 MB', '256 MB'])
+  assert.deepEqual([null, 40_000, 4.25 * it.MB, 9.97 * it.MB, 18.4 * it.MB, 256 * it.MB].map(it.memorySaid), [null, 'under 0.1 MB', '4.3 MB', '10 MB', '18 MB', '256 MB'])
   const noon = new Date(2027, 0, 5, 12).getTime()
   assert.deepEqual([0, 61e3, 3 * 3600e3, 20 * 3600e3].map((ago) => it.whenSaid(noon - ago, false, noon).split(',')[0]), ['just now', '1 minute ago', 'today', 'yesterday'])
   assert.deepEqual([it.daySaid(noon, noon), it.daySaid(noon - 864e5, noon), it.daySaid(noon - 6 * 864e5, noon)], ['Today', 'Yesterday', 'Wednesday, 30 December 2026'])

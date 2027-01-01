@@ -9,7 +9,8 @@ export const VERDICTS = [
   { id: 'compile-error', name: 'Compile error', tone: 'bad' },
   { id: 'output-limit', name: 'Output limit exceeded', tone: 'late' },
 ]
-const SHORT = { 'time limit exceeded': 'time-limit', 'memory limit exceeded': 'memory-limit', 'output limit exceeded': 'output-limit' }
-/** 'Wrong answer', 'wrong_answer' and 'wrong-answer' are the same. */
+// What run/judge.js calls them, and how they are written out.
+const SHORT = { wrong: 'wrong-answer', time: 'time-limit', memory: 'memory-limit', error: 'runtime-error', compile: 'compile-error', output: 'output-limit', 'time limit exceeded': 'time-limit', 'memory limit exceeded': 'memory-limit', 'output limit exceeded': 'output-limit' }
+/** 'wrong', 'Wrong answer', 'wrong_answer' and 'wrong-answer' are the same. */
 export const verdictId = (v) => { const words = String(v ?? '').toLowerCase().replace(/[\s_-]+/g, ' ').trim(); return SHORT[words] ?? words.replace(/ /g, '-') }
 export const verdictOf = (v) => VERDICTS.find((x) => x.id === verdictId(v)) ?? { id: verdictId(v), name: String(v ?? 'Unknown'), tone: 'bad' }

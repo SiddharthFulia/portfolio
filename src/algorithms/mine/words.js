@@ -1,10 +1,11 @@
 // Numbers and times of runs in words.
+import { languageOf } from '../code/languages.js'
+
 export const timeSaid = (ms) => (ms === null || ms === undefined ? null : ms < 1 ? 'under 1 ms' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 9950 ? 2 : 1)} s`)
-/** Megabytes, as the judge gives them. */
-export const memorySaid = (mb) => (mb === null || mb === undefined ? null : `${mb < 10 ? Number(mb.toFixed(1)) : Math.round(mb)} MB`)
-// Only the names, so that a page with a list of runs doesn't load what writes programs (code/languages.js).
-const LANGS = { python: 'Python', js: 'JavaScript', javascript: 'JavaScript', java: 'Java', cpp: 'C++', c: 'C', go: 'Go', rust: 'Rust', ts: 'TypeScript', typescript: 'TypeScript', csharp: 'C#', kotlin: 'Kotlin', swift: 'Swift', php: 'PHP', ruby: 'Ruby' }
-export const langSaid = (id) => LANGS[id] ?? (id ? id[0].toUpperCase() + id.slice(1) : 'Unknown')
+export const MB = 1048576
+/** From bytes, as the server keeps them. */
+export const memorySaid = (bytes) => { if (bytes === null || bytes === undefined) return null; const mb = bytes / MB; return mb < 0.1 ? 'under 0.1 MB' : `${mb < 9.95 ? Number(mb.toFixed(1)) : Math.round(mb)} MB` }
+export const langSaid = (id) => languageOf(id)?.name ?? (id ? id[0].toUpperCase() + id.slice(1) : 'Unknown')
 export const many = (n, one, more = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`
 
 const DAY = 86_400_000

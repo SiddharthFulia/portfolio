@@ -15,7 +15,8 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { listen as onWho, who } from '../../lib/player/card'
 import { alsoSolved, toldAll, untold } from '../ui/progress.js'
 import { bringSolved, getCounts, getMine, known, putStar, sendRun } from './api.js'
-import { verdictId } from './verdicts.js'
+import { VERDICTS, verdictId } from './verdicts.js'
+import { MB } from './words.js'
 
 const NOTHING = { stars: {}, solved: {}, tried: {} }
 const EMPTY = { phase: 'idle', ...NOTHING, counts: { stars: {}, solved: {} }, counted: false, pressed: {}, trouble: {}, fresh: [] }
@@ -124,7 +125,11 @@ export function star(slug, on = !starred(slug)) {
 const PAUSES = [4_000, 15_000, 60_000], MOST_CODE = 50_000
 let nth = 0
 const failedIn = (tests) => { const t = tests?.find((x) => !/^(right|unknown|skipped|accepted)$/.test(x.status)); return t ? { name: t.name, group: t.group } : null }
-const errorOf = (result) => result.error ?? result.fault?.text ?? result.tests?.find((t) => t.fault?.text || typeof t.fault === 'string')?.fault ?? null
+/** What the language itself said, of the whole program or of the first test that has such words, with its line. */
+function errorOf(result) {
+  const what = result.fault?.text ? result.fault : result.tests?.find((t) => t.text)
+  return what ? `${what.line && !/\bline \d/i.test(what.text) ? `Line ${what.line}: ` : ''}${what.text}` : null
+}
 
 async function sendOne(key) {
   const waiting = now.fresh.find((r) => r.key === key)
@@ -142,16 +147,17 @@ async function sendOne(key) {
 }
 const sendWaiting = () => now.fresh.filter((r) => !r.id && r.not === 'away').forEach((r) => sendOne(r.key))
 
-/** `result` as the judge gives it: { kind, lang, version, verdict, passed, total, ms, memory, tests, stopped }.
+/** `result` as the judge gives it: { kind, lang, version, verdict, passed, total, ms, memory, tests, stopped }, memory in MB.
     One that our own judge made has an `id`: the server has written it down already. */
 export function keepRun(slug, result, code) {
   try {
-    if (!result || result.stopped || !result.verdict) return
+    // A try with input of one's own, where nobody knows the right answer, is not kept.
+    if (!result || result.stopped || !VERDICTS.some((v) => v.id === verdictId(result.verdict))) return
     const when = Date.now(), accepted = verdictId(result.verdict) === 'accepted', solves = accepted && result.kind === 'submit'
     const error = errorOf(result)
     const run = {
       key: `new-${nth += 1}`, id: result.id ?? null, slug, kind: result.kind, lang: result.lang, version: result.version ?? null, verdict: verdictId(result.verdict),
-      passed: result.passed ?? 0, total: result.total ?? 0, ms: Number.isFinite(result.ms) ? Math.round(result.ms * 10) / 10 : null, memory: result.memory ?? null,
+      passed: result.passed ?? 0, total: result.total ?? 0, ms: Number.isFinite(result.ms) ? Math.round(result.ms * 10) / 10 : null, memory: Number.isFinite(result.memory) ? Math.round(result.memory * MB) : null,
       failed: result.failed ?? failedIn(result.tests), error: error ? String(error).slice(0, 4000) : null, code: String(code ?? '').slice(0, MOST_CODE), by: result.id ? 'judge' : 'browser', at: when, tries: 0, not: null,
     }
     const langs = [...new Set([...(now.solved[slug]?.langs ?? []), run.lang])]
