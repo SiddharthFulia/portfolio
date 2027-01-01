@@ -52,12 +52,12 @@ export default {
   ],
   call: {
     name: 'fewestStrokes',
-    takes: { fence: { type: 'string', label: 'Colours of the boards', least: 1, upTo: 150, most: 6, letters: 'a-z', lettersSay: 'only small letters from a to z' } },
+    takes: { fence: { type: 'string', label: 'Colours of the boards', least: 1, upTo: 150, most: 7, letters: 'a-z', lettersSay: 'only small letters from a to z' } },
     gives: 'int',
   },
   examples: [
     { in: { fence: 'rbgrgb' }, out: 4, why: 'The first board gets r. Then b goes over all the others, g over the middle three of them, and r over the one in their middle. Board by board it would be 6.' },
-    { in: { fence: 'rbrgr' }, out: 3, why: 'One long stroke of r over all five boards, then b on the second and g on the fourth. The first stroke is seen in three places.' },
+    { in: { fence: 'gbbgyyg' }, out: 3, why: 'One long stroke of g over all seven boards. Then b over the second and the third, and y over the fifth and the sixth.' },
     { in: { fence: 'yyyy' }, out: 1, why: 'Boards of the same colour side by side need a single stroke.' },
   ],
   limits: [
