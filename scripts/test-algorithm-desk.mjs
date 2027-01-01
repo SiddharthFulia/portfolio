@@ -213,21 +213,28 @@ if (due('results')) {
 
 /* ── Our own judge, played ── a line, tests one by one, a connection that breaks, refusals ── */
 if (due('server')) {
-  const MIB = 1048576, sleep = (ms) => new Promise((go) => { setTimeout(go, ms) }), V = (id, name, ready = true) => ({ id, name, ready, versions: ready ? [{ id: `${id}-2`, name: `${name} 2`, default: true }, { id: `${id}-1`, name: `${name} 1`, default: false }] : [] })
+  const MIB = 1048576, sleep = (ms) => new Promise((go) => { setTimeout(go, ms) }), V = (id, name, ...versions) => ({ id, name, ready: versions.length > 0, versions: versions.map(([v, said, standard], n) => ({ id: v, name: said, default: !n, ...(standard && { standard }) })) })
+  // Names as the real server has them: several versions may share one, then the standard tells them apart
+  const THERE = [V('python', 'Python', ['3.14', 'Python 3.14'], ['pypy3.12', 'PyPy 3.12']), V('js', 'JavaScript', ['24', 'Node.js 24'], ['22', 'Node.js 22']), V('java', 'Java', ['21', 'Java 21'], ['8', 'Java 8']),
+    V('cpp', 'C++', ...[[15, 23], [15, 20], [15, 17], [13, 23], [13, 20], [11, 17]].map(([gcc, std]) => [`gcc${gcc}-${std}`, `GCC ${gcc}`, `C++${std}`])), V('rust', 'Rust', ['2024', 'Rust 1.101', 'edition 2024'], ['2021', 'Rust 1.101', 'edition 2021']), V('csharp', 'C#', ['14', 'C# 14', '.NET 10'], ['13', 'C# 13', '.NET 10']), V('kotlin', 'Kotlin')]
   let play = {}, asked = []
+  // At 'go' in a list of events the server waits for the test, so that nothing depends on how busy this machine is
+  let gate = null, early = 0
+  const go = () => { if (gate) { const open = gate; gate = null; open() } else early++ }, waits = () => (early ? early-- : new Promise((ok) => { gate = ok }))
   const be = createServer(async (q, r) => {
     let body = ''
     for await (const x of q) body += x
     const cors = { 'Access-Control-Allow-Origin': q.headers.origin ?? '*', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': 'X-Client-Key, X-Player, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, DELETE' }
     if (q.method === 'OPTIONS') { r.writeHead(204, cors); return r.end() }
     const json = (status, data) => { r.writeHead(status, { ...cors, 'Content-Type': 'application/json' }); r.end(JSON.stringify(data)) }
-    if (/languages$/.test(q.url)) return json(200, { status: true, data: { ready: true, languages: [V('python', 'Python'), V('js', 'Node'), V('java', 'Java'), V('cpp', 'C++'), V('rust', 'Rust'), V('kotlin', 'Kotlin', false)], queue: { waiting: 1, running: 1, slots: 2 } } })
+    if (/languages$/.test(q.url)) return json(200, { status: true, data: { ready: true, languages: THERE, queue: { waiting: 1, running: 1, slots: 2 } } })
     if (q.method === 'DELETE') { asked.push('stop'); return json(200, { status: true, data: {} }) }
     if (/runs$/.test(q.url)) { asked.push(JSON.parse(body)); return play.refuse ? json(503, { status: false, ...play.refuse }) : json(202, { status: true, data: { id: 'R'.repeat(22), position: 2, estimateMs: 7000 } }) }
     const after = +new URL(q.url, 'http://x').searchParams.get('after') || 0
     r.writeHead(200, { ...cors, 'Content-Type': 'text/event-stream' })
     for (const e of play.events((play.turn = (play.turn ?? 0) + 1))) {
       if (e === 'cut') { await sleep(40); return r.destroy() }
+      if (e === 'go') { await waits(); continue }
       if (typeof e === 'number') { await sleep(e); continue }
       const { seq, ...data } = e
       if (!seq || seq > after) r.write(`${seq ? `id: ${seq}\n` : ''}data: ${JSON.stringify(data)}\n\n`)
@@ -236,32 +243,33 @@ if (due('server')) {
   }).listen(PORT)
   const tests = testsOf(p, 'submit'), out = (n, more) => ({ n, name: tests[n].name, group: tests[n].group, status: 'right', ms: 3 + n, memory: (4 + n) * MIB, limit: 1000, ...more })
   const one = (from, n, more) => ({ seq: from + n, type: 'test', ...out(n, more) })
-  const end = (more) => ({ seq: 9000, type: 'done', kind: 'submit', lang: 'rust', version: 'rust-2', verdict: 'accepted', passed: total, total, ms: 740, memory: 31 * MIB, compileMs: 1500, stopped: false, tests: tests.map((_, n) => out(n, n === 12 ? { ms: 740, memory: 31 * MIB } : {})), ...more })
+  const end = (more) => ({ seq: 9000, type: 'done', kind: 'submit', lang: 'rust', version: '2024', verdict: 'accepted', passed: total, total, ms: 740, memory: 31 * MIB, compileMs: 1500, stopped: false, tests: tests.map((_, n) => out(n, n === 12 ? { ms: 740, memory: 31 * MIB } : {})), ...more })
   const page = await open({ played: true }), pick = async (label, name) => { await page.getByRole('combobox', { name: label, exact: true }).click(); await page.waitForTimeout(150); const item = page.locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: name }).first(), off = await item.evaluate((el) => el.classList.contains('ant-select-item-option-disabled')); if (off) await page.keyboard.press('Escape'); else await item.click(); return !off }
   const where = () => page.locator('.alg-where').textContent(), until = (look) => page.waitForFunction(([t]) => new RegExp(t).test(document.querySelector('.alg-status').textContent), [look], { timeout: 8000, polling: 30 }).then(() => true, () => false)
   await page.getByRole('combobox', { name: 'Version' }).waitFor()
   say(/Run works in your browser, Submit on our server/.test(await where()), `JavaScript: ${await where()}`)
   say(!await pick('Language', /^Kotlin/) && await pick('Language', /^Rust$/) && /our server, in a room of its own/.test(await where()) && page.url().includes('lang=rust'), `a language the server has can be chosen, one it lacks can not: ${await where()}`)
-  await pick('Version', 'Rust 1'); await page.reload(); await page.getByRole('combobox', { name: 'Version' }).waitFor()
-  say(/Rust 1/.test(await page.locator('.alg-version').innerText()), 'the version is remembered, and an address with a language of the server opens it')
+  await pick('Version', 'Edition 2021, Rust 1.101'); await page.reload(); await page.getByRole('combobox', { name: 'Version' }).waitFor()
+  say(/^Edition 2021/.test(await page.locator('.alg-version').innerText()), `the version is remembered, and an address with a language of the server opens it: ${await page.locator('.alg-version').innerText()}`)
   await page.code.fill('struct Solution;'); const editor = await page.box('.alg-editor')
-  play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 500, { type: 'queued', position: 1, estimateMs: 900 }, 400, { seq: 1, type: 'compiling', total }, 400, one(10, 0), 150, one(10, 1), 150, one(10, 2), 150, one(10, 3, { status: 'slow', ms: 1000 }), 500, 'cut'] }
-  const second = [one(10, 4), 400, ...tests.slice(5).map((_, i) => one(10, i + 5)), 60, end({ verdict: 'time', passed: total - 1, tests: tests.map((_, n) => out(n, n === 3 ? { status: 'slow', ms: 1000, fault: { fault: 'slow' } } : n === 12 ? { memory: 31 * MIB } : {})) }), 20, { type: 'saved', id: 'K1' }], first = play.events()
+  play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 'go', { type: 'queued', position: 1, estimateMs: 900 }, 'go', { seq: 1, type: 'compiling', total }, 'go', one(10, 0), one(10, 1), one(10, 2), 'go', one(10, 3, { status: 'slow', ms: 1000 }), 'go', 'cut'] }
+  const second = ['go', one(10, 4), 100, ...tests.slice(5).map((_, i) => one(10, i + 5)), 60, end({ verdict: 'time', passed: total - 1, tests: tests.map((_, n) => out(n, n === 3 ? { status: 'slow', ms: 1000, fault: { fault: 'slow' } } : n === 12 ? { memory: 31 * MIB } : {})) }), 20, { type: 'saved', id: 'K1' }], first = play.events()
   play.events = (turn) => (turn === 1 ? first : second)
   await page.press('Submit')
-  say(await until('Waiting in line You are 2nd, about 7 seconds') && await page.locator('.alg-sign[data-now]').count() === 0, 'the place in the line, with the time it may take'); await page.shot('server-line')
-  say(await until('Waiting in line You are next, about 1 second$') && await until('^Compiling'), 'then next, then compiling')
-  say(await until('^Running Test 4 of'), 'then test by test'); await page.shot('server-running')
-  say(await until('Connecting again'), 'a connection that breaks is said'); say(await page.locator('.alg-cells > i[data-status=right]').count() === 3 && await page.locator('.alg-cells > i[data-status=slow]').count() === 1, 'what has come so far stays')
+  say(await until('Waiting in line You are 2nd, about 7 seconds') && await page.locator('.alg-sign[data-now]').count() === 0, 'the place in the line, with the time it may take'); await page.shot('server-line'); go()
+  const nextUp = await until('Waiting in line You are next, about 1 second$'); go()
+  say(nextUp && await until('^Compiling'), 'then next, then compiling'); go()
+  say(await until('^Running Test 4 of'), 'then test by test'); await page.shot('server-running'); go(); await until('^Running Test 5 of'); go()
+  say(await until('Connecting again'), 'a connection that breaks is said'); say(await page.locator('.alg-cells > i[data-status=right]').count() === 3 && await page.locator('.alg-cells > i[data-status=slow]').count() === 1, 'what has come so far stays'); go()
   say(await page.ends('Time limit exceeded 18 of 19') && JSON.stringify(await page.box('.alg-editor')) === JSON.stringify(editor), `and it goes on to its end, nothing has moved: ${await page.status.textContent()}`)
   const meters = (await page.locator('.alg-meter').allInnerTexts()).map((x) => x.replace(/\s+/g, ' '))
   say(/^Time over 1 s$/.test(meters[0]) && /^Memory 31 of 256 MB$/.test(meters[1]) && await page.locator('.alg-meter[data-full]').count() === 1, `time and memory against their limits: ${meters.join(', ')}`); await page.shot('server-time')
   const sent = asked.find((x) => x.slug)
-  say(sent.lang === 'rust' && sent.version === 'rust-1' && sent.kind === 'submit' && sent.code === 'struct Solution;' && !sent.open, `the order: ${JSON.stringify(sent)}`)
+  say(sent.lang === 'rust' && sent.version === '2021' && sent.kind === 'submit' && sent.code === 'struct Solution;' && !sent.open, `the order: ${JSON.stringify(sent)}`)
   // It begins anew there
-  play = { events: () => [{ seq: 1, type: 'compiling', total }, 60, one(10, 0), one(10, 1), one(10, 2), 300, { type: 'queued', position: 1, estimateMs: 2000, again: true }, 300, { seq: 500, type: 'compiling', total, again: true }, 250, one(510, 0), 400, ...tests.slice(1).map((_, i) => one(510, i + 1)), end()] }
-  await page.press('Submit'); await until('^Running Test 4')
-  say(await until('Waiting in line You are next') && await page.locator('.alg-cells > i[data-status]:not([data-status=now])').count() === 0, 'when it begins anew, the marks begin anew too')
+  play = { events: () => [{ seq: 1, type: 'compiling', total }, 60, one(10, 0), one(10, 1), one(10, 2), 'go', { type: 'queued', position: 1, estimateMs: 2000, again: true }, 'go', { seq: 500, type: 'compiling', total, again: true }, 250, one(510, 0), 400, ...tests.slice(1).map((_, i) => one(510, i + 1)), end()] }
+  await page.press('Submit'); await until('^Running Test 4'); go()
+  say(await until('Waiting in line You are next') && await page.locator('.alg-cells > i[data-status]:not([data-status=now])').count() === 0, 'when it begins anew, the marks begin anew too'); go()
   say(await page.ends(`Accepted All ${total}`), `and it comes to a good end: ${await page.status.textContent()}`); await page.shot('server-accepted')
   // What a compiler says
   const TEXT = "error[E0308]: mismatched types\n --> src/main.rs:4:9\n  |\n4 |         vec![0, \"one\"]\n  |                 ^^^^^ expected `i64`, found `&str`\n\nerror: aborting due to 1 previous error"
@@ -287,14 +295,24 @@ if (due('server')) {
   await pick('Language', /^Rust$/); await page.press('Submit'); await until('Waiting in line'); await page.press('Stop'); await page.waitForTimeout(300)
   say(asked.includes('stop') && /^Stopped/.test(await page.status.textContent()), 'Stop in the line gives the place away')
   await page.end('server')
-  // Language, version and three buttons on the narrowest phone, and the line there
+  // Language, version and three buttons on phones, with the longest names, and the line there
+  for (const w of [320, 360, 390]) for (const lang of ['js', 'python', 'cpp', 'rust', 'csharp']) {
+    const phone = await open({ played: true, w, h: 640, touch: true, path: at.replace('lang=js', `lang=${lang}`) })
+    await phone.getByRole('button', { name: 'Code', exact: true }).tap(); await phone.getByRole('combobox', { name: 'Version' }).waitFor()
+    const row = await phone.locator('.alg-panel > .alg-bar').evaluate((el) => [...el.querySelectorAll('.ant-select, button')].filter((x) => x.checkVisibility()).map((x) => { const r = x.getBoundingClientRect(), t = x.querySelector('.ant-select-content'); return { a: r.left, b: r.right, h: r.height, cut: t ? t.scrollWidth - t.clientWidth : 0, said: t?.innerText ?? '' } }))
+    say(row.length === 5 && row.every(({ a, b, h, cut }, i) => a >= 0 && b <= w && h >= 43.5 && cut <= 0 && (!i || a >= row[i - 1].b - 0.5)), `${w} px, ${row[0].said} ${row[1].said}: nothing lies on anything, nothing is cut: ${row.map(({ a, b }) => `${Math.round(a)}–${Math.round(b)}`).join(' ')}`)
+    if (lang === 'cpp') {
+      await phone.getByRole('combobox', { name: 'Version' }).tap(); await phone.waitForTimeout(200)
+      const names = await phone.locator('.ant-select-dropdown:visible .ant-select-item-option').allInnerTexts()
+      say(names.length === 6 && new Set(names).size === 6 && names.every((x) => /^C\+\+\d+, GCC \d+$/.test(x)), `each version has a name of its own: ${names.join(' | ')}`)
+    }
+    await phone.end(`the bar at ${w}`)
+  }
   for (const w of [320, 390]) {
     const phone = await open({ played: true, w, h: w === 320 ? 568 : 844, touch: true, path: at.replace('lang=js', 'lang=cpp') })
     await phone.getByRole('button', { name: 'Code', exact: true }).tap(); await phone.getByRole('combobox', { name: 'Version' }).waitFor()
-    const row = await phone.locator('.alg-bar').evaluate((el) => [...el.querySelectorAll('.ant-select, button')].filter((x) => x.checkVisibility()).map((x) => x.getBoundingClientRect()).map((r) => [Math.round(r.left), Math.round(r.right), Math.round(r.height)]))
-    say(row.length >= 4 && row.every(([a, b, h], i) => a >= 0 && b <= w && h >= 43.5 && (!i || a >= row[i - 1][1] || i === 0)), `${w} px: language, version and buttons beside each other: ${row.map(([a, b]) => `${a}–${b}`).join(' ')}`)
-    play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 900, { seq: 1, type: 'compiling', total }, 200, end({ lang: 'cpp', verdict: 'wrong', passed: 2, tests: tests.map((_, n) => out(n, n === 1 ? { status: 'wrong', got: [0, 1] } : {})) })] }
-    await phone.code.fill('// 1'); await phone.press('Submit'); await phone.waitForFunction(() => /Waiting in line/.test(document.querySelector('.alg-status').textContent)); await phone.shot(`server-line-${w}`)
+    play = { events: () => [{ type: 'queued', position: 2, estimateMs: 7000 }, 'go', { seq: 1, type: 'compiling', total }, 100, end({ lang: 'cpp', verdict: 'wrong', passed: 2, tests: tests.map((_, n) => out(n, n === 1 ? { status: 'wrong', got: [0, 1] } : {})) })] }
+    await phone.code.fill('// 1'); await phone.code.blur(); await phone.press('Submit'); await phone.waitForFunction(() => /Waiting in line/.test(document.querySelector('.alg-status').textContent)); await phone.shot(`server-line-${w}`); go()
     say(await phone.ends('Wrong answer') && await phone.locator('.alg-meter').count() === 2 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} px: ${await phone.status.textContent()}`); await phone.shot(`server-result-${w}`)
     await phone.end(`server on a phone of ${w}`)
   }
