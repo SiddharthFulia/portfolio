@@ -83,7 +83,7 @@ export default {
   examples: [
     { in: { root: [0, 0, 0, 0, 6, 4, 0, 5, 1, null, null, null, null, 2, 3] }, out: 3, why: 'From left to right hang 5, 1, 6, 4, 2, 3. Turn the rod with 5 and 1, the one with 4 and the uppermost one. Then it is 2, 3, 4, 1, 5, 6, and only 1 comes after three larger figures.' },
     { in: { root: [0, 2, 1] }, out: 0, why: 'One turn, and the figures hang in order.' },
-    { in: { root: [0, 0, 2, 1, 3] }, out: 1, why: 'The 2 can hang before or after 1 and 3, but never between them. One pair stays wrong either way.' },
+    { in: { root: [0, 2, 0, null, null, 4, 0, null, null, 1, 3] }, out: 1, why: 'The rod with the 4 is turned, and 1, 3, 4 hang in order. The 2 can only come before or after these three. Before them one pair is wrong, 2 and 1.' },
   ],
   limits: [
     { is: '1 to 50,000 figures, and so up to 99,999 nodes', so: 'With up to 49,999 rods nobody can try out all ways to turn them. And comparing every figure with every other one takes over a billion steps.' },
