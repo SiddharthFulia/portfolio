@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { addLines, followLog, nowSays } from '../src/components/order/log.js'
-import { addOne, addPage, applyFrame, dayStart, isIdle, isLong, numberOf, outOrder, overall, pressSays, short, span, standing, timesOf, wayOf, whoSays } from '../src/components/settings/queues/say.js'
+import { addOne, addPage, applyFrame, brokerSays, dayStart, fits, isIdle, isLong, numberOf, outOrder, overall, pressSays, short, span, standing, timesOf, wayOf, whoSays } from '../src/components/settings/queues/say.js'
 
 const NOW = new Date(2027, 0, 2, 15, 0).getTime(), MIN = 60_000, ago = (ms) => new Date(NOW - ms).toISOString()
 const line = (more) => ({ queue: 'image', label: 'Pictures', where: 'PC', kind: 'picture', waiting: 0, working: 0, finishedToday: 0, failedToday: 0, typicalMs: 60_000, oldestAt: null, ...more })
@@ -37,6 +37,14 @@ test('the PC is on, but one of its programs isn\'t running', () => {
   assert.equal(standing(l, NOW, pc).word, 'Waits for its program'); assert.equal(standing({ ...l, queue: 'video', kind: 'video' }, NOW, pc).word, 'Waiting'); assert.match(standing({ ...l, oldestAt: ago(11 * MIN) }, NOW, pc).why, /the program for this isn't running\.$/)
   assert.match(whoSays(l, pc, NOW), /it is on, but the program for this isn't running$/); assert.deepEqual([overall([l], NOW, pc)].map((o) => [o.tone, o.head, o.text]), [['slow', 'A program isn\'t running', '1 job waits for it.']])
   assert.equal(overall([l], NOW, { on: false }).head, 'The PC is off', 'also before it is stuck'); assert.equal(standing({ ...l, where: 'server' }, NOW, pc).word, 'Waiting')
+})
+test('the small print of a line and of a log', () => {
+  assert.equal(standing(line({ working: 1, places: 3, waiting: 1, oldestAt: ago(MIN) }), NOW).word, 'At work'); assert.equal(standing(line({ working: 3, places: 3 }), NOW).word, 'At work', 'nobody waits for a place')
+  assert.equal(brokerSays({ ready: 3, unacked: 1, total: 4 }), 'The broker counts 3 ready and 1 unacknowledged, 4 in total.'); assert.equal(brokerSays(null), null)
+  assert.equal(outOrder(msg(1, { state: 'processing' }), NOW).ok, 'Stop it'); assert.equal(outOrder(msg(1), NOW).ok, 'Take it out')
+  assert.equal(fits(msg(1), { q: '41' }), true); assert.equal(fits(msg(1), { q: '1' }), false, 'the beginning of a number, as the server looks for it')
+  assert.equal(nowSays('queued', [{ n: 2, step: 'line', before: 0 }]).word, 'Waiting in line'); assert.equal(nowSays('processing', [{ n: 4, step: 'work', part: 1 }]).word, 'Being made')
+  assert.deepEqual(addLines([{ n: 1 }, { n: 4 }], [{ n: 2 }]).map((l) => l.n), [1, 2, 4])
 })
 test('a long number is shown by its end', () => { assert.equal(numberOf('41899'), 'Number 41899'); assert.equal(numberOf('mesh_1798837813855_e50f11c6'), 'Number …e50f11c6') })
 test('who works there is never "nobody" for the PC', () => {

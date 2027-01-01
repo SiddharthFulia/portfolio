@@ -23,4 +23,4 @@ export function statesOf(data) {
 
 export const IDLE = 'My PC is on, but the program for this isn\'t running'
 /** A sentence that begins with "My PC is off", for the case that only the program is missing. */
-export const offWords = (text, pcOn) => (!pcOn || typeof text !== 'string' ? text : text.replace(/^My PC is off( right now)?/, IDLE).replace(/when (the|my) PC is back/, 'when it runs again').replace(/when my PC is on/, 'when its program runs'))
+export const offWords = (text, pcOn) => (!pcOn || typeof text !== 'string' ? text : text.replace(/^My PC is off( right now)?/, IDLE).replace(/when (the|my) PC is back/, 'when it runs again'))
