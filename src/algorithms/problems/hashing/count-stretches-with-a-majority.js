@@ -214,7 +214,7 @@ long long firmSections(const vector<int>& shirts) {
         python: `
 def firm_sections(shirts):
     n, sections = len(shirts), 0                   #@ begin
-    for club in set(shirts):
+    for club in dict.fromkeys(shirts):             # each club once, in the order of the line
         many = [0] * (2 * n + 1)                   #@ club
         balance, lower = n, 0                      #@ club
         many[balance] = 1                          #@ club
@@ -259,7 +259,7 @@ class Solution {
   static long firmSections(int[] shirts) {
     int n = shirts.length;                         //@ begin
     long sections = 0;                             //@ begin
-    Set<Integer> clubs = new HashSet<>();          //@ begin
+    Set<Integer> clubs = new LinkedHashSet<>();    //@ begin
     for (int shirt : shirts) clubs.add(shirt);     //@ begin
     for (int club : clubs) {
       int[] many = new int[2 * n + 1];             //@ club
@@ -289,8 +289,9 @@ using namespace std;
 long long firmSections(const vector<int>& shirts) {
   int n = shirts.size();                           //@ begin
   long long sections = 0;                          //@ begin
-  unordered_set<int> clubs(shirts.begin(), shirts.end());  //@ begin
-  for (int club : clubs) {
+  unordered_set<int> done;                         //@ begin
+  for (int club : shirts) {
+    if (!done.insert(club).second) continue;
     vector<int> many(2 * n + 1);                   //@ club
     int balance = n, lower = 0;                    //@ club
     many[balance] = 1;                             //@ club
