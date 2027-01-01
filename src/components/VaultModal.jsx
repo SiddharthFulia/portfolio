@@ -7,6 +7,19 @@ import { useEffect, useRef, useState } from "react";
 import { Modal, Input } from "antd";
 import { LockOutlined, EyeOutlined, EyeInvisibleOutlined } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
+import { Button } from "./ui";
+
+/** The sign above every question for the password. */
+export const VaultLock = () => (
+  <div aria-hidden className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl text-xl ring-1"
+    style={{
+      background: 'color-mix(in srgb, var(--fuchsia) 14%, transparent)',
+      color: 'var(--fuchsia)',
+      '--tw-ring-color': 'color-mix(in srgb, var(--fuchsia) 40%, transparent)',
+    }}>
+    <LockOutlined />
+  </div>
+);
 
 export default function VaultModal() {
   const { loginModalOpen, closeLoginModal, login } = useVault();
@@ -23,7 +36,7 @@ export default function VaultModal() {
   const close = () => { reset(); closeLoginModal(); };
 
   // A <dialog> that is open lies above the whole page: then the box stands in it, or nobody could
-  // see or press it. Escape closes the box alone, not what is below it.
+  // see or press it. Escape closes the box alone, not what is below it. Back closes it with its page.
   const holder = useRef(null), wasOpen = useRef(false), closes = useRef(close);
   closes.current = close;
   if (loginModalOpen && !wasOpen.current) holder.current = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
@@ -32,9 +45,11 @@ export default function VaultModal() {
     if (!loginModalOpen) return undefined;
     const key = (e) => { if (e.key === "Escape") e.preventDefault(); }; // the box hears it itself
     const back = (e) => { e.preventDefault(); e.stopPropagation(); closes.current(); }; // the same on a phone: its Back
+    const left = () => closes.current();
     document.addEventListener("keydown", key, true);
     document.addEventListener("cancel", back, true);
-    return () => { document.removeEventListener("keydown", key, true); document.removeEventListener("cancel", back, true); };
+    window.addEventListener("popstate", left);
+    return () => { document.removeEventListener("keydown", key, true); document.removeEventListener("cancel", back, true); window.removeEventListener("popstate", left); };
   }, [loginModalOpen]);
 
   const submit = async () => {
@@ -60,21 +75,15 @@ export default function VaultModal() {
       footer={null}
       centered
       width={420}
+      className="[&_.ant-modal-close]:!end-2 [&_.ant-modal-close]:!top-2 [&_.ant-modal-close]:!size-11"
       destroyOnHidden
       mask={{ closable: !submitting }}
     >
       <div className="text-center pt-3 pb-1">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl ring-1 text-xl mb-3"
-          style={{
-            background: 'color-mix(in srgb, var(--fuchsia) 14%, transparent)',
-            color: 'var(--fuchsia)',
-            '--tw-ring-color': 'color-mix(in srgb, var(--fuchsia) 40%, transparent)',
-          }}>
-          <LockOutlined />
-        </div>
+        <VaultLock />
         <h3 className="text-lg font-semibold text-ink-1">Unlock the Vault</h3>
         <p className="mt-1 text-xs text-ink-2">
-          Required for create / edit / delete actions across the site.
+          For everything that only I may see, change or delete.
         </p>
       </div>
 
@@ -82,6 +91,7 @@ export default function VaultModal() {
         <Input.Password
           autoFocus
           size="large"
+          className="min-h-12"
           placeholder="Vault password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -91,16 +101,11 @@ export default function VaultModal() {
           visibilityToggle={{ visible: showPw, onVisibleChange: setShowPw }}
         />
         {err && <p role="alert" className="mo-nudge text-xs text-rose-brand">{err}</p>}
-        <button
-          onClick={submit}
-          disabled={!password || submitting}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] rounded-xl font-bold text-sm transition-opacity hover:opacity-90 disabled:opacity-40"
-          style={{ background: 'var(--fuchsia)', color: 'var(--surface-1)' }}
-        >
-          {submitting ? "Unlocking…" : "Unlock"}
-        </button>
+        <Button variant="accent" size="large" block className="!min-h-12 !font-semibold" onClick={submit} disabled={!password} loading={submitting}>
+          Unlock
+        </Button>
         <p className="text-xs text-ink-3 text-center pt-1">
-          Token survives across sessions until you log out.
+          It stays open here until you log out.
         </p>
       </div>
     </Modal>
