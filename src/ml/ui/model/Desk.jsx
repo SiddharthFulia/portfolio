@@ -3,13 +3,13 @@
 // a slow one waits for the button, and the page says that the picture is the old one.
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Dices, RotateCcw, SlidersHorizontal, Play } from 'lucide-react'
+import { Dices, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import { still } from '../../../components/redesign/motion'
 import useMedia from '../../../hooks/useMedia'
 import { Stage } from '../../stage'
 import { useRead } from '../run/training'
-import Controls from './Controls'
+import Controls, { TrainOrStop } from './Controls'
 import Hold from './Hold'
 import Sets, { useData } from './Sets'
 import Sheet from './Sheet'
@@ -119,7 +119,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
           <div className="mlm-short">
             <Sets loaded={loaded} setup={setup} onChange={take} onDraw={draw} />
             <div className="mlm-short-go">
-              <Button variant={asked === null || (stale && !quick) ? 'primary' : 'secondary'} size="large" data-train icon={<Play size={17} aria-hidden />} onClick={press}>Train</Button>
+              <TrainOrStop run={t} fresh={asked === null || (stale && !quick)} onTrain={press} />
               {(model.params.length > 0 || model.ways.length > 1) && <Button size="large" icon={<SlidersHorizontal size={17} />} aria-haspopup="dialog" aria-expanded={open} onClick={openSheet}>Settings</Button>}
               <Button size="large" className="mlm-dice" icon={<Dices size={19} />} aria-label="Train with other random numbers" onClick={() => change({ seed: setup.seed + 1 }, true)} />
             </div>

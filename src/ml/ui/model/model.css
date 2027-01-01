@@ -85,6 +85,7 @@
 /* ── On a phone the settings are a sheet ── */
 .mlm-short { display: grid; gap: 12px; }
 .mlm-short-go > .ant-btn { flex: 1 1 auto; }
+.mlm-short-go > .ant-btn:is([data-train], [data-stop]) { flex-basis: 96px; min-width: 96px; } /* “Train” and “Stop” are as wide as each other, so nothing beside them moves */
 .mlm-sheet-room { position: fixed; inset: auto 0 0; z-index: 60; min-height: 0; background: none; overflow: visible; }
 .mlm-sheet { --side: 16px; display: grid; align-content: start; gap: 4px; max-height: min(56svh, 480px); padding: 6px var(--side) 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; background: rgb(var(--surface-1-c)); box-shadow: 0 -1px 0 var(--line-strong), 0 -24px 60px -20px rgb(0 0 0 / 0.55); outline: none; animation: mlm-up 280ms var(--ease-out); }
 .mlm-sheet .mlm-foot { bottom: 0; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgb(var(--surface-1-c)) 18px); box-shadow: none; }

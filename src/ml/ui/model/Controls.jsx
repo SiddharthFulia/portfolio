@@ -68,18 +68,22 @@ export function Params({ model, way, values, onChange, whole = true, most }) {
 }
 
 /** Train, or stop when it has gone on for a while. Amber only while there is something new to train. */
-export function Go({ run, onTrain, onSeed, seed, fresh = true, children = 'Train' }) {
+export function TrainOrStop({ run, onTrain, fresh = true, children = 'Train' }) {
   const state = useRead(run, (t) => t.state), [long, setLong] = useState(false)
   useEffect(() => {
     if (state !== 'running') { setLong(false); return undefined }
     const t = setTimeout(() => setLong(true), 700)
     return () => clearTimeout(t)
   }, [state])
+  return long
+    ? <Button size="large" data-stop icon={<Square size={15} aria-hidden />} onClick={() => run.stop()}>Stop</Button>
+    : <Button variant={fresh || state === 'idle' ? 'primary' : 'secondary'} size="large" data-train icon={<Play size={17} aria-hidden />} onClick={onTrain}>{children}</Button>
+}
+
+export function Go({ onSeed, seed, ...train }) {
   return (
     <div className="mlm-go">
-      {long
-        ? <Button size="large" data-stop icon={<Square size={15} aria-hidden />} onClick={() => run.stop()}>Stop</Button>
-        : <Button variant={fresh || state === 'idle' ? 'primary' : 'secondary'} size="large" data-train icon={<Play size={17} aria-hidden />} onClick={onTrain}>{children}</Button>}
+      <TrainOrStop {...train} />
       <Button size="large" className="mlm-dice" icon={<Dices size={19} />} aria-label={`Train with other random numbers, now ${seed}`} title="Other random numbers" onClick={onSeed} />
     </div>
   )
