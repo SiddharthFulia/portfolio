@@ -4,9 +4,30 @@
 import { chromium } from 'playwright'
 import { told } from '../../src/ml/stage/fmt.js'
 import { partsOf, rowsOf } from '../../src/ml/stage/tex.js'
+import { regions, trace } from '../../src/ml/stage/views/regions.js'
 import { serve } from './stage/serve.mjs'
 
 const PORT = Number(process.env.PORT || 4211), only = process.env.VIEWS?.split(',')
+
+// Borders between classes whose true course is known: straight scores must give straight lines, up to the frame. In cells of the field.
+function borders() {
+  let seed = 11; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }, w = 64, h = 48, out = { share: 0, labels: 0, open: 0 }
+  for (let t = 0; t < 60; t++) {
+    const S = Array.from({ length: 2 + (t % 4) }, () => { const u = rnd() * 6.283, a = Math.cos(u) * (1 + rnd()), b = Math.sin(u) * (1 + rnd()); return [a, b, -(a * (20 + 24 * rnd()) + b * (16 + 16 * rnd()))] })
+    const at = (x, y) => S.map((q) => q[0] * x + q[1] * y + q[2]), c = new Uint8Array(w * h), p = new Float32Array(w * h)
+    for (let i = 0; i < w * h; i++) { const z = at(i % w, Math.floor(i / w)), m = Math.max(...z); c[i] = z.indexOf(m); p[i] = 1 / z.reduce((a, v) => a + Math.exp(v - m), 0) }
+    for (const way of ['share', 'labels']) {
+      const points = [], g = { moveTo: (x, y) => points.push([x, y]), lineTo: (x, y) => points.push([x, y]) }
+      trace(g, regions(c, way === 'share' ? p : null, w, h, S.length).map((to) => ({ from: to, to })), 1, w, h, 0, 0, 1, 1, new Uint8Array(w * h))
+      for (const [x, y] of points) {
+        const z = at(x, y).map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), a = S[z[0][1]], b = S[z[1][1]], third = z[2] ? (z[0][0] - z[2][0]) / 2 : 99
+        if (third > 6) out[way] = Math.max(out[way], (z[0][0] - z[1][0]) / Math.hypot(a[0] - b[0], a[1] - b[1]))
+      }
+      if (way === 'share' && new Set(c).size > 1 && !points.some(([x, y]) => x < -0.45 || y < -0.45 || x > w - 0.55 || y > h - 0.55)) out.open++
+    }
+  }
+  return out
+}
 
 // Runs in the page: typed lists and NaN don't survive the way from here to there.
 const cases = () => {
@@ -151,8 +172,8 @@ try {
       const P = CanvasRenderingContext2D.prototype, real = P.fillText, clear = P.clearRect, TEXT = [['Hello', 'we', 'have', 'a', 'jacket', 'in', 'your', 'size'], ['win', 'a', 'holiday', 'in', 'the', 'mountains', 'now', 'free', 'reply', 'today'], ['see', 'you']]
       let line = [], most = 0
       P.clearRect = function (...a) { line = []; return clear.apply(this, a) }
-      P.fillText = function (t, x, y, ...rest) { const w = this.measureText(t).width; if (this.globalAlpha > 0.05) { for (const a of line) if (Math.abs(a[1] - y) < 8 && Math.abs(a[0] - x) < (a[2] + w) / 2) most++; line.push([x, y, w]) } return real.call(this, t, x, y, ...rest) }
-      for (let i = 0; i < 6; i++) { window.tell({ key: 'mixed', id: 'tokens', high: 200, view: { rows: [{ items: TEXT[i % 3].map((text) => ({ text, value: 0.5 })) }] } }); await new Promise((f) => setTimeout(f, 500)) }
+      P.fillText = function (t, x, y, ...rest) { const w = this.measureText(t).width, m = this.textAlign === 'left' ? x + w / 2 : x; if (this.globalAlpha > 0.02) { for (const a of line) if (Math.abs(a[1] - y) < 10 && Math.abs(a[0] - m) < (a[2] + w) / 2) most++; line.push([m, y, w]) } return real.call(this, t, x, y, ...rest) }
+      for (let i = 0; i < 6; i++) { window.tell({ key: 'mixed', id: 'tokens', high: 260, glide: 360, view: { rows: [0, 1, 2].slice(0, 2 + (i % 2)).map((r) => ({ label: r % 2 ? 'spam' : 'usual', items: TEXT[(i + r) % 3].map((text) => ({ text, value: 0.5 })) })) } }); await new Promise((f) => setTimeout(f, 600)) }
       P.fillText = real; P.clearRect = clear; return most
     })
     if (mixed) fail('tokens, another text', `${mixed} times a word lies on another`); else good++
@@ -160,6 +181,29 @@ try {
     const tiny = await page.evaluate(async () => { for (const [id, high] of [['plane', 30], ['series', 24], ['values', 20], ['flow', 30]]) { window.tell({ key: `low ${id}`, id, high, view: window.cases[id]?.[Object.keys(window.cases[id])[2]], frames: id === 'values' ? [{ step: 0, values: { loss: 1 } }, { step: 1, values: { loss: 2 } }] : undefined, at: 1 }); await new Promise((f) => setTimeout(f, 250)) } const films = ['Harbour at Midnight', 'The Long Winter', 'Two Left Shoes', 'Paper Moons'], out = []; for (const wide of [330, 480, 900]) { document.querySelector('#root').style.width = `${wide}px`; window.tell({ key: `films ${wide}`, id: 'matrix', high: 380, view: { rows: 4, cols: 4, values: [...Array(16).keys()], rowNames: films, colNames: films } }); await new Promise((f) => setTimeout(f, 500)); const p = document.querySelector('.mls-box').host.pane; out.push(...p.rowWords.flat(), ...p.colWords) } document.querySelector('#root').style.width = ''; return out.filter((t) => t.includes('…')) })
     if (tiny.length) fail('matrix, names', tiny.join(', ')); else good++
     check('low panels')
+    // Names of nodes that are all lit at once and stand close together: none lies on another, and each one speaks
+    const nodes = await page.evaluate(async () => {
+      const place = [[0, 8, 'x₁ = 0.5'], [0, 2, 'x₂ = −1'], [1, 10, 'w₁₁ = 1.1'], [1, 8.4, 'w₂₁ = 0.2'], [1, 7, 'b₁ = 0.3'], [1, 5, 'w₁₂ = −0.8'], [1, 2, 'w₂₂ = 1.3'], [1, 0.6, 'b₂ = 0.8'], [2, 8.4, 'a₁ = 0.85'], [2, 2, 'a₂ = 0.5'], [2.8, 8.4, 'h₁ = 0.691'], [2.8, 2, 'h₂ = 0.462'], [3.5, 10, 'v₁ = 0.4'], [3.5, 6, 'v₂ = 0.7'], [4.5, 5, 'ŷ = 0.9'], [5.4, 5, 'L = 0.98']], out = []
+      for (const wide of [250, 340, 720]) for (const lit of [['0', '2', '3', '8'], ['1', '6', '9', '11'], []]) {
+        document.querySelector('#root').style.width = `${wide}px`
+        window.tell({ key: `nodes ${wide} ${lit}`, id: 'graph', high: wide < 400 ? wide * 0.95 : 420, view: { nodes: place.map(([x, y, t], i) => ({ id: String(i), x, y, label: `${t}\n∂ 0.146` })), edges: [['0', '2', 1], ['0', '8', 1], ['8', '10', 1]], lit } })
+        await new Promise((f) => setTimeout(f, 500))
+        const { list, w, h } = document.querySelector('.mls-box').host.pane, box = list.filter((a) => a.lines).map((a) => ({ t: a.lines[0], x: a.x + a.side[0], y: a.y + a.side[1], w: a.wide, h: a.high }))
+        if (lit.some((i) => !list[i].lines)) out.push(`${wide}: a lit node is silent`)
+        for (const a of list) if (a.lines && Math.abs(a.side[0]) < a.wide / 2 && Math.abs(a.side[1]) < a.high / 2) out.push(`${wide}: ${a.lines[0]} lies on its own node`)
+        box.forEach((a, i) => { if (a.x - a.w / 2 < -0.5 || a.x + a.w / 2 > w + 0.5 || a.y - a.h / 2 < -0.5 || a.y + a.h / 2 > h + 0.5) out.push(`${wide}: ${a.t} outside`); box.slice(i + 1).forEach((b) => { const over = Math.min((a.w + b.w) / 2 - Math.abs(a.x - b.x), (a.h + b.h) / 2 - Math.abs(a.y - b.y)); if (over > 4) out.push(`${wide}: ${a.t} on ${b.t} by ${over.toFixed(0)}`) }) })
+      }
+      document.querySelector('#root').style.width = ''; return out
+    })
+    if (nodes.length) fail('graph, names of nodes', nodes.slice(0, 6).join(', ')); else good++
+    // Short signs in rows stand exactly below each other
+    const rows = await page.evaluate(async () => { window.tell({ key: 'signs', id: 'tokens', high: 260, view: { rows: ['5246625', '2211122', 'FFLLFFF'].map((t) => ({ label: t, items: [...t].map((text) => ({ text })) })) } }); await new Promise((f) => setTimeout(f, 400)); const c = document.querySelector('.mls-box').host.pane.chips.filter((q) => q.i >= 0); return c.every((q) => Math.abs(q.x - c.find((z) => z.i === q.i).x) < 0.5) })
+    if (!rows) fail('tokens', 'signs do not stand below each other'); else good++
+    const line = borders()
+    if (line.share > 0.25 || line.labels > 0.75 || line.open) fail('plane, borders of classes', JSON.stringify(line)); else good++
+    // Numbers of units are never cut, however narrow the layers stand
+    const units = await page.evaluate(async () => { const out = []; for (const wide of [250, 290, 340]) for (const sizes of [[64, 128, 64, 32, 10], [784, 1200, 1200, 256, 128, 10]]) { document.querySelector('#root').style.width = `${wide}px`; window.tell({ key: `units ${wide} ${sizes}`, id: 'net', high: 260, view: { layers: sizes.map((size, i) => ({ size, label: i ? `layer ${i}` : 'in', act: [1, 0.5, 0] })), weights: [] } }); await new Promise((f) => setTimeout(f, 400)); for (const l of document.querySelector('.mls-box').host.pane.layers) if (/…|^$/.test(l.count)) out.push(`${wide}: "${l.count}" for ${l.size}`) } document.querySelector('#root').style.width = ''; return out })
+    if (units.length) fail('net, numbers of units', units.join(', ')); else good++
     const layers = await page.evaluate(async () => { window.tell({ key: 'layers', id: 'net', high: 260, view: { layers: ['inputs', 'hidden layer 1', 'hidden layer 2', 'outputs'].map((label, i) => ({ label, size: 3 + i, act: [1, 2, 3] })), weights: [] } }); document.querySelector('#root').style.width = '330px'; await new Promise((f) => setTimeout(f, 700)); const names = document.querySelector('.mls-box').host.pane.layers.map((l) => l.name.join(' ')); document.querySelector('#root').style.width = ''; return names })
     same('the names of the layers on a phone', layers, ['inputs', 'hidden layer 1', 'hidden layer 2', 'outputs'])
     // A long run whose frames lie closer together at its end: the steps under the curves don't touch each other
