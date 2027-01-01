@@ -69,7 +69,7 @@ export default function AgentsTab() {
   useEffect(() => { try { sessionStorage.setItem(THREAD, JSON.stringify(messages)) } catch { /* the same */ } }, [messages])
   useEffect(() => () => stopper.current?.abort(), [])
   // The newest words stay in view, unless somebody has scrolled up to read.
-  useEffect(() => { const el = thread.current; if (el && stays.current) el.scrollTop = el.scrollHeight }, [messages])
+  useEffect(() => { const el = thread.current; if (el && messages.length && stays.current) el.scrollTop = el.scrollHeight }, [messages])
   const scrolled = ({ currentTarget: el }) => { stays.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 }
 
   const send = async (raw) => {

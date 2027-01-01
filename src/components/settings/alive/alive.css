@@ -1,4 +1,5 @@
 /* Settings → Keep-alive. The rest is from the house: house.css, parts.css, table.css. */
+@media (max-width: 359px) { .ka-lead .hs-icon { order: 0; } .ka-lead .hs-top > .ant-btn:not(.hs-icon) { order: 1; width: 100%; } }
 .ka-word { font-size: clamp(2.5rem, 5vw, 3.5rem); font-weight: 300; line-height: 1.05; letter-spacing: -0.05em; text-wrap: balance; }
 .ka-word[data-bad] { color: var(--pt-bad); }
 .ka-last > p:first-child { max-width: 58ch; font-size: 0.9375rem; line-height: 1.6; color: rgb(var(--ink-2-c)); text-wrap: pretty; }

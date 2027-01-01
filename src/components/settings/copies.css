@@ -1,5 +1,5 @@
 /* Settings → Visualize, the copied code of the Lab. */
-.lc h3 { margin-right: auto; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; }
+.lc h3 { flex: 1 1 0; min-width: min(13rem, 100% - 64px); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; }
 .lc h4 { font-size: 0.9375rem; font-weight: 600; }
 .lc .hs-facts dd { text-align: right; }
 .lc-lists { display: grid; gap: 30px clamp(32px, 5vw, 68px); margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }

@@ -61,7 +61,7 @@ export default function KeepAliveTab() {
   const runs = now?.history ?? [], last = runs[0], listens = !!now?.consumerStarted
   return (
     <div className="hs">
-      <section aria-label="Keep-alive" className="hs-panel hs-lead">
+      <section aria-label="Keep-alive" className="hs-panel hs-lead ka-lead">
         <div className="hs-top">
           <h2 className="text-h3 text-ink-1">Keep-alive</h2>
           <Button variant="primary" className="!min-h-[44px]" loading={sending} onClick={send}>Send one now</Button>
@@ -78,7 +78,7 @@ export default function KeepAliveTab() {
               </dl>
             </div>
             <div className="ka-last">
-              <p>{listens ? 'A message goes through the queue. Whoever listens there calls the server twice and writes down what came back.' : 'The program that takes the messages out of the queue isn\'t there. What is sent now waits for it.'}</p>
+              <p>{listens ? 'A message goes through the queue. Whoever listens there calls the server twice and writes down what came back.' : 'The program that takes the messages out of the queue isn\'t there.'}</p>
               {!listens && now.lastError && <p className="ka-why">{plain(now.lastError)}</p>}
               {last ? <><h3>The last one</h3><Probes of={last.probes} /></> : <p className="hs-none">Nothing has been sent yet.</p>}
             </div>
@@ -87,7 +87,7 @@ export default function KeepAliveTab() {
         {now && <Stale error={failed} />}
       </section>
       {runs.length > 0 && (
-        <Box title="The last runs" note={`${count(runs.length, 'run', 'runs')}, the newest first`}>
+        <Box title="The last runs" note={count(runs.length, 'run', 'runs')}>
           <Table label="The last runs" columns={COLUMNS} rows={runs} id={keyOf} open={more} start={['startedAt', 'desc']} first={8} tall={520} />
         </Box>
       )}

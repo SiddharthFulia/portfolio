@@ -7,6 +7,7 @@
 .or-top p { margin-top: 2px; font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 
 .or-thread { overflow-y: auto; overscroll-behavior: auto; min-height: clamp(300px, 44vh, 460px); max-height: clamp(360px, 62dvh, 720px); padding: 10px var(--hs-pad) 22px; border-top: 1px solid var(--line); }
+.or-talk:not([data-begun]) .or-thread { max-height: none; } /* the start is always seen in one piece */
 .or-thread:focus-visible { outline-offset: -3px; }
 .or-begin { display: grid; align-content: center; gap: 22px; max-width: 760px; min-height: clamp(280px, 42vh, 430px); margin-inline: auto; }
 .or-begin .hs-state-head { font-size: clamp(1.625rem, 3.4vw, 2.375rem); font-weight: 300; letter-spacing: -0.035em; }
