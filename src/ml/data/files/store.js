@@ -34,7 +34,7 @@ async function openFile() {
       return {
         folder, name,
         write(bytes) { let n = 0; try { n = to.write(bytes, { at: size }) } catch { /* full */ } if (n !== bytes.length) throw full(); size += n },
-        async done() { to.flush(); to.close(); return handle.getFile() },
+        async done() { to.flush(); to.close(); return Object.assign(await handle.getFile(), { again: () => handle.getFile() }) },
         async drop() { try { to.close() } catch { /* it is closed */ } await gone() },
       }
     } catch (e) { free(); throw e }

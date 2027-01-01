@@ -3,9 +3,16 @@ import { friendly } from '../limits.js'
 
 export const MB = 1048576
 export const lost = (e) => (e?.friendly || e?.code === 'stopped' ? e : Object.assign(friendly('The file can\'t be read any more. It was changed, moved or taken away since it was chosen. Please choose it again.', 'FILE'), { cause: e }))
-/** A computer with a lot to do can fail to read a file for a moment: it is tried four times within a second before the file counts as gone. */
+/**
+ * A computer with a lot to do can fail to read a file for a moment: it is tried four times within a second before the file counts as gone.
+ * A browser never reads a file again whose date has moved since it was opened, even if nothing else is different. A text of store.js can be opened anew (`again`), a file of the visitor can't.
+ */
 export async function bytesOf(blob, from, to) {
-  for (let wait = 50; ; wait *= 4) try { return new Uint8Array(await blob.slice(from, to).arrayBuffer()) } catch (e) { if (wait > 800) throw lost(e); await new Promise((go) => setTimeout(go, wait)) }
+  for (let wait = 50; ; wait *= 4) try { return new Uint8Array(await (blob.fresh ?? blob).slice(from, to).arrayBuffer()) } catch (e) {
+    if (wait > 800) throw lost(e)
+    await new Promise((go) => setTimeout(go, wait))
+    if (blob.again) blob.fresh = await blob.again().catch(() => null)
+  }
 }
 export const damaged = (what = 'packed file') => friendly(`This ${what} is damaged or not complete. Try to get it once more.`, 'DAMAGED')
 /** What a wrong byte does to a reader: it looks for something outside of the file. */

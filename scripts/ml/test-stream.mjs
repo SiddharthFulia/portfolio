@@ -267,6 +267,8 @@ await part('source', async () => {
   const now = (k) => k % 7 === 3 || k % 7 === 4, moody = disk({ fail: now })                       // a computer with too much to do: two reads in a row fail, then it goes on
   ok('a file that can\'t be read for a moment', diff({ ...await survey(moody), seconds: 0 }, { ...seen, seconds: 0 }) === null && moody.reads > 4, moody.reads)
   ok('… and the same model', same2(await walk(runStream(model, await openFile(disk({ fail: now }), small), options))))
+  const stale = Object.assign(disk({ fail: (k) => k > 1 }), { again: async () => { opened++; return disk() } }); let opened = 0       // the date of the file moved after two reads: only opening it anew helps, and once is enough
+  ok('a text in the store whose date has moved is opened anew', diff({ ...await survey(stale), seconds: 0 }, { ...seen, seconds: 0 }) === null && opened === 1, opened)
   const shaky = disk({ fail: (k) => k >= 20 }), source = await openFile(shaky, { ...small, survey: seen })
   const broken = await walk(runStream(model, source, options)).then(() => null, (e) => e)
   ok('a file that goes away in the training', broken?.friendly && /choose it again/.test(broken.message) && broken.paused?.keep, said(broken))
