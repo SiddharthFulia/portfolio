@@ -19,6 +19,7 @@ import { MODELS } from '../../list.js'
 import { dropRun, keptRuns } from '../run/kept.js'
 import { openDataset } from './datasets.js'
 import { many, PLACE, rows, size, when } from './fmt.js'
+import { percent } from '../parts/percent.js'
 import Trouble from './Trouble.jsx'
 import './flow.css'
 
@@ -35,7 +36,7 @@ function scoreOf({ scores }) {
   const of = scores?.test ?? scores?.train, key = Object.keys(SCORES).find((k) => Number.isFinite(of?.[k])) ?? Object.keys(of ?? {}).find((k) => Number.isFinite(of[k]))
   if (!key) return null
   const { label = key, form } = SCORES[key] ?? {}, v = of[key]
-  return { label, text: form === 'percent' ? `${(v * 100).toFixed(1)} %` : String(Number(v.toPrecision(3))) }
+  return { label, text: form === 'percent' ? percent(v) : String(Number(v.toPrecision(3))) }
 }
 const STATE = {
   queued: (r) => ['warm', r.position === 1 ? 'Next in the line' : `Place ${rows(r.position || 1)} in the line`],
