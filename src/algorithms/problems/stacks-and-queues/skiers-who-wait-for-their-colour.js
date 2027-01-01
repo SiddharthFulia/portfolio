@@ -31,7 +31,7 @@ export default {
     { in: { skiers: 'RRBRB', gondolas: 'BRBBRR' }, out: 2, why: 'Three gondolas leave: blue, red, blue. Then a blue one comes, but only two skiers for red are left. It never leaves, so the two red ones behind it never come.' },
     { in: { skiers: 'RBR', gondolas: 'RR' }, out: 1, why: 'Both gondolas leave. The skier for blue stays behind, because no more gondolas come.' },
     { in: { skiers: 'BB', gondolas: 'RBB' }, out: 2, why: 'Nobody wants the first gondola. It blocks the platform, and nobody gets a ride.' },
-    { in: { skiers: 'RBB', gondolas: 'BRBR' }, out: 0, why: 'Everybody finds a gondola. One gondola is left over, and that does not matter.' },
+    { in: { skiers: 'RBB', gondolas: 'BBRB' }, out: 0, why: 'Everybody finds a gondola. One gondola is left over, and that does not matter.' },
   ],
   limits: [
     { is: '1 to 200,000 skiers', so: 'The queue can be passed through once for each gondola. In the worst case that makes 10 billion steps.' },
