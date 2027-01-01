@@ -17,6 +17,9 @@
 //          kind  =  an answer as JSON             ~  the name of an argument that has changed
 //                !  <deep|memory|error|compile|missing> <line or 0> <JSON text>
 //          A ! before "ready" says that no test can be tried.
+// end      A C or C++ program that fell says so with a ! first and then ends by itself with
+//          FELL. So whoever gives it the next test at that moment finds it gone: that test
+//          has not begun, and a new process takes it. Any other end belongs to the test at work.
 //
 // Every program is one file, and the visitor's first line stays line 1 of it for the
 // compiler. Added code stands behind it, or before it with a #line (C and C++), or on
@@ -37,6 +40,7 @@ import { isClass, typeOf } from './forms.js'
 const BUILD = { c, cpp, csharp, go, java, js, kotlin, python, rust, ts }
 const FILES = { c: 'main.c', cpp: 'main.cpp', csharp: 'Main.cs', go: 'main.go', java: 'Main.java', js: 'main.js', kotlin: 'Main.kt', python: 'main.py', rust: 'main.rs', ts: 'main.ts' }
 export const JUDGED = Object.keys(BUILD)
+export const FELL = 70
 
 export function judged(lang, problem, code, { version } = {}) {
   const main = FILES[lang]

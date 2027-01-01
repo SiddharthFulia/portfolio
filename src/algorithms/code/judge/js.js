@@ -1,7 +1,7 @@
 // JavaScript in Node, from 20 on. See code/judged.js for what goes in and out.
 import { FORMS, doesOf, fieldsOf, isClass, uses } from '../forms.js'
 import js from '../langs/js.js'
-import { stays } from './shared.js'
+import { AT_ONCE, stays } from './shared.js'
 
 // It reads and writes without waiting, so that what was printed before the time ran out is there.
 // It knows `require`, `it` (the function or class of the visitor), TreeNode and ListNode.
@@ -12,8 +12,17 @@ ${kit}
   const write = (fd, data) => {
     for (let at = 0; at < data.length;) try { at += fs.writeSync(fd, data, at) } catch (e) { if (e.code !== "EAGAIN") throw e }
   }
-  const stream = (fd) => new Writable({ decodeStrings: true, write(data, _, done) { write(fd, data); done() } })
+  // Each way out of the program costs time: the first lines of a test go out at once, later ones together.
+  let lines = 0
+  const papers = [], pour = () => { for (const out of papers) out(); lines = 0 }
+  const stream = (fd) => {
+    let all = [], size = 0
+    const out = () => { if (size) { const data = Buffer.concat(all); all = []; size = 0; write(fd, data) } }
+    papers.push(out)
+    return new Writable({ decodeStrings: true, write(data, _, done) { all.push(data); size += data.length; if (lines < ${AT_ONCE} || size >= 4096) { lines++; out() } done() } })
+  }
   const out = stream(1), err = stream(2)
+  process.on("exit", pour)
   Object.defineProperty(process, "stdout", { value: out, configurable: true })
   Object.defineProperty(process, "stderr", { value: err, configurable: true })
   let held = Buffer.alloc(0), over = false
@@ -29,7 +38,7 @@ ${kit}
       if (n) parts.push(Buffer.from(room.subarray(0, n))); else over = true
     }
   }
-  const token = next().trim(), put = (text) => write(1, Buffer.from("\\n@" + token + " " + text + "\\n"))
+  const token = next().trim(), put = (text) => { pour(); write(1, Buffer.from("\\n@" + token + " " + text + "\\n")) }
   const lineOf = (e, nth) => { const at = [...String((e && e.stack) || "").matchAll(/main\\.(?:js|ts):(\\d+)/g)].map((m) => +m[1]).filter((n) => n <= ${lines}); return at[nth] || at[0] || 0 }
   const told = (e) => {
     const range = e instanceof RangeError

@@ -31,6 +31,7 @@ export function faultSaid({ fault, text, line, wait, limit, ms }, lang) {
     case 'unread': return 'The answer could not be read.'
     case 'spelling': return `This cannot be read${at}: ${text}`
     case 'compile': return `It does not compile${at}.` // what the compiler says is shown below it
+    case 'compiler': return text // it gave up, and the code may still be right
     case 'missing': return 'The function from the task is not there, or takes something else. Keep its first line as it is in the empty solution.'
     case 'large': return `The code may have up to ${LIMITS.code / 1024} KB.`
     case 'unready': return 'Python could not be loaded. Check the connection and try again, or use JavaScript, which needs nothing.'

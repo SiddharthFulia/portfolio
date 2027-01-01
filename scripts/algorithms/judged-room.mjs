@@ -3,7 +3,7 @@
 // results have the same form, `ms` is the time that counts there, `memory` is in MB.
 import { randomBytes } from 'node:crypto'
 import { compileSaid, crashSaid } from '../../src/algorithms/code/mistakes.js'
-import { judged, reader, stdinOf, timeOf } from '../../src/algorithms/code/judged.js'
+import { FELL, judged, reader, stdinOf, timeOf } from '../../src/algorithms/code/judged.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
 
 function stretch({ room, lang, p, code, tests, from, ms, results, memory, starts }) {
@@ -30,7 +30,8 @@ function stretch({ room, lang, p, code, tests, from, ms, results, memory, starts
       return proc.done
     }).then(async ({ end, code: exit, signal, stderr }) => {
       await line
-      if (!ended) {
+      // It has told its fault already. The next test was given to it too late and is not begun.
+      if (!ended && !(n > from && end === 'exit' && exit === FELL)) {
         const said = end === 'time' ? { fault: 'slow', text: '' } : end === 'memory' ? { fault: 'memory', text: '' } : end === 'output' ? { fault: 'loud', text: '' } : crashSaid(lang, { exit, signal, text: String(stderr ?? ''), ready: isReady }, code), entry = { error: `${said.fault}: ${said.text} (${end}, ${exit ?? signal})`, late: end === 'time', ...said, ...(read.end()[0].printed && { printed: read.end()[0].printed }) }
         if (!isReady) for (; n < tests.length; n++) results[n] = entry; else results[n++] = entry
       }

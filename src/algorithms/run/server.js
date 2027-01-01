@@ -54,11 +54,11 @@ export async function onServer({ problem, lang, version, code, kind, tests, only
         return undefined
       },
     }).catch((e) => { if (!result || signal?.aborted) throw e; return undefined })
-    const { error, line, ours, verdict } = result, list = (result.tests ?? []).map((t, n) => told(known(n, t), t, open))
+    const { error, line, ours, why, verdict } = result, list = (result.tests ?? []).map((t, n) => told(known(n, t), t, open))
     return {
       kind: only ? 'run' : kind, lang, version: result.version ?? version, verdict, passed: result.passed, total: result.total, ms: result.ms, memory: megabytes(result.memory), compileMs: result.compileMs ?? null,
       tests: list, stopped: !!result.stopped, where: 'server', limits, ...(saved && { id: saved }), ...(result.same && { same: true }),
-      ...(error && { fault: { fault: ours ? 'missing' : verdict === 'compile' ? 'compile' : 'error', text: error, line } }),
+      ...(error && { fault: { fault: ours ? 'missing' : /^(time|memory|output)$/.test(why) ? 'compiler' : verdict === 'compile' ? 'compile' : 'error', text: why === 'time' ? `${error} Try again in a moment.` : error, line } }),
     }
   } finally { clearTimeout(late); signal?.removeEventListener('abort', stop); signal?.removeEventListener('abort', end) }
 }

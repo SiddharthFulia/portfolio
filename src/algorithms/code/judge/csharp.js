@@ -1,6 +1,6 @@
 // C# from 12 on. See code/judged.js for what goes in and out.
 import { FORMS, doesOf, fieldsOf, isClass, nodesOf, typeOf, uses } from '../forms.js'
-import { callsOf, stays } from './shared.js'
+import { AT_ONCE, callsOf, stays } from './shared.js'
 
 const F = FORMS.csharp, type = F.type, G = 'global::System'
 const PAGE = (lines, tree, list) => `static class Page_ {
@@ -13,21 +13,43 @@ const PAGE = (lines, tree, list) => `static class Page_ {
 
   static long Now() => ${G}.Diagnostics.Stopwatch.GetTimestamp();
   static long Micro(long ticks) => (long)(ticks * 1000000.0 / ${G}.Diagnostics.Stopwatch.Frequency);
+  // What the solution prints. Each way out of the program costs time: the first lines of a test go out at once, later ones together.
+  class Paper : ${G}.IO.Stream {
+    readonly ${G}.IO.Stream to;
+    readonly byte[] held = new byte[4096];
+    int n, lines;
+    public Paper(${G}.IO.Stream to) { this.to = to; }
+    void Out() { lock (held) { int k = n; n = 0; if (k > 0) { to.Write(held, 0, k); to.Flush(); } } }
+    public void Pour() { Out(); lines = 0; }
+    public override void Flush() { if (lines < ${AT_ONCE}) { lines++; Out(); } }
+    public override void Write(byte[] some, int from, int k) {
+      lock (held) { while (k > 0) { if (n == held.Length) Out(); int part = ${G}.Math.Min(k, held.Length - n); ${G}.Buffer.BlockCopy(some, from, held, n, part); n += part; from += part; k -= part; } }
+    }
+    public override bool CanRead => false;
+    public override bool CanSeek => false;
+    public override bool CanWrite => true;
+    public override long Length => throw new ${G}.NotSupportedException();
+    public override long Position { get => throw new ${G}.NotSupportedException(); set => throw new ${G}.NotSupportedException(); }
+    public override int Read(byte[] some, int from, int k) => throw new ${G}.NotSupportedException();
+    public override long Seek(long to, ${G}.IO.SeekOrigin from) => throw new ${G}.NotSupportedException();
+    public override void SetLength(long k) => throw new ${G}.NotSupportedException();
+  }
+  static readonly Paper Out = new Paper(${G}.Console.OpenStandardOutput()), Err = new Paper(${G}.Console.OpenStandardError());
   public static void Put(string text) { byte[] all = new ${G}.Text.UTF8Encoding(false).GetBytes("\\n@" + token + " " + text + "\\n"); to.Write(all, 0, all.Length); to.Flush(); }
   public static void Begin() {
     var plain = new ${G}.Text.UTF8Encoding(false);
     input = new ${G}.IO.StreamReader(${G}.Console.OpenStandardInput(), plain, false, 65536);
     to = ${G}.Console.OpenStandardOutput();
     ${G}.Console.SetIn(${G}.IO.TextReader.Null);
-    ${G}.Console.SetOut(new ${G}.IO.StreamWriter(${G}.Console.OpenStandardOutput(), plain) { AutoFlush = true });
-    ${G}.Console.SetError(new ${G}.IO.StreamWriter(${G}.Console.OpenStandardError(), plain) { AutoFlush = true });
+    ${G}.Console.SetOut(new ${G}.IO.StreamWriter(Out, plain) { AutoFlush = true });
+    ${G}.Console.SetError(new ${G}.IO.StreamWriter(Err, plain) { AutoFlush = true });
     token = input.ReadLine();
     Put("ready");
   }
   public static bool Next() { line = input.ReadLine(); since = Now(); spent = 0; at = 1; return !string.IsNullOrEmpty(line); }
   public static void Go() { runs = true; start = Now(); }
   public static void Rest() { long now = Now(); if (runs) spent += now - start; runs = false; }
-  public static void Say(string text) { long whole = Now() - since; ${G}.Console.Out.Flush(); Put(Micro(spent) + " " + Micro(whole) + " " + text); }
+  public static void Say(string text) { long whole = Now() - since; Out.Pour(); Err.Pour(); Put(Micro(spent) + " " + Micro(whole) + " " + text); }
   public static void Fault(${G}.Exception e) {
     Rest();
     int place = 0;

@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compileSaid, crashSaid } from '../../src/algorithms/code/mistakes.js'
-import { judged, reader, stdinOf } from '../../src/algorithms/code/judged.js'
+import { FELL, judged, reader, stdinOf } from '../../src/algorithms/code/judged.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
 
 const WIN = process.platform === 'win32', HOME = process.env.COMPILERS
@@ -101,6 +101,8 @@ function stretch({ at, lang, p, code, tests, from, ms, results }) {
     child.on('close', (exit, signal) => {
       clearTimeout(timer)
       read.end().forEach(take)
+      // One that fell has told its fault already, and the next test is not begun.
+      if (!ended && n > from && exit === FELL) return done(n)
       if (!ended) {
         const said = crashSaid(lang, { exit, signal: signal ?? WINDOWS[exit], text: exit === 0xc00000fd ? 'Stack overflow' : err, ready: isReady }, code)
         if (!isReady) for (; n < tests.length; n++) results[n] = { error: `${said.fault}: ${said.text}`, ...said }
