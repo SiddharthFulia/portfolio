@@ -22,6 +22,7 @@ const ANSWERS = {
   '/api/proxy/rickmorty': () => ({ info: { count: 2, pages: 1 }, results: ['Rick Test', 'Morty Test'].map((name, i) => ({ id: i + 1, name, status: 'Alive', species: 'Human', gender: 'Male', origin: { name: 'Earth' }, location: { name: 'Earth' }, image: PICTURE, episode: ['a/1'] })) }),
   '/api/audio/list': () => ({ status: true, data: { items: [{ jobId: 'a1', kind: 'music', prompt: 'A quiet harbour at night', status: 'completed', outputUrl: PICTURE, createdAt: '2027-01-01T10:00:00Z' }], total: 1 } }),
   '/api/ai-video/status/v1': () => ({ status: true, data: { videoId: 'v1', status: 'processing', prompt: 'A lighthouse in the fog', progress: 30, createdAt: '2027-01-01T10:00:00Z' } }),
+  '/api/cinema/status/c1': () => ({ status: true, data: { projectId: 'c1', status: 'planned', masterPrompt: 'A storm over the harbour', shotPrompts: [], shotCount: 3, mine: true } }),
   '/api/audio/status/a1': () => ({ status: true, data: { jobId: 'a1', kind: 'music', prompt: 'A quiet harbour at night', status: finished ? 'completed' : 'processing', outputUrl: finished ? PICTURE : null, createdAt: '2027-01-01T10:00:00Z' } }),
 }
 const server = createServer((req, res) => {
@@ -88,6 +89,7 @@ try {
   // Whoever comes back to a film that is being made while the server is away must find it again afterwards.
   for (const film of [
     { name: 'a film at work', to: '/ai/video', path: '/api/ai-video/status/v1', kept: ['sid-aivideo-inflight-job', 'v1'] },
+    { name: 'a planned film', to: '/ai/video?tab=cinema', path: '/api/cinema/status/c1', kept: ['sid-cinema-active-project', 'c1'] },
   ]) {
     if (!ONLY.test(film.name)) continue
     const mark = (v) => v.page.evaluate((k) => localStorage.getItem(k), film.kept[0]), asks = async (v, n) => { for (let i = 0; i < 100 && v.asked.length < n; i += 1) await wait(150) }

@@ -98,8 +98,9 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
     getCinemaStatus(candidate).then(({ data, error: err }) => {
       if (cancelled) return
       if (err || !data) {
-        // Bookmark points at a deleted/missing project — clean up.
-        try { localStorage.removeItem(CINEMA_ACTIVE_KEY) } catch {}
+        // Bookmark points at a deleted/missing project: clean up. Without an
+        // answer nobody knows, so then it stays.
+        if (/not found/i.test(err || '')) { try { localStorage.removeItem(CINEMA_ACTIVE_KEY) } catch {} }
         return
       }
       // A plan somebody shared can be looked at; it is changed in the browser it was made in.
