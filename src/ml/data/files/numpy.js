@@ -46,7 +46,7 @@ function kindOf(descr, seen) {
   const pair = (v, at) => (little ? [v.getUint32(at, true), v.getInt32(at + 4, true)] : [v.getUint32(at + 4), v.getInt32(at)]), long = (v, at) => { const [lo, hi] = pair(v, at); return hi * TWO32 + lo }
   const give = (write, bytes = size) => ({ size: bytes, write })
   if (kind === 'f' && size === 8) return give((to, v, at) => to.number(v.getFloat64(at, little)))
-  if (kind === 'f' && size === 4) return give((to, v, at) => to.number(v.getFloat32(at, little)))
+  if (kind === 'f' && size === 4) return give((to, v, at) => to.single(v.getFloat32(at, little)))
   if (kind === 'f' && size === 2) return give((to, v, at) => to.number(half(v.getUint16(at, little))))
   if (kind === 'f' && (size === 16 || size === 12) && little) return give((to, v, at) => { const e = v.getUint16(at + 8, true), w = v.getUint32(at + 4, true) * TWO32 + v.getUint32(at, true), x = e & 32767, s = e > 32767 ? -1 : 1; to.number(x === 32767 ? (w > 2 ** 63 ? NaN : s * Infinity) : x < 15000 ? 0 : s * (w / 2 ** 63) * 2 ** (x - 16383)) })       // 80 bits, as the processors of a PC have them
   if (kind === 'b' && size === 1) return give((to, v, at) => to.flag(v.getUint8(at) !== 0))

@@ -3,6 +3,7 @@
 // Numbers are written as JavaScript writes them, so reading them gives the same number again to the last bit. Infinity becomes 1e999: a number, and too large to be one.
 import { MB } from './source.js'
 
+const TEN = Float64Array.from({ length: 13 }, (_, i) => Number(`1e${i - 4}`)), UP = Float64Array.from({ length: 23 }, (_, i) => Number(`1e${i}`))
 const COMMA = 44, LINE = 10, QUOTE = 34, BACK = 13, coder = new TextEncoder()
 
 export function makeRows(store) {
@@ -44,6 +45,27 @@ export function makeRows(store) {
         if (v < 0) { buf[at++] = 45; v = -v }
         digits(v, v < 10 ? 1 : v < 100 ? 2 : v < 1000 ? 3 : v < 10000 ? 4 : v < 1e5 ? 5 : v < 1e6 ? 6 : v < 1e7 ? 7 : v < 1e8 ? 8 : 9)
       } else ascii(v === Infinity ? '1e999' : v === -Infinity ? '-1e999' : String(v))
+    },
+    /** A number of 32 bits in as few digits as tell it from its neighbours: 0.1 and not 0.10000000149011612. */
+    single(v) {
+      const a = v < 0 ? -v : v
+      if (!(a >= 1e-4 && a < 1e7) || v === (v | 0)) { me.number(v); return }
+      let e = -4
+      while (a >= TEN[e + 5]) e++
+      for (let k = 6 - e; ; k++) {                                                // 7 digits, then 8, and 9 are always enough
+        const p = UP[k]
+        let m = (a * p + 0.5) | 0                                                // below 2^31: at most 9 digits
+        if (Math.fround(m / p) !== a && k < 8 - e) continue
+        while (k > 0 && m % 10 === 0) { m = (m / 10) | 0; k-- }
+        filled++
+        cell(26)
+        if (v < 0) buf[at++] = 45
+        let n = k + 1
+        while (m >= UP[n]) n++                                                   // at least one digit before the point
+        for (let q = at + n, i = 0; i <= n; i++, q--) { if (i === k) { buf[q] = 46; continue } buf[q] = 48 + (m % 10); m = (m / 10) | 0 }
+        at += n + 1
+        return
+      }
     },
     flag(v) { filled++; cell(5); ascii(v ? 'true' : 'false') },
     /** Days since 1970, with a fraction for the time of day, to the second. */

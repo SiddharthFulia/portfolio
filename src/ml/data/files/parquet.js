@@ -182,6 +182,7 @@ function writerOf({ type, as, scale }) {
   if (as === 'uuid') return (to, v, k) => to.text(hex(v.buf, v.a[k], v.z[k]).replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-'))
   if (as === 'half') return (to, v, k) => to.number(half(v.buf[v.a[k]], v.buf[v.a[k] + 1]))
   if (type > DOUBLE) return (to, v, k) => to.raw(v.buf, v.a[k], v.z[k])
+  if (type === FLOAT) return (to, v, k) => to.single(v.nums[k])
   if (type === LONG) return (to, v, k) => { const x = v.nums[k]; if (Math.abs(x) < SAFE) to.number(x); else to.text(String(exact(v.pairs, k, as === 'unsigned'))) }
   return (to, v, k) => to.number(v.nums[k])
 }

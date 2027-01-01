@@ -25,6 +25,8 @@ def cell(v):
         return 'true' if v else 'false'
     if isinstance(v, (np.integer, int)):
         return str(int(v))
+    if isinstance(v, np.float32) and np.isfinite(v):
+        return str(v)          # as few digits as tell it from its neighbours
     if isinstance(v, (np.floating, float)):
         v = float(v)
         return '' if math.isnan(v) else ('1e999' if v > 0 else '-1e999') if math.isinf(v) else repr(v)
@@ -277,6 +279,8 @@ def parquet():
                 values = [None if v is None else dt.datetime(1970, 1, 1) + dt.timedelta(seconds=v // 10**9) for v in whole]
             else:
                 values = col.to_pylist()
+            if pa.types.is_float32(kind):
+                values = [None if v is None else np.float32(v) for v in values]
             rows.append([name, *[v.decode() if isinstance(v, bytes) else format(v, 'f') if isinstance(v, decimal.Decimal) else v for v in values]])
         return [list(row) for row in zip(*rows)]
 
@@ -331,7 +335,7 @@ def parquet():
 def numpy():
     r = np.random.default_rng(3)
     base = r.normal(0, 50, (700, 3))
-    head = lambda a: [[f'column {j + 1}' for j in range(a.shape[1])], *a.tolist()]
+    head = lambda a: [[f'column {j + 1}' for j in range(a.shape[1])], *([list(row) for row in a] if a.dtype.kind == 'f' else a.tolist())]
 
     def one(what, file, a, rows=None, notes=None, version=None):
         with open(path(file), 'wb') as f:
@@ -370,7 +374,7 @@ def numpy():
     one('spans of time', 'spans.npy', np.stack([spans, spans], 1), [['column 1', 'column 2'], [0.025, 0.025], [1.5, 1.5], [24, 24]], ['read as hours'])
     named = np.zeros(50, dtype=[('size', '<f4'), ('name', 'U5'), ('at', '>i2', (2,)), ('in', [('x', 'u1'), ('y', '<f8')])])
     named['size'], named['name'], named['at'], named['in']['x'], named['in']['y'] = base[:50, 0], 'ab', np.arange(100).reshape(50, 2), 7, base[:50, 1]
-    one('an array with names', 'named.npy', named, [['size', 'name', 'at.1', 'at.2', 'in.x', 'in.y'], *[[a, b, c[0], c[1], d[0], d[1]] for a, b, c, d in named.tolist()]])
+    one('an array with names', 'named.npy', named, [['size', 'name', 'at.1', 'at.2', 'in.x', 'in.y'], *[[np.float32(a), b, c[0], c[1], d[0], d[1]] for a, b, c, d in named.tolist()]])
     one('with room between the columns', 'padded.npy', np.array([(1, 2.5), (3, 4.5)], dtype=np.dtype([('a', 'u1'), ('b', 'f8')], align=True)), [['a', 'b'], [1, 2.5], [3, 4.5]])
     one('1,000 columns', 'wide.npy', r.integers(0, 99, (20, 1000)))
 
