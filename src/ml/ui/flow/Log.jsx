@@ -20,7 +20,7 @@ import './flow.css'
 
 const HEAP = 100, NEAR = 24 // lines in a heap; px from the end that still count as being there
 const RAIL = GROUPS.map(([key, label]) => ({ key, label }))
-const whole = (said) => said.replace(/(\d|loss) (?=[KMG]B\b|°C|s\b|min\b|h\b|\d)/g, '$1\u00a0') // a number stays in one line with what it is
+const whole = (said) => said.replace(/(\d|loss) (?=[KMG]B\b|°C|s\b|min\b|h\b|\d)/g, (_, before) => `${before}\u00a0`) // a number stays in one line with what it is
 
 /** Lines never change once they are there: the same first one and as many of them are the same heap. */
 const Heap = memo(function Heap({ list, from, to, words }) {

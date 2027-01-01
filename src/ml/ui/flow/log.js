@@ -20,7 +20,7 @@ const list = (parts) => parts.filter(Boolean).join(', ')
 const GAVE = {
   visitor: 'It rests now, as you wanted. Nothing it has learned is lost',
   slice: 'Its turn is over and others are waiting. It keeps what it has learned',
-  late: 'The next part of the file came too late, so somebody else goes first',
+  late: 'The next part of the file is not here yet, so somebody else learns in between',
   time: 'It rests, because the time for today is used up',
   card: 'It rests, because the graphics card is away',
   away: 'It rests, because its page was closed',
@@ -31,10 +31,10 @@ const SAY = {
   ordered: ({ where, auto }) => `${where === 'browser' ? 'Begins in' : 'Ordered for'} ${NAME[where] ?? NAME.server}${auto ? ', which Automatic chose' : ''}`,
   line: ({ position, inLine }) => (position > 1 ? `Number ${rows(position)}${inLine > 1 ? ` of ${rows(Math.max(inLine, position))}` : ''} in the line` : position === 1 ? 'Next in the line' : null),
   moved: ({ from, to }) => `Went over from ${NAME[from] ?? 'one line'} to ${NAME[to] ?? 'the other'}, where its turn comes sooner`,
-  slot: ({ attempt }, { where }) => (attempt > 1 ? 'Goes on' : where === 'browser' ? 'Begins' : 'Its turn has come'),
+  slot: ({ attempt }, { where }) => (where === 'browser' ? (attempt > 1 ? 'Goes on' : 'Begins') : attempt > 1 ? 'Its turn has come again' : 'Its turn has come'),
   loaded: ({ rows: n, columns, bytes, ms }) => list([n > 0 ? `Loaded ${count(n, 'row')}${columns > 0 ? ` and ${count(columns, 'column')}` : ''}` : 'The data are loaded', bytes > 0 && size(bytes), ms >= 50 && `in ${time(ms)}`]),
   piece: ({ pass, passes, part, parts, rows: n, bytes, ms, count: k }) => `${passes > 1 ? `Pass ${rows(pass)} of ${rows(passes)}, part` : 'Part'}${k > 1 ? `s ${rows(part - k + 1)} to ${rows(part)}` : ` ${rows(part)}`}${parts > 0 ? ` of ${rows(parts)}` : ''} learned: ${list([n > 0 && count(n, 'row'), bytes > 0 && size(bytes), ms > 0 && `in ${time(Math.max(ms, 100))}`]) || 'done'}`,
-  phase: ({ phase }, { titles }) => PHASE[phase] ?? titles?.[phase] ?? plain(phase ?? ''),
+  phase: ({ phase }, { titles }) => (phase === 'done' ? null : PHASE[phase] ?? titles?.[phase] ?? plain(phase ?? '')), // its end has a line of its own
   round: ({ step, of, loss, score }) => `Step ${rows(step)}${of >= step && of > 0 ? ` of ${rows(of)}` : ''}${Number.isFinite(loss) ? `, loss ${num(loss)}` : ''}${Number.isFinite(score) ? `, ${share(score)} right` : ''}`,
   use: ({ memory, temperature, load, speed }) => { const said = list([memory > 0 && `${size(memory)} of memory`, temperature > 0 && `${Math.round(temperature)} °C`, load >= 0 && `${Math.round(load)}% busy`, speed > 0 && `${count(Math.round(speed) || 1, 'row')} a second`]); return said ? said.replace(/^./, (c) => c.toUpperCase()) : null },
   gave: ({ why }) => GAVE[why] ?? 'Its place went to somebody else for a while. It keeps what it has learned',
