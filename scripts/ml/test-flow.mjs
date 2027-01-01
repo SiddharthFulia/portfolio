@@ -1,0 +1,153 @@
+// Is everything between the page and the places where a run happens right? No browser and no server of ours:
+// the client talks to a small one in here. node scripts/ml/test-flow.mjs
+//   ML_README=<path>   the contract of the server, for the check that no code of it is without words
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+
+const root = fileURLToPath(new URL('../..', import.meta.url)), src = (p) => join(root, 'src', p)
+let good = 0, bad = 0
+const ok = (what, yes, more = '') => { if (yes) good += 1; else { bad += 1; console.log(`RED  ${what}${more === '' ? '' : `: ${typeof more === 'string' ? more : JSON.stringify(more)}`}`) } }
+const same = (what, a, b) => ok(what, JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} instead of ${JSON.stringify(b)}`)
+const code = async (act) => { try { await act(); return null } catch (e) { return e.code ?? e.message } }
+
+/* ── A server that does what it is told ── */
+const asked = []
+let answer = () => ({ status: 404 })
+const server = createServer(async (req, res) => {
+  const parts = []
+  for await (const part of req) parts.push(part)
+  const one = { method: req.method, url: req.url, headers: req.headers, body: Buffer.concat(parts) }
+  asked.push(one)
+  const { status = 200, json, text, headers = {}, drop, stream } = answer(one, asked.length) ?? {}
+  if (drop) { req.socket.destroy(); return }
+  res.writeHead(status, { 'Content-Type': stream ? 'text/event-stream' : 'application/json', ...headers })
+  if (stream) { for (const bit of stream) { res.write(bit); await new Promise((go) => { setTimeout(go, 4) }) } if (!one.headers['x-stay']) res.destroy(); return }
+  res.end(text ?? JSON.stringify(json ?? {}))
+})
+await new Promise((go) => { server.listen(0, '127.0.0.1', go) })
+
+/* ── The code of the page, as one piece ── */
+globalThis.window = globalThis
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {}, removeItem() {} }, configurable: true })
+globalThis.addEventListener ??= () => {}
+globalThis.removeEventListener ??= () => {}
+const online = (yes) => Object.defineProperty(globalThis, 'navigator', { value: { onLine: yes }, configurable: true })
+online(true)
+globalThis.noFiles = () => ({})
+const { outputFiles } = await build({
+  stdin: { contents: ['api/ml.js', 'ml/ui/run/pack.js', 'ml/ui/run/remote.js', 'ml/ui/run/revive.js', 'ml/ui/flow/need.js', 'ml/ui/flow/fmt.js', 'ml/ui/flow/words.js'].map((p) => `export * from ${JSON.stringify(src(p))}`).join('\n'), resolveDir: root },
+  bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', external: ['react', 'react-dom'],
+  define: { 'import.meta.env': JSON.stringify({ VITE_BE_URL: `http://127.0.0.1:${server.address().port}` }), 'import.meta.glob': 'noFiles' },
+  banner: { js: `import { createRequire as __r } from 'node:module'; const require = __r(${JSON.stringify(join(root, 'package.json'))});` },
+})
+const it = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replaceAll('from "react"', `from ${JSON.stringify(import.meta.resolve('react'))}`)).toString('base64')}`)
+
+/* ── Words: none is missing, and each is one that may stand there ── */
+const README = [process.env.ML_README, join(root, '../sid-be/services/ml/README.md'), join(root, '../ml-be/services/ml/README.md')].find((p) => p && existsSync(p))
+const KNOWN = 'CLIENT_KEY VALIDATION UNFIT FORBIDDEN NOT_FOUND NO_MODEL TOO_SLOW NO_RESULT OTHER_FILE NOT_WANTED NOT_NOW OVER TOO_LARGE TOO_BIG SUM RATE_MINUTE RATE_DAY TIME_USED PIECES_USED TOO_MANY GPU_OFF QUEUE_FULL BUSY NOT_AVAILABLE FULL DISK_FULL FAILED MEMORY TIMEOUT BAD_NUMBERS HOT GPU_LOST WAITED LEFT INTERRUPTED'.split(' ')
+const part = README ? readFileSync(README, 'utf8').split('\n## Codes')[1]?.split('\n## ')[0] : null
+const codes = part ? [...new Set([...part.matchAll(/`([A-Z][A-Z_]{2,})`/g)].map((m) => m[1]))] : KNOWN
+ok('the codes of the contract are found', codes.length >= KNOWN.length, codes)
+for (const c of new Set([...codes, ...KNOWN])) ok(`${c} has words`, Object.hasOwn(it.WORDS, c))
+const files = (dir) => readdirSync(src(dir)).filter((f) => /\.jsx?$/.test(f)).map((f) => [f, readFileSync(join(src(dir), f), 'utf8')])
+for (const dir of ['api', 'ml/core', 'ml/data', 'ml/ui/run', 'ml/ui/flow']) {
+  for (const [name, text] of files(dir)) {
+    if (dir === 'api' && name !== 'ml.js') continue
+    for (const [, c] of text.matchAll(/(?:\bcode: |\bnot\(|MlError\()'([A-Za-z_]+)'/g)) ok(`${c} of ${dir}/${name} has words`, Object.hasOwn(it.WORDS, c))
+  }
+}
+for (const [c, w] of Object.entries(it.WORDS)) {
+  const { title, say, ways } = it.wordsFor({ code: c, data: { rows: 40000 } }), text = `${title} ${say} ${ways.map((x) => x.label).join(' ')}`
+  ok(`${c} says something`, title?.length > 3 && say?.length > 12 && title.length <= 60, text)
+  ok(`${c} has a way out`, ways.length > 0 && ways.every((x) => x.label), ways)
+  ok(`${c} is written plainly`, !/[—–]|\b(?:simply|just|powerful|seamless|database|storage|undefined|null)\b|\$|\bNaN\b/i.test(text), text)
+  if (w.own) ok(`${c} lets the better sentence speak`, it.wordsFor({ code: c, message: 'The sentence of the server.' }).say === 'The sentence of the server.')
+}
+for (const c of ['FULL', 'TOO_LARGE', 'DISK_FULL']) ok(`a model that was not kept (${c}) has a sentence`, /^The result is complete/.test(it.NOT_KEPT[c]) && !/[—–$]|\b(?:simply|just|storage|database|undefined)\b/i.test(it.NOT_KEPT[c]))
+ok('a code nobody knows still gets words', it.wordsFor({ code: 'NEVER_SEEN' }).ways.length > 0)
+ok('the reason of the file reader counts', it.wordsFor({ code: 'input', reason: 'OTHER', message: 'x' }).ways[0].id === 'pick')
+for (const [name, text] of files('ml/ui/flow')) ok(`no lonely $ in ${name}`, !/\$(?![{/)])/.test(text.replace(/\/(?:[^/\n\\]|\\.)+\/[a-z]*/g, '')), text.match(/.{0,30}\$(?![{/)]).{0,20}/)?.[0])
+
+/* ── Numbers as bytes ── */
+for (const type of ['f64', 'f32', 'u8']) {
+  for (const name of ['', 'é', 'four', 'a name with ü']) {
+    const X = [1, 2, 3, 4, 5, 6], y = [0, 1, 1], bytes = it.pack({ n: 3, d: 2, type, y: true, name }, X, y), back = it.unpack(bytes.buffer)
+    ok(`${type} there and back (${name})`, [...back.X].join() === X.join() && [...back.y].join() === y.join() && back.head.name === name && back.X.byteOffset % 8 === 0)
+  }
+}
+ok('a gap stays a gap', Number.isNaN(it.unpack(it.pack({ n: 1, d: 2, type: 'f64' }, [NaN, 1]).buffer).X[0]))
+const flat = await it.squeeze(new Uint8Array(100_000)), noise = await it.squeeze(crypto.getRandomValues(new Uint8Array(60_000)))
+ok('what gets smaller is squeezed', flat.gzip && flat.bytes.length < 1000); ok('what does not stays', !noise.gzip && noise.bytes.length === 60_000)
+
+/* ── The order ── */
+const rows = (n, d) => ({ X: Float64Array.from({ length: n * d }, (_, i) => i % 7), y: Float64Array.from({ length: n }, (_, i) => i % 2), n, d, classes: ['a', 'b'], columns: [], target: null })
+const base = { slug: 'k-means', params: { k: 3 }, seed: 1, where: 'server', request: 'x' }
+same('few numbers go as JSON', it.wordsOf({ ...base, data: rows(4, 2) }).run.data.x.length, 8)
+const pack = it.unpack(it.wordsOf({ ...base, data: rows(3000, 4) }).bytes.buffer); ok('more of them as a pack', pack.head.run.model === 'k-means' && pack.head.type === 'f64' && pack.y.length === 3000)
+ok('many of them with half the digits', it.unpack(it.wordsOf({ ...base, data: rows(200_000, 7) }).bytes.buffer).head.type === 'f32')
+let big; try { it.wordsOf({ ...base, data: rows(400_000, 9) }) } catch (e) { big = e } ok('too many say how many would go', big?.code === 'TOO_LARGE' && big.data.rows > 190_000 && big.data.rows < 200_000, big?.data)
+same('a sample set goes by its name', it.wordsOf({ ...base, from: { set: 'moons', rows: 500, seed: 2, noise: 0.1 }, data: rows(4, 2) }).run.data, { set: 'moons', rows: 500, seed: 2, noise: 0.1 })
+same('a saved table as well', it.wordsOf({ ...base, dataset: 'abc', recipe: { target: 'y' } }).run.data, { dataset: 'abc', recipe: { target: 'y' } })
+
+/* ── What comes back ── */
+const frames = it.framesOf({ phase: 'train', step: 4, of: 9, say: 'four', views: { v: 1 }, points: [{ step: 2, loss: 3 }, { step: 4, loss: 1 }] })
+ok('points become frames', frames.length === 2 && frames[0].values.loss === 3 && !frames[0].say && frames[1].say === 'four' && frames[1].views.v === 1)
+ok('a word without points is a frame', it.framesOf({ phase: 'p', step: 1, of: 2, say: 'x' }).length === 1)
+same('curves become frames', it.framesOfCurves({ step: [0, 5], loss: [2, null] }).map((f) => f.values), [{ loss: 2 }, {}])
+const result = it.revive({ rows: { train: null, test: [1, 2] }, held: { predictions: [1, null], proba: null }, seen: null })
+ok('lists are numbers in a row again', result.rows.train === null && result.rows.test instanceof Int32Array && Number.isNaN(result.held.predictions[1]) && result.held.proba === null)
+
+/* ── What fits where ── */
+const model = { needs: { rows: [10, 200_000] }, where: ['browser', 'server', 'gpu'], ways: [{ id: 'a' }], cost: ({ n, d }) => ({ ops: n * n * d, bytes: n * d * 8 }) }, on = { server: { on: true, running: 0, waiting: 0 }, gpu: { on: true, waiting: 0 } }
+const speeds = { browser: 3e8, server: 3e8, gpu: 1e11 }, places = (job, status = on, m = model) => it.placesFor({ slug: 'x', columns: 10, params: {}, way: 'a', ...job }, m, status, speeds)
+ok('a small job fits everywhere', places({ rows: 1000 }).every((p) => p.can))
+const much = places({ rows: 199_000 })[1]; ok('too much work offers the rows that fit', much.code === 'TOO_BIG' && much.fit.rows > 50_000 && places({ rows: much.fit.rows })[1].can, much)
+ok('what the server says counts more than what we think', places({ rows: 100_000 }, { ...on, limits: { server: { ops: 1e9, memory: 3e8, plan: 2e8, cells: 2e7, runMs: 1000 } } })[1].code === 'TOO_BIG')
+ok('a card that is off says so', places({ rows: 1000 }, { ...on, gpu: { on: false } })[2].code === 'GPU_OFF')
+ok('no time left says so', places({ rows: 1000 }, { ...on, you: { secondsLeft: { server: 0, gpu: 9 } } })[1].code === 'TIME_USED')
+ok('no answer leaves this browser', (([here, server]) => here.can && !server.can)(places({ rows: 1000 }, { error: { code: 'AWAY' } })))
+ok('too few rows', places({ rows: 5 })[0].code === 'UNFIT'); ok('a model of this browser only', places({ rows: 50 }, on, { ...model, where: ['browser'] })[1].code === 'NO_MODEL')
+ok('a large file as a sample', places({ rows: 5e7, file: {}, bytes: 4e9 })[0].sample > 0); ok('or in pieces', places({ rows: 5e7, file: {}, bytes: 4e9 }, on, { ...model, stream: {} })[0].streams)
+
+/* ── Sizes and times ── */
+same('sizes', [0, 2048, 242 * 1048576, 3.8 * 1073741824].map(it.size), ['0 bytes', '2 KB', '242 MB', '3.8 GB'])
+same('times', [400, 24_000, 180_000, 7_800_000].map(it.time), ['0.4 s', '24 s', '3 min', '2 h 10 min'])
+same('estimates', [200, 4200, 21_000, 68_000, 170_000].map(it.about), ['under 1 s', 'about 4 s', 'about 20 s', 'about 1 min', 'about 3 min'])
+same('many', [1333, 1.24e6, 4.8e7].map(it.many), ['1,333', '1.2 million', '48 million'])
+ok('a moment ago', it.when(Date.now() - 2000) === 'a moment ago')
+
+/* ── Requests ── */
+const turn = (...list) => { asked.length = 0; let i = 0; answer = () => list[Math.min(i++, list.length - 1)] }
+turn({ json: { data: { runs: 1 } } }); same('an answer', await it.getStatus(), { runs: 1 }); ok('the key travels in the header only', asked[0].headers['x-client-key']?.length >= 24 && !asked[0].url.includes(asked[0].headers['x-client-key']))
+for (const [status, body, c] of [[429, { code: 'TIME_USED', message: 'm', retryAfterMs: 5000 }, 'TIME_USED'], [413, null, 'TOO_LARGE'], [500, null, 'SERVER'], [418, null, 'UNKNOWN']]) { turn({ status, ...(body ? { json: body } : { text: '<html>' }) }); let e; try { await it.getRun('a') } catch (x) { e = x } ok(`${status} is ${c}`, e?.code === c && (!body || e.retryAfterMs === 5000), e?.code) }
+turn({ status: 502, text: '' }, { status: 502, text: '' }, { json: { data: { run: { id: 'r' } } } }); ok('a server that starts is asked again', (await it.newRun({ run: { request: 'q', data: { x: [123.456] } } })).id === 'r' && asked.length === 3)
+ok('every time with the same order', new Set(asked.map((a) => JSON.parse(a.body).request)).size === 1); ok('rows are never in an address', asked.every((a) => !/123/.test(a.url)))
+turn({ status: 503, json: { code: 'QUEUE_FULL', message: 'm' } }); ok('a refusal is not asked again', await code(() => it.newRun({ run: {} })) === 'QUEUE_FULL' && asked.length === 1)
+turn({ status: 404, json: { code: 'NOT_FOUND', message: 'm' } }); ok('what is gone counts as deleted', (await it.deleteRun('x')).deleted)
+turn({ drop: true }); ok('no answer', await code(() => it.stopRun('x')) === 'AWAY' && asked.length === 3); online(false); ok('no connection', await code(() => it.pauseRun('x')) === 'OFFLINE'); online(true)
+turn({ json: { data: { taken: true } } }); await it.putPiece('run', 0, 7, new Uint8Array(9), { gzip: true, check: 'abcd1234' }); ok('a piece', asked[0].url.endsWith('/runs/run/pieces/0/7') && asked[0].headers['x-piece-sum'] === 'abcd1234' && asked[0].headers['content-encoding'] === 'gzip' && asked[0].headers['content-length'] === '9')
+ok('an order number has 22 characters, each time others', /^[\w-]{22}$/.test(it.orderId()) && it.orderId() !== it.orderId())
+ok('pauses grow, and never exactly alike', it.pauseOf(5) > it.pauseOf(0) && it.pauseOf(30) <= 20_000 && it.pauseOf(3) !== it.pauseOf(3))
+
+/* ── Following ── */
+const say = (seq, type, more = {}) => `data: ${JSON.stringify({ ...(seq ? { seq } : {}), type, ...more })}\n\n`
+const follow = (list, stop = Infinity) => new Promise((go) => {
+  asked.length = 0
+  const got = [], links = []; let n = 0
+  answer = () => list[Math.min(n++, list.length - 1)]
+  const end = (how) => { run.stop(); go({ got, links, how, urls: asked.map((a) => a.url) }) }
+  const run = it.followRun('abc', { onEvent: (e) => { got.push(e); if (['run.done', 'run.failed', 'run.stopped'].includes(e.type) || got.length >= stop) end('over') }, onLink: (l) => links.push(l), onGone: (e) => end(e.code) })
+})
+const whole = say(1, 'run.queued', { position: 2 }) + say(0, 'run.place', { position: 1 }) + say(2, 'run.started') + say(3, 'run.progress', { say: 'größer' }) + say(4, 'run.done')
+const bytes = Buffer.from(whole), bits = []; for (let i = 0; i < bytes.length; i += 23) bits.push(bytes.subarray(i, i + 23))
+const cut = await follow([{ stream: bits }]); ok('events come whole out of torn pieces', cut.got.map((e) => e.type).join() === 'run.queued,run.place,run.started,run.progress,run.done' && cut.got[3].say === 'größer', cut.got)
+const twice = await follow([{ stream: [say(1, 'run.started'), say(2, 'run.progress')] }, { stream: [say(2, 'run.progress'), say(3, 'run.done')] }]); ok('after a drop it goes on, nothing twice', twice.got.map((e) => e.seq).join() === '1,2,3' && /after=2$/.test(twice.urls[1]), twice)
+const gone = await follow([{ status: 404, json: { code: 'NOT_FOUND', message: 'm' } }]); ok('a run that is gone ends it', gone.how === 'NOT_FOUND' && gone.urls.length === 1)
+const back = await follow([{ status: 502, text: '' }, { status: 502, text: '' }, { stream: [say(1, 'run.done')] }]); ok('a server that restarts does not', back.how === 'over' && back.links.includes('lost'), back)
+
+server.closeAllConnections(); server.close()
+console.log(`${bad ? `${bad} red, ` : ''}${good} checks are green${README ? '' : ' (without the contract of the server: its codes as they were on 1 Jan 2027)'}`)
+process.exit(bad ? 1 : 0)
