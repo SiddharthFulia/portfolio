@@ -2,7 +2,8 @@
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { sets } from '../../../src/ml/data/index.js'
+import { runModel } from '../../../src/ml/core/run.js'
+import { loadSet, sets } from '../../../src/ml/data/index.js'
 import { read as readRows } from '../../../src/ml/data/reading.js'
 import { LIMITS } from '../../../src/ml/data/limits.js'
 import { MODELS } from '../../../src/ml/list.js'
@@ -10,7 +11,7 @@ import { num } from '../../../src/ml/stage/fmt.js'
 import { modelsOnCard } from '../../../src/ml/ui/studio/advice.js'
 import { secondsOn, settingsOn } from '../../../src/ml/ui/studio/measured.js'
 import { endingOf } from '../../../src/ml/ui/studio/ending.js'
-import { SIZES, look, open as openPage, pressAll, quiet, say, shot } from './kit.mjs'
+import { BASE, SIZES, look, open as openPage, pressAll, quiet, say, shot } from './kit.mjs'
 import { standIn } from './server.mjs'
 
 let last = null // the page a test was on when it stopped
@@ -251,9 +252,26 @@ async function places() {
 
 /* ── A run that is cut says why, in the picture and above its scores ── */
 async function ended() {
-  for (const [what, t, words] of [['to its end', { state: 'done', result: { stopped: null } }, /^null$/], ['a moment ago', { state: 'stopped', result: null }, /scores of what it has learned are being worked out/], ['by the visitor', { state: 'stopped', result: { steps: 9, stopped: 'user' } }, /^You stopped it before it was done/], ['by the time', { state: 'stopped', result: { steps: 9, stopped: 'time', ms: 600000 } }, /time was up after 10 minutes/], ['by the memory', { state: 'stopped', result: { steps: 9, stopped: 'memory' } }, /limit of its memory/], ['with words of its own', { state: 'stopped', result: { steps: 9, stopped: 'time', words: 'Its own.' } }, /^Its own\.$/]]) say(words.test(String(endingOf(t))), `${AT}: why a run ended, ${what}`, String(endingOf(t)))
+  for (const [what, t, words] of [['to its end', { state: 'done', result: { stopped: null } }, /^null$/], ['a moment ago', { state: 'stopped', result: null }, /scores of what it has learned are being worked out/], ['by the visitor', { state: 'stopped', result: { steps: 9, stopped: 'user' } }, /^You stopped it before it was done/], ['by the time', { state: 'stopped', result: { steps: 9, stopped: 'time', ms: 600000 } }, /time was up after 10 minutes/], ['by the memory', { state: 'stopped', result: { steps: 9, stopped: 'memory' } }, /limit of its memory/], ['with words of its own', { state: 'stopped', result: { steps: 9, stopped: 'time', words: 'Its own.' } }, /^Its time was up before it was done\. Fewer rows or smaller settings help\. Its own\.$/], ['by the visitor, with words of its own', { state: 'stopped', result: { steps: 9, stopped: 'user', words: 'Its own.' } }, /^Its own\.$/]]) say(words.test(String(endingOf(t))), `${AT}: why a run ended, ${what}`, String(endingOf(t)))
+  // the models say at their end what is kept, and most of them not that they were cut
+  const mute = []; let told = 0
+  for (const [slug, id] of [['k-means', 'penguins'], ['gradient-boosting', 'penguins'], ['second-order-boosting', 'penguins'], ['adaboost', 'penguins'], ['dbscan', 'penguins'], ['kernel-svm', 'penguins'], ['quantile-regression', 'auto-mpg']]) for (const after of [3, 30]) {
+    const run = runModel((await import(`../../../src/ml/models/${slug}/model.js`)).default, { data: await loadSet(id) }); let n = 0
+    for await (const f of run) if (f && ++n === after) run.stop('time')
+    const result = await run.result, line = `${endingOf({ state: 'stopped', result })}`; if (result.stopped !== 'time') continue // it was done before
+    told += +!!result.words; if (!/^Its time was up after [^.]+ before it was done\. /.test(line) || /(^| )0 (rounds|trees|steps)|ended early|core point|are ready/.test(line) || line.match(/Fewer rows/g)?.length !== 1 || (/are kept|is kept|vote/.test(result.words) && !/(^| )0 /.test(result.words) && !line.endsWith(result.words))) mute.push(`${slug} after ${after}: ${line}`)
+  }
+  say(!mute.length && told >= 6, `${AT}: a model whose time was up is first said to be cut, then what it kept, and never that it kept nothing`, `${told} with words | ${mute.join(' | ')}`)
   const why = async (p) => [await p.locator('.mlst-running .mlst-ending').innerText({ timeout: 20000 }), await p.locator('.mlst-analysis .mlst-ending').innerText({ timeout: 40000 })]
   const same = ([a, b]) => b.startsWith(a) && /scores of what it had learned by then/.test(b)
+
+  for (const [model, cut, kept] of [['k-means', 7, /(Try \d is|The centres are) kept/], ['gradient-boosting', 30, /rounds? (is|are) kept|was lowest/]]) {
+    const at = `${AT}?set=penguins&model=${model}`, server = standIn({ cut }), on = await open(at, { api: server.answer, size: 'narrow' }), { page: p } = on
+    await ready(p); await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(250); await train(p); await result(p)
+    const words = await why(p); say(same(words) && /^Its time was up after [^.]+ before it was done\. Fewer rows/.test(words[0]) && kept.test(words[0]), `${at}: cut by its time it says so first, and then what it kept`, words.join(' | '))
+    await p.goto(BASE + AT, { waitUntil: 'load' }); await p.getByRole('button', { name: 'Saved work' }).click(); const row = p.locator('.mlst-work .mlf-saved-row').first(); const good = (t) => /ended early: time was up/.test(t) && /%|\d\.\d|under/.test(t), line = await soon(async () => (await row.innerText()).replace(/\s+/g, ' '), good)
+    say(good(line), `${at}: and so does the list of saved runs, beside its score`, line); await look(on, `a run of ${model} that was cut, in the list`); await shot(on, `studio-cut-${model}`); quiet(on, `${model}, time is up`); await on.close()
+  }
 
   const far = standIn({ ms: 1 }), on = await open(`${AT}?set=penguins`, { api: far.answer }), { page: p } = on
   await ready(p); await part(p, 'where'); await p.locator('#mlst-open [role=radio]').nth(1).click(); await p.waitForTimeout(250); await train(p); await result(p)

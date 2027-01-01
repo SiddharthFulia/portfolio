@@ -20,7 +20,7 @@ async function pictures() {
   return { X: big, y: y.slice(0, n), n, d, classes: Array.from({ length: 10 }, (_, k) => String(k)), columns: Array.from({ length: d }, (_, j) => ({ name: `p${j}`, kind: 'number' })), target: { name: 'y', kind: 'class' } }
 }
 
-export function standIn({ card = true, line = false, ms = Infinity, slow = 0, left = 900 } = {}) {
+export function standIn({ card = true, line = false, ms = Infinity, slow = 0, left = 900, cut = Infinity } = {}) {
   const runs = new Map(), tables = new Map(), asked = []
   let count = 0, waits = line, free = []
   const newId = (kind) => `${kind}${String(++count).padStart(21, '0')}`
@@ -51,6 +51,7 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0, le
       for await (const f of work) {
         if (slow) await new Promise((go) => setTimeout(go, slow))
         if (run.finishedAt || run.stopping) return // it was stopped
+        if (n + 1 === cut) work.stop('time')
         const { views: seen, ...words } = f, views = far ? null : seen, drawn = n++ < 60 || f.step === f.of
         if (views) sum = sum ? mergeViews(sum, views) : views
         list.push(drawn && sum ? { ...words, views: sum } : words)
@@ -61,7 +62,7 @@ export function standIn({ card = true, line = false, ms = Infinity, slow = 0, le
       send()
       const { state, save, predict, proba, ...result } = await work.result // eslint-disable-line no-unused-vars
       run.state = JSON.parse(JSON.stringify(save(), plain))
-      Object.assign(run, { status: 'done', finishedAt: Date.now(), scores: result.scores, modelId: `m${run.id}`, ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : null })
+      Object.assign(run, { status: 'done', finishedAt: Date.now(), scores: result.scores, modelId: `m${run.id}`, early: result.stopped, ms: n, memory: 120 * MB, temperature: run.where === 'gpu' ? 51 : null })
       run.result = JSON.parse(JSON.stringify(far ? { ...result, rows: { train: null, test: result.rows.test }, held: { ...result.held, every: 1, y: Array.from(result.rows.test, (i) => data.y[i]) }, n: { train: 56000, test: 14000 } } : result, plain))
       say('run.done', { run: shown(run), result: run.result })
     } catch (e) { Object.assign(run, { status: 'failed', finishedAt: Date.now(), code: 'FAILED', error: e.message }); say('run.failed', { run: shown(run), code: 'FAILED', message: e.message }) }

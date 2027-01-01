@@ -49,12 +49,13 @@ const STATE = {
   failed: () => ['bad', 'Did not get to its end'],
   stopped: () => ['quiet', 'Stopped early'],
 }
+const EARLY = { time: 'ended early: time was up', memory: 'ended early: no memory left' } // it has its scores and its model, of what it had learned by then
 const KIND = {
   runs: {
     list: listRuns, rename: nameRun, drop: (x) => (x.here ? dropRun(x.id) : deleteRun(x.id)), one: 'run',
     none: 'No runs yet. Train a model on the server or on the graphics card, and it is listed here.',
     name: (x) => x.name || titleOf(x.model),
-    facts: (x) => [x.name ? titleOf(x.model) : null, PLACE[x.where], x.data?.rows ? plural(x.data.rows, 'row') : null, when(x.finishedAt ?? x.createdAt)],
+    facts: (x) => [x.name ? titleOf(x.model) : null, PLACE[x.where], x.data?.rows ? plural(x.data.rows, 'row') : null, when(x.finishedAt ?? x.createdAt), x.status === 'done' && EARLY[x.early]],
     ask: async (x) => (x.here ? 'Delete this run? What it has learned so far goes with it.' : `Delete this run? Its curves${x.modelId ? ', its scores and its trained model go' : ' and its scores go'} with it.${x.finishedAt ? '' : ' It is stopped first.'}`),
   },
   datasets: {
