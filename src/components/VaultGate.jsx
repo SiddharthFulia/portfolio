@@ -106,33 +106,39 @@ export function VaultLoginPanel({ label = 'Unlock vault', subtitle, onUnlocked }
 
 // Full-page wrapper — only used if you want to gate a whole page (not us anymore).
 export default function VaultGate({ children, label = 'AI Studio', subtitle }) {
-  const [unlocked, setUnlocked] = useState(false)
-  const [checking, setChecking] = useState(true)
+  const [state, setState] = useState(() => (getVaultToken() ? 'checking' : 'shut')), [silent, setSilent] = useState(false)
 
+  // Only an answer closes the gate. A server that is away for a moment, as while it
+  // restarts, says nothing about the login: then this waits and asks again.
   useEffect(() => {
-    const token = getVaultToken()
-    if (!token) { setChecking(false); return }
-    fetch(`${BE_URL}/api/auth/vault-status`, {
-      headers: { Authorization: `Bearer ${token}` },
+    if (state !== 'checking') return undefined
+    let on = true, timer = 0
+    const ask = () => fetch(`${BE_URL}/api/auth/vault-status`, {
+      headers: { Authorization: `Bearer ${getVaultToken()}` },
       signal: AbortSignal.timeout(6000),
-    })
-      .then(r => { setUnlocked(r.ok); if (!r.ok) setVaultToken(null) })
-      .catch(() => setUnlocked(false))
-      .finally(() => setChecking(false))
-  }, [])
+    }).then((r) => {
+      if (!on) return
+      if (r.ok) setState('open')
+      else if (r.status === 401 || r.status === 403) { setVaultToken(null); setState('shut') }
+      else throw new Error(String(r.status))
+    }).catch(() => { if (on) { setSilent(true); timer = setTimeout(ask, 2500) } })
+    ask()
+    return () => { on = false; clearTimeout(timer) }
+  }, [state])
 
-  if (checking) {
+  if (state === 'checking') {
     return (
-      <div className="min-h-screen bg-bg flex items-center justify-center">
-        <div className="w-10 h-10 rounded-full border-2 border-cyan-500/30 border-t-cyan-400 animate-spin" />
+      <div className="min-h-screen bg-bg flex flex-col items-center justify-center gap-5 px-6 text-center">
+        <div aria-hidden className="w-10 h-10 rounded-full border-2 border-cyan-500/30 border-t-cyan-400 animate-spin motion-reduce:animate-none" />
+        <p role="status" className="min-h-[3em] max-w-[40ch] text-sm text-ink-2">{silent ? 'The server doesn\'t answer right now. This page goes on by itself as soon as it does.' : ''}</p>
       </div>
     )
   }
-  if (unlocked) return children
+  if (state === 'open') return children
   return (
     <div className="min-h-screen bg-bg text-gray-100 flex items-center justify-center px-4">
       <div className="max-w-md w-full">
-        <VaultLoginPanel label={label} subtitle={subtitle} onUnlocked={() => setUnlocked(true)} />
+        <VaultLoginPanel label={label} subtitle={subtitle} onUnlocked={() => setState('open')} />
       </div>
     </div>
   )
