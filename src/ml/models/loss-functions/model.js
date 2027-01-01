@@ -149,12 +149,12 @@ function meaning(way, P, best, params) {
   const v = P.values, n = v.length, above = v.filter((x) => x > best).length, below = v.filter((x) => x < best).length, c = say(best);
   switch (way) {
     case 'squares': return `The slope is zero at ${c}. That is the mean: all ${n} values added up, divided by ${n}.`;
-    case 'absolute': return `The slope is zero at ${c}: ${above} values pull up, ${below} pull down, all with the same force. That is the median.`;
+    case 'absolute': return above === below ? `The slope is zero at ${c}: ${above} values pull up, ${below} pull down, all with the same force. That is the median.` : `Below ${c} the slope is negative, above it positive. ${below} values lie lower, ${above} higher, the others right on it. That is the median.`;
     case 'pinball': return `Below ${c} the slope is negative, above it positive. ${below} values lie lower, ${above} higher. That is the quantile for ${say(params.tau)}.`;
-    case 'huber': { const far = v.filter((x) => Math.abs(x - best) > params.edge).length; return `The slope is zero at ${c}. ${far} ${far === 1 ? 'value is' : 'values are'} more than ${say(params.edge)} away and ${far === 1 ? 'pulls' : 'pull'} no harder than that.`; }
+    case 'huber': { const far = v.filter((x) => Math.abs(x - best) > params.edge).length; return `The slope is zero at ${c}. ${far ? `${far} ${far === 1 ? 'value is' : 'values are'} more than ${say(params.edge)} away and ${far === 1 ? 'pulls' : 'pull'} no harder than that.` : `No value is more than ${say(params.edge)} away, so this is the mean.`}`; }
     case 'logistic': return `The slope is zero at the score ${c}. As a probability that is ${say(sigmoid(best))}, exactly the share of class 1.`;
-    case 'hinge': return P.share === 0.5 ? 'Both classes are equally large: every score from -1 to 1 is equally good.' : `The best score is ${c}. It names the class with more rows, and says nothing about how many more.`;
-    case 'focal': return `The best probability is ${say(sigmoid(best))}, but ${Math.round(100 * P.share)} % of the rows are of class 1. ${params.gamma > 0 ? 'The focal loss pulls it to the middle.' : 'With gamma 0 both are the same.'}`;
+    case 'hinge': return P.share === 0.5 ? 'Both classes are equally large: every score from −1 to 1 is equally good.' : `The best score is ${c}. It names the class with more rows, and says nothing about how many more.`;
+    case 'focal': return params.gamma > 0 && P.share !== 0.5 ? `The best probability is ${say(sigmoid(best))}, but ${Math.round(100 * P.share)} % of the rows are of class 1. The focal loss pulls it to the middle.` : `The best probability is ${say(sigmoid(best))}, the share of class 1. ${params.gamma > 0 ? 'Only for classes of equal size does the focal loss hit it.' : 'With γ = 0 this is the logistic loss.'}`;
     default: return `The best shares are the true ones: ${best.map((q) => say(q, 2)).join(', ')}. The loss left over, ${say(P.entropy)}, is the entropy. KL is zero.`;
   }
 }
@@ -174,7 +174,7 @@ function* train({ params, way, rng, look }) {
   const slopeAt = () => P.grad(theta)[0], what = isValue ? 'guess' : way === 'hinge' ? 'score' : 'probability';
   if (yield look ? {
     phase: 'start', step: 0, of, eq: 'mean', put: { n: P.n, J: say(s.loss) }, values: { loss: s.loss, slope: slopeAt() },
-    say: isValue ? `${P.n} values, one of them far away at ${say(p.stray)}, and one guess for all: ${say(theta[0])}. How bad is it?` : kind === 'class' ? `100 rows, ${Math.round(100 * P.share)} of them of class 1, and one score for all: ${say(theta[0])}. How bad is it?` : `100 rows in four classes with the shares ${P.t.map((v) => say(v, 2)).join(', ')}. The guess begins with ${softmax(theta).map((v) => say(v, 2)).join(', ')}.`,
+    say: isValue ? `${P.n} values, one of them the stray at ${say(p.stray)}, and one guess for all: ${say(theta[0])}. How bad is it?` : kind === 'class' ? `100 rows, ${Math.round(100 * P.share)} of them of class 1, and one score for all: ${say(theta[0])}. How bad is it?` : `100 rows in four classes with the shares ${P.t.map((v) => say(v, 2)).join(', ')}. The guess begins with ${softmax(theta).map((v) => say(v, 2)).join(', ')}.`,
     views: { plane: paint.plane(theta), 'series:one': paint.one(), 'series:all': paint.all(theta, true), bars: paint.bars(theta), flow: paint.flow(time, walked), 'series:sweep': sweepView() },
   } : { phase: 'start', step: 0, of, values: { loss: s.loss, slope: slopeAt() } }) return s;
 
@@ -207,7 +207,7 @@ function* train({ params, way, rng, look }) {
   if (over) return s;
   const gap = Math.abs(answer(kind === 'classes' ? softmax(theta) : theta[0]) - answer(best)), done = CURVE + rounds + 1;
   if (yield look
-    ? { phase: 'best', step: done, of, eq: 'zero', put: { 'c^*': kind === 'classes' ? best.map((q) => say(q, 2)).join(', ') : say(answer(best), 4), J: say(s.least) }, values: { loss: s.least, slope: 0 }, say: meaning(way, P, best, p), views: { plane: paint.plane(exact), 'series:all': paint.all(exact, false), bars: paint.bars(exact) } }
+    ? { phase: 'best', step: done, of, eq: 'zero', put: { 'c^*': kind === 'classes' ? best.map((q) => say(q, 2)).join(', ') : say(answer(best), 4), J: say(s.least) }, values: { loss: s.least }, say: meaning(way, P, best, p), views: { plane: paint.plane(exact), 'series:all': paint.all(exact, false), bars: paint.bars(exact) } }
     : { phase: 'best', step: done, of, values: { loss: s.least } }) return s;
 
   for (let k = 0; k < SWEEP; k++) {                      // one value goes far away, or the share of class 1 goes from small to large
@@ -221,16 +221,16 @@ function* train({ params, way, rng, look }) {
     })) return s;
   }
   yield look
-    ? { phase: 'done', step: of, of, eq: 'zero', put: { 'c^*': say(answer(best), 4) }, values: { loss: s.least }, say: `${isValue ? `With the stray at ${say(p.stray)} the best guess is ${say(best, 4)}` : `With ${Math.round(100 * P.share)} % in class 1 the best ${what} is ${say(answer(best), 4)}`}. ${s.away ? 'The steps were too long and ran away from it.' : `The ${rounds} steps came within ${say(gap)}.`}`, views: { plane: paint.plane(exact) } }
+    ? { phase: 'done', step: of, of, eq: 'zero', put: { 'c^*': say(answer(best), 4) }, values: { loss: s.least }, say: way === 'hinge' && P.share === 0.5 ? `With 50 % in class 1 every score from −1 to 1 is equally good. The steps ended at ${say(theta[0])}.` : `${isValue ? `With the stray at ${say(p.stray)} the best guess is ${say(best, 4)}` : `With ${Math.round(100 * P.share)} % in class 1 the best ${what} is ${say(answer(best), 4)}`}. ${s.away ? 'The steps were too long and ran away from it.' : `After ${rounds} ${rounds === 1 ? 'step' : 'steps'} the walk ${gap ? `is ${say(gap)} away from it` : 'has arrived there'}.`}`, views: { plane: paint.plane(exact) } }
     : { phase: 'done', step: of, of, values: { loss: s.least } };
   return s;
 
   function pulls(now, g) {
-    if (kind === 'classes') return `Each score is pulled by true share minus guessed share. Class 1: ${say(P.t[0])} - ${say(P.t[0] + g[0])} = ${say(-g[0])}.`;
+    if (kind === 'classes') return `Each score is pulled by true share minus guessed share. Class 1: ${say(P.t[0])} − ${say(P.t[0] + g[0])} = ${say(-g[0])}.`;
     if (kind === 'class') return `${Math.round(100 * P.share)} rows pull the score up, ${Math.round(100 - 100 * P.share)} pull it down. Together the slope is ${say(g[0])}, so the score goes ${g[0] > 0 ? 'down' : g[0] < 0 ? 'up' : 'nowhere'}.`;
     const d = Array.from(P.values, (v) => OF_ERROR[way].d(now[0] - v, p)), top = -d.at(-1);
     const up = d.filter((q) => q < 0).length, down = d.filter((q) => q > 0).length;
-    return `${up === 1 ? '1 value pulls' : `${up || 'No'} values pull`} up, ${down || 'none'} ${down === 1 || !down ? 'pulls' : 'pull'} down. The stray pulls with ${say(top)}. The mean slope is ${say(g[0])}.`;
+    return `${up === 1 ? '1 value pulls' : `${up || 'No'} values pull`} up, ${down || 'none'} ${down === 1 || !down ? 'pulls' : 'pull'} down. The stray pulls ${top ? `${top > 0 ? 'up' : 'down'} with ${say(Math.abs(top))}` : 'nowhere'}. The mean slope is ${say(g[0])}.`;
   }
   // the best guess over the place of the stray, or over the share of class 1, with what the mean and the median do
   function sweepView() {

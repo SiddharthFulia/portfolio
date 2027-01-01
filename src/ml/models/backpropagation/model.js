@@ -172,7 +172,7 @@ function* check(s, f, names, look, count, picture) {
     count(2);
     if (!look || !keep(i)) continue;
     if (yield {
-      phase: 'check', eq: 'differences', put: { 'L_+': say(up, 5), 'L_-': say(down, 5), '\\partial L/\\partial \\theta_i': say(slope, 4) },
+      phase: 'check', eq: 'differences', put: { 'L_+': say(up, 8), 'L_-': say(down, 8), '\\partial L/\\partial \\theta_i': say(slope, 4) },
       say: `Nudge ${names[i]} up and down by ${say(eps)}: the loss gives the slope ${say(slope, 4)}. The pass said ${say(grad[i], 4)}.`, views: picture(i),
     }) return true;
   }
@@ -200,7 +200,7 @@ function* downhill(s, f, gradAt, { rate, rounds }, look, count, picture, price =
         : { phase: 'step', values: { loss, slope } }) return true;
     }
   }
-  if (lost && look) yield { phase: 'step', eq: 'step', put: { eta: rate }, say: 'The steps are too long: the loss explodes. The last good weights are kept. Take a smaller learning rate.', values: { loss } };
+  if (lost && look) yield { phase: 'step', eq: 'step', put: { eta: rate }, say: 'The steps are too long: the loss explodes, so the run ends here. Take a smaller learning rate.', values: { loss } };
   return false;
 }
 /** Gives every frame its step, and adds the values that all frames have. */
@@ -291,7 +291,7 @@ function* matrices({ params, rng, look }) {
   const units = Array.from({ length: H }, (_, j) => `unit ${j + 1}`), rows = Array.from({ length: m }, (_, i) => `row ${X[2 * i]}, ${X[2 * i + 1]}`), into = ['x₁', 'x₂'];
   const size = { X: [m, 2], W: [2, H], b: [1, H], A: [m, H], H: [m, H], v: [H, 1], c: [1, 1], out: [m, 1], y: [m, 1], L: [1, 1] };
   const place = { X: [0, 1], W: [0, 2.2], b: [0, -0.2], A: [1.3, 1], H: [2.4, 1], v: [2.4, 2.2], c: [2.4, -0.2], out: [3.6, 1], y: [4.8, -0.2], L: [4.8, 1] };
-  const kinds = { X: 'input', y: 'input', W: 'weight', b: 'weight', v: 'weight', c: 'weight', A: 'sum', H: 'bend', out: 'answer', L: 'loss' }, word = { out: 'ŷ' }, tied = [['X', 'A'], ['W', 'A'], ['b', 'A'], ['A', 'H'], ['H', 'out'], ['v', 'out'], ['c', 'out'], ['out', 'L'], ['y', 'L']];
+  const kinds = { X: 'input', y: 'input', W: 'weight', b: 'weight', v: 'weight', c: 'weight', A: 'sum', H: 'bend', out: 'answer', L: 'loss' }, word = { H: 'Φ', out: 'ŷ' }, tied = [['X', 'A'], ['W', 'A'], ['b', 'A'], ['A', 'H'], ['H', 'out'], ['v', 'out'], ['c', 'out'], ['out', 'L'], ['y', 'L']];
   const seenSlopes = new Map(), length = (v) => Math.hypot(...v);
   const graph = (lit = []) => ({ title: 'The net as matrices, with their rows and columns', lit, nodes: Object.keys(size).map((id) => ({ id, x: place[id][0], y: place[id][1], tone: TONE[kinds[id]], label: `${word[id] ?? id}, ${size[id].join(' × ')}${seenSlopes.has(id) ? `\n∂ length ${say(seenSlopes.get(id))}` : ''}` })), edges: tied.map(([a, b]) => [a, b, 1, lit.includes(a) && lit.includes(b) ? 'main' : 'quiet']) });
   const sheet = (title, r, c, values) => table(r, c, values, { title, lit: null }), of = 9 + P + rounds + 4;
@@ -305,15 +305,15 @@ function* matrices({ params, rng, look }) {
     if (look) {
       const there = [
         [['X', 'W', 'b', 'A'], `A = XW + b: ${m} × 2 times 2 × ${H} gives ${m} × ${H}. The entry for row 1, 0 and unit 1 is ${say(p.A[2 * H])}.`, sheet('A, the sums', rows, units, p.A), 'matrixnet', { 'A_{31}': say(p.A[2 * H]) }],
-        [['A', 'H'], `H = ${act}(A), each number by itself. ${say(p.A[2 * H])} becomes ${say(p.B[2 * H])}.`, sheet('H, after the bend', rows, units, p.B), 'matrixnet', { 'H_{31}': say(p.B[2 * H]) }],
-        [['H', 'v', 'c', 'out'], `ŷ = Hv + c: one answer for each row. For row 1, 0 the net says ${say(p.out[2])}, and 1 is right.`, sheet('Answers and right answers', rows, ['ŷ', 'y'], Array.from(p.out).flatMap((o, i) => [o, y[i]])), 'matrixnet', { '\\hat y_3': say(p.out[2]) }],
+        [['A', 'H'], `Φ = ${act}(A), each number by itself. ${say(p.A[2 * H])} becomes ${say(p.B[2 * H])}.`, sheet('Φ, after the bend', rows, units, p.B), 'matrixnet', { '\\Phi_{31}': say(p.B[2 * H]) }],
+        [['H', 'v', 'c', 'out'], `ŷ = Φv + c: one answer for each row. For row 1, 0 the net says ${say(p.out[2])}, and 1 is right.`, sheet('Answers and right answers', rows, ['ŷ', 'y'], Array.from(p.out).flatMap((o, i) => [o, y[i]])), 'matrixnet', { '\\hat y_3': say(p.out[2]) }],
         [['out', 'y', 'L'], `The loss is half the mean of the squared errors over the ${m} rows: ${say(p.loss)}.`, sheet('Errors ŷ − y', rows, ['error'], Array.from(p.out, (o, i) => o - y[i])), 'matrixnet', { L: say(p.loss) }],
       ];
       for (const [lit, words, matrix, eq, put] of there) { visits++; if (yield { phase: 'forward', eq, put, say: words, values: lit.includes('L') ? { loss: p.loss } : {}, views: { graph: graph(lit), matrix } }) return s; }
       const g = q.grad, part = (a, b) => Array.from(g.subarray(a, b));
       const home = [
         [['L', 'out'], ['out', q.dOut], `Back: the slope of the loss by each answer is its error divided by ${m}. Row 1, 0 gets ${say(q.dOut[2])}.`, sheet('δ, the slope by each answer', rows, ['δ'], q.dOut), { '\\delta_3': say(q.dOut[2]) }],
-        [['out', 'H', 'v', 'c'], ['v', part(3 * H, 4 * H)], `By v: Hᵀδ, ${H} × ${m} times ${m} × 1. Turning H makes the shapes fit, and the product adds up over the rows. Unit 1 gets ${say(g[3 * H])}.`, sheet('∂L/∂v = Hᵀδ', units, ['slope'], part(3 * H, 4 * H)), { '\\partial L/\\partial v_1': say(g[3 * H]) }],
+        [['out', 'H', 'v', 'c'], ['v', part(3 * H, 4 * H)], `By v: Φᵀδ, ${H} × ${m} times ${m} × 1. Turning Φ makes the shapes fit, and the product adds up over the rows. Unit 1 gets ${say(g[3 * H])}.`, sheet('∂L/∂v = Φᵀδ', units, ['slope'], part(3 * H, 4 * H)), { '\\partial L/\\partial v_1': say(g[3 * H]) }],
         [['out', 'H', 'A'], ['A', q.dA], `By A: δ times vᵀ, then each number times the slope of ${act}. The result has the shape of A, ${m} × ${H}.`, sheet('Δ, the slope by each sum', rows, units, q.dA), { '\\Delta_{31}': say(q.dA[2 * H]) }],
         [['A', 'X', 'W', 'b'], ['W', part(0, 2 * H)], `By W: XᵀΔ, 2 × ${m} times ${m} × ${H}. That is the shape of W. The slope by ${names[0]} is ${say(g[0])}.`, sheet('∂L/∂W = XᵀΔ', into, units, part(0, 2 * H)), { '\\partial L/\\partial W': `2 × ${H}` }],
       ];
@@ -329,7 +329,7 @@ function* matrices({ params, rng, look }) {
     s.grad = q.grad;
     if (!look && (yield { phase: 'backward', values: { loss: p.loss } })) return s;
     if (yield* check(s, f, names, look, passes, (i) => ({ series: lossCurve(f, start, i, names[i], s.grad), matrix: table(names.slice(0, i + 1), ['by the pass', 'by nudging'], names.slice(0, i + 1).flatMap((_, k) => [s.grad[k], s.numeric[k]]), { title: 'Two ways to the same slopes', lit: [[i, 0], [i, 1]] }) }))) return s;
-    if (look && (yield { phase: 'price', eq: 'price', put: { P }, values: { loss: s.loss, off: s.off }, say: `${far(s)} Four products there and four back give all ${P} slopes for ${m} rows.` })) return s;
+    if (look && (yield { phase: 'price', eq: 'price', put: { P }, values: { loss: s.loss, off: s.off }, say: `${far(s)} Four steps there and four back give all ${P} slopes for ${m} rows.` })) return s;
     if (yield* downhill(s, f, gradAt, { rate, rounds }, look, passes, (theta, grad) => { const r = matrixPass(X, y, m, theta, H, act); return { graph: { lit: null }, matrix: sheet('Answers and right answers', rows, ['ŷ', 'y'], Array.from(r.out).flatMap((o, i) => [o, y[i]])), series: lossCurve(f, theta, 0, names[0], gradAt(theta)), bars: gradBars(names, grad) }; })) return s;
     const end = matrixPass(X, y, m, s.theta, H, act).out;
     yield look ? { phase: 'done', eq: 'price', put: { P }, values: { loss: s.last }, say: `${walked(s)} The net says ${Array.from(end, (o) => say(o, 2)).join(', ')} for 0, 1, 1, 0.` } : { phase: 'done', values: { loss: s.last, off: s.off } };
@@ -375,7 +375,7 @@ function* endless({ params, rng, look }) {
     }
     if (!look && (yield { phase: 'limit', values: { gap: s.limit.at(-1)[1] } })) return s;
     if (yield* downhill(s, f, gradAt, { rate, rounds }, look, passes, (t, grad) => ({ bars: gradBars(['w', 'b'], grad), matrix: table(['w', 'b'], ['weight', 'derivative'], [t[0], grad[0], t[1], grad[1]], { title: 'Weights after the step', lit: null }), flow: flowPicture(z0, y, t[0], t[1], K, 0) }))) return s;
-    yield look ? { phase: 'done', eq: 'adjoint', put: {}, values: { loss: s.last }, say: `The pass back is the adjoint equation in ${K} steps. ${walked(s, ' downhill')}` } : { phase: 'done', values: { loss: s.last, off: s.off } };
+    yield look ? { phase: 'done', eq: 'adjoint', put: {}, values: { loss: s.last }, say: `The pass back is the adjoint equation in ${K} ${K === 1 ? 'step' : 'steps'}. ${walked(s, ' downhill')}` } : { phase: 'done', values: { loss: s.last, off: s.off } };
     return s;
   }
 }
@@ -388,14 +388,14 @@ export default {
   params: [
     { id: 'hidden', label: 'Hidden units', sign: 'H', kind: 'whole', min: 1, max: 4, step: 1, def: 2, ways: SMALL, say: 'Each unit brings four more weights.' },
     { id: 'layers', label: 'Layers', sign: 'K', kind: 'whole', min: 1, max: 64, step: 1, def: 8, ways: ['layers'], say: 'More layers that each do less. Without end they become a differential equation.' },
-    { id: 'x1', label: 'First input', sign: 'x_1', kind: 'number', min: -2, max: 2, step: 0.1, def: 0.5, ways: ['backward', 'forward', 'layers'], say: 'Zero makes the slope by its weights zero, too.' },
+    { id: 'x1', label: 'First input', sign: 'x_1', kind: 'number', min: -2, max: 2, step: 0.1, def: 0.5, ways: ['backward', 'forward', 'layers'], say: 'Zero makes the slope by its weights zero, too. For the thin layers it is the input z₀.' },
     { id: 'x2', label: 'Second input', sign: 'x_2', kind: 'number', min: -2, max: 2, step: 0.1, def: -1, ways: ['backward', 'forward'], say: 'It goes into every hidden unit.' },
     { id: 'y', label: 'Right answer', sign: 'y', kind: 'number', min: -2, max: 2, step: 0.1, def: -0.5, ways: ['backward', 'forward', 'layers'], say: 'The error, ŷ − y, is where the pass back begins.' },
     { id: 'act', label: 'Bend', sign: '\\varphi', kind: 'choice', choices: [['tanh', 'tanh'], ['sigmoid', 'sigmoid'], ['relu', 'ReLU']], def: 'tanh', ways: SMALL, say: 'Its slope is a factor on the way back. Where it is flat, little comes through.' },
     { id: 'start', label: 'First weights', kind: 'choice', choices: [['given', 'As in the text'], ['chance', 'By chance']], def: 'given', say: 'The weights of the code on this page, or others for each start.' },
     { id: 'nudge', label: 'Nudge of the check', sign: '\\varepsilon', kind: 'number', min: 1e-13, max: 0.5, step: 1e-13, def: 1e-5, log: true, say: 'Too long and the curve bends away, too short and rounding takes over.' },
     { id: 'rate', label: 'Learning rate', sign: '\\eta', kind: 'number', min: 0.01, max: 2, step: 0.01, def: 0.5, log: true, say: 'How far each step downhill goes.' },
-    { id: 'rounds', label: 'Steps downhill', sign: 'T', kind: 'whole', min: 0, max: 2000, step: 10, def: 300, say: 'What the gradient is for. Zero ends after the check.' },
+    { id: 'rounds', label: 'Steps downhill', kind: 'whole', min: 0, max: 2000, step: 10, def: 300, say: 'What the gradient is for. Zero ends after the check.' },
   ],
   ways: [
     { id: 'backward', label: 'Node by node', say: 'One pass back through the graph, every node hands on its derivative.' },

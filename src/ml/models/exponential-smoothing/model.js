@@ -188,7 +188,7 @@ export default {
     const H = params.ahead, wide = Z * S.sd * spreads(S, H)[H];
     yield {
       phase: 'forecast', step: of, of, eq: 'band', put: { h: H, '\\hat y_{n+h}': say(later(S, H), 4), '\\sigma': say(S.sd) }, values: lossOf(loss),
-      say: `${H} steps after the last row: ${say(later(S, H), 4)}, give or take ${say(wide)}. One step ahead it is ${say(Z * S.sd)}.`,
+      say: `${H} ${H === 1 ? 'step' : 'steps'} after the last row: ${say(later(S, H), 4)}, give or take ${say(wide)}. One step ahead it is ${say(Z * S.sd)}.`,
       views: { series: paint.series(S, n - 1, true) },
     };
     return S;

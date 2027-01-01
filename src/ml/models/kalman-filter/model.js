@@ -251,7 +251,7 @@ export default {
         if (now.round > 40 && now.round % 5 && !now.done) continue;
         if (yield {
           phase: 'learn', step: step + now.round, of, eq: way === 'em' ? 'em' : 'slope', put: way === 'em' ? { q: say(q), r: say(r) } : { '\\partial L/\\partial\\log q': say(now.slope[0], 2), '\\partial L/\\partial\\log r': say(now.slope[1], 2) }, values: level(),
-          say: now.round > 1 && drop < 5e-7 ? `Round ${now.round}: nothing gets better any more. Measuring noise ${say(Math.sqrt(r))}, push ${say(Math.sqrt(q))} per step.`
+          say: now.round > 1 && drop < 5e-7 ? `Round ${now.round}: almost nothing is won any more. Measuring noise ${say(Math.sqrt(r))}, push ${say(Math.sqrt(q))} per step.`
             : `Round ${now.round}: the measuring noise ${sayPair(Math.sqrt(was.r), Math.sqrt(r))}, the push ${sayPair(Math.sqrt(was.q), Math.sqrt(q))}.`,
           views: { series: paint.series(K, q, r, n - 1), surface: paint.surface(q, r), 'series:variance': paint.variance(q, r) },
         }) return done();
@@ -273,7 +273,7 @@ export default {
     const state = done(), far = later(state, params.ahead);
     yield {
       phase: 'forecast', step: of, of, eq: 'ahead', put: { h: params.ahead, '\\hat p_{n+h}': say(far.x, 4), 'P_{n+h,11}': say(far.a) }, values: level(),
-      say: `${params.ahead} steps after the last row the place should be ${say(far.x, 4)}, give or take ${say(Z * Math.sqrt(far.a))}.`,
+      say: `${params.ahead} ${params.ahead === 1 ? 'step' : 'steps'} after the last row the place should be ${say(far.x, 4)}, give or take ${say(Z * Math.sqrt(far.a))}.`,
       views: { series: paint.series(K, q, r, n - 1, B, 0), 'series:variance': paint.variance(q, r) },
     };
     return state;
