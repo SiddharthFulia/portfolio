@@ -91,6 +91,20 @@ async function compare(slug) {
   quiet(on, 'after the comparison'); await on.close()
 }
 
+/** Cards stand in rows that go from edge to edge, and the pictures of one row are equally high and begin on one line. */
+const uneven = (page) => page.evaluate(() => {
+  const out = []
+  for (const box of document.querySelectorAll('.mlm-rows')) {
+    const rows = new Map(), all = box.getBoundingClientRect()
+    for (const e of box.children) { const k = Math.round(e.getBoundingClientRect().top); rows.set(k, [...(rows.get(k) ?? []), e]) }
+    for (const row of rows.values()) {
+      const at = (f) => new Set(row.map((e) => e.querySelector('.mlm-way-view')).filter(Boolean).map((e) => Math.round(f(e.getBoundingClientRect())))).size
+      if (Math.abs(row[0].getBoundingClientRect().left - all.left) > 1.5 || Math.abs(row.at(-1).getBoundingClientRect().right - all.right) > 1.5 || at((q) => q.top) > 1 || at((q) => q.height) > 1) out.push(`${row.length} of ${box.children.length} in ${box.className}`)
+    }
+  }
+  return out
+})
+
 async function below(slug) {
   const on = await ready(`/ml/${slug}`), { page } = on, name = `/ml/${slug}`
   if (!on.there) return on.close()
@@ -115,6 +129,10 @@ async function below(slug) {
   if (wide) console.log(`      ${name}: ${wide} formulas wider than their box at 1366`)
   const links = await page.$$eval('.mlm-related a, .mlm-trail a, .mlm-next a', (l) => l.map((a) => a.getAttribute('href')))
   say(links.every((h) => h === '/ml' || /^\/ml\?family=\w+#models$/.test(h) || MODELS.some((m) => h === `/ml/${m.slug}`)), `${name}: its links lead to pages that exist`, links.join(' '))
+  for (const [width, height] of [[1920, 1080], [1366, 768], [744, 1133], [390, 844], [320, 640]]) {
+    await page.setViewportSize({ width, height }); await page.evaluate(() => document.querySelectorAll('details.mlm-part').forEach((d) => { d.open = true })); await wait(page, 250)
+    const bad = await uneven(page); say(!bad.length, `${name}: every row of cards is full at ${width}`, bad.join('; '))
+  }
   quiet(on, 'below the picture'); await on.close()
 
   const phone = await ready(`/ml/${slug}#code`, { size: 'phone' }); await wait(phone.page, 900)
@@ -221,7 +239,12 @@ export default async function model(names) {
     await Promise.all([first(slug), settings(slug), compare(slug), below(slug), live(slug)])
     const whole = !families.has(family); families.add(family)
     const sizes = whole ? Object.keys(SIZES).flatMap((size) => ['dark', 'light'].map((theme) => [size, theme])) : [['wide', 'dark'], ['phone', 'light']]
-    const see = async () => { while (sizes.length) { const [size, theme] = sizes.shift(), on = await ready(`/ml/${slug}`, { size, theme }); await wait(on.page, 700); await shot(on, `${slug}-${theme}`); const over = await clear(on.page); say(!over.length, `${on.name}: nothing lies on top of something else`, over.join(', ')); await look(on); await on.close() } }
+    const see = async () => { while (sizes.length) {
+      const [size, theme] = sizes.shift(), on = await ready(`/ml/${slug}`, { size, theme }); await wait(on.page, 700); await shot(on, `${slug}-${theme}`)
+      const over = await clear(on.page); say(!over.length, `${on.name}: nothing lies on top of something else`, over.join(', '))
+      if (size !== 'lying') say(await on.page.evaluate(() => { const r = [...document.querySelectorAll('[data-train], [data-stop]')].find((e) => e.checkVisibility())?.getBoundingClientRect(); return r && r.top > 0 && r.bottom <= innerHeight }), `${on.name}: Train stands on the first screen`)
+      await look(on); await on.close()
+    } }
     await Promise.all([see(), see(), see(), see()])
     const calm = await ready(`/ml/${slug}`, { calm: true }); await trained(calm.page); await wait(calm.page, 400)
     say(await key(calm.page, 'One step forward').isDisabled(), `/ml/${slug}: with less movement the finished picture stands there`); await calm.close()
