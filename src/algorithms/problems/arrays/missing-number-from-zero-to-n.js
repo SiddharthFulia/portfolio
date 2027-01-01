@@ -50,16 +50,17 @@ export default {
       yield { say: 'Asked for is this number: 3. There is always exactly one.', nums: { cells: nums }, all: { cells: whole, tone: { good: [3] } } }
     },
   },
-  cases: [
-    { name: 'Only the 0', in: { nums: [0] } },
-    { name: 'Only the 1', in: { nums: [1] } },
-    { name: 'In order, the last one is missing', in: { nums: [0, 1, 2, 3, 4] } },
-    { name: 'In order, the first one is missing', in: { nums: [1, 2, 3, 4, 5] } },
-    { name: 'Backwards, a gap in the middle', in: { nums: [6, 5, 4, 2, 1, 0] } },
-    { name: 'The gap is right after the 0', in: { nums: [3, 0, 2, 4] } },
-    { name: 'The gap is right before the end', in: { nums: [0, 3, 1, 5, 2] } },
+  hidden: [
+    { name: 'Only the 0', in: { nums: [0] }, breaks: 'Code that takes the largest number of the list for n.', catches: ['Looks only for a gap between two numbers', 'Takes the largest number of the list for n'] },
+    { name: 'Only the 1', in: { nums: [1] }, breaks: 'Code that looks only for a gap between two numbers.', catches: ['Looks only for a gap between two numbers'] },
+    { name: 'In order, the last one is missing', in: { nums: [0, 1, 2, 3, 4] }, breaks: 'Code that takes the largest number of the list for n, or that looks only for a gap between two numbers.', catches: ['Looks only for a gap between two numbers', 'Takes the largest number of the list for n'] },
+    { name: 'In order, the first one is missing', in: { nums: [1, 2, 3, 4, 5] }, breaks: 'Code that looks only for a gap between two numbers.', catches: ['Looks only for a gap between two numbers'] },
+    { name: 'Backwards, a gap in the middle', in: { nums: [6, 5, 4, 2, 1, 0] }, breaks: 'Code that relies on the list being in order.', catches: ['Relies on the list being in order'] },
+    { name: 'The gap is right after the 0', in: { nums: [3, 0, 2, 4] }, breaks: 'Code that relies on the list being in order.', catches: ['Relies on the list being in order'] },
+    { name: 'The gap is right before the end', in: { nums: [0, 3, 1, 5, 2] }, breaks: 'Code that relies on the list being in order.', catches: ['Relies on the list being in order'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Search the list for each number” runs out of time here in Python.', catches: ['search-each: python', 'Relies on the list being in order'], near: ['search-each: js, java, cpp'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Search the list for each number” runs out of time here in some languages.', catches: ['search-each: js, python', 'Looks only for a gap between two numbers', 'Takes the largest number of the list for n', 'Relies on the list being in order'], near: ['search-each: java, cpp'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 8)) {
     const out = r.int(0, n)
     return { nums: r.shuffle(range(0, n + 1).filter((x) => x !== out)) }

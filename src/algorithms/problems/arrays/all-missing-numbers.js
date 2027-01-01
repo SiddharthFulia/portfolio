@@ -52,16 +52,17 @@ export default {
       yield draw('How often a number is there does not matter. Only the missing ones are asked for: 1, 5 and 6, in this order.', { good: [0, 4, 5] })
     },
   },
-  cases: [
-    { name: 'One sticker, one place', in: { stickers: [1] } },
-    { name: 'Only the first is missing', in: { stickers: [2, 3, 4, 2] } },
-    { name: 'Only the last is missing', in: { stickers: [3, 1, 2, 1] } },
-    { name: 'Everything there, backwards', in: { stickers: [6, 5, 4, 3, 2, 1] } },
-    { name: 'All of them pairs', in: { stickers: [2, 4, 6, 2, 4, 6] } },
-    { name: 'Always the first sticker', in: { stickers: [1, 1, 1, 1] } },
-    { name: 'A gap of three', in: { stickers: [1, 5, 1, 5, 6, 6] } },
+  hidden: [
+    { name: 'One sticker, one place', in: { stickers: [1] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Only the first is missing', in: { stickers: [2, 3, 4, 2] }, breaks: 'Code that skips a sticker that is turned over already.', catches: ['Turns a sticker back when its number comes again', 'Looks only between the smallest and the largest sticker', 'Returns the stickers that lie face up, not their places', 'Skips a sticker that is turned over already'] },
+    { name: 'Only the last is missing', in: { stickers: [3, 1, 2, 1] }, breaks: 'Code that looks only between the smallest and the largest sticker.', catches: ['Turns a sticker back when its number comes again', 'Looks only between the smallest and the largest sticker', 'Returns the stickers that lie face up, not their places', 'Skips a sticker that is turned over already'] },
+    { name: 'Everything there, backwards', in: { stickers: [6, 5, 4, 3, 2, 1] }, breaks: 'Code that skips a sticker that is turned over already.', catches: ['Skips a sticker that is turned over already'] },
+    { name: 'All of them pairs', in: { stickers: [2, 4, 6, 2, 4, 6] }, breaks: 'Code that turns a sticker back when its number comes again.', catches: ['Turns a sticker back when its number comes again', 'Looks only between the smallest and the largest sticker', 'Returns the stickers that lie face up, not their places'] },
+    { name: 'Always the first sticker', in: { stickers: [1, 1, 1, 1] }, breaks: 'Code that returns the stickers that lie face up, not their places.', catches: ['Turns a sticker back when its number comes again', 'Looks only between the smallest and the largest sticker', 'Returns the stickers that lie face up, not their places'] },
+    { name: 'A gap of three', in: { stickers: [1, 5, 1, 5, 6, 6] }, breaks: 'Code that turns a sticker back when its number comes again.', catches: ['Turns a sticker back when its number comes again', 'Returns the stickers that lie face up, not their places'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Search the pile for each number” runs out of time here in Python.', catches: ['search-the-pile: python', 'Turns a sticker back when its number comes again', 'Returns the stickers that lie face up, not their places', 'Skips a sticker that is turned over already'], near: ['search-the-pile: js, cpp'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Search the pile for each number” runs out of time here in Python.', catches: ['search-the-pile: python', 'Turns a sticker back when its number comes again', 'Looks only between the smallest and the largest sticker', 'Returns the stickers that lie face up, not their places'], near: ['search-the-pile: js, cpp'] },
   ],
-  large: [1000, 50000],
   random: (r, n = r.int(1, 8)) => ({ stickers: r.ints(n, 1, n) }),
   worst: (n) => ({ stickers: Array(n).fill(1) }),
 
