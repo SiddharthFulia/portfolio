@@ -62,7 +62,7 @@ Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null
 globalThis.addEventListener ??= () => {}; globalThis.removeEventListener ??= () => {}
 globalThis.noFiles = () => ({})
 globalThis.played = {
-  handle: ({ type }) => ({ result: Promise.resolve(type === 'open' ? { file: { rows: ALL * 100, parts: PARTS, print: { size: 1, modified: 1, sum: 'a' } }, stats: {}, whole: PARTS * SIZE } : null), ask: async ({ pass, part }) => ({ piece: { bytes: new Uint8Array(SIZE), gzip: true, check: `${pass}${part}`, rows: 100, size: SIZE } }), drop() {}, pause() {}, resume() {}, stop() {} }),
+  handle: ({ type }) => ({ result: Promise.resolve(type === 'open' ? { file: { rows: ALL * 100, parts: PARTS, print: { size: 1, modified: 1, sum: 'a' } }, recipe: { target: { classes: ['no', 'yes'] } }, stats: {}, whole: PARTS * SIZE } : null), ask: async ({ pass, part }) => ({ piece: { bytes: new Uint8Array(SIZE), gzip: true, check: `${pass}${part}`, rows: 100, size: SIZE } }), drop() {}, pause() {}, resume() {}, stop() {} }),
   surveyFile: () => ({ result: Promise.resolve(played.survey), drop() {} }),
   startStream: (slug, from, options, ears) => { played.run = { from, options, ears }; return { pause() { played.onPause?.(ears) }, resume() {}, stop() {}, drop() {} } },
   printOf: async (file) => file.print, samePrint: (a, b) => (a.sum === b.sum ? 'same' : 'other'),
@@ -82,7 +82,7 @@ const seen = [], ears = { onRemote: (c) => seen.push(c), onReport() {}, onFrames
 const run = it.startRemote({ slug: 'x', where: 'server', large: { id: 'm', rows: 1, seed: 1 }, params: {}, seed: 1, name: 'n' }, ears)
 ok('it begins', await until(() => s.next >= 10), s); await run.hold(); await rest(40); const before = s.puts
 await rest(700); ok('nothing is sent while it rests', s.puts === before, `${before} ${s.puts}`); await run.goOn(); await rest(LINE - 100); ok('and nothing while it waits in the line', s.puts === before && s.status === 'queued', `${before} ${s.puts} ${s.status}`)
-ok('it goes on and ends', await until(() => ears.done || ears.error, 40_000) && !ears.error, ears.error?.message); clearInterval(learn)
+ok('the page knows the names of the classes before the first picture', seen.findIndex((c) => c.classes?.join() === 'no,yes') < seen.findIndex((c) => c.status === 'running') && seen.some((c) => c.classes)); ok('it goes on and ends', await until(() => ears.done || ears.error, 40_000) && !ears.error, ears.error?.message); clearInterval(learn)
 const whole = ALL * SIZE, factor = s.sent / (PARTS * SIZE)
 ok('each byte of the file goes out once for each pass, and once more what the server threw away when the run lost its place', s.sent <= whole + s.lost * SIZE, { factor, puts: s.puts, lost: s.lost })
 ok('that is less than one window each time', s.sent <= whole + 2 * 16 * SIZE, factor); ok('nothing that it has already', s.unasked === 0, s.unasked); ok('refused are only those that were on their way', s.refused <= 8, s.refused)
@@ -127,6 +127,15 @@ disk.stores = new Map([['runs', new Map([[old.id, serialize(old)]])]]); disk.ver
 { const fresh = await load(2), kept = await fresh.keptRun(old.id); ok('a run of version 1 is found whole', kept.from.survey.sample.X[7] === 42 && kept.keep.at[1] === 5 && kept.keep.kept.held === 1 && (await fresh.keptRuns()).length === 1)
   const l = await begin(kept, fresh, { slug: 'x', where: 'browser', name: 'old.csv' }); await l.run.goOn({ name: 'old.csv', print: old.print }); ok('and goes on where it was', played.run.options.resume.at[1] === 5 && played.run.from.survey.sample.X[7] === 42)
   played.run.ears.onKeep({ at: [0, 6], model: 'y', kept: { held: 1 } }); await rest(20); const now = deserialize(disk.stores.get('runs').get(old.id)); ok('from then on it is kept the new way', !now.from.survey && now.keep.at[1] === 6 && disk.stores.get('facts').size === 3, [...disk.stores.get('facts').keys()]) }
+
+/* ── A class that comes late in the file: the names are those of the run, not of its beginning. With the real worker ── */
+{ const { serve } = await import('../../src/ml/data/pieces-worker.js'), out = [], port = { postMessage: (m) => out.push(m) }, N = 30_000
+  serve(port, async (slug) => (await import(`../../src/ml/models/${slug}/model.js`)).default)
+  const rows = Array.from({ length: N }, (_, i) => { const k = i > N * 0.8 && i % 3 === 0 ? 2 : i % 2; return `${(k * 3 + ((i * 7919) % 1000) / 1000).toFixed(3)},${((i * 104729) % 1000) / 1000},${['pear', 'apple', 'fig'][k]}` }), file = new File([`size,weight,kind\n${rows.join('\n')}\n`], 'fruit.csv', { lastModified: 1 })
+  port.onmessage({ data: { type: 'train', id: 'late', slug: 'logistic-regression', from: { file, recipe: { target: 'kind' } }, options: { params: {}, seed: 1 } } })
+  await until(() => out.some((m) => ['result', 'error'].includes(m.type)), 40_000); const end = out.find((m) => ['result', 'error'].includes(m.type)), names = out.find((m) => m.type === 'opened')?.classes
+  ok('all three classes are named', names?.slice().sort().join() === 'apple,fig,pear', end?.message ?? names); ok('before the first frame', out.findIndex((m) => m.type === 'opened') < out.findIndex((m) => m.type === 'frames')); ok('in the order of the result', end?.type === 'result' && names.join() === (end.result.data?.classes ?? []).join(), end?.result && [names, end.result.data?.classes])
+  played.run = null; const l = await begin(); played.run.ears.onOpen(names); ok('and the page hears them', newest(l, 'classes') === names); l.run.stop() }
 
 console.log(`${bad ? `${bad} red, ` : ''}${good} checks are green`)
 process.exit(bad ? 1 : 0)

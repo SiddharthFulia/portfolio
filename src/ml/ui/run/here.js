@@ -34,6 +34,7 @@ export async function startHere(job, ears, kept = null) {
     const mine = startStream(job.slug, from, { ...options, resume: keep ?? undefined }, {
       onFrames: (list) => { if (run !== mine || gone) return; learn(list); if (!rests) tell({ status: 'running', why: null }); ears.onFrames(list, { old: false }) },
       onReport: (report) => { if (run === mine && !gone) ears.onReport(report) },
+      onOpen: (classes) => { if (run === mine && classes) tell({ classes }) },
       onSettled: (settled) => { if (run !== mine || over) return; from = { ...from, settled }; keepNow() },
       onKeep: (now) => { if (run !== mine || over) return; keep = now; keepNow() },
       onRest: () => { if (run === mine) Promise.race([writing, new Promise((go) => { setTimeout(go, 5000) })]).then(() => rested?.()) },

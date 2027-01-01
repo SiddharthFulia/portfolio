@@ -8,6 +8,7 @@
 //        { type: 'predict', id, ask, X, n, proba }   { type: 'save', id, ask }   { type: 'piece', id, ask, pass, part }
 //   out  { type: 'report', id, report }   { type: 'frames', id, frames }   { type: 'keep', id, keep }
 //        { type: 'rests', id }: after a pause, once nothing moves any more and `keep` (if there is one in this phase) is out
+//        { type: 'opened', id, classes }: the names behind the numbers of the target in the order of this run, null for a number
 //        { type: 'settled', id, settled }: what openFile found out with a pass of its own
 //        { type: 'result', id, result }   { type: 'answer', id, ask, … }   { type: 'error', id, ask?, message, code, reason, friendly }
 import { planOf, problemOf, runStream } from '../core/stream.js'
@@ -45,6 +46,7 @@ export function serve(port, load = loadModel) {
     const { control } = job, onReport = (report) => post('report', id, { report }), onKeep = (keep) => post('keep', id, { keep })
     job.model = await load(slug)
     job.source = await openFrom(from, { control, onReport })
+    post('opened', id, { classes: job.source.info.classes ?? null })
     if (job.source.settled && !from.settled) post('settled', id, { settled: job.source.settled })
     for (let keep = resume; ;) {
       await control.wait()

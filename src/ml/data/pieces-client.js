@@ -6,13 +6,13 @@
 //   handle = { id, result, pause(), resume(), stop(), kill(), drop() }, after a training also { predict(X, n, { proba }), save() }
 //   makeFile(id, { onPart })      → { result: Blob, stop() … }: a file of samples-large.js
 //   printOf(file), samePrint(a, b) → 'same' | 'touched' | 'other'
-// onKeep comes every 20 s and at each pause, onRest after it. onSettled: what a second look at the file gave, put into from.settled it saves that look the next time.
+// onKeep comes every 20 s and at each pause, onRest after it. onOpen: the names of the classes, before the first frame. onSettled: what a second look at the file gave, put into from.settled it saves that look the next time.
 // An error has `reason` (FILE, OTHER, EMPTY …) and `friendly` beside message and code. One worker for all of it, made when it is first needed.
 export { printOf, samePrint } from './pieces.js'
 
 let worker = null, count = 0
 const ears = new Map()
-const EAR = { report: ['onReport', 'report'], frames: ['onFrames', 'frames'], keep: ['onKeep', 'keep'], rests: ['onRest'], settled: ['onSettled', 'settled'] }
+const EAR = { report: ['onReport', 'report'], frames: ['onFrames', 'frames'], keep: ['onKeep', 'keep'], rests: ['onRest'], opened: ['onOpen', 'classes'], settled: ['onSettled', 'settled'] }
 
 function wake() {
   if (worker) return worker

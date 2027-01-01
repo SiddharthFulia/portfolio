@@ -40,6 +40,7 @@ const stateOf = (run) => ({
 function make(slug, ears, begun = null) {
   const away = new AbortController()
   let wish = null // the newest one: it may be there before anybody can send
+  let mine = null // what goes on needs, as it is kept: also where the browser keeps nothing
   let told = null // recipe and ranges of a file that this browser has read
   let id = begun, status = null, link = null, sender = null, model = null, over = false, gone = false, drawn = 0, known = -1
 
@@ -107,7 +108,8 @@ function make(slug, ears, begun = null) {
   return {
     away, tell, fail, feed,
     get left() { return gone || over },
-    knows(facts) { told = facts ?? null },
+    knows(facts) { told = facts ?? null; const classes = told?.recipe?.target?.classes; if (classes) tell({ classes }) },
+    notes(entry) { mine = entry; return keepRun(entry) },
     listen(run) {
       id = run.id; known = run.step ?? -1; wish = run.feed ?? wish
       tell({ ...stateOf(run), link: 'open' })
@@ -138,7 +140,7 @@ function make(slug, ears, begun = null) {
       async hold() { if (!id) return; sender?.pause(); try { await pauseRun(id) } catch (e) { sender?.resume(); throw e } },
       /** With `file`, the same one again, when the page was closed meanwhile. */
       async goOn(file) {
-        const kept = await keptRun(id), ready = sender && !file ? null : await again(kept, file)
+        const kept = (await keptRun(id)) ?? mine, ready = sender && !file ? null : await again(kept, file)
         const run = status === 'paused' ? await resumeRun(id, kept?.print) : null // it may still wait for its turn
         if (ready) await feed(ready.from, kept.options)
         else sender.resume()
@@ -171,7 +173,7 @@ export function startRemote(job, ears) {
     run.listen(made)
     if (large) {
       const { file, survey, ...rest } = from // the rows that were drawn for pictures are not needed to send it
-      keepRun({ id: made.id, where: job.where, slug: job.slug, name: file?.name ?? null, print: order.file.print, from: { ...rest, survey: survey && { ...survey, sample: null } }, options, told: { recipe: order.recipe, columns: order.columns } }).then((ok) => { if (!ok && !run.left) run.tell({ unkept: true }) })
+      run.notes({ id: made.id, where: job.where, slug: job.slug, name: file?.name ?? null, print: order.file.print, from: { ...rest, survey: survey && { ...survey, sample: null } }, options, told: { recipe: order.recipe, columns: order.columns } }).then((ok) => { if (!ok && !run.left) run.tell({ unkept: true }) })
       await run.feed(from, options)
     }
   })().catch((e) => { if (!run.left) run.fail(e) })
