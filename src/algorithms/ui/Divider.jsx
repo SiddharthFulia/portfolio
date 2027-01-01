@@ -19,13 +19,13 @@ export default function Divider({ label, name, value, usual, least, most, flat =
   const onPointerDown = (e) => {
     if (e.button) return
     e.preventDefault()
-    const el = bar.current, box = el.parentElement.getBoundingClientRect(), own = el.getBoundingClientRect()
-    const off = flat ? e.clientY - own.bottom : e.clientX - own.left // it stays under the same spot of the finger
+    const el = bar.current, box = el.parentElement.getBoundingClientRect(), from = now.current
+    const size = flat ? -box.height : box.width - el.offsetWidth, start = flat ? e.clientY : e.clientX
     el.setPointerCapture(e.pointerId)
     el.dataset.moving = ''
     let at = null
     const move = (ev) => {
-      at = flat ? (box.bottom - (ev.clientY - off)) / box.height : (ev.clientX - off - box.left) / box.width
+      at = from + ((flat ? ev.clientY : ev.clientX) - start) / size // it stays under the same spot of the finger
       frame.current ||= requestAnimationFrame(() => { frame.current = 0; put(at) })
     }
     const end = () => {
