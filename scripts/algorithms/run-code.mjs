@@ -30,16 +30,17 @@ const clear = vm.runInNewContext('gc'), rss = process.memoryUsage.rss
 let left = 0
 export const tidy = () => { if (rss() > Math.max(3e8, left * 1.2)) { clear(); left = rss() } }
 // The clock stops a script, but the processor's time counts: if others kept the machine busy meanwhile, it gets more of the clock.
-// How much more is known from the last one that was stopped. One that fills the memory is slow by the clock too, and gets no more.
+// How much more is known from the last one that was stopped. One that fills the memory gets no more: a loop
+// without end that puts numbers into a list takes 1 GB in a second. So a small input begins with the plain time.
 let busy = 1
 function inTime(text, box, ms) {
   for (let tries = 0; ; tries++) {
-    const wait = Math.ceil(ms * busy), began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
+    const wait = Math.ceil(ms * (tries || ms > 999 ? busy : 1)), held = rss(), began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
     try { return { value: vm.runInContext(text, box, { timeout: wait }), ms: took() } }
     catch (e) {
       const used = took(), stopped = /timed out/.test(e?.message)
       if (stopped && ms >= 300) busy = Math.min(8, Math.max(1, (1.05 * wait) / Math.max(used, 1)))
-      if (!stopped || used >= ms * 0.9 || tries > 2 || rss() > 6e8) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: used })
+      if (!stopped || used >= ms * 0.9 || tries > 2 || rss() > 6e8 || ((rss() - held) * ms) / Math.max(used, 1) > 3e8) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: used })
     }
   }
 }
