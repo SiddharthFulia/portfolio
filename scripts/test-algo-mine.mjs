@@ -8,7 +8,10 @@ import { standIn } from './algorithms/stand-in.mjs'
 const PROBLEMS = [['a', 'easy'], ['b', 'medium'], ['c', 'hard'], ['d', 'very hard'], ['e', 'easy']].map(([slug, level]) => ({ slug, level, section: 'arrays' }))
 const { server, state } = await standIn(0, { problems: PROBLEMS })
 const BASE = `http://127.0.0.1:${server.address().port}`
-after(() => server.close())
+// A run that could not be sent is tried again for more than a minute. At the end nobody waits for that
+const timers = [], wait = setTimeout
+globalThis.setTimeout = (...a) => { const t = wait(...a); timers.push(t); return t }
+after(() => { globalThis.setTimeout = () => 0; timers.forEach(clearTimeout); server.close() })
 
 const { outputFiles: [{ text: code }] } = await build({
   stdin: { contents: "export * from './src/algorithms/mine/store.js'; export * as progress from './src/algorithms/ui/progress.js'; export * as api from './src/algorithms/mine/api.js'; export * from './src/algorithms/mine/verdicts.js'; export * from './src/algorithms/mine/words.js'; export { verdictSaid } from './src/algorithms/run/words.js'; export { browserKey } from './src/lib/browserKey.js'", resolveDir: process.cwd() },
