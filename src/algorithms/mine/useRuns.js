@@ -5,7 +5,8 @@
 //   list.runs · list.total · list.state: 'loading' | 'ready' | 'away' | 'old'
 //   list.more: () => …, null when that is all · list.busy · list.again() · list.drop(run)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlgoError, deleteRun, known, listRuns } from './api.js'
+import { AlgoError, deleteRun, listRuns } from './api.js'
+import { known } from './begun.js'
 import { dropFresh, useMine } from './store.js'
 
 const among = (wanted, value) => !wanted || wanted.split(',').includes(value)

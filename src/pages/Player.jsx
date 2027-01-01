@@ -13,6 +13,7 @@ import Progress from '../components/player/Progress'
 import { troubleWords } from '../components/player/trouble'
 import { anotherName, useWho, wear } from '../lib/player/account'
 import { widthOf } from '../lib/player/card'
+import { begun } from '../algorithms/mine/begun.js'
 import './player.css'
 
 const Window = lazy(() => import('../components/player/Window')), Solving = lazy(() => import('../algorithms/mine/PlayerPart'))
@@ -65,7 +66,7 @@ export default function Player() {
             <Later />
           </div>
         </div>
-        <Suspense fallback={null}><Solving /></Suspense>
+        {begun() && <Suspense fallback={null}><Solving /></Suspense>}
       </div>
       {view && <Suspense fallback={null}><Window view={view} onClose={() => setView(null)} /></Suspense>}
     </section>

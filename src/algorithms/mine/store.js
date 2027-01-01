@@ -14,7 +14,8 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { listen as onWho, who } from '../../lib/player/card'
 import { alsoSolved, toldAll, untold } from '../ui/progress.js'
-import { bringSolved, getCounts, getMine, known, putStar, sendRun } from './api.js'
+import { bringSolved, getCounts, getMine, putStar, sendRun } from './api.js'
+import { known } from './begun.js'
 import { VERDICTS, verdictId } from './verdicts.js'
 import { MB } from './words.js'
 

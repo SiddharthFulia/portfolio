@@ -21,8 +21,6 @@ export class AlgoError extends Error {
    guest has here goes to the account with the first request that brings both. Somebody who came
    in without bringing their things along left them for later: then the key stays at home. */
 const waits = () => { try { return who().kind === 'player' && localStorage.getItem(`${ASIDE}guest`) !== null } catch { return false } }
-/** Is there anything on the server that could belong to this visitor? A new guest causes no request about themselves. */
-export const known = () => who().kind === 'player' || hasKey()
 
 async function call(method, path, { body, signal, timeout = 15_000, cache = 'no-store', keepalive } = {}) {
   const more = method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-Player': '1' }
