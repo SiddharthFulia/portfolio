@@ -18,7 +18,6 @@ const EMPTY = {
   task: 'classification', target: null, off: new Set(), missing: 'median', encode: 'one-hot', scale: 'none',
   slug: null, chosen: false, way: null, settings: null, where: 'browser', open: null, seed: 1, most: null, show: [null, null], touched: false,
 }
-const WHOLE = /\.(json|jsonl|ndjson|geojson)(\.gz)?$/i // these are not read in pieces yet
 const step = (s, now) => (typeof now === 'function' ? { ...s, ...now(s) } : { ...s, ...now })
 
 /** Its answer is still the answer or stays aside, every other column takes part, and none was made something else. */
@@ -48,9 +47,9 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
     put((old) => ({ ...(same && old.stage === 'ready' ? {} : { stage: 'reading', source }), trouble: null, most: null, touched: false, progress: { read: 0, bytes: from.size ?? from.length, rows: 0 } }))
     const here = (f) => (...a) => { if (mine === turn.current) f(...a) }
     try {
-      const table = await readTable(from, { ...how, name: source.name, large: !WHOLE.test(source.name), signal: stop.current.signal, onProgress: here((progress) => put({ progress })), onPiece: here((first) => arrive(first, source, { progress: { read: 0, bytes: from.size ?? from.length, rows: first.n } })) })
+      const table = await readTable(from, { ...how, name: source.name, large: true, signal: stop.current.signal, onProgress: here((progress) => put({ progress })), onPiece: here((first) => arrive(first, source, { progress: { read: 0, bytes: from.size ?? from.length, rows: first.n } })) })
       if (table.large) source.large = table.large // too large to be held: this is its beginning, and the training reads it in pieces
-      if (source.file && table.format !== 'json' && table.more) source.more = table.more // cut: a model that learns in pieces can have them all
+      if (source.file && table.more) source.more = table.more // cut: a model that learns in pieces can have them all
       if (mine === turn.current) put((old) => (old.stage === 'ready' && old.table?.columns.length === table.columns.length ? { table, progress: null, ...(old.touched ? {} : asking(old, table, source)), source } : { ...asking(old, table, source), stage: 'ready', table, source, progress: null, open: 'data' }))
       return true
     } catch (e) {

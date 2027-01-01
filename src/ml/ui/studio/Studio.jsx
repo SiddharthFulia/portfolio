@@ -78,8 +78,8 @@ function Sheet({ plan, name, title = TITLES[name], aside, box, foot, children })
 }
 
 const SEPARATORS = [[',', 'Comma'], [';', 'Semicolon'], ['\t', 'Tab'], ['|', 'Upright line'], [' ', 'Space']], DECIMALS = [['.', 'Point, 1.5'], [',', 'Comma, 1,5']], FIRST = [[true, 'Names of the columns'], [false, 'Data already']]
-/** For a file whose separator, decimal sign or first row was taken wrongly. What a workbook says of its cells needs no choice. */
-const CHOICES = { csv: ['separator', 'decimal', 'header'], xlsx: ['header'] }
+/** For a file whose separator, decimal sign or first row was taken wrongly. A workbook says what its cells are, and in JSON only the numbers that are texts need a sign. */
+const CHOICES = { csv: ['separator', 'decimal', 'header'], xlsx: ['header'], json: ['decimal'] }
 function ReadAgain({ plan }) {
   const { table, source } = plan, has = CHOICES[table.format], how = { part: source.how?.part, ...Object.fromEntries(has.map((k) => [k, table[k]])) }
   const Pick = ({ name, of, options }) => has.includes(of) && <label className="ml-param"><span className="ml-param-name">{name}</span><Select size="large" value={how[of]} onChange={(v) => plan.read(source.from, { name: source.name, how: { ...how, [of]: v } })} options={options.map(([value, label]) => ({ value, label }))} /></label>

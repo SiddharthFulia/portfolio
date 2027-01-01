@@ -69,7 +69,7 @@ export default function Take({ run, table, recipe, fields, classes, task, slug, 
         <h3 className="text-h3">Give it a second table</h3>
         <p className="ml-small">New rows with the same columns{recipe.target ? `, with or without “${recipe.target.name}”` : ''}. The model fills in its answers.</p>
         <Button icon={<FileUp size={17} />} loading={busy === 'second'} onClick={() => pick.current.click()} className="!min-h-[48px]">Choose a second file</Button>
-        <input ref={pick} type="file" hidden data-second accept=".csv,.tsv,.txt,.tab,.dat,.data,.json,.jsonl,.ndjson,.geojson,.gz,.zip,text/*,application/json" onChange={(e) => { const [f] = e.target.files; e.target.value = ''; if (f) open(f) }} />
+        <input ref={pick} type="file" hidden data-second accept=".csv,.tsv,.txt,.tab,.dat,.data,.json,.jsonl,.ndjson,.geojson,.xlsx,.xlsm,.parquet,.pq,.npy,.npz,.gz,.zip,text/*,application/json" onChange={(e) => { const [f] = e.target.files; e.target.value = ''; if (f) open(f) }} />
       </div>
       {set && <div className="mlst-wide"><Credit of={set} /></div>}
       {trouble && <div className="mlst-wide"><Trouble of={trouble} quiet /></div>}

@@ -66,12 +66,12 @@ export default function Start({ plan, dragging, saved, children }) {
             <>
               <div className="mlst-words">
                 <h2 className="text-h3">{dragging ? 'Let go to read it' : 'Drop a table here'}</h2>
-                <p className="ml-small">CSV, TSV, JSON or plain text, also packed as .gz or .zip, of any size. While you train in this browser, your rows stay on this device.</p>
+                <p className="ml-small">CSV, Excel, JSON, Parquet or NumPy, also packed as .gz or .zip, of any size. While you train in this browser, your rows stay on this device.</p>
                 <div className="mlst-row">
                   <Button variant="primary" size="large" icon={<FileUp size={18} />} className="!min-h-[48px]" onClick={() => pick.current.click()}>Choose a file</Button>
                   <Button size="large" icon={<ClipboardPaste size={18} />} className="!min-h-[48px]" onClick={() => setSide('paste')}>Paste a table</Button>
                 </div>
-                <input ref={pick} type="file" hidden accept=".csv,.tsv,.txt,.tab,.dat,.data,.json,.jsonl,.ndjson,.geojson,.gz,.zip,text/*,application/json" onChange={(e) => { const [f] = e.target.files; e.target.value = ''; if (f) read(f) }} />
+                <input ref={pick} type="file" hidden accept=".csv,.tsv,.txt,.tab,.dat,.data,.json,.jsonl,.ndjson,.geojson,.xlsx,.xlsm,.parquet,.pq,.npy,.npz,.gz,.zip,text/*,application/json" onChange={(e) => { const [f] = e.target.files; e.target.value = ''; if (f) read(f) }} />
               </div>
               <Living id={look} task={kindOf(setOf(look))} label={`Rows of the sample “${setOf(look).title}” become points, and a model finds ${setOf(look).classes ? 'the border between the kinds' : 'the line through them'}.`} />
             </>
