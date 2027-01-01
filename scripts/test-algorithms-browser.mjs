@@ -83,8 +83,9 @@ async function open({ w = 1440, h = 900, theme = 'dark', still = true, touch = f
     const url = r.request().url()
     if (url.startsWith(BASE) || /^https:\/\/fonts\.(googleapis|gstatic)\.com/.test(url) || /^(data|blob):/.test(url)) return r.continue()
     if (/\/code\/run|\/code-run/.test(url)) return answer(r)
-    // As the server says it for every address it doesn't know
-    if (oldOnly && /\/api\/(algo|judge)(\/|$)/.test(new URL(url).pathname)) { unknown.push(`${r.request().method()} ${new URL(url).pathname}`); return r.fulfill({ status: 404, headers: { 'access-control-allow-origin': new URL(BASE).origin, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, json: NOT_KNOWN }) }
+    // As the live server says it for every address it doesn't know: without a word about cookies. The browser hides such
+    // an answer from a request that brings them, and the page only sees that nothing came
+    if (oldOnly && /\/api\/(algo|judge)(\/|$)/.test(new URL(url).pathname)) { unknown.push(`${r.request().method()} ${new URL(url).pathname}`); return r.fulfill({ status: 404, headers: { 'access-control-allow-origin': new URL(BASE).origin, vary: 'Origin' }, json: NOT_KNOWN }) }
     const file = PYODIDE && url.startsWith('https://cdn.jsdelivr.net/pyodide/') && `${PYODIDE}/${url.split('/').pop()}`
     if (file && existsSync(file)) { asked.push('pyodide'); return r.fulfill({ body: readFileSync(file), headers: { 'access-control-allow-origin': '*' } }) }
     if (url.includes('pyodide')) asked.push('pyodide')
