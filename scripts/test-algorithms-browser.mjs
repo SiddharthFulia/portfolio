@@ -241,7 +241,7 @@ if (oldOnly) for (const [w, h] of [[390, 844], [1366, 768]]) {
   const p = all.find((x) => x.slug === 'pair-with-given-sum'), way = p.approaches[1], page = await open({ w, h, touch: w < 600 }), at = `${w}: `, total = countTests(p)
   let loads = 0; const go = async (path, wait) => { loads++; await page.goto(`${BASE}${path}`); await page.waitForSelector(wait, { timeout: 60000 }); await page.waitForTimeout(900) }
   const words = async () => (await page.locator('main, #root').first().innerText()).replace(/\s+/g, ' '), stars = () => page.locator('.am-star button').count()
-  await go('/algorithms', '.tp-hub'); const hub = await words()
+  await go('/algorithms', '.tp-hub'); await page.waitForFunction(() => !/Starred|History/.test(document.querySelector('.tp-hub').innerText), null, { timeout: 15000 }).catch(() => {}); const hub = await words()
   say(!/Starred|History/.test(hub) && !await stars(), `${at}the overview has neither stars nor a history`)
   await go(`/algorithms/problems/${p.section}`, '.tp-line'); say(!await stars(), `${at}the topic has its problems and no stars`)
   await go(`/algorithms/${p.slug}?lang=js`, '.alg-page .alg-stage'); if (w < 1000) await page.getByRole('button', { name: 'Code', exact: true }).first().click()

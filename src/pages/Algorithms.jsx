@@ -89,7 +89,7 @@ export default function Algorithms() {
       <div className="tp-hub relative mx-auto max-w-container px-4 sm:px-6 lg:px-8">
         <header className="tp-hub-top">
           <h1 ref={followText} className="text-title">Algorithms by <span className="serif-accent text-grad">topic</span></h1>
-          <p>Watch how it works step by step, then solve problems in ten languages, from Python to Rust.</p>
+          <p>Watch how it works step by step, then solve problems yourself, in Python, JavaScript, Java and more.</p>
         </header>
         <div className="tp-hub-bar">
           <Input
