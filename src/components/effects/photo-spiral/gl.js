@@ -26,6 +26,8 @@ export async function createRenderer(canvas, { tiles, w, h, tilt }, { bends = [7
   const drop = () => gl.getExtension('WEBGL_lose_context')?.loseContext();
 
   // Compile without holding up the page: ask for the result only once it is there.
+  // The extension comes before the link, or that question would wait as well.
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
     const shader = gl.createShader(type);
@@ -35,7 +37,6 @@ export async function createRenderer(canvas, { tiles, w, h, tilt }, { bends = [7
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
-  const parallel = gl.getExtension('KHR_parallel_shader_compile');
   while (parallel && !gone() && !gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await pause(16);
   if (gone() || !gl.getProgramParameter(program, gl.LINK_STATUS)) { drop(); return null; }
   const at = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(program, n)]));

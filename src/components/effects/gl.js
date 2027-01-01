@@ -9,6 +9,9 @@ export const openGL = (canvas) => canvas.getContext('webgl2', { alpha: true, ant
 
 /** sources: { name: [vertex, fragment] }. Gives { name: { program, u } }, or null when that is not possible here. */
 export async function buildPrograms(gl, sources, gone) {
+  // Asked for before the first link: only programs linked after that can say
+  // "not yet". For the others the question itself waits for the compiler.
+  const ext = gl.getExtension('KHR_parallel_shader_compile');
   const made = Object.entries(sources).map(([name, parts]) => {
     const program = gl.createProgram();
     parts.forEach((source, i) => {
@@ -21,7 +24,6 @@ export async function buildPrograms(gl, sources, gone) {
     gl.linkProgram(program);
     return { name, program };
   });
-  const ext = gl.getExtension('KHR_parallel_shader_compile');
   const busy = () => ext && made.some((m) => !gl.getProgramParameter(m.program, ext.COMPLETION_STATUS_KHR));
   for (let i = 0; i < 200 && !gone() && !gl.isContextLost() && busy(); i++) await pause(16);
   if (gone() || made.some((m) => !gl.getProgramParameter(m.program, gl.LINK_STATUS))) return null;
