@@ -129,11 +129,15 @@ export function say(v, digits = 3) {
 }
 /**
  * An old and a new number for a sentence, with the verb: `The loss ${sayPair(0.5, 0.25)}.` → “The loss goes from 0.5 to 0.25.”
- * It takes as many digits as are needed to see the difference, up to 5. Beyond that: “hardly moves any more, it is 1.73”. Equal: “stays at 1.73”.
+ * It takes as many digits as are needed to see the difference, up to 5, and never shows a move more than twice the true one. Beyond that: “hardly moves any more, it is 1.73”. Equal: “stays at 1.73”.
  * show(number, digits) writes a number in your own way, for example with a unit.
  */
 export function sayPair(a, b, { verb = 'goes', show = say, most = 5 } = {}) {
   if (Object.is(a, b) || a === b) return `stays at ${show(b, 3)}`;
-  for (let k = 3; k <= most; k++) { const old = show(a, k), now = show(b, k); if (old !== now) return `${verb} from ${old} to ${now}`; }
+  const round = (v, k) => (Math.abs(v) >= 10 ** k ? Math.round(v) : Number(v.toPrecision(k)));          // as say() does
+  for (let k = 3; k <= most; k++) {
+    const old = show(a, k), now = show(b, k);
+    if (old !== now && !(Math.abs(round(b, k) - round(a, k)) > 2 * Math.abs(b - a))) return `${verb} from ${old} to ${now}`; // else only a rounding edge lies between them
+  }
   return `hardly moves any more, it is ${show(b, 3)}`;
 }
