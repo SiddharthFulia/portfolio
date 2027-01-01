@@ -172,7 +172,7 @@ int mostCards(const vector<int>& cards) {
         'For the next card it does not matter which card you picked last. It only matters whether that one was odd or even, and how many you have.',
         'So keep two numbers: the longest selection so far that ends with an odd card, and the longest that ends with an even one. An odd card goes behind the even selection, so the odd number becomes the even number plus 1. For an even card it is the other way round.',
       ],
-      right: 'Each card can only change the number of its own kind. Writing over that number never loses anything: after the first card the two numbers differ by 1 or not at all, so the other number plus 1 is never smaller than what stood there.',
+      right: 'Each card can only change the number of its own kind. Writing over that number never loses anything: after the first card the two numbers differ by exactly 1, because each card sets one to the other plus 1. So the other number plus 1 is never smaller than what stood there.',
       use: 'Whenever only a few facts about the last pick matter. With a third kind you keep a third number.',
       views: { ends: { type: 'grid', label: 'longest selection that ends odd, ends even' } },
       *steps({ cards }) {
