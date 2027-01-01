@@ -11,7 +11,7 @@ const blocks = (n) => { const top = Math.ceil(n * 0.3), second = Math.floor(n * 
 export default {
   rank: 2019,
   title: 'Longest stretch with a tie at the top',
-  also: ['longest subarray with two most frequent values', 'most frequent element not unique', 'frequency problem'],
+  also: ['longest subarray with two most frequent values', 'most frequent element not unique', 'no single most frequent value'],
   level: 'very hard',
   sections: ['arrays'],
   parts: { hashing: 'longest-runs' },
@@ -88,7 +88,7 @@ export default {
       *steps({ sales }) {
         const n = sales.length
         let best = 0
-        yield { at: 'begin', say: 'Try each sale as the first one of a stretch.', vars: { best }, sales: { cells: sales }, count: { pairs: [] } }
+        yield { at: 'begin', say: 'Try each sale as the first one of a stretch. The places count from 0.', vars: { best }, sales: { cells: sales }, count: { pairs: [] } }
         for (const left of range(0, n)) {
           const ends = range(left, n).filter((r) => leaders(sales.slice(left, r + 1)).length > 1), last = ends.at(-1), long = ends.length ? last - left + 1 : 0, better = long > best
           best = Math.max(best, long)
@@ -200,7 +200,7 @@ int longestTie(const vector<int>& sales) {
         const n = sales.length, count = countOf(sales), top = leaders(sales)[0]
         let best = 0
         const draw = (rival, balances, { tone = {}, at = {}, span = {} } = {}) => ({ sales: { cells: sales, at, tone: { pair: range(0, n).filter((i) => sales[i] === top), now: range(0, n).filter((i) => sales[i] === rival) }, span }, walk: { top: range(0, n + 1), rows: [range(0, n + 1).map((i) => (i < balances.length ? sign(balances[i]) : ''))], tone } })
-        yield { at: 'top', say: count.size === 1 ? `Only ${top} was sold, so there is no rival.` : `${top} was sold most often, ${count.get(top)} times. It may always be one of the two at the top.`, vars: { top, best }, ...draw(null, []), count: { pairs: [...count], tone: { now: [top] } } }
+        yield { at: 'top', say: count.size === 1 ? `Only ${top} was sold, so there is no rival.` : `${top} was sold most often, ${count.get(top)} times. It may always be one of the two at the top. The places count from 0.`, vars: { top, best }, ...draw(null, []), count: { pairs: [...count], tone: { now: [top] } } }
         for (const rival of count.keys()) {
           if (rival === top) continue
           const balances = [0], first = new Map([[0, 0]])
