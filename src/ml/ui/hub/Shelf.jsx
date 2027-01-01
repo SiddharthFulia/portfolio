@@ -6,6 +6,7 @@ import { Input } from 'antd'
 import { Search } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import CategoryRail from '../../../components/redesign/ui/CategoryRail'
+import useMedia from '../../../hooks/useMedia'
 import useQueryState from '../../../hooks/useQueryState'
 import { FAMILIES, LEVELS } from '../../families.js'
 import { MODELS } from '../../list.js'
@@ -68,7 +69,8 @@ export default function Shelf() {
   const ofLevel = useMemo(() => hits.filter((m) => !level || m.level === level), [hits, level])
   const list = family === 'all' ? ofLevel : ofLevel.filter((m) => m.family === family)
   const counts = (key) => (key === 'all' ? ofLevel.length : ofLevel.filter((m) => m.family === key).length)
-  const families = [{ key: 'all', label: 'All', count: counts('all'), total: MODELS.length, whole: true }, ...shown.map((f) => ({ key: f.id, label: f.name, count: counts(f.id), total: MODELS.filter((m) => m.family === f.id).length, hue: `var(--ml-${f.tone})` }))]
+  const phone = useMedia('(max-width: 639.98px)') // then every family stands in sight, three to a line
+  const families = [{ key: 'all', wide: phone, label: 'All', count: counts('all'), total: MODELS.length, whole: true }, ...shown.map((f) => ({ key: f.id, label: phone ? f.short : f.name, name: f.name, count: counts(f.id), total: MODELS.filter((m) => m.family === f.id).length, hue: `var(--ml-${f.tone})` }))]
   const levels = [{ key: 0, label: 'All levels' }, ...[1, 2, 3].map((n) => ({ key: n, label: LEVELS[n].name }))]
   const clear = () => { setTyped(''); setFamily('all'); setLevel(0) }
 
@@ -79,7 +81,7 @@ export default function Shelf() {
         <Input size="large" allowClear value={typed} onChange={(e) => setTyped(e.target.value)} prefix={<Search size={18} aria-hidden />} placeholder="Try “forest” or “groups”" aria-label="Search the models" enterKeyHint="search" onPressEnter={(e) => e.target.blur()} />
         <CategoryRail kind="filter" label="Difficulty" options={levels} value={level} onChange={setLevel} marks={false} />
       </div>
-      <div className="mlh-families"><CategoryRail kind="filter" label="Family" unit={['model', 'models']} options={families} value={family} onChange={setFamily} /></div>
+      <div className="mlh-families"><CategoryRail kind="filter" label="Family" unit={['model', 'models']} options={families} value={family} onChange={setFamily} cell={phone ? 88 : undefined} marks={!phone} small={phone} /></div>
       <p className="sr-only" role="status">{words || level || family !== 'all' ? `${list.length} ${list.length === 1 ? 'model' : 'models'}${as && list.length ? ` for ${as}` : ''}` : ''}</p>
       <div className="mlh-rows">
         {as && list.length > 0 && <p className="ml-small mlh-as">Nothing is called “{words}”. These are for <b>{as}</b>.</p>}
