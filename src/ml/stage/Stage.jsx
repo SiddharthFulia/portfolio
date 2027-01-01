@@ -4,6 +4,7 @@
 //     run    a list of frames, or a player (player.js; `Training` of src/ml/ui/run is one)
 //     fill   as high as its parent, where it is wider than 620 pixels
 //     auto   a list of frames begins to play by itself when it comes into view
+//     beside what stands below the formula, for a run that leaves the place empty
 //
 // React draws the words. The pictures get their data straight from the run, so that nothing is rendered while they move.
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -107,7 +108,7 @@ function Panel({ part, run, names, screens, view, high, area, tabs, hidden }) {
 
 // How high a picture beside the large one has to be at least, with its name, its legend and the names of its axes.
 const LEAST = { values: 168, bars: 140, pictures: 180, tokens: 180, cells: 200, matrix: 200 }
-export default function Stage({ run: given, views = ['plane', 'values'], phases, math, names = NONE, fill = false, auto = true, label = 'Training run', className = '' }) {
+export default function Stage({ run: given, views = ['plane', 'values'], phases, math, names = NONE, fill = false, auto = true, beside = null, label = 'Training run', className = '' }) {
   const run = useRun(given, auto)
   const key = JSON.stringify(views), parts = useMemo(() => (typeof key === 'string' ? JSON.parse(key) : []).map((v) => (typeof v === 'string' ? { id: v } : v)).filter((v) => v?.id), [key])
   const { screens, has, view } = usePictures(run, parts)
@@ -164,6 +165,7 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
           <Phases run={run} phases={phases} />
           {error ? <p className="mls-error" role="alert">{error}</p> : <Say run={run} />}
           {math?.length > 0 && <Quiet><Suspense fallback={null}><Formulas run={run} math={math} /></Suspense></Quiet>}
+          {beside}
         </div>
         <div ref={deck} className="mls-deck">{panels('deck', deckOf, stacked)}</div>
         <Transport run={run} label={label} />

@@ -137,6 +137,27 @@
 .mlst-params .ant-select { height: auto; min-height: 44px; } .mlst-params .ant-select .ant-select-content { height: auto; white-space: normal; overflow: visible; line-height: 1.35; } /* a long choice takes two lines on a phone */
 .mlst-ways { display: grid; gap: 8px; justify-items: start; } .mlst-ways .ml-param-name { font-size: 0.9375rem; font-weight: 500; }
 .mlst-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 20px clamp(24px, 3vw, 48px); width: 100%; }
+/* Beside the curve of a run that sends nothing else: its room is there before the first number. It stands at the foot of the column, or
+   directly under the curve, so that the words and the formula don't push it away when they come. */
+.mlst-rounds { display: grid; gap: 10px; order: -1; margin-bottom: 10px; }
+.mls[data-layout='wide'] .mls-words:has(> .mlst-rounds) { grid-area: 1 / 2 / 3 / 3; display: flex; flex-direction: column; }
+.mls[data-layout='wide'] .mls-words:has(> .mlst-rounds) > * { flex: none; }
+.mls[data-layout='wide'] .mlst-rounds { order: 0; margin: auto 0 0; padding-top: 14px; border-top: 1px solid rgb(var(--ink-1-c) / 0.1); }
+.mlst-rounds-share { display: grid; grid-template-columns: minmax(3.1em, auto) minmax(0, 1fr); font-variant-numeric: tabular-nums; align-items: center; gap: 14px; min-height: 3.1rem; margin: 0; font-size: 2.125rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.mlst-rounds-share > b { font-weight: 600; }
+.mlst-rounds-share > span { font-size: 0.9375rem; font-weight: 400; line-height: 1.4; letter-spacing: 0; color: rgb(var(--ink-2-c)); text-wrap: pretty; display: grid; }
+.mlst-rounds-share > span > * { grid-area: 1 / 1; align-self: center; font-style: normal; } .mlst-rounds-share i { visibility: hidden; }
+.mlst-rounds-bars { display: flex; gap: clamp(2px, 1%, 6px); height: 44px; }
+.mlst-rounds[data-of='none'] .mlst-rounds-bars { height: 12px; }
+.mlst-rounds-bars > i { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: 4px; background: rgb(var(--ink-1-c) / 0.09); }
+.mlst-rounds-bars > i::after { content: ''; position: absolute; inset: 0; background: rgb(var(--accent-c)); transform: scaleY(var(--v)); transform-origin: 50% 100%; transition: transform 0.45s ease-out; }
+.mlst-rounds[data-of='none'] .mlst-rounds-bars > i::after { transform: scaleX(var(--v)); transform-origin: 0 50%; }
+.mlst-rounds-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; min-height: 1.5em; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .mlst-rounds-bars > i::after { transition: none; } }
+
+/* The same for the curve above it: as high as it is once its second strip has come (views/curves.js, high). */
+.mls[data-layout='tall'] .mls-main:has(~ .mls-words .mlst-rounds:not([data-of='none'])) { min-height: calc(clamp(190px, 42cqi - 12px, 240px) + 116px); }
+
 /* Settings side by side share three lines: name, control, explanation. Every control has the same height around it, so the lines stand alike below each other too. */
 .mlst-params > .ml-param { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-items: start; }
 .mlst-params > .ml-param::before { content: ''; grid-area: 2 / 1; width: 0; height: 50px; }
