@@ -8,7 +8,7 @@ import { still } from '../../../components/redesign/motion'
 import useMedia from '../../../hooks/useMedia'
 import useSeen from '../../../hooks/useSeen'
 import { useRead } from '../run/training.js'
-import { about, many, size } from './fmt.js'
+import { leftWords, many, size } from './fmt.js'
 import Rest, { resting } from './Rest.jsx'
 import { UNKEPT } from './words.js'
 import { makeRiver } from './river.js'
@@ -43,14 +43,14 @@ export default function Flow({ run: t }) {
 }
 
 function Head({ t, flow, state, ends, quiet, learns, onTurn }) {
-  const [busy, setBusy] = useState(false), { phase, pass, passes, msLeft } = flow
+  const [busy, setBusy] = useState(false), [words] = useState(leftWords), { phase, pass, passes, msLeft } = flow, goes = state === 'running' && !quiet && !ends
   const ended = { done: 'Every row was used', stopped: 'Stopped here', failed: 'It came this far' }[state]
   const hold = async () => { setBusy(true); onTurn(); try { await t.hold() } catch { /* it has just ended or paused by itself */ } setBusy(false) }
   return (
     <header>
       <div>
         <h3 className="text-h3">{ended ?? (ends ? 'Stopping' : quiet ? 'Read so far' : PHASE[phase] ?? 'Training')}</h3>
-        <p className="ml-small">{passes > 1 && phase === 'train' ? `Pass ${pass + 1} of ${passes}. ` : ''}{state === 'running' && !quiet && !ends && msLeft ? `${about(msLeft).replace(/^./, (c) => c.toUpperCase())} left.` : ''}</p>
+        <p className="ml-small">{passes > 1 && phase === 'train' ? `Pass ${pass + 1} of ${passes}. ` : ''}{words(goes ? msLeft ?? NaN : NaN, goes ? phase : null)}</p>
       </div>
       {learns && <Button variant="secondary" loading={busy} onClick={hold}>Pause</Button>}
     </header>

@@ -18,7 +18,22 @@ export function time(ms) {
 export function about(ms) {
   if (ms < 1000) return 'under 1 s'
   const s = ms / 1000
-  return `about ${s < 10 ? `${Math.round(s)} s` : s < 58 ? `${Math.round(s / 5) * 5} s` : s < 90 ? '1 min' : time(ms)}`
+  return `about ${s < 10 ? `${Math.round(s)} s` : s < 57.5 ? `${Math.round(s / 5) * 5} s` : s < 90 ? '1 min' : time(ms)}`
+}
+/**
+ * The time that is left, in steps that stay calm: minutes, then 50, 40, 30, 20, 10 s, then a few seconds. `before`: the step that was said last,
+ * because the words only ever get smaller. Null where nobody knows, and where the last word has become wrong by far: better none than that one.
+ */
+export function stepLeft(ms, before = Infinity) {
+  if (!(ms >= 0) || ms === Infinity) return null
+  const s = ms / 1000, now = s >= 90 ? Math.round(s / 60) * 60 : s >= 55 ? 60 : s >= 8 ? Math.round(s / 10) * 10 : 0
+  return now <= before ? now : s > 2 * before + 15 ? null : before
+}
+export const sayLeft = (step) => (step === null ? '' : step === 0 ? 'A few seconds left.' : `About ${step < 60 ? `${step} s` : step < 5400 ? `${step / 60} min` : time(step * 1000)} left.`)
+/** For one run: say(ms, key) → the words, kept in order. Another key, a run or an attempt, begins anew. */
+export function leftWords() {
+  let of = null, step = Infinity
+  return (ms, key) => { if (key !== of) { of = key; step = Infinity } const now = stepLeft(ms, step); if (now !== null) step = now; return sayLeft(now) }
 }
 export const until = (ms) => (ms < 90_000 ? `in ${Math.max(1, Math.ceil(ms / 1000))} s` : `in ${time(ms)}`)
 /** a moment ago · 5 min ago · today 14:20 · yesterday · 3 days ago · 12 Dec */
