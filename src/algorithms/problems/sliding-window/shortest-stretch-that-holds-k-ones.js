@@ -54,7 +54,7 @@ export default {
   },
   hidden: [
     { name: 'One tree in blossom', in: { trees: [1], k: 1 }, breaks: 'Taking the difference of two places for the number of trees. From a tree to itself the difference is 0, but the stretch has one tree.', catches: ['Forgets to count both ends'] },
-    { name: 'Nothing in blossom', in: { trees: [0, 0, 0], k: 1 }, breaks: 'Returning a start value such as the length of the row. Without any blossom the answer is 0.', catches: ['Returns the whole row when there are too few'] },
+    { name: 'Nothing in blossom', in: { trees: [0, 0, 0, 0, 0], k: 2 }, breaks: 'Returning a start value such as the length of the row. Without any blossom the answer is 0.', catches: ['Returns the whole row when there are too few'] },
     { name: 'One too few', in: { trees: [1, 1, 0, 1], k: 4 }, breaks: 'Reading behind the end of the list of places. Three trees are in blossom, four are wanted.', catches: ['Returns the whole row when there are too few'] },
     { name: 'Exactly enough', in: { trees: [0, 1, 1, 0, 1, 0], k: 3 }, breaks: 'A loop that waits for one more tree in blossom. There is one stretch, from the first of the three to the last.', catches: ['Looks one tree too far', 'Keeps bare trees at the left edge'] },
     { name: 'The last ones stand closest', in: { trees: [1, 0, 0, 1, 0, 1, 1], k: 2 }, breaks: 'Stopping at the first stretch with enough trees. It has four, the two at the end stand side by side.', catches: ['Takes the first k'] },
@@ -445,7 +445,7 @@ function shortestPicture(trees, k) {
     { title: 'Looking for a run of ones', text: 'Nobody says that the trees in blossom have to be neighbours. Bare trees between them are allowed, they only make the stretch longer.', wrong: 'Looks for k side by side', shows: { trees: [1, 0, 1, 0, 1, 0, 1], k: 2 } },
     { title: 'Bare trees at the edge', text: 'A window that shrinks only when it holds **more** than `k` keeps the zeros on its left. Shrink as long as `k` is still reached, and note the length before each step.', wrong: 'Keeps bare trees at the left edge', shows: { trees: [0, 0, 0, 1, 1], k: 2 } },
     { title: 'A difference is no length', text: 'From place 4 to place 7 it is a difference of 3, but four trees stand there. Both ends belong to the stretch, so add 1.', wrong: 'Forgets to count both ends', shows: { trees: [1], k: 1 } },
-    { title: 'Forgetting that there may be too few', text: 'If the best length starts with the length of the row, a row without enough blossom returns that. Ask for it, or start with 0 as a sign for “none yet”.', wrong: 'Returns the whole row when there are too few', shows: { trees: [0, 0, 0], k: 1 } },
+    { title: 'Forgetting that there may be too few', text: 'If the best length starts with the length of the row, a row without enough blossom returns that. Ask for it, or start with 0 as a sign for “none yet”.', wrong: 'Returns the whole row when there are too few', shows: { trees: [0, 0, 0, 0, 0], k: 2 } },
   ],
   questions: [
     { q: 'Does it make a difference whether exactly k or at least k ones are asked for?', a: 'Not for the shortest stretch. If one holds more than `k`, you can cut it at one side until exactly `k` are left, and it gets shorter by that.' },
