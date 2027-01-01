@@ -146,6 +146,35 @@ try {
       return [least, over]
     })
     if (grown[0] < 5 || grown[1]) fail('plane, a field that grows and lines with names', `${grown[0]} lines in the field, ${grown[1]} names on each other`); else good++
+    // Another text at the same places: no word may lie on another while it changes
+    const mixed = await page.evaluate(async () => {
+      const P = CanvasRenderingContext2D.prototype, real = P.fillText, clear = P.clearRect, TEXT = [['Hello', 'we', 'have', 'a', 'jacket', 'in', 'your', 'size'], ['win', 'a', 'holiday', 'in', 'the', 'mountains', 'now', 'free', 'reply', 'today'], ['see', 'you']]
+      let line = [], most = 0
+      P.clearRect = function (...a) { line = []; return clear.apply(this, a) }
+      P.fillText = function (t, x, y, ...rest) { const w = this.measureText(t).width; if (this.globalAlpha > 0.05) { for (const a of line) if (Math.abs(a[1] - y) < 8 && Math.abs(a[0] - x) < (a[2] + w) / 2) most++; line.push([x, y, w]) } return real.call(this, t, x, y, ...rest) }
+      for (let i = 0; i < 6; i++) { window.tell({ key: 'mixed', id: 'tokens', high: 200, view: { rows: [{ items: TEXT[i % 3].map((text) => ({ text, value: 0.5 })) }] } }); await new Promise((f) => setTimeout(f, 500)) }
+      P.fillText = real; P.clearRect = clear; return most
+    })
+    if (mixed) fail('tokens, another text', `${mixed} times a word lies on another`); else good++
+    // A panel without height may not fail, and names beside a matrix are whole
+    const tiny = await page.evaluate(async () => { for (const [id, high] of [['plane', 30], ['series', 24], ['values', 20], ['flow', 30]]) { window.tell({ key: `low ${id}`, id, high, view: window.cases[id]?.[Object.keys(window.cases[id])[2]], frames: id === 'values' ? [{ step: 0, values: { loss: 1 } }, { step: 1, values: { loss: 2 } }] : undefined, at: 1 }); await new Promise((f) => setTimeout(f, 250)) } const films = ['Harbour at Midnight', 'The Long Winter', 'Two Left Shoes', 'Paper Moons'], out = []; for (const wide of [330, 480, 900]) { document.querySelector('#root').style.width = `${wide}px`; window.tell({ key: `films ${wide}`, id: 'matrix', high: 380, view: { rows: 4, cols: 4, values: [...Array(16).keys()], rowNames: films, colNames: films } }); await new Promise((f) => setTimeout(f, 500)); const p = document.querySelector('.mls-box').host.pane; out.push(...p.rowWords.flat(), ...p.colWords) } document.querySelector('#root').style.width = ''; return out.filter((t) => t.includes('…')) })
+    if (tiny.length) fail('matrix, names', tiny.join(', ')); else good++
+    check('low panels')
+    const layers = await page.evaluate(async () => { window.tell({ key: 'layers', id: 'net', high: 260, view: { layers: ['inputs', 'hidden layer 1', 'hidden layer 2', 'outputs'].map((label, i) => ({ label, size: 3 + i, act: [1, 2, 3] })), weights: [] } }); document.querySelector('#root').style.width = '330px'; await new Promise((f) => setTimeout(f, 700)); const names = document.querySelector('.mls-box').host.pane.layers.map((l) => l.name.join(' ')); document.querySelector('#root').style.width = ''; return names })
+    same('the names of the layers on a phone', layers, ['inputs', 'hidden layer 1', 'hidden layer 2', 'outputs'])
+    // A long run whose frames lie closer together at its end: the steps under the curves don't touch each other
+    const touch = await page.evaluate(async () => {
+      const P = CanvasRenderingContext2D.prototype, real = P.fillText; let line = [], worst = []
+      P.fillText = function (t, x, y, ...rest) { if (this.textAlign === 'center' && /^[\d,]+$/.test(t)) line.push([t, x, y, this.measureText(t).width]); return real.call(this, t, x, y, ...rest) }
+      for (const wide of [260, 330, 480, 900]) for (const n of [40, 90, 160]) {
+        document.querySelector('#root').style.width = `${wide}px`; line = []
+        window.tell({ key: `long ${wide} ${n}`, id: 'values', high: 260, frames: Array.from({ length: n }, (_, i) => ({ step: Math.round(i < n * 0.8 ? 1.07 ** i * 3 : 60000 - (n - i) * 90), values: { loss: 1 / (i + 1) } })), at: n - 1 })
+        await new Promise((f) => setTimeout(f, 500))
+        for (const a of line) for (const b of line) if (a[0] !== b[0] && Math.abs(a[2] - b[2]) < 2 && a[1] <= b[1] && a[1] + a[3] / 2 + 4 > b[1] - b[3] / 2) worst.push(`${a[0]} and ${b[0]} at ${wide}`)
+      }
+      P.fillText = real; document.querySelector('#root').style.width = ''; return [line.length, [...new Set(worst)].slice(0, 3)]
+    })
+    if (!touch[0] || touch[1].length) fail('curves, the steps of a long run', touch.join(': ')); else good++
     const dark = await page.evaluate(async () => {
       document.documentElement.setAttribute('data-theme', 'light'); window.tell({ key: 'map', id: 'pictures', view: { w: 4, h: 4, count: 4, values: new Uint8Array(64), tone: 'one-sided' } }); await new Promise((f) => setTimeout(f, 700))
       const c = document.querySelector('.mls-box canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0

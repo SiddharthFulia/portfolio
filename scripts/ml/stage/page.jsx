@@ -37,9 +37,9 @@ function Told() {
   const [what, set] = useState(null)
   window.tell = set
   if (!what) return null
-  return what.frames !== undefined
+  return what.frames !== undefined && !what.id
     ? <Stage key={what.key} run={what.frames} views={what.views} phases={what.phases} math={what.math} names={what.names} auto={false} />
-    : <div key={what.key} style={{ height: what.high ?? undefined }}><View id={what.id} view={what.view} names={what.names} high={what.high ? 'fill' : 'auto'} head small={what.small} glide={60} onMove={what.move ? () => {} : undefined} options={what.options} /></div>
+    : <div key={what.key} style={{ height: what.high ?? undefined }}><View id={what.id} view={what.view} frames={what.frames} at={what.at} names={what.names} high={what.high ? 'fill' : 'auto'} head small={what.small} glide={60} onMove={what.move ? () => {} : undefined} options={what.options} /></div>
 }
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
