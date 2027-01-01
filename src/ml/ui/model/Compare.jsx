@@ -14,7 +14,7 @@ import { Training, useRead } from '../run/training'
 import { Params, Ways } from './Controls'
 import { curveOf, endOf, valueOf } from './curves'
 import Sets from './Sets'
-import { paramsOf } from './setup'
+import { onSet, paramsOf } from './setup'
 import { Together } from './together'
 
 const TONES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], SETTLE = 260
@@ -95,7 +95,7 @@ export default function Compare({ loaded, data, ready, setup, setSetup, names, o
     for (const [i, p] of parts.entries()) runs[i].start({ slug: page.slug, data, way: p.way, params: p.params, seed, show: page.stage.show }, { play: false })
     setAll((old) => { old.end(); return new Together(runs) })
   }
-  const key = JSON.stringify([set, seed, parts]), begun = useRef(null)
+  const key = JSON.stringify([set, setup.drawn, seed, parts]), begun = useRef(null)
   useEffect(() => {
     if (!ready || begun.current === key) return undefined
     const t = setTimeout(() => { begun.current = key; train() }, begun.current ? SETTLE : 0)
@@ -113,7 +113,7 @@ export default function Compare({ loaded, data, ready, setup, setSetup, names, o
   return (
     <div ref={box} className="mlm-versus">
       <div className="mlm-shared">
-        {page.stage.sets?.length > 0 && model.needs && <Sets ids={page.stage.sets} value={set} show={page.stage.show} onChange={(id) => setSetup({ ...setup, set: id })} />}
+        <Sets loaded={loaded} setup={setup} onChange={(id) => setSetup(onSet(loaded, setup, id))} />
         <div className="mlm-short-go">
           <Button size="large" data-train icon={<Play size={17} aria-hidden />} onClick={train}>Train both</Button>
           <Button size="large" className="mlm-dice" icon={<Dices size={19} />} aria-label={`Train both with other random numbers, now ${seed}`} title="Other random numbers" onClick={() => setSetup({ ...setup, seed: seed + 1 })} />

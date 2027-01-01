@@ -1,9 +1,12 @@
 // The data sets of a model as small pictures: what the points look like is the reason to
-// take one or the other.
-import { useEffect, useRef, useState } from 'react'
+// take one or the other. A model that learns by trying shows its worlds here.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { PencilLine } from 'lucide-react'
 import { Button } from '../../../components/ui'
 import { loadSet, setOf } from '../../data/index.js'
 import { readTheme, toneOf } from '../../stage/theme.js'
+import { dataOfWorld, sketchWorld } from './live/worlds.js'
+import { setsOf, worldOf } from './setup.js'
 
 const kept = new Map()
 /** The data of a set, fetched or made once. */
@@ -21,6 +24,11 @@ export function useSet(id) {
     return () => { here = false }
   }, [id])
   return got.id === id ? got : { data: null }
+}
+/** What a setup trains on: { data, error, ready }. */
+export function useData({ model }, { set, drawn }) {
+  const { data, error } = useSet(model.needs ? set : null), world = useMemo(() => worldOf(model, set, drawn), [model, set, drawn])
+  return world ? { data: dataOfWorld(world), ready: true } : { data, error, ready: !model.needs || !!data }
 }
 export const sizeOf = (set) => `${set.rows.toLocaleString('en-US')} rows, ${set.columns === 1 ? '1 column' : `${set.columns} columns`}`
 
@@ -51,10 +59,10 @@ function sketch(g, w, h, data, theme, [i, j]) {
   }
 }
 
-function Picture({ id, show = [0, 1] }) {
+function Picture({ id, world, show = [0, 1] }) {
   const box = useRef(null), [a, b] = show
   useEffect(() => {
-    let here = true, data = null
+    let here = true, data = world ?? null
     const draw = () => {
       const el = box.current
       if (!here || !el || !data) return
@@ -62,34 +70,39 @@ function Picture({ id, show = [0, 1] }) {
       if (!w) return
       el.width = Math.round(w * dpr); el.height = Math.round(h * dpr)
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
-      sketch(g, w, h, data, readTheme(el), [a, b].map((c) => Math.min(c, data.d - 1)))
+      if (world) sketchWorld(g, w, h, world, readTheme(el)); else sketch(g, w, h, data, readTheme(el), [a, b].map((c) => Math.min(c, data.d - 1)))
       el.dataset.there = ''
     }
-    dataOf(id).then((d) => { data = d; draw() }, () => {})
+    if (!world) dataOf(id).then((d) => { data = d; draw() }, () => {})
     const size = new ResizeObserver(draw)
     size.observe(box.current); window.addEventListener('themechange', draw)
     return () => { here = false; size.disconnect(); window.removeEventListener('themechange', draw) }
-  }, [id, a, b])
+  }, [id, world, a, b])
   return <canvas ref={box} aria-hidden="true" />
 }
 
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
-export default function Sets({ ids, value, onChange, show }) {
-  const row = useRef(null), chosen = setOf(value)
+/** onDraw: opens the drawing of a world that may be changed. */
+export default function Sets({ loaded, setup, onChange, onDraw }) {
+  const row = useRef(null), { page, model } = loaded, { set: value, drawn } = setup, ids = setsOf(loaded)
+  const world = useMemo(() => worldOf(model, value, drawn), [model, value, drawn]), chosen = world ?? setOf(value)
+  const of = (id) => (model.worlds ? (id === value ? world : worldOf(model, id, drawn)) : setOf(id))
   const keys = (e) => {
     if (!STEP[e.key]) return
     e.preventDefault()
     const i = (ids.indexOf(value) + STEP[e.key] + ids.length) % ids.length
     onChange(ids[i]); row.current.children[i].focus({ preventScroll: true })
   }
+  if (!ids.length || (!model.needs && !model.worlds)) return null
   return (
     <div className="mlm-sets">
-      <div ref={row} role="radiogroup" aria-label="Data" className="mlm-tiles" data-many={ids.length > 5 || undefined} style={{ '--cols': ids.length === 5 ? 5 : 4 }} onKeyDown={keys}>
-        {ids.map((id) => { const s = setOf(id); return s && (
-          <Button key={id} variant="bare" role="radio" aria-checked={id === value} tabIndex={id === value ? 0 : -1} aria-label={`${s.title}, ${sizeOf(s)}`} title={s.title} className="mlm-tile" onClick={() => onChange(id)}><Picture id={id} show={show} /></Button>
+      <div ref={row} role="radiogroup" aria-label={model.worlds ? 'World' : 'Data'} className="mlm-tiles" data-many={ids.length > 5 || undefined} style={{ '--cols': ids.length === 5 ? 5 : 4 }} onKeyDown={keys}>
+        {ids.map((id) => { const s = of(id); return s && (
+          <Button key={id} variant="bare" role="radio" aria-checked={id === value} tabIndex={id === value ? 0 : -1} aria-label={`${s.title}, ${model.worlds ? s.about : sizeOf(s)}`} title={s.title} className="mlm-tile" onClick={() => onChange(id)}><Picture id={id} world={model.worlds ? s : undefined} show={page.stage.show} /></Button>
         ) })}
       </div>
-      {chosen && <p className="mlm-set"><b>{chosen.title}</b><span>{sizeOf(chosen)}</span></p>}
+      {chosen && <div className="mlm-set"><b>{chosen.title}</b>{world ? <p>{world.about}</p> : <span>{sizeOf(chosen)}</span>}</div>}
+      {world?.draw && onDraw && <Button className="mlm-drawn" icon={<PencilLine size={17} aria-hidden />} onClick={onDraw}>Draw your own</Button>}
     </div>
   )
 }

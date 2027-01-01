@@ -10,11 +10,12 @@ import useMedia from '../../../hooks/useMedia'
 import { Stage } from '../../stage'
 import { useRead } from '../run/training'
 import Controls from './Controls'
-import Sets, { useSet } from './Sets'
+import Sets, { useData } from './Sets'
 import Sheet from './Sheet'
-import { firstSetup, otherOf, readSetup, writeSetup } from './setup'
+import { firstSetup, onSet, otherOf, readSetup, worldOf, writeSetup } from './setup'
 
 const Compare = lazy(() => import('./Compare'))
+const Draw = lazy(() => import('./live/Draw'))
 const Scores = lazy(() => import('../analysis/Scores'))
 
 const SETTLE = 260, QUICK = 1500 // ms: a slider has come to rest; a run that may start by itself
@@ -55,8 +56,7 @@ export const SMALL = '(max-width: 699px), (max-height: 499px)' // the settings a
 export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) {
   const { page, model } = loaded, { slug } = page
   const side = useMedia('(min-width: 1000px) and (min-height: 500px)'), sheet = useMedia(SMALL), tall = useMedia('(min-width: 1000px) and (min-height: 940px)')
-  const { data, error: lost } = useSet(model.needs ? setup.set : null)
-  const ready = !model.needs || !!data
+  const { data, error: lost, ready } = useData(loaded, setup), [drawing, setDrawing] = useState(false), sketch = useRef(null)
   const [state, error, result] = useRead(t, (r) => [r.state, r.error, r.result])
   const [asked, setAsked] = useState(null), [open, setOpen] = useState(false) // asked: the setup of the run on show
   const speed = useRef(null)
@@ -75,7 +75,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
     const { ops = 0 } = model.cost({ n: data?.n ?? 0, d: data?.d ?? 0, classes: data?.classes?.length ?? 0, params: setup.params, way: setup.way, look: true })
     return ops < MANY && (speed.current ?? 0) < QUICK
   }, [model, data, setup, result]) // eslint-disable-line react-hooks/exhaustive-deps
-  const due = ready && !other && (asked === null || (stale && quick))
+  const due = ready && !other && !drawing && (asked === null || (stale && quick))
   useEffect(() => {
     if (!due) return undefined
     const wait = setTimeout(() => train(), asked === null ? 0 : SETTLE)
@@ -84,12 +84,16 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
 
   const change = (now, at = false) => { const next = { ...setup, ...now }; setSetup(next); if (at) train(next) }
   const back = () => setSetup(firstSetup(loaded))
+  const take = (id) => { setDrawing(false); setSetup(onSet(loaded, setup, id)) }
+  const draw = () => { t.pause(); setDrawing(true); if (!side) box.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }) }
+  const drawn = (now) => { setDrawing(false); if (now) setSetup({ ...setup, drawn: now }) }
+  const press = () => { if (!drawing) train(); else if (sketch.current) drawn(sketch.current) }
   const names = useMemo(() => namesOf(loaded, data), [loaded, data])
 
   if (other) return <Suspense fallback={<div className="mlm-stage" data-wait />}><Compare loaded={loaded} data={data} ready={ready} setup={setup} setSetup={setSetup} names={names} onLeave={() => { setAsked(null); setSetup({ ...setup, other: null }) }} /></Suspense>
 
-  const scores = <div className="mlm-after" aria-live="polite">{result && state !== 'running' ? <Suspense fallback={null}><Scores result={result} data={data} task={model.task} compact /></Suspense> : null}</div>
-  const controls = <Controls page={page} model={model} setup={setup} change={change} run={t} stale={stale && !quick} onTrain={() => train()} tiles={!sheet} whole={side}>{side && tall && scores}</Controls>
+  const scores = <div className="mlm-after" aria-live="polite">{result && state !== 'running' ? <Suspense fallback={null}><Scores result={result} data={data?.n ? data : undefined} task={model.task} compact /></Suspense> : null}</div>
+  const controls = <Controls loaded={loaded} setup={setup} change={change} onSet={take} onDraw={draw} run={t} stale={stale && !quick} onTrain={press} tiles={!sheet} whole={side}>{side && tall && scores}</Controls>
   const openSheet = () => { setOpen(true); box.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }) }
   return (
     <>
@@ -97,17 +101,17 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
         {side && controls}
         {sheet && (
           <div className="mlm-short">
-            {page.stage.sets?.length > 0 && model.needs && <Sets ids={page.stage.sets} value={setup.set} show={page.stage.show} onChange={(id) => change({ set: id })} />}
+            <Sets loaded={loaded} setup={setup} onChange={take} onDraw={draw} />
             <div className="mlm-short-go">
-              <Button variant={asked === null || (stale && !quick) ? 'primary' : 'secondary'} size="large" data-train icon={<Play size={17} aria-hidden />} onClick={() => train()}>Train</Button>
+              <Button variant={asked === null || (stale && !quick) ? 'primary' : 'secondary'} size="large" data-train icon={<Play size={17} aria-hidden />} onClick={press}>Train</Button>
               {(model.params.length > 0 || model.ways.length > 1) && <Button size="large" icon={<SlidersHorizontal size={17} />} aria-haspopup="dialog" aria-expanded={open} onClick={openSheet}>Settings</Button>}
               <Button size="large" className="mlm-dice" icon={<Dices size={19} />} aria-label="Train with other random numbers" onClick={() => change({ seed: setup.seed + 1 }, true)} />
             </div>
           </div>
         )}
-        <div ref={box} className="ml-panel mlm-stage" data-stale={(stale && !quick) || undefined} data-wait={(!ready && !lost) || undefined}>
-          {lost || state === 'failed' ? <Problem text={lost ?? error} onBack={back} /> : <Stage fill run={t} views={page.stage.views} phases={page.phases.filter((p) => !p.ways || p.ways.includes(asked?.way ?? setup.way))} math={page.math} names={names} />}
-          <p className="mlm-stale" role="status">{stale && !quick && state !== 'running' ? <span>This is the run before your change</span> : null}</p>
+        <div ref={box} className="ml-panel mlm-stage" data-stale={(stale && !quick) || undefined} data-wait={(!ready && !lost) || undefined} data-draws={drawing || undefined}>
+          {drawing ? <Suspense fallback={null}><Draw world={data.world} first={worldOf(model, setup.set)} now={sketch} onDone={drawn} /></Suspense> : lost || state === 'failed' ? <Problem text={lost ?? error} onBack={back} /> : <Stage fill run={t} views={page.stage.views} phases={page.phases.filter((p) => !p.ways || p.ways.includes(asked?.way ?? setup.way))} math={page.math} names={names} />}
+          <p className="mlm-stale" role="status">{stale && !quick && !drawing && state !== 'running' ? <span>This is the run before your change</span> : null}</p>
         </div>
         {!side && !sheet && controls}
       </div>

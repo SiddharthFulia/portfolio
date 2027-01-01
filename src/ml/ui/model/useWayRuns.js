@@ -5,10 +5,10 @@ import { Training } from '../run/training'
 import { Together } from './together'
 
 const SETTLE = 400
-export function useWayRuns({ page, model }, data, { set, seed, params }) {
+export function useWayRuns({ page, model }, data, { set, drawn, seed, params }) {
   const [runs] = useState(() => model.ways.map(() => new Training()))
   const [all, setAll] = useState(null), [wanted, setWanted] = useState(false), ran = useRef(null)
-  const ready = !model.needs || !!data, key = JSON.stringify([set, seed, params])
+  const ready = !(model.needs || model.worlds) || data?.id === set, key = JSON.stringify([set, drawn, seed, params])
   const want = useCallback(() => setWanted(true), [])
   useEffect(() => {
     if (!wanted || !ready || ran.current === key) return undefined

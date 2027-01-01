@@ -84,11 +84,11 @@ export function Go({ run, onTrain, onSeed, seed, fresh = true, children = 'Train
   )
 }
 
-export default function Controls({ page, model, setup, change, run, stale, onTrain, tiles = true, whole, children }) {
-  const { set, way, seed, params } = setup, ids = page.stage.sets ?? []
+export default function Controls({ loaded, setup, change, onSet, onDraw, run, stale, onTrain, tiles = true, whole, children }) {
+  const { model } = loaded, { way, seed, params } = setup, what = model.worlds ? 'World' : 'Data'
   return (
     <div className="mlm-controls">
-      {tiles && ids.length > 0 && model.needs && <section aria-label="Data"><h2 className="mlm-name" data-data>Data</h2><Sets ids={ids} value={set} show={page.stage.show} onChange={(id) => change({ set: id })} /></section>}
+      {tiles && (model.needs || model.worlds) && <section aria-label={what}><h2 className="mlm-name" data-data>{what}</h2><Sets loaded={loaded} setup={setup} onChange={onSet} onDraw={onDraw} /></section>}
       {model.ways.length > 1 && <section aria-label="Way to train"><h2 className="mlm-name">Way to train</h2><Ways model={model} value={way} onChange={(id) => change({ way: id })} /></section>}
       {paramsOf(model, way).length > 0 && <section aria-label="Settings"><Params model={model} way={way} values={params} whole={whole} onChange={(id, v) => change({ params: { ...params, [id]: v } })} /></section>}
       <div className="mlm-foot">
