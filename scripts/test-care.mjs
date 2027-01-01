@@ -137,6 +137,15 @@ test('a restart that changed nothing does not speak of a deploy', () => {
   assert.equal(end('restart', 'NO_ROOM'), 'Nothing was restarted, the disk is too full'); assert.equal(end('deploy', 'NO_ROOM'), 'Nothing was deployed, the disk is too full')
   assert.equal(end('restart', 'NOT_READY'), 'Nothing was restarted'); assert.equal(end('deploy', 'NOT_READY'), 'Nothing was deployed'); assert.equal(end('restart', 'NOT_UP'), 'Not everything came up again'); assert.equal(end('restart', 'toString'), 'The restart didn\'t work')
 })
+test('whatever can be chosen stands in a row that is never folded away, or under "also to clean"', () => {
+  const item = (id, sizeBytes, can = true) => ({ id, sizeBytes, can, why: can ? null : 'Not now.' })
+  const items = [item('pip-cache', 5), item('site-logs', 1), item('journal', 3, false), item('apt-cache', 0), item('old-snaps', null), item('new-on-the-server', 7)]
+  for (const rows of [['caches', 'pm2-logs', 'system-logs', 'home', 'system'], ['caches', 'system'], []]) {
+    const seen = [...rows.filter((r) => R.keepsOpen(r, items)).flatMap((r) => R.itemsOf(r, items)), ...R.leftOver(rows, items)].map((i) => i.id).sort()
+    assert.deepEqual(seen.filter((id) => items.find((i) => i.id === id).can), R.canGo(items).map((i) => i.id).sort(), 'just what can be chosen, each once'); assert.ok(seen.includes('journal') && !seen.includes('apt-cache'), 'with its reason, and nothing empty')
+  }
+  assert.ok(R.keepsOpen('home', [])); assert.ok(!R.keepsOpen('system', items)); assert.ok(R.keepsOpen('system-logs', [item('journal', 3, false)]), 'a reason counts')
+})
 test('a late answer doesn\'t bring back a job that has ended', () => {
   const late = { busy: { id: 'j1', kind: 'trash' }, root: true }, ended = new Set(['j1', 'j2'])
   assert.deepEqual(R.withoutEnded(late, ended), { busy: null, root: true }); assert.equal(R.withoutEnded(late, new Set(['j2'])), late, 'another one that has ended says nothing about it')

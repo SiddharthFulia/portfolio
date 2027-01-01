@@ -87,6 +87,9 @@ export const worth = (item) => item.sizeBytes !== 0
 export const canGo = (items = []) => items.filter((i) => i.can && worth(i))
 /** The things of a row, and for a row that isn't there (or a server that knows more than this page) the things left over. */
 export const itemsOf = (row, items = []) => items.filter((i) => ROW_OF[i.id] === row && worth(i))
+/** A row with something to clean is never folded away, however small, and neither is the home folder: what can be chosen, or
+    why it can't go, has to be seen. */
+export const keepsOpen = (row, items = []) => row === 'home' || itemsOf(row, items).length > 0
 export const leftOver = (rows, items = []) => items.filter((i) => worth(i) && !rows.includes(ROW_OF[i.id]))
 
 /** 'Free 15.1 GB', or what can be said when a size is missing. */

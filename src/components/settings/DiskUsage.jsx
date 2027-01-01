@@ -11,7 +11,7 @@ import { adminDiskMeasure } from '../../api/ai'
 import { Button } from '../ui'
 import CleanLines from './care/Clean'
 import HomeFolder from './care/HomeFolder'
-import { itemsOf, leftOver } from './care/rules'
+import { itemsOf, keepsOpen, leftOver } from './care/rules'
 
 const ASK_MS = 3000
 const FEW = 8                  // groups that always have a row
@@ -99,7 +99,7 @@ export default function DiskUsage({ disk, usage, size, onAsk, care = null }) {
   }
 
   const groups = result ? result.groups.filter((g) => g.sizeBytes > 0) : []
-  const rows = groups.filter((g, i) => i < FEW || g.id === 'unassigned' || g.sizeBytes >= result.usedBytes / 100)
+  const rows = groups.filter((g, i) => i < FEW || g.id === 'unassigned' || g.sizeBytes >= result.usedBytes / 100 || (care && keepsOpen(g.id, care.items)))
   const rest = groups.filter((g) => !rows.includes(g))
   const whole = result?.totalBytes || disk.totalBytes
   const share = (bytes) => `${(bytes / whole) * 100}%`
