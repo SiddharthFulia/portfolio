@@ -309,8 +309,10 @@ export default {
     { id: 'plain', label: 'Plain', say: 'Degrees minus weights. Groups of few rows with weak edges are split off more easily.' },
   ],
   where: ['browser', 'server'],
-  cost({ n, d, params, look }) {
-    const near = params.graph === 'nearest', edges = near ? 1.5 * n * Math.min(params.neighbours, n - 1) : n * n, pairs = (n * n) / 2, steps = Math.min(n, (near ? 400 : 200));
+  cost({ n, d, params, way, look }) {
+    // measured with all pairs joined: a small width beside the distances between the rows leaves many eigenvalues close to 0, and the search then goes up to its limit of 3,000 rounds
+    const near = params.graph === 'nearest', edges = near ? 1.5 * n * Math.min(params.neighbours, n - 1) : n * n, pairs = (n * n) / 2, thin = Math.min(1, d / 8) * (Math.sqrt(d) / params.width) ** 3;
+    const steps = near ? Math.min(n, 400) : way === 'plain' ? Math.min(3000, 200 + 30 * thin) : Math.min(1200, 100 + 2 * thin);
     const ops = pairs * (1.3 * d + (near ? 6 : 14)) + steps * (edges * (near ? 2.5 : 1) + Math.min(n, 60) * n * 5) + params.starts * 12 * n * params.k * (params.k + 4) * 1.5 + n * d * 20;
     return { ops: ops * (near ? 2.6 : 1.3) * (look ? 2 : 1) + (look ? 72 * 54 * n * (d + 2) + 2e8 : 0) + 3e5, bytes: (near ? 40 * n * Math.min(params.neighbours, n - 1) : 4 * n * n) + 8 * 90 * n + 24 * n * d + 3e6 + (look ? 3e7 : 0) };
   },
