@@ -104,7 +104,7 @@ export default {
       id: 'every-pair-of-ways',
       name: 'Try every pair of ways',
       time: 'O(9^r)', space: 'O(r)',
-      cost: 'r is the number of rows. Each child has up to three steps, which makes nine pairs of steps in every row. With 12 rows that is already about 31 thousand million pairs of ways.',
+      cost: 'r is the number of rows. Each child has up to three steps, which makes nine pairs of steps in every row. With 12 rows that is already about 31 billion pairs of ways.',
       idea: [
         'Move both children at the same time, one row after the other. In each row count the eggs under their feet, only once if they share a field, and then try all nine ways in which the two can go on.',
         'Every try comes back with the most eggs for the rows below. Add what lies here to the best of them.',
@@ -124,7 +124,7 @@ export default {
             if (sum > best) {
               best = sum
               const shared = first.filter(([, c], i) => c === second[i][1]).length
-              yield draw(['here', 'below'], `Pair ${tried} of ways: ${sum} eggs${shared ? `, with ${shared === 1 ? 'one shared field' : `${shared} shared fields`} counted once` : ''}. ${tried === 1 ? 'The first one to compare with.' : 'More than all before.'}`, { tried, best }, [...first], [...second])
+              yield draw(rows > 1 ? ['here', 'below'] : 'here', `Pair ${tried} of ways: ${sum} eggs${shared ? `, with ${shared === 1 ? 'one shared field' : `${shared} shared fields`} counted once` : ''}. ${tried === 1 ? 'The first one to compare with.' : 'More than all before.'}`, { tried, best }, [...first], [...second])
             }
           } else for (const x of beside(a, cols)) for (const y of beside(b, cols)) yield* walk(r + 1, x, y, sum)
           first.pop(); second.pop()
