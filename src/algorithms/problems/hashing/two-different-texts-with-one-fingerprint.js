@@ -137,8 +137,12 @@ function twoWords(factor, size) {
     }
     return total;
   };
-  const letter = () => String.fromCharCode(97 + Math.floor(Math.random() * 26));
-  const roll = () => Array.from({ length: 10 }, letter).join("");
+  const letters = "abcdefghijklmnopqrstuvwxyz";
+  const roll = () => {
+    let word = "";
+    while (word.length < 10) word += letters[Math.floor(Math.random() * 26)];
+    return word;
+  };
   const first = roll(), goal = mark(first);        //@ fixed
   while (true) {
     const word = roll();                           //@ try
@@ -275,8 +279,12 @@ function twoWords(factor, size) {
     }
     return total;
   };
-  const letter = () => String.fromCharCode(97 + Math.floor(Math.random() * 26));
-  const roll = () => Array.from({ length: 10 }, letter).join("");
+  const letters = "abcdefghijklmnopqrstuvwxyz";
+  const roll = () => {
+    let word = "";
+    while (word.length < 10) word += letters[Math.floor(Math.random() * 26)];
+    return word;
+  };
   const seen = new Map();                          //@ begin
   while (true) {
     const word = roll(), h = mark(word), old = seen.get(h);        //@ roll
@@ -341,6 +349,7 @@ string roll() {
 
 vector<string> twoWords(long long factor, long long size) {
   unordered_map<long long, string> seen;           //@ begin
+  seen.reserve(400000);                            //@ begin
   while (true) {
     string word = roll();                          //@ roll
     long long h = mark(word, factor, size);        //@ roll
