@@ -26,14 +26,14 @@ export default {
   examples: [
     { in: { head: [1, 0, 1, 1, 0] }, out: 22, why: 'From right to left the lamps are worth 1, 2, 4, 8 and 16. Those worth 16, 4 and 2 are on, and that makes 22.' },
     { in: { head: [0, 0, 1, 1] }, out: 3, why: 'The two lamps on the left are off and add nothing. The others are worth 2 and 1.' },
-    { in: { head: [0] }, out: 0, why: 'The only lamp is off.' },
+    { in: { head: [0, 0, 0] }, out: 0, why: 'All three lamps are off, so there is nothing to add.' },
   ],
   limits: [
     { is: '1 to 50 lamps', so: 'With 50 lamps the number can be 1,125,899,906,842,623. That does not fit into 32 bits, so take a 64-bit type.' },
   ],
   hints: [
     'The worth of a lamp depends on how many lamps come after it. Which two ways are there to deal with that?',
-    'Say you have read 1, 0, 1 and know that this is 5. What is each of these lamps worth once another lamp stands to their right?',
+    'Say you have read 1, 1, 0 and know that this is 6. What is each of these lamps worth once another lamp stands to their right?',
   ],
   asks: {
     views: { row: { type: 'grid', look: 'table', label: 'the lamps and what they are worth' } },
@@ -77,7 +77,7 @@ export default {
       *steps({ head }) {
         const n = head.length, adds = head.map(() => '')
         let worth = 2 ** (n - 1), sum = 0
-        yield { at: 'first', say: `${n === 1 ? 'No lamp follows' : `${lamps(n - 1)} ${n === 2 ? 'follows' : 'follow'}`} behind the first one. So 1 is doubled ${n === 2 ? 'once' : `${n - 1} times`}, and the first lamp is worth ${worth}.`, vars: { worth }, row: { cells: head, at: { node: 0 }, tone: { pair: from(1, n) } }, sums: { cells: adds } }
+        yield { at: n === 1 ? [] : 'first', say: `${n === 1 ? 'No lamp follows' : `${lamps(n - 1)} ${n === 2 ? 'follows' : 'follow'}`} behind the first one. So 1 is doubled ${n === 2 ? 'once' : `${n - 1} times`}, and the first lamp is worth ${worth}.`, vars: { worth }, row: { cells: head, at: { node: 0 }, tone: { pair: from(1, n) } }, sums: { cells: adds } }
         for (let i = 0; i < n; i++) {
           if (head[i]) sum += worth
           adds[i] = head[i] ? worth : 0
