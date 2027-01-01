@@ -4,7 +4,7 @@
 import { allProblems } from './algorithms/files.mjs'
 import { away, makeIndex, plain } from '../src/algorithms/find/engine.js'
 import { entryOf } from '../src/algorithms/find/entries.js'
-import { packed, unpacked } from '../src/algorithms/entry.js'
+import { otherNames, packed, unpacked } from '../src/algorithms/entry.js'
 
 const show = process.argv.includes('--show'), wrong = []
 let good = 0
@@ -17,7 +17,7 @@ for (const [typed, word, most, want] of [['tree', 'tree', 1, 0], ['tere', 'tree'
 ok('plain', plain('Dijkstra’s Floyd–Warshall, K-th 0/1') === 'dijkstras floyd warshall k th 0 1', plain('Dijkstra’s Floyd–Warshall, K-th 0/1'))
 
 /* What people look for. The first hits are for the real problems, so a new one that fits better may change a line here. */
-const real = (await allProblems()).map((p) => unpacked(packed(p))), index = makeIndex(real.map(entryOf))
+const real = (await allProblems()).map((p) => ({ ...unpacked(packed(p)), also: otherNames(p) })), index = makeIndex(real.map(entryOf))
 const titles = (q, n = 3) => index.find(q).hits.slice(0, n).map((p) => p.title)
 const has = (q, title, n = 3) => { const got = titles(q, n); if (show) console.log(`${q.padEnd(26)} ${got.join(' | ')}`); ok(`"${q}" finds "${title}"`, got.includes(title), got.join(' | ') || 'nothing') }
 has('two sum', 'Pair with a given sum', 1)
