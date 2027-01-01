@@ -9,6 +9,7 @@
 //   apart   a value is new in this step, but the arrow of the same name still stands at its old place
 // Steps that do so on purpose stand with their reason in algorithms/lit-on-purpose.mjs.
 // Solutions that roll dice are left out: their steps show another run.
+import './algorithms/limited.mjs'
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
@@ -17,11 +18,12 @@ import { fileURLToPath } from 'node:url'
 import { expression, support } from '../src/algorithms/code/programs.js'
 import { withoutMarks } from '../src/algorithms/code/languages.js'
 import { runSteps } from '../src/algorithms/scene/run.js'
-import { allProblems } from './algorithms/files.mjs'
+import { allProblems, problemFiles } from './algorithms/files.mjs'
 import { ON_PURPOSE } from './algorithms/lit-on-purpose.mjs'
 
-const began = Date.now(), wanted = process.argv.slice(2), all = await allProblems(), wrong = [], finds = []
-const asked = all.filter((p) => !wanted.length || wanted.includes(p.slug) || wanted.includes(p.section))
+const began = Date.now(), wanted = process.argv.slice(2), isWanted = (p) => wanted.includes(p.slug) || wanted.includes(p.section)
+const all = await allProblems(wanted.length ? problemFiles().filter(isWanted) : problemFiles()), wrong = [], finds = []
+const asked = all
 for (const w of wanted) if (!asked.some((p) => p.slug === w || p.section === w)) wrong.push(`there is no problem or topic "${w}"`)
 
 const plain = (v) => (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' || typeof v === 'boolean')
