@@ -9,6 +9,7 @@ import Part from './Part'
 import { CodeOf, Cost, Derive, Fits, Idea, Maths, Mistakes, Related, Sources, Steps, useFirsts } from './Texts'
 import Toc from './Toc'
 import { useWayRuns } from './useWayRuns'
+import { useRead } from '../run/training'
 import Try, { boxesOf } from './live/Try'
 import { namesOf } from './Desk'
 import { MODELS } from '../../list.js'
@@ -16,11 +17,12 @@ import { MODELS } from '../../list.js'
 export default function Lower({ loaded, t, data, setup, setSetup, toStage }) {
   const { page, model } = loaded, fold = useMedia('(max-width: 767px)'), { hash } = useLocation()
   const ways = useWayRuns(loaded, data, setup), names = useMemo(() => namesOf(loaded, data), [loaded, data]), firsts = useFirsts(t)
+  const on = useRead(t, (r) => r.job?.data) ?? data, onNames = useMemo(() => namesOf(loaded, on), [loaded, on]) // the run on show may still be one on other data
   const [open, setOpen] = useState(() => new Set(['try', 'idea']))
   const onShow = (i) => { t.pause(); t.seek(i); toStage() }
 
   const parts = [
-    { id: 'try', name: 'Try it', title: 'Try it yourself', has: boxesOf(model, data).length, of: () => <Try loaded={loaded} t={t} data={data} names={names} /> },
+    { id: 'try', name: 'Try it', title: 'Try it yourself', has: boxesOf(model, on).length, of: () => <Try loaded={loaded} t={t} data={on} names={onNames} /> },
     { id: 'idea', name: 'The idea', title: 'The idea', has: page.idea?.length, of: () => <Idea page={page} /> },
     { id: 'phases', name: 'Phases', title: 'What happens in each phase', has: page.phases?.length, of: () => <Steps page={page} way={setup.way} firsts={firsts} onShow={onShow} /> },
     { id: 'math', name: 'The math', title: 'The math', has: page.math?.length, of: () => <Maths page={page} firsts={firsts} onShow={onShow} /> },

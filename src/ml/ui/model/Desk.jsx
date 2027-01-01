@@ -57,7 +57,7 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
   const { page, model } = loaded, { slug } = page
   const side = useMedia('(min-width: 1000px) and (min-height: 500px)'), sheet = useMedia(SMALL), tall = useMedia('(min-width: 1000px) and (min-height: 940px)')
   const { data, error: lost, ready } = useData(loaded, setup), [drawing, setDrawing] = useState(false), sketch = useRef(null)
-  const [state, error, result] = useRead(t, (r) => [r.state, r.error, r.result])
+  const [state, error, result, trainedOn] = useRead(t, (r) => [r.state, r.error, r.result, r.job?.data])
   const [asked, setAsked] = useState(null), [open, setOpen] = useState(false) // asked: the setup of the run on show
   const speed = useRef(null)
 
@@ -88,11 +88,12 @@ export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) 
   const draw = () => { t.pause(); setDrawing(true); if (!side) box.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }) }
   const drawn = (now) => { setDrawing(false); if (now) setSetup({ ...setup, drawn: now }) }
   const press = () => { if (!drawing) train(); else if (sketch.current) drawn(sketch.current) }
-  const names = useMemo(() => namesOf(loaded, data), [loaded, data])
+  // What shows a run belongs to the data of this run, also while other data is already chosen.
+  const on = (asked && trainedOn) || data, names = useMemo(() => namesOf(loaded, on), [loaded, on]), next = useMemo(() => namesOf(loaded, data), [loaded, data])
 
-  if (other) return <Suspense fallback={<div className="mlm-stage" data-wait />}><Compare loaded={loaded} data={data} ready={ready} setup={setup} setSetup={setSetup} names={names} onLeave={() => { setAsked(null); setSetup({ ...setup, other: null }) }} /></Suspense>
+  if (other) return <Suspense fallback={<div className="mlm-stage" data-wait />}><Compare loaded={loaded} data={data} ready={ready} setup={setup} setSetup={setSetup} names={next} onLeave={() => { setAsked(null); setSetup({ ...setup, other: null }) }} /></Suspense>
 
-  const scores = <div className="mlm-after" aria-live="polite">{result && state !== 'running' ? <Suspense fallback={null}><Scores result={result} data={data?.n ? data : undefined} task={model.task} compact /></Suspense> : null}</div>
+  const scores = <div className="mlm-after" aria-live="polite">{result && state !== 'running' ? <Suspense fallback={null}><Scores result={result} data={on?.n ? on : undefined} task={model.task} compact /></Suspense> : null}</div>
   const controls = <Controls loaded={loaded} setup={setup} change={change} onSet={take} onDraw={draw} run={t} stale={stale && !quick} onTrain={press} tiles={!sheet} whole={side}>{side && tall && scores}</Controls>
   const openSheet = () => { setOpen(true); box.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }) }
   return (
