@@ -95,7 +95,7 @@ export default {
     { name: 'Rounded down each time', in: { root: [7, 7, 7, 7, 7], k: 10 }, breaks: 'Going on with half coins. 7 becomes 3 and then 1, not 3.5 and 1.75.', catches: ['Goes on with half coins'] },
     { name: 'Digging is free', in: { root: [9, 0, 4, null, 5, 8], k: 0 }, breaks: 'Blasting out of habit. Without pay digging is never worse, and all 26 coins are yours.' },
     { name: 'Thirteen blasts in a row', size: 14, make: (r, n) => ({ root: dug(n, (i) => [i % 2 === 0, i % 2 === 1], () => 10000), k: 10000 }), want: () => 9995, breaks: 'A table that ends too early. After ten blasts 9 of 10,000 coins are still there, and after thirteen still 1.', catches: ['Believes that ten blasts leave nothing'] },
-    { name: 'Largest size, broad', size: 50000, make: (r, n) => ({ root: dug(n, () => [true, true], () => r.int(0, 10000)), k: r.int(1500, 2500) }), want: known, breaks: 'Trying both ways in every chamber and asking again for what lies behind. On level 15 each chamber is asked over 30,000 times.', catches: ['try-both-ways', 'Halves only the chambers right behind'] },
+    { name: 'Largest size, broad', size: 50000, make: (r, n) => ({ root: dug(n, () => [true, true], () => r.int(0, 10000)), k: r.int(1500, 2500) }), want: known, breaks: 'Trying both ways in every chamber and asking again for what lies behind. Fifteen levels below the entrance each chamber is asked over 30,000 times.', catches: ['try-both-ways', 'Halves only the chambers right behind'] },
     { name: 'Largest size, one line', size: 50000, make: (r, n) => ({ root: dug(n, () => (r.chance(0.5) ? [true, false] : [false, true]), () => r.int(0, 10000)), k: 10000 }), want: known, breaks: 'A table with a place for each number of blasts up to 50,000, and a recursion just as deep.', catches: ['try-both-ways'] },
     { name: 'Largest size, all free', size: 50000, make: (r, n) => ({ root: dug(n, () => r.pick([[true, true], [true, false], [false, true], [false, false]]), () => r.int(0, 10000)), k: 0 }), want: ({ root }) => root.reduce((s, x) => s + (x ?? 0), 0), breaks: 'Losing coins somewhere in the sum. Here the answer is all coins of the mine.', catches: ['try-both-ways'] },
     { name: 'Largest size, by chance', size: 50000, make: 'random', want: known, breaks: 'Small mistakes with halves and losses. In a large mine they add up.', catches: ['try-both-ways', 'Goes on with half coins', 'Counts a loss as zero', 'Believes that ten blasts leave nothing'] },
@@ -111,7 +111,7 @@ export default {
       id: 'try-both-ways',
       name: 'Try both ways in every chamber',
       time: 'O(2ⁿ)', space: 'O(h)', growth: false,
-      cost: 'Each chamber asks twice for everything behind it, once whole and once halved. A chamber on level 15 is asked 32,768 times, and one on level 40 a trillion times.',
+      cost: 'Each chamber asks twice for everything behind it, once whole and once halved. A chamber 15 levels below the entrance is asked 32,768 times, and one 40 levels below it a trillion times.',
       idea: [
         'Write a function that gets a chamber and the number of blasts before it. So many times its coins were halved.',
         'It tries both ways: dig, and go on with the same number of blasts, or blast, and go on with one more. For both it adds what the chambers behind can give, and it returns the larger total.',
