@@ -11,7 +11,8 @@ import { adminDiskMeasure } from '../../api/ai'
 import { Button } from '../ui'
 import CleanLines from './care/Clean'
 import HomeFolder from './care/HomeFolder'
-import { itemsOf, keepsOpen, leftOver } from './care/rules'
+import Hidden from './care/Hidden'
+import { hiddenSays, itemsOf, keepsOpen, leftOver } from './care/rules'
 
 const ASK_MS = 3000
 const FEW = 8                  // groups that always have a row
@@ -165,7 +166,7 @@ export default function DiskUsage({ disk, usage, size, onAsk, care = null }) {
               {all ? rest.length === 1 ? 'Hide the small one' : 'Hide the small ones' : `${rest.length === 1 ? 'One small one,' : `${rest.length} small ones, together`} ${size(rest.reduce((sum, g) => sum + g.sizeBytes, 0))}`}
             </Button>
           )}
-          {result.unreadableCount > 0 && (
+          {hiddenSays(care?.hidden) ? <Hidden hidden={care.hidden} /> : result.unreadableCount > 0 && (
             <details className="group border-t border-line text-[13px] text-ink-2">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"><ChevronDown aria-hidden size={16} className="shrink-0 group-open:rotate-180" /><span>{result.unreadableCount === 1 ? 'One folder' : `${result.unreadableCount} folders`} the site may not read, counted as not assigned</span></summary>
               <ul className="space-y-0.5 pb-1 pl-6 text-ink-3">{result.unreadable.map((p) => <li key={p.path}>{p.inside > 0 && <span className="text-[11px]">{p.inside} inside </span>}<Path>{p.path}</Path></li>)}</ul>
