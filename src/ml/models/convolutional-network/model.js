@@ -189,7 +189,7 @@ function* train({ X, y, n, d, classes, names, params, way, rng, look, data }) {
   const first = now.loss;
   if (look) {
     const one = paint.inside(Z, watched), shared = paint.shared();
-    if (yield { phase: 'start', step: 0, of: rounds, say: `${table ? `The ${d} columns are read as one row` : `The ${d} columns are a picture of ${w} × ${h}`}. ${net.size} weights start at random numbers.${right()}`, eq: 'conv', put: { k }, values: valuesOf(),
+    if (yield { phase: 'start', step: 0, of: rounds, say: `${table ? `The ${d} columns are read as one row` : `The ${d} columns are a picture of ${w} × ${h}`}. ${net.size} numbers to learn: weights start at random, fixed numbers at 0.${right()}`, eq: 'conv', put: { k }, values: valuesOf(),
       views: { 'matrix:picture': paint.picture(watched), 'matrix:map': paint.map(new Float32Array(one.sums.length), `Map of filter ${k}`), ...(shared ? { 'matrix:shared': shared } : {}), ...rest(one, false) } }) return s;
   } else if (yield { phase: 'start', step: 0, of: rounds, values: valuesOf() }) return s;
 
@@ -219,9 +219,9 @@ function* train({ X, y, n, d, classes, names, params, way, rng, look, data }) {
     if (!close && !over && !keep(round)) continue;
     const views = { 'matrix:picture': { lit: null }, ...(paint.shared() ? { 'matrix:shared': { lit: null, ...(close || over ? paint.shared() : {}) } } : {}), ...rest(paint.inside(Z, watched)) };
     const eta = say(params.fall ? schedules.cosine(step - 1, total, rate) : rate), frame = { phase: over ? 'done' : 'step', step: round, of: rounds, values: valuesOf(), views };
-    if (lost) Object.assign(frame, { say: 'The steps are too long: the loss explodes instead of falling. The last good weights are kept. Take a smaller learning rate.', eq: way, put: { eta: rate } });
-    else if (over) Object.assign(frame, { say: `After ${round} rounds and ${step} steps the mean loss is ${say(now.loss)}, from ${say(first)} at the start.${right()}`, eq: 'loss', put: { L: say(now.loss) } });
-    else Object.assign(frame, { say: `Round ${round}: ${many} ${many === 1 ? 'step' : 'steps'} with ${size} rows each. The mean loss ${sayPair(old, now.loss)}.${right()}`, eq: way, put: { eta } });
+    if (lost) Object.assign(frame, { say: 'The steps are too long: the loss explodes instead of falling. The weights of the round before are kept. Take a smaller learning rate.', eq: way, put: { eta: rate } });
+    else if (over) Object.assign(frame, { say: `After ${round} rounds and ${step} steps the mean loss is ${say(now.loss)}, from ${say(first)} at the start.${right()}`, eq: 'loss', put: { '\\mathcal L': say(now.loss) } });
+    else Object.assign(frame, { say: `Round ${round}: ${many === 1 ? `one step with all ${m} rows` : `${many} steps with ${size} ${size === 1 ? 'row' : 'rows'} each${m % size ? `, ${m % size} in the last` : ''}`}. The mean loss ${sayPair(old, now.loss)}.${right()}`, eq: way, put: { eta } });
     if (yield frame || over) return s;
   }
   return s;
@@ -242,7 +242,7 @@ function* train({ X, y, n, d, classes, names, params, way, rng, look, data }) {
     }
     yield { phase: 'pool', say: `ReLU sets ${one.zero} of ${one.all} sums to 0. ${ph * pw > 1 ? `Then ${ph * pw} cells become one, and each map shrinks from ${mh} × ${mw} to ${oh} × ${ow}.` : 'The maps have only one cell, so there is nothing to pool.'}`, eq: s.pool === 'mean' ? 'mean' : 'pool', put: { z: say(sums[0]), a: say(Math.max(0, sums[0])) },
       views: { 'matrix:picture': { lit: null }, 'pictures:maps': paint.maps(one.maps), 'matrix:map': { lit: null }, ...(shared ? { 'matrix:shared': { lit: null } } : {}) } };
-    yield { phase: 'decide', say: `${top === truth ? `The net says ${paint.short(top)} with ${say(100 * one.shares[top])} %, and that is right` : `The net says ${paint.short(top)} with ${say(100 * one.shares[top])} %, true is ${paint.short(truth)} with ${say(100 * one.shares[truth])} %`}. That costs ${say(one.loss)}. The mean over ${rows} rows is ${say(loss)}.`, eq: 'loss', put: { p_y: say(one.shares[truth]), L: say(one.loss) }, views: { bars: paint.shares(one.shares, truth) } };
+    yield { phase: 'decide', say: `${top === truth ? `The net says ${paint.short(top)} with ${say(100 * one.shares[top])} %, and that is right` : `The net says ${paint.short(top)} with ${say(100 * one.shares[top])} %, true is ${paint.short(truth)} with ${say(100 * one.shares[truth])} %`}. That costs ${say(one.loss)}. The mean over ${rows} rows is ${say(loss)}.`, eq: 'loss', put: { p_y: say(one.shares[truth]), '\\mathcal L': say(one.loss) }, views: { bars: paint.shares(one.shares, truth) } };
     yield { phase: 'back', say: `The error goes back to map ${k}. Its ${mh * mw} places add up to the slope of the middle weight: ${say(one.slope)}. For the whole batch it is ${say(slope)}.`, eq: 'slope', put: { k, g: say(one.slope) }, views: { 'matrix:map': paint.map(one.error, `Error on map ${k}`) } };
   }
 }

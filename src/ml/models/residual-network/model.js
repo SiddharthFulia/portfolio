@@ -158,7 +158,7 @@ function* train({ X, y, n, d, classes, names, columns, params, way, rng, look, s
   const views = (round, extra = {}) => ({ flow: paint.flow(paint.states(), L, Math.ceil(L / 2)), 'series:arrive': paint.arrive(arriving(s, Z, y, probe), arriving(twin, Z, y, probe)), plane: paint.plane(round === 0), 'series:both': paint.both(round, now.loss, other.loss), ...extra });
   const share = (v) => `${say(100 * v)} %`, scores = () => `${share(now.right)} of the rows are right, ${share(other.right)} ${paint.called[1]}.`;
   if (yield look
-    ? { phase: 'start', step: 0, of: rounds, say: `${L} blocks and ${net.size} weights start at random numbers. ${scores()}`, eq: s.sums ? 'block' : 'plain', put: { l: 1 }, values: valuesOf(), views: views(0) }
+    ? { phase: 'start', step: 0, of: rounds, say: `${L} ${L === 1 ? 'block' : 'blocks'}, ${net.size} numbers to learn: weights start at random, fixed numbers at 0. ${scores()}`, eq: s.sums ? 'block' : 'plain', put: { l: 1 }, values: valuesOf(), views: views(0) }
     : { phase: 'start', step: 0, of: rounds, values: valuesOf() }) return s;
 
   for (let round = 1; round <= rounds; round++) {
@@ -184,7 +184,7 @@ function* train({ X, y, n, d, classes, names, columns, params, way, rng, look, s
     if (!look) { if (over || round % Math.ceil(rounds / 100) === 0) { work = 0; if (yield { phase: over ? 'done' : 'step', step: round, of: rounds, values: valuesOf() }) return s; } if (over) return s; continue; }
     if (!close && !over && !keep(round)) { paint.both(round, now.loss, other.loss); continue; }
     const eta = say(params.fall ? schedules.cosine(step - 1, total, rate) : rate), frame = { phase: 'step', step: round, of: rounds, values: valuesOf(), views: views(round) };
-    if (lost) { yield { ...frame, phase: 'done', say: 'The steps are too long: the loss explodes instead of falling. The last good weights are kept. Take a smaller rate or shorter blocks.', eq: way, put: { eta: rate } }; return s; }
+    if (lost) { yield { ...frame, phase: 'done', say: 'The steps are too long: the loss explodes instead of falling. The weights of the round before are kept. Take a smaller rate or shorter blocks.', eq: way, put: { eta: rate } }; return s; }
     if (yield { ...frame, say: `Round ${round}: ${many} ${many === 1 ? 'step' : 'steps'}. The mean loss ${sayPair(was, now.loss)}. ${scores()}`, eq: way, put: { eta } }) return s;
     if (!over) continue;
     if (s.sums) {
@@ -220,7 +220,7 @@ function* train({ X, y, n, d, classes, names, columns, params, way, rng, look, s
     yield { phase: 'decide', say: `The net says ${paint.short(top)} with ${share(p[top])}${top === truth ? ', and that is right' : `, true is ${paint.short(truth)} with ${share(p[truth])}`}. That costs ${say(cost.item())}.`, eq: 'loss', put: { p_y: say(p[truth]), '\\mathcal L': say(cost.item()) } };
     const own = arriving(s, Z, y, probe), its = arriving(twin, Z, y, probe);
     for (const l of stops(long ? 8 : 3).reverse().concat(0)) yield { phase: 'back', say: `On the way back, ${l ? `after block ${l}` : 'in front of block 1'}, the gradient has the length ${say(own[l])}. In the net ${paint.called[1]} it is ${say(its[l])}.`,
-      eq: s.sums ? 'arrive' : 'fade', put: { l, 'delta_l': say(own[l]) }, views: { 'series:arrive': paint.arrive(own, its, l) } };
+      eq: s.sums ? 'arrive' : 'fade', put: { l, '\\lVert \\delta_l \\rVert': say(own[l]) }, views: { 'series:arrive': paint.arrive(own, its, l) } };
   }
 }
 
@@ -254,7 +254,7 @@ export default {
     { id: 'pace', label: 'Learning rate of Adam', sign: '\\eta', kind: 'number', min: 0.0001, max: 0.1, step: 0.0001, def: 0.01, log: true, ways: ['adam'], say: 'About how far each weight moves in one step.' },
     { id: 'push', label: 'Learning rate with momentum', sign: '\\eta', kind: 'number', min: 0.0005, max: 0.3, step: 0.0005, def: 0.03, log: true, ways: ['momentum'], say: 'Momentum makes steps about ten times as long, so this rate is smaller.' },
     { id: 'rate', label: 'Learning rate', sign: '\\eta', kind: 'number', min: 0.001, max: 1, step: 0.001, def: 0.1, log: true, ways: ['batch'], say: 'How far each step goes.' },
-    { id: 'rounds', label: 'Rounds', sign: 'T', kind: 'whole', min: 1, max: 500, step: 1, def: 60, say: 'How many times all rows are seen.' },
+    { id: 'rounds', label: 'Rounds', kind: 'whole', min: 1, max: 500, step: 1, def: 60, say: 'How many times all rows are seen.' },
     { id: 'size', label: 'Rows in a batch', sign: '|B|', kind: 'whole', min: 1, max: 512, step: 1, def: 16, say: 'Few rows make quick steps that shake, many rows make calm ones.' },
     { id: 'fall', label: 'Let the rate fall', kind: 'switch', def: true, say: 'The steps become shorter along a cosine, so the shaking ends.' },
   ],
