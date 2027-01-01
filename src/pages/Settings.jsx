@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { Suspense, lazy, useState, useEffect, useRef, useMemo } from 'react'
 import { Modal, InputNumber, Select, Tabs, Input, Pagination } from 'antd'
 import { notice } from '../lib/notice'
-import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, TeamOutlined, TrophyOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeOutlined, CodeSandboxOutlined, IdcardOutlined, PlayCircleOutlined } from '@ant-design/icons'
+import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, TeamOutlined, TrophyOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeOutlined, CodeSandboxOutlined, IdcardOutlined, PlayCircleOutlined, HddOutlined } from '@ant-design/icons'
 import {
   ResponsiveContainer, LineChart, Line, AreaChart, Area,
   XAxis, YAxis, Tooltip, CartesianGrid,
@@ -17,6 +17,7 @@ import ScoreboardsTab from '../components/settings/ScoreboardsTab'
 import PlayersTab from '../components/settings/PlayersTab'
 import GamesTab from '../components/settings/GamesTab'
 import DiskUsage from '../components/settings/DiskUsage'
+import useCleaning from '../components/settings/care/useCleaning'
 import ApisTab from '../components/settings/ApisTab'
 import LabCopies from '../components/settings/LabCopies'
 import BarList from '../components/settings/apis/charts/BarChart'
@@ -30,6 +31,8 @@ import {
 import useQueryState from '../hooks/useQueryState'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { followText } from '../components/effects/follow-text'
+
+const ServerTab = lazy(() => import('../components/settings/ServerTab'))
 
 // /settings — Vault-gated admin dashboard. Intentionally NOT in the public
 // nav; only the password-holder navigates here directly. Mirrors the
@@ -69,6 +72,7 @@ const withIcon = (Icon, label) => <span className="inline-flex items-center gap-
 const TABS = [
   { key: 'overview', label: withIcon(DashboardOutlined, 'Overview') },
   { key: 'storage', label: withIcon(FolderOpenOutlined, 'Storage') },
+  { key: 'server', label: withIcon(HddOutlined, 'Server') },
   { key: 'visualize', label: withIcon(BarChartOutlined, 'Visualize') },
   { key: 'database', label: withIcon(DatabaseOutlined, 'Database') },
   { key: 'apis', label: withIcon(ApiOutlined, 'APIs') },
@@ -153,7 +157,8 @@ function SettingsInner() {
     typeof e === 'string' && (
       e.toLowerCase().includes('failed to fetch') ||
       e.toLowerCase().includes('network') ||
-      e.toLowerCase().includes('load failed')
+      e.toLowerCase().includes('load failed') ||
+      /\b50[234]$/.test(e) // the web server in front answers while the API restarts
     )
   // Centralized "any endpoint completed" reconcile — keeps the err
   // state from going stale after recovery.
@@ -405,6 +410,7 @@ function SettingsInner() {
               key: 'storage',
               children: <div className="space-y-4">{refreshEvery()}<StorageCard data={diskStats} loading={diskLoading} onAsk={fetchDisk} /></div>,
             },
+            { key: 'server', children: <Suspense fallback={<CardSkeleton rows={6} />}><ServerTab /></Suspense> },
             {
               key: 'visualize',
               children: <VisualizeTab pollMs={pollMs} refresh={refreshEvery(VISUALIZE_MIN_MS)} />,
@@ -919,11 +925,15 @@ const BUCKET_ICON = {
 }
 
 function StorageCard({ data, loading, onAsk }) {
+  const { cleaning, foot } = useCleaning({ usage: data?.usage, onAsk })
   if (!data) {
     return (
-      <Card icon={<DatabaseOutlined />} title="Storage" accent="emerald">
-        {loading ? <CardSkeleton rows={5} /> : <Empty />}
-      </Card>
+      <div className="space-y-4">
+        <Card icon={<DatabaseOutlined />} title="Storage" accent="emerald">
+          {loading ? <CardSkeleton rows={5} /> : <Empty />}
+        </Card>
+        {foot}
+      </div>
     )
   }
   const { disk, buckets = [], trackedBytes = 0, domains = [], usage } = data
@@ -948,7 +958,7 @@ function StorageCard({ data, loading, onAsk }) {
                 <div className="text-sm font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] mt-0.5">{fmtBytes(disk.freeBytes)}</div>
               </div>
             </div>
-            <DiskUsage disk={disk} usage={usage} size={fmtBytes} onAsk={onAsk} />
+            <DiskUsage disk={disk} usage={usage} size={fmtBytes} onAsk={onAsk} care={cleaning} />
           </div>
         ) : (
           <p className="text-xs text-ink-3">Filesystem stats unavailable on this host.</p>
@@ -1001,6 +1011,7 @@ function StorageCard({ data, loading, onAsk }) {
           </table>
         </Card>
       )}
+      {foot}
     </div>
   )
 }

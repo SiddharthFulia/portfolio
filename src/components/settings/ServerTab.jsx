@@ -1,0 +1,142 @@
+// Settings → Server tab: the version that runs and the newest one, the processes, and what
+// was done from here before. Deploying and restarting ask first, and the job they start
+// stands at the lower edge with its steps (care/Dock.jsx), also while the server is away.
+import { useState } from 'react'
+import { DownOutlined, ReloadOutlined } from '@ant-design/icons'
+import { openVault, readJob } from '../../api/care'
+import { Bone, Button } from '../ui'
+import Dock from './care/Dock'
+import Question from './care/Question'
+import { count, day, deployOrder, DOES, jobDid, moment, playingSays, restartOrder, size, statusOf, took, trouble, unsure, upFor } from './care/rules'
+import Steps from './care/Steps'
+import useCare, { look } from './care/store'
+import { NoAnswer, Nothing, Stale } from './house/States'
+import './house/house.css'
+import './care/care.css'
+
+const SHOWN = 6 // of the last jobs
+
+const Version = ({ what, v }) => (
+  <div className="sv-version">
+    <dt>{what}</dt>
+    <dd><b>{v.title || 'No title'}</b><span>{[v.id && <code key="id">{v.id.slice(0, 7)}</code>, v.at && <span key="at">{day(v.at)}</span>]}</span></dd>
+  </div>
+)
+
+function Lead({ care, error, busy, onAsk, asking, onAgain }) {
+  const { version, playing, bootsByItself } = care, newest = version?.newest, behind = newest?.behind ?? null
+  return (
+    <section aria-label="Version" className="hs-panel hs-lead">
+      <div className="hs-top"><h2 className="text-h3 text-ink-1">Server</h2><Button variant="subtle" className="hs-icon" aria-label="Refresh" title="Refresh" loading={asking} icon={<ReloadOutlined />} onClick={onAgain} /></div>
+      <div className="hs-lead-in">
+        <div>
+          {behind > 0 ? <p className="hs-hero">{behind.toLocaleString('en-GB')}<span>{behind === 1 ? 'change' : 'changes'} not deployed yet</span></p>
+            : <p className="sv-word">{behind === 0 ? 'Up to date' : 'Not known'}<span>{behind === 0 ? 'The newest version runs.' : version ? 'Whether there is a newer version couldn\'t be found out just now.' : 'Which version runs couldn\'t be found out just now.'}</span></p>}
+          <div className="sv-do">
+            {behind === 0 ? <Button size="large" disabled={busy} onClick={() => onAsk(deployOrder(version, playing, true))}>Install and restart anyway</Button>
+              : <Button size="large" variant="primary" disabled={busy} onClick={() => onAsk(deployOrder(version, playing))}>Deploy the newest version</Button>}
+          </div>
+        </div>
+        <div>
+          <dl className="sv-versions">
+            {behind > 0 && <Version what="Newest" v={newest} />}
+            {version && <Version what="Runs now" v={version} />}
+          </dl>
+          <ul className="sv-facts">
+            {playing != null && <li>{playingSays(playing)}</li>}
+            {bootsByItself != null && <li>{bootsByItself ? 'After a restart of the whole machine, the site comes back by itself.' : 'After a restart of the whole machine, the site would not come back by itself.'}</li>}
+          </ul>
+        </div>
+      </div>
+      {error?.code === 'VAULT' ? <div className="cr-away sv-shut"><p role="alert"><b>The vault is closed</b> <span>These are the numbers from before.</span></p><Button onClick={async () => { if (await openVault()) onAgain() }}>Open the vault</Button></div> : <Stale error={error} />}
+    </section>
+  )
+}
+
+function Processes({ care, job, away, busy, onAsk }) {
+  const { processes = [], playing } = care
+  return (
+    <section aria-label="Processes" className="hs-panel sv-box">
+      <div className="sv-box-head"><h3>Processes</h3>{processes.length > 1 && <Button className="!min-h-11" disabled={busy} onClick={() => onAsk(restartOrder(['all'], processes, playing))}>Restart all</Button>}</div>
+      {processes.length ? (
+        <ul className="sv-list">
+          {processes.map((p) => {
+            const well = p.status === 'online', open = unsure(p.name, job, away)
+            return (
+              <li key={p.name} className="sv-process">
+                <div className="sv-name"><b>{p.name}</b><span>{DOES[p.name]}</span></div>
+                <p className="sv-status" data-well={open ? 'open' : well}><i aria-hidden />{open ?? statusOf(p.status)}</p>
+                <dl>
+                  <div><dt>{well ? 'Up for' : 'Since'}</dt><dd>{well ? upFor(p.since) : moment(p.since) || 'not known'}</dd></div>
+                  <div><dt>Memory</dt><dd>{p.memory ? size(p.memory) : 'none'}</dd></div>
+                  <div><dt>Processor</dt><dd>{p.cpu == null ? 'not known' : `${Math.round(p.cpu)}%`}</dd></div>
+                  <div><dt>Restarts</dt><dd>{(p.restarts ?? 0).toLocaleString('en-GB')}</dd></div>
+                </dl>
+                <Button className="!min-h-11" disabled={busy} aria-label={`Restart ${p.name}`} onClick={() => onAsk(restartOrder([p.name], processes, playing))}>Restart</Button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : <p className="hs-none">PM2 knows no process of the site.</p>}
+    </section>
+  )
+}
+
+/** One job of before. Its steps are only fetched when somebody opens it. */
+function Past({ job, items }) {
+  const [lines, setLines] = useState(null), [wrong, setWrong] = useState(null)
+  const open = async (e) => {
+    if (!e.currentTarget.open || lines) return
+    const got = [], stop = new AbortController()
+    setWrong(null)
+    try { await readJob(job.id, 0, { signal: stop.signal, onOpen() {}, onEvent: (l) => { if (l.say) got.push(l); if (l.end) stop.abort() } }) } catch (why) { if (!stop.signal.aborted) return setWrong(why) }
+    setLines(got)
+  }
+  const result = !job.end ? 'At work' : job.end === 'done' ? (job.freedBytes > 0 ? `${size(job.freedBytes)} got free` : 'Done') : 'Didn\'t finish'
+  return (
+    <li>
+      <details onToggle={open}>
+        <summary className="sv-past">
+          <DownOutlined aria-hidden className="hs-turn" />
+          <span className="sv-name"><b>{jobDid(job, items)}</b><span>{[moment(job.startedAt), took(job)].filter(Boolean).join(', ')}</span></span>
+          <span className="sv-result" data-end={job.end || undefined}>{result}</span>
+        </summary>
+        <div className="sv-steps">{wrong ? <p className="cr-why">{wrong.code === 'NO_JOB' ? 'The steps of this job are no longer kept.' : trouble(wrong)}</p> : !lines ? <Bone className="h-16" /> : lines.length ? <Steps lines={lines} /> : <p className="cr-why">It wrote nothing down.</p>}</div>
+      </details>
+    </li>
+  )
+}
+function Before({ jobs, items }) {
+  const [all, setAll] = useState(false), some = all ? jobs : jobs?.slice(0, SHOWN)
+  return (
+    <section aria-label="The last jobs" className="hs-panel sv-box">
+      <div className="sv-box-head"><h3>The last jobs</h3></div>
+      {!jobs ? <Bone className="h-24" /> : jobs.length ? <ul className="sv-list">{some.map((j) => <Past key={j.id} job={j} items={items} />)}</ul> : <p className="hs-none">Nothing was done from here yet.</p>}
+      {jobs?.length > SHOWN && <Button variant="subtle" className="!min-h-11 !px-0" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${jobs.length}`}</Button>}
+    </section>
+  )
+}
+
+export default function ServerTab() {
+  const state = useCare(), { care, error, jobs, job, gone } = state, [order, setOrder] = useState(null), [mine, setMine] = useState(false), [asking, setAsking] = useState(false)
+  const again = async () => { setAsking(true); await look(); setAsking(false) }
+  const busy = !!(job && !job.end && !gone) || !!care?.busy, onAsk = (next) => { setMine(false); setOrder(next) }
+  const alone = (inside) => <section className="hs-panel">{inside}</section>
+  const shut = error?.code === 'VAULT'
+  return (
+    <div className="hs">
+      {shut && !care ? alone(<div role="alert" className="hs-state"><p className="hs-state-head">The vault is closed</p><p>Open it again to look after the server.</p><Button size="large" onClick={async () => { if (await openVault()) again() }}>Open the vault</Button></div>)
+        : error?.code === 'OLD' ? alone(<Nothing head="This server can't do that yet">It can be deployed and restarted from here as soon as its next version runs.</Nothing>)
+          : error && !care ? alone(<NoAnswer status={error.status === 404 ? 0 : error.status} what="These things" onAgain={again} />)
+            : !care ? <><Bone className="h-64" /><Bone className="h-72" /><Bone className="h-40" /></>
+              : !care.supported ? alone(<Nothing head="Only on the Linux server">{care.why || 'The machine that answers here isn\'t the Linux server, so there is nothing to look after.'}</Nothing>)
+                : <>
+                  <Lead care={care} error={state.away === null ? error : null} busy={busy} asking={asking} onAsk={onAsk} onAgain={again} />
+                  <Processes care={care} job={gone ? null : job} away={state.away} busy={busy} onAsk={onAsk} />
+                  <Before jobs={jobs} items={care.items} />
+                </>}
+      <Dock care={state} mine={mine} />
+      <Question order={order} onDone={() => setMine(true)} onClose={() => setOrder(null)} />
+    </div>
+  )
+}
