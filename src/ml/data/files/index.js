@@ -7,6 +7,7 @@
 //     disk     true: what is large may lie in a file of the browser until drop() is called
 //   plain { blob, name, format, how, notes, tables, part, whole, total, rows, drop(), place }
 //     how      for tables whose form is known: { header, names, width }. null: it is found out as with any text
+//     ask      what is known of it, in the words that sniff() takes: { separator, decimal }. width: it has at least so many columns. loose: a row may end early
 //     tables   the names of all tables, when there are several. part: the one that this is
 //     whole    false when it was cut at `most`. Then total: about so many bytes there would be, and rows: so many rows, if the file says it
 import { friendly } from '../limits.js'
@@ -71,15 +72,18 @@ async function* fromHead(parts) {
 function joined(list) { if (list.length === 1) return list[0]; const out = new Uint8Array(list.reduce((a, b) => a + b.length, 0)); let at = 0; for (const p of list) { out.set(p, at); at += p.length } return out }
 const isTar = (b) => b.length > 262 && String.fromCharCode(...b.subarray(257, 262)) === 'ustar'
 
-const TABLE = /\.(?:csv|tsv|tab|txt|dat|data|json|jsonl|ndjson|geojson)(?:\.gz)?$/i, NEVER = /\.(?:png|jpe?g|gif|webp|svg|bmp|tiff?|ico|pdf|docx?|pptx?|html?|css|js|ts|py|r|ipynb|md|rst|xml|ya?ml|toml|exe|dll|so|mp[34]|wav|mov|avi|ttf|woff2?|sqlite|db|pkl|h5|hdf5|names|tar|7z|rar|bz2|xz)$/i
+const TABLE = /\.(?:csv|tsv|tab|txt|dat|data|json|jsonl|ndjson|geojson|xlsx|xlsm)(?:\.gz)?$/i, NEVER = /\.(?:png|jpe?g|gif|webp|svg|bmp|tiff?|ico|pdf|docx?|pptx?|html?|css|js|ts|py|r|ipynb|md|rst|xml|ya?ml|toml|exe|dll|so|mp[34]|wav|mov|avi|ttf|woff2?|sqlite|db|pkl|h5|hdf5|names|tar|7z|rar|bz2|xz)$/i
 const LESS = /(?:^|[/_. -])(?:read[_ -]?me|licen[cs]e|notice|citation|about|index|test|sample|example|submission|description|metadata)/i
+
+const textOf = async (entry, { control }) => { const all = []; for await (const p of entry.parts({ control })) all.push(p); return new Blob(all).text() }
 
 /** A zip: the one table in it, or the one that is most likely meant. The names of the others go along. */
 async function archive(blob, entries, options, deep) {
-  const has = (name) => entries.some((e) => e.name.toLowerCase() === name)
-  if (has('xl/workbook.xml') || has('xl/workbook.bin')) throw friendly('This is an Excel file. In Excel choose "Save as" and the type "CSV UTF-8", then import that file. Or mark the cells, copy them and paste them here.', 'EXCEL')
+  const has = (name) => entries.some((e) => e.name.toLowerCase().replaceAll('\\', '/') === name), types = entries.find((e) => e.name.toLowerCase() === '[content_types].xml')
+  if (has('xl/workbook.bin')) throw friendly('This is a binary Excel file (.xlsb). In Excel choose "Save as" and the type "Excel Workbook (.xlsx)", then import that file.', 'EXCEL')
+  if (has('xl/workbook.xml') || (types && types.size < MB && /spreadsheetml\.sheet\.main|ms-excel\.sheet/.test(await textOf(types, options)))) { const { workbook } = await import('./xlsx.js'); return workbook(blob, entries, options) }
   if (has('content.xml') && has('mimetype')) throw friendly('This is a LibreOffice file. Choose "Save as" and the type "Text CSV", then import that file.', 'EXCEL')
-  if (has('[content_types].xml')) throw friendly('This is a file of Word or PowerPoint. Copy the table out of it and paste it here, or save it as CSV.', 'NOT_A_TABLE')
+  if (types) throw friendly('This is a file of Word or PowerPoint. Copy the table out of it and paste it here, or save it as CSV.', 'NOT_A_TABLE')
   const real = entries.filter((e) => e.size > 0 && !/^__MACOSX\/|(?:^|\/)\.[^/]*$|(?:^|\/)(?:thumbs\.db|desktop\.ini)$/i.test(e.name))
   let list = real.filter((e) => TABLE.test(e.name))
   if (!list.length) list = real.filter((e) => !NEVER.test(e.name))

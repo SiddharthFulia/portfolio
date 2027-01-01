@@ -7,10 +7,10 @@
 //   printOf(file), samePrint(a, b)                     → to know a file again
 // A packed file (files/index.js) becomes a text first, once, and that text lies on the disk of the visitor for as long as this worker lives. Marks and places are those of the text.
 // control: { stopped, wait() } lets the caller stop, or hold on between two parts. No DOM: a web worker or Node (fs.openAsBlob).
-import { dateIn, dateText, dayPlace, isMissing, isShortYear, kindOf, namesOf, numberIn, sniff, unitOf } from './cells.js'
+import { dateIn, dateText, dayPlace, isMissing, isShortYear, kindOf, namesOf, numberIn, unitOf } from './cells.js'
 import { cellText, makeDates, makeScanner, makeWords, numberCell, plainDate, units, wideReader } from './bytes.js'
 import { LIMITS, friendly, many } from './limits.js'
-import { columnsFrom, encodingOf, packedAs } from './reading.js'
+import { columnsFrom, encodingOf, formIn, packedAs } from './reading.js'
 import { columnsOf, makeSpread, wishOf } from './recipe.js'
 import { PIECE, blocksOf, rowsSource, scaleOf } from '../core/stream.js'
 import { makeRng } from '../core/rng.js'
@@ -102,17 +102,18 @@ async function plainOf(blob, part, { control = free, onReport = null } = {}) {
 }
 
 /** How the table is written, from its first bytes. asked: what the visitor has set by hand ({ separator, decimal, header }). */
-export async function formOf(blob, asked = {}, name = blob.name ?? '') {
+export async function formOf(blob, asked = {}, plain = null) {
+  const name = plain?.name ?? blob.name ?? ''
   if (!blob.size) throw friendly('There is nothing in here. Choose a file with a table, or paste one.', 'EMPTY')
-  const head = await bytesOf(blob, 0, HEAD), whole = blob.size <= HEAD, letters = encodingOf(head, name, whole), wide = letters.startsWith('utf-16')
+  const head = await bytesOf(blob, 0, HEAD), whole = blob.size <= HEAD, own = plain !== null && plain.format !== 'csv', letters = own ? 'utf-8' : encodingOf(head, name, whole), wide = letters.startsWith('utf-16')
   const start = head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf ? 3 : wide && (head[0] === 0xff || head[0] === 0xfe) ? 2 : 0
   const text = new TextDecoder(letters).decode(head.subarray(start), { stream: !whole })
   if (!text.trim()) throw friendly('There is nothing in here but empty lines.', 'EMPTY')
   if (/^\s*<(?:!doctype|html|\?xml|table|svg)/i.test(text)) throw friendly('This is a web page or XML, not a table. Mark the table on the page, copy it and paste it here.', 'NOT_A_TABLE')
-  if (/^\s*[[{]/.test(text) && /\.(json|ndjson|jsonl|geojson)$/i.test(name ?? '')) throw friendly(`JSON can be read up to ${LIMITS.fileBytes / MB} MB. Save a larger table as CSV, then it can be read at any size.`, 'FORMAT')
-  const s = sniff(text, { whole, asked }), { width } = s
+  if (!own && /^\s*[[{]/.test(text) && /\.(json|ndjson|jsonl|geojson)$/i.test(name ?? '')) throw friendly(`JSON can be read up to ${LIMITS.fileBytes / MB} MB. Save a larger table as CSV, then it can be read at any size.`, 'FORMAT')
+  const s = formIn(text, { whole, asked, plain }), { width } = s
   if (width > LIMITS.columns) throw friendly(`This table has more than ${many(LIMITS.columns)} columns. That is the most that can be read.`, 'COLUMNS')
-  const names = s.names.length === width - 1 ? ['row', ...s.names] : s.names, lines = Math.max(1, text.split('\n').length - 1)
+  const names = s.names.length === width - 1 && !own ? ['row', ...s.names] : s.names, lines = Math.max(1, text.split('\n').length - 1)
   return { letters, start, separator: s.separator, decimal: s.decimal, doubt: s.doubt ?? null, skip: s.skip, framed: s.framed === true, header: s.header === true, width: Math.max(1, width), names, typical: Math.max(2, head.length / lines) }
 }
 
@@ -124,8 +125,8 @@ export async function formOf(blob, asked = {}, name = blob.name ?? '') {
  * form.plain: of a packed file how many bytes its text has, form.part and form.notes: which of its tables this is, and what there is to say about it
  */
 export async function survey(file, { onReport = null, control = free, asked = {}, seed = 1, sample: wanted = SAMPLE, chunk = CHUNK } = {}) {
-  const begin = clock(), print = await printOf(file), plain = await plainOf(file, asked.part, { control, onReport }), blob = plain ? plain.blob : file, form = await formOf(blob, asked, plain?.name), tell = surveyReporter(onReport, blob.size)
-  if (plain) Object.assign(form, { plain: blob.size, part: plain.part, notes: plain.notes })
+  const begin = clock(), print = await printOf(file), plain = await plainOf(file, asked.part, { control, onReport }), blob = plain ? plain.blob : file, form = await formOf(blob, asked, plain), tell = surveyReporter(onReport, blob.size)
+  if (plain) Object.assign(form, { plain: blob.size, part: plain.part, notes: plain.notes, format: plain.format, loose: plain.loose === true })
   const w = walk(blob, form, { chunk, onPart: tell.part }), dec = form.decimal.charCodeAt(0), { width, typical } = form, sc = makeScanner(form), again = makeScanner(form)
   let rows = 0, line = 0, toSkip = form.skip + (form.header ? 1 : 0), short = 0, long = 0, where = 0, blank = 0, before = -1, tail = ''
   const rng = makeRng(seed).fork('sample'), marks = [], N = () => new Float64Array(width), list = (f) => Array.from({ length: width }, f)
@@ -216,7 +217,7 @@ export async function survey(file, { onReport = null, control = free, asked = {}
     if (what < 1) { if (what < 0) blank++; w.at = at; continue }
     if (rows % every === 0) marks.push(w.offset())
     before = from
-    if (cells < width) { short++; where ||= rows + 1 } else if (cells > width) { for (let j = width; j < cells && j < sc.from.length; j++) if (cellText(w.buf, sc, j) !== '') { long++; where ||= rows + 1; break } }
+    if (cells < width) { if (!form.loose) { short++; where ||= rows + 1 } } else if (cells > width) { for (let j = width; j < cells && j < sc.from.length; j++) if (cellText(w.buf, sc, j) !== '') { long++; where ||= rows + 1; break } }
     if (rows < alone) for (let j = 0; j < width; j++) { const all = cols.all[j]; if (all) { const text = cellText(w.buf, sc, j); if (isMissing(text)) continue; if (all.has(text)) cols.all[j] = null; else all.add(text) } }
     for (let j = 0; j < width; j++) {
       if (j >= cells) { cols.missing[j]++; cols.rising[j] = 0; continue }
@@ -281,7 +282,7 @@ export function withKinds(table, kinds = null) {
     const counts = { name, n, missing: p.missing, numbers: p.numbers, whole: p.whole, dates: p.dates, distinct: p.words ? p.words.length : null, rising: p.rising, spaces: p.spaces, alike: p.alike, coded: p.coded }
     return { ...counts, kind: kindOf(counts), values: new Map(p.words ?? []), large: p.large, odd: p.odd, examples: p.examples, order: p.order, unsure: p.unsure, lost: p.lost, brief: p.brief, signs: p.signs, spread: p.number }
   } }))
-  if (form.skip) notes.push(`${count(form.skip, 'line')} above the table ${form.skip === 1 ? 'is' : 'are'} left out.`)
+  if (form.skip) notes.push(`${count(form.skip, form.format === 'xlsx' ? 'row' : 'line')} above the table ${form.skip === 1 ? 'is' : 'are'} left out.`)
   if (!form.header) notes.push('The first row holds data and no names, so the columns are numbered.')
   if (form.decimal === ',') notes.push('The decimal sign is a comma: 1,5 is one and a half.')
   if (doubt) { const comma = doubt.includes(','); notes.push(`It is not clear whether the ${comma ? 'comma' : 'point'} in ${quoted(doubt)} begins the decimals or marks the thousands. It was read as ${(comma ? ',' : '.') === form.decimal ? 'decimals' : 'thousands'}. If that is wrong, choose the other decimal sign.`) }

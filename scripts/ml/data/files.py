@@ -1,0 +1,240 @@
+# Writes the files that test-files.mjs reads, each with a CSV of what Python itself reads in it: python -I files.py <folder> <kind>
+# Needs numpy, pandas, openpyxl, xlsxwriter and pyarrow. Prints one line of JSON for each file: { what, file, like, notes, refused, asked }
+import csv
+import datetime as dt
+import io
+import json
+import math
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+OUT, KIND = sys.argv[1], sys.argv[2]
+os.makedirs(OUT, exist_ok=True)
+COUNT = 0
+path = lambda name: os.path.join(OUT, name)
+
+
+def cell(v):
+    """A value as our table writes it: dates as ISO to the second, times of day as hours, a gap as nothing."""
+    if v is None or v is pd.NaT or v is pd.NA:
+        return ''
+    if isinstance(v, (bool, np.bool_)):
+        return 'true' if v else 'false'
+    if isinstance(v, (np.integer, int)):
+        return str(int(v))
+    if isinstance(v, (np.floating, float)):
+        v = float(v)
+        return '' if math.isnan(v) else ('1e999' if v > 0 else '-1e999') if math.isinf(v) else repr(v)
+    if isinstance(v, dt.datetime):
+        v = pd.Timestamp(v)
+        v = (v.tz_convert('UTC').tz_localize(None) if v.tzinfo else v)
+        v = v.round('s') if KIND == 'xlsx' else v.floor('s')
+        return f'{v.year:04d}-{v.month:02d}-{v.day:02d}' + ('' if (v.hour, v.minute, v.second) == (0, 0, 0) else f' {v.hour:02d}:{v.minute:02d}:{v.second:02d}')
+    if isinstance(v, dt.date):
+        return v.isoformat()
+    if isinstance(v, dt.time):
+        return repr((v.hour * 3600 + v.minute * 60 + v.second + v.microsecond / 1e6) / 3600)
+    if isinstance(v, dt.timedelta):
+        return repr(round(v.total_seconds(), 6) / 3600)
+    return str(v)
+
+
+def note(what, file, rows=None, notes=None, refused=None, asked=None):
+    """rows: the names first, then the values. refused: the word that the friendly sentence has to hold."""
+    global COUNT
+    like, COUNT = None, COUNT + 1
+    if rows is not None:
+        like = f'{COUNT}.{file}.like.csv'
+        with open(path(like), 'w', encoding='utf-8', newline='') as f:
+            csv.writer(f, lineterminator='\n').writerows([[cell(v) for v in r] for r in rows])
+    print(json.dumps({'what': what, 'file': file, 'like': like, 'notes': notes, 'refused': refused, 'asked': asked or {}}))
+
+
+def framed(df):
+    return [list(df.columns), *df.astype(object).where(df.notna(), None).values.tolist()]
+
+
+def excel():
+    import openpyxl
+    import xlsxwriter
+    from openpyxl.utils.escape import unescape
+    from openpyxl.worksheet.formula import ArrayFormula
+
+    def grid(file, sheet=None, width=True):
+        """What openpyxl reads, without empty rows and without the empty columns on the left."""
+        book = openpyxl.load_workbook(path(file), data_only=True)
+        ws = book[sheet] if sheet else book.worksheets[0]
+        rows = [[None if c.data_type == 'e' or c.value == '' else c.value for c in r] for r in ws.iter_rows()]
+        rows = [r for r in rows if any(v is not None for v in r)]
+        left = min(next(j for j, v in enumerate(r) if v is not None) for r in rows)
+        return [[unescape(v).strip() if isinstance(v, str) else v for v in r[left:]] for r in rows]
+
+    def xw(file, fill, **options):
+        book = xlsxwriter.Workbook(path(file), options)
+        fill(book)
+        book.close()
+
+    def op(file, fill):
+        book = openpyxl.Workbook()
+        fill(book, book.active)
+        book.save(path(file))
+
+    r = np.random.default_rng(1)
+    n = 3000
+    mixed = pd.DataFrame({
+        'number': r.normal(0, 1, n), 'whole': r.integers(-9, 10**9, n), 'tiny': r.normal(0, 1e-12, n), 'place': r.choice(['Pune', 'Oslo', 'São Paulo', '東京', 'a, "b"', 'two\nlines'], n),
+        'yes': r.random(n) < 0.5, 'day': pd.Timestamp('1999-12-25') + pd.to_timedelta(r.integers(0, 9999, n), unit='D'), 'when': pd.Timestamp('2020-01-01') + pd.to_timedelta(r.integers(0, 10**8, n), unit='s'),
+        'text': [f'word {k} & <{k % 7}>' for k in range(n)], 'gaps': np.where(r.random(n) < 0.3, np.nan, r.normal(0, 1, n)), 'none': [None] * n,
+    })
+    mixed.to_excel(path('pandas.xlsx'), index=False)
+    note('pandas, all kinds of columns', 'pandas.xlsx', grid('pandas.xlsx'))
+    mixed.to_excel(path('pandas-xw.xlsx'), index=False, engine='xlsxwriter', sheet_name='One & only')
+    note('pandas with the other writer', 'pandas-xw.xlsx', grid('pandas-xw.xlsx'))
+    mixed.head(50).to_excel(path('index.xlsx'))
+    note('pandas with its index', 'index.xlsx', grid('index.xlsx'))
+
+    def dates(wb, ws):
+        ws.append(['day', 'stamp', 'clock', 'span', 'first', 'money', 'share', 'quoted', 'month', 'plain'])
+        for k in range(40):
+            ws.append([dt.datetime(1900, 1, 1) + dt.timedelta(days=2 * k), dt.datetime(2024, 2, 27, 23, 59, 58) + dt.timedelta(seconds=7919 * k), dt.time(k % 24, (7 * k) % 60, k), dt.timedelta(hours=7 * k, minutes=k), 1 + k, 12.5 * k, k / 7, k + 0.25, 44000 + 31 * k, k])
+            row = ws.max_row
+            for col, form in [(1, 'yyyy-mm-dd'), (2, 'dd/mm/yyyy hh:mm:ss'), (3, 'h:mm AM/PM'), (4, '[h]:mm'), (5, 'd. mmmm yyyy'), (6, '[$€-407] #,##0.00;[Red]-[$€-407] #,##0.00'), (7, '0.00%'), (8, '0.0" days \\d"'), (9, '[$-409]mmm\\-yy;@'), (10, '"Day" 0')]:
+                ws.cell(row, col).number_format = form
+    op('dates.xlsx', dates)
+    note('dates from 1900 on, times, spans, and formats that only look like dates', 'dates.xlsx', grid('dates.xlsx'), ['hours'])
+
+    def dates4(wb, ws):
+        wb.epoch = openpyxl.utils.datetime.CALENDAR_MAC_1904
+        ws.append(['day', 'x'])
+        for k in range(30):
+            ws.append([dt.datetime(1904, 1, 2, 12) + dt.timedelta(days=997 * k), k * k])
+    op('dates1904.xlsx', dates4)
+    note('a workbook that counts from 1904', 'dates1904.xlsx', grid('dates1904.xlsx'))
+
+    def old(wb, ws):
+        ws.append(['day', 'x'])
+        for k in range(30):
+            ws.append([f'{1850 + k}-03-0{1 + k % 9}', k * k + 0.5])
+    op('before1900.xlsx', old)
+    note('dates before 1900, which Excel keeps as text', 'before1900.xlsx', grid('before1900.xlsx'))
+
+    def formulas(b):
+        ws, day = b.add_worksheet(), b.add_format({'num_format': 'yyyy-mm-dd'})
+        ws.write_row(0, 0, ['a', 'twice', 'word', 'flag', 'wrong', 'when', 'blank'])
+        for k in range(1, 60):
+            ws.write(k, 0, k)
+            ws.write_formula(k, 1, f'=A{k + 1}*2', None, 2 * k)
+            ws.write_formula(k, 2, f'=IF(A{k + 1}>3,"big","small")', None, 'big' if k > 3 else 'small')
+            ws.write_formula(k, 3, f'=A{k + 1}>30', None, k > 30)
+            ws.write_formula(k, 4, '=1/0', None, '#DIV/0!' if k % 3 else k)
+            ws.write_formula(k, 5, '=TODAY()', day, 45000 + k)
+            ws.write_formula(k, 6, '=""', None, '')
+    xw('formulas.xlsx', formulas)
+    note('formulas by the results that were kept', 'formulas.xlsx', grid('formulas.xlsx'), ['40 cells hold an error of Excel'])
+
+    def bare(wb, ws):
+        ws.append(['a', 'b', 'c'])
+        for k in range(20):
+            ws.append([k, k * 1.5, f'=A{k + 2}*2'])
+        ws['C5'] = ArrayFormula('C5', '=A5*2')
+    op('bare.xlsx', bare)
+    note('formulas without results', 'bare.xlsx', grid('bare.xlsx'), ['^20 formulas were saved without a result'])
+
+    def sheets(wb, ws):
+        ws.title = 'Hidden one'
+        ws.append(['no', 'never'])
+        ws.sheet_state = 'hidden'
+        a, b = wb.create_sheet('Empty'), wb.create_sheet('Sales & more')
+        for t in (b, wb.create_sheet('Third')):
+            t.append(['k', 'v', t.title[:1]])
+            for k in range(25):
+                t.append([k, k * 0.1, 'xyz'[k % 3]])
+        wb.active = 2
+        deep = wb.create_sheet('Deep')
+        deep.sheet_state = 'veryHidden'
+        deep.append(['a', 'b'])
+        deep.append([1, 2])
+    op('sheets.xlsx', sheets)
+    note('the first sheet that is not hidden and not empty', 'sheets.xlsx', grid('sheets.xlsx', 'Sales & more'), ['^There are 5 sheets in this workbook, 2 of them hidden. This is "Sales & more".$'])
+    note('another sheet', 'sheets.xlsx', grid('sheets.xlsx', 'Third'), ['This is "Third"'], asked={'part': 'Third'})
+    note('a hidden sheet', 'sheets.xlsx', grid('sheets.xlsx', 'Deep'), ['This is "Deep"'], asked={'part': 'Deep'})
+    note('an empty sheet', 'sheets.xlsx', refused='nothing in the sheet "Empty"', asked={'part': 'Empty'})
+
+    def chart(b):
+        ws = b.add_chartsheet('Picture')
+        c = b.add_chart({'type': 'line'})
+        d = b.add_worksheet('Data')
+        d.write_row(0, 0, ['a', 'b'])
+        for k in range(1, 20):
+            d.write_row(k, 0, [k, k * k])
+        c.add_series({'values': '=Data!$B$2:$B$20'})
+        ws.set_chart(c)
+    xw('chart.xlsx', chart)
+    note('a sheet that is only a chart comes first', 'chart.xlsx', grid('chart.xlsx', 'Data'))
+
+    def merged(wb, ws):
+        ws.append(['Report of the year'])
+        ws.append([])
+        ws.append(['shop', 'item', 'count', 'price'])
+        for k in range(30):
+            ws.append([f'shop {k // 3}' if k % 3 == 0 else None, f'item {k}', k, k / 3])
+        for k in range(0, 30, 3):
+            ws.merge_cells(start_row=4 + k, end_row=6 + k, start_column=1, end_column=1)
+        ws.merge_cells('A1:D1')
+        for k in (7, 8, 9):
+            ws.row_dimensions[k].hidden = True
+    op('merged.xlsx', merged)
+    note('merged cells, a title, hidden rows', 'merged.xlsx', grid('merged.xlsx')[1:], ['^11 areas of merged cells', '^3 hidden rows are read too', '^1 row above the table is left out', '^1 row without any value'])
+
+    def moved(wb, ws):
+        for k in range(1500):
+            for j, v in enumerate(['a', 'b', 'c'] if k == 0 else [k, k / 8, 'pqr'[k % 3]]):
+                ws.cell(8 + k, 4 + j).value = v
+        ws.cell(1400, 2).value = 'a remark'
+    op('moved.xlsx', moved)
+    note('a table that does not begin in the corner', 'moved.xlsx', [row[2:] for row in grid('moved.xlsx')], ['^1 cell to the left of the table is left out'])
+
+    def sparse(wb, ws):
+        ws.append(['a', 'b', 'c', 'd'])
+        for k in range(2500):
+            ws.append([k, k / 2 if k % 2 else None, None, 'x' if k % 5 == 0 else None])
+        ws.cell(2400, 7).value = 5
+    op('sparse.xlsx', sparse)
+    note('rows that end early, and one that goes on', 'sparse.xlsx', grid('sparse.xlsx'))
+
+    def odd(b):
+        ws, bold = b.add_worksheet(), b.add_format({'bold': True})
+        ws.write_row(0, 0, ['rich', 'inline', 'number as text', 'spaces'])
+        for k in range(1, 30):
+            ws.write_rich_string(k, 0, 'a ', bold, f'b{k % 4}', ' c & d')
+            ws.write_string(k, 1, ['😀, ja', 'say "hi"', 'x\ty', 'a\r\nb', 'x_y &amp; <b>', "=1+1"][k % 6])
+            ws.write_string(k, 2, f'{k}.50')
+            ws.write_string(k, 3, f'  s{k} ')
+    xw('odd.xlsx', odd)
+    note('texts with pieces in bold, line ends, quotes and signs', 'odd.xlsx', grid('odd.xlsx'))
+    xw('inline.xlsx', odd, constant_memory=True)
+    note('the same with the texts inside of the cells', 'inline.xlsx', grid('inline.xlsx'))
+
+    op('one-column.xlsx', lambda wb, ws: [ws.append([v]) for v in ['size', 1, 2.5, None, 4]])
+    note('one column', 'one-column.xlsx', [['size'], [1], [2.5], [4]], ['1 row without any value'])
+    op('one-row.xlsx', lambda wb, ws: [ws.append(v) for v in [['a', 'b'], [1, 2]]])
+    note('one row', 'one-row.xlsx', grid('one-row.xlsx'))
+    op('no-rows.xlsx', lambda wb, ws: ws.append(['alpha', 'beta']))
+    note('names and no rows', 'no-rows.xlsx', refused='no rows under them')
+    op('empty.xlsx', lambda wb, ws: None)
+    note('an empty workbook', 'empty.xlsx', refused='nothing in this workbook')
+    many = pd.DataFrame(r.integers(0, 99, (30, 1000)), columns=[f'c{j}' for j in range(1000)])
+    many.to_excel(path('columns.xlsx'), index=False)
+    note('1,000 columns', 'columns.xlsx', framed(many))
+    many['one more'] = 1
+    many.to_excel(path('columns1.xlsx'), index=False)
+    note('1,001 columns', 'columns1.xlsx', refused='more than 1,000 columns')
+    large = pd.DataFrame({'id': [2**53 + 2 * k for k in range(20)], 'x': [1.7976931348623157e308, -5e-324, 1 / 3, 0.1 + 0.2, 123456789.123456789] * 4, 'inf': [np.inf, -np.inf, np.nan, 1, 2] * 4})
+    large.to_excel(path('large.xlsx'), index=False, inf_rep='1e999')
+    note('numbers at the limits', 'large.xlsx', grid('large.xlsx'))
+
+
+{'xlsx': excel}[KIND]()

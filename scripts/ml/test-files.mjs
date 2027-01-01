@@ -8,12 +8,19 @@
 import { gzipSync, deflateRawSync, crc32 } from 'node:zlib'
 import { openFile, survey } from '../../src/ml/data/pieces.js'
 import { cells, changeKind, prepare, readTable, withColumns } from '../../src/ml/data/import.js'
+import { eachRow } from '../../src/ml/data/reading.js'
+import { isMissing } from '../../src/ml/data/cells.js'
 import { makeRng } from '../../src/ml/core/rng.js'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const option = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
 const only = option('only')?.split(','), MB = 1048576
 let red = 0, checks = 0
-const ok = (what, good, more = '') => { checks++; if (!good) { red++; console.log(`  RED  ${what}${more ? `\n         ${String(more).slice(0, 700)}` : ''}`) } return good }
+const ok = (what, good, more = '') => { checks++; if (!good) { red++; console.log(`  RED  ${what}${more ? `\n         ${String(more).slice(0, 330)}` : ''}`) } return good }
 async function part(name, work) {
   if (only && !only.includes(name)) return
   const t0 = performance.now(), c0 = checks, r0 = red
@@ -34,6 +41,7 @@ function diff(a, b, at = '') {
     return null
   }
   if (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-9 * Math.max(1e-3, Math.abs(a), Math.abs(b))) return null
+  if (typeof a === 'string' && typeof b === 'string' && a && b && Number(a) === Number(b)) return null       // 1E-7 and 1e-7
   return `${at}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`
 }
 const own = (c) => { const { number, day, words, ...rest } = c; return rest }
@@ -91,6 +99,34 @@ function zip(files, { comment = '', before = '', way = 8, flags = 0x800, sum = 0
   }
   const dir = Buffer.concat(list)
   return Buffer.concat([...parts, dir, le(4, 0x06054b50), le(2, 0, 0, files.length, files.length), le(4, dir.length, at - parts[0].length), le(2, comment.length), Buffer.from(comment)])
+}
+
+/** Every cell of both, as texts: the same letters, or the same number to the last bit. */
+async function cellsOf(f, asked) { const rows = []; await eachRow(f, (cells) => rows.push(cells), { name: f.name, ...asked }); return rows }
+function unlike(a, b) {
+  if (a.length !== b.length) return `${a.length} rows ≠ ${b.length}`
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < Math.max(a[i].length, b[i].length); j++) {
+    const v = a[i][j] ?? '', w = b[i][j] ?? ''
+    if (v !== w && !(isMissing(v) && isMissing(w)) && !(v !== '' && w !== '' && Number(v) === Number(w))) return `row ${i + 1}, cell ${j + 1}: ${JSON.stringify(v)} ≠ ${JSON.stringify(w)}`
+  }
+  return null
+}
+/** Files that Python wrote, against what Python reads in them. */
+function python(kind, cases) {
+  return part(kind, async () => {
+    const box = mkdtempSync(path.join(tmpdir(), 'ml-files-')), lines = execFileSync(process.env.ML_PYTHON, ['-I', path.join(path.dirname(fileURLToPath(import.meta.url)), 'data/files.py'), box, kind], { encoding: 'utf8', maxBuffer: 1 << 26 }).trim().split(/\r?\n/).map((l) => JSON.parse(l))
+    try {
+      for (const { what, file: name, like, notes, refused, asked } of lines) {
+        const f = file(readFileSync(path.join(box, name)), name)
+        if (refused) { await bad(what, f, new RegExp(refused), { asked }); continue }
+        const text = readFileSync(path.join(box, like), 'utf8')
+        await good(what, f, { like: text, notes: notes?.map((n) => new RegExp(n)) ?? null, asked })
+        const d = unlike(await cellsOf(f, asked), await cellsOf(new File([text], 'like.csv'), { separator: ',', decimal: '.', header: asked.header }))
+        ok(`${what}: every cell`, !d, d)
+      }
+      await cases?.(box)
+    } finally { rmSync(box, { recursive: true }) }
+  })
 }
 
 const people = 'name,age,city,member\nAda,31,Pune,yes\nBen,44,Oslo,no\nCleo,27,Pune,yes\nDan,,Oslo,no\n'
@@ -164,6 +200,42 @@ await part('zip', async () => {
   await bad('a table of LibreOffice', zip([['mimetype', 'application/vnd.oasis.opendocument.spreadsheet'], ['content.xml', '<a/>']]), /LibreOffice/, at)
 })
 
+// ── a workbook, written by hand as other programs write it ──
+const book = (sheet, { strings = '', styles = '', x = '', more = [], rels = '', names = '<sheet name="One" sheetId="1" r:id="rId1"/>', kind = 'spreadsheetml.sheet.main', main = 'xl/workbook.xml' } = {}) => {
+  const tag = (s) => (x ? s.replace(/<(\/?)(?=[a-z])/gi, `<$1${x}:`) : s), head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', to = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', folder = main.slice(0, main.lastIndexOf('/') + 1)
+  return zip([
+    ['[Content_Types].xml', `${head}<Types><Override PartName="/${main}" ContentType="application/vnd.openxmlformats-officedocument.${kind}+xml"/></Types>`], ['_rels/.rels', `${head}<Relationships><Relationship Id="a" Type="${to}/officeDocument" Target="/${main}"/></Relationships>`],
+    [main, head + tag(`<workbook xmlns:r="${to}"><sheets>${names}</sheets></workbook>`)],
+    [main.replace(/([^/]+)$/, '_rels/$1.rels'), `${head}<Relationships><Relationship Target='/${folder}worksheets/sheet1.xml' Type='${to}/worksheet' Id='rId1'/><Relationship Id="rId8" Type="${to}/styles" Target="styles.xml"/><Relationship Id="rId9" Type="${to}/sharedStrings" Target="./sharedStrings.xml"/>${rels}</Relationships>`],
+    [`${folder}worksheets/sheet1.xml`, Buffer.isBuffer(sheet) ? sheet : head + tag(`<worksheet><dimension ref="A1:XFD1048576"/>${sheet}</worksheet>`)], [`${folder}styles.xml`, head + tag(`<styleSheet>${styles}</styleSheet>`)], [`${folder}sharedStrings.xml`, head + tag(`<sst>${strings}</sst>`)], ...more])
+}
+await part('workbook', async () => {
+  const at = { name: 'book.xlsx' }, v = (x) => `<c><v>${x}</v></c>`, t = (x, a = '') => `<c t="inlineStr"${a}><is><t>${x}</t></is></c>`, row = (...c) => `<row>${c.join('')}</row>`, simple = `<sheetData>${row(t('a'), t('b'))}${row(v(1), v(2.5))}${row(v(3), v(-4))}</sheetData>`, like = 'a,b\n1,2.5\n3,-4\n'
+  await good('cells and rows without places', book(simple), { ...at, like })
+  await good('tags with letters before their names', book(`<sheetData>${row('<c t="s"><v>0</v></c>', '<c t="s"><v> 1 </v></c>')}${row(v(1), v(2.5))}${row(v(3), v(-4))}</sheetData>`, { x: 'x', strings: '<si><t>a</t></si><si><r><rPr><b/></rPr><t>b</t></r></si>' }), { ...at, like })
+  await good('the workbook lies in another folder', book(simple, { main: 'office/book/wb.xml' }), { ...at, like })
+  await good('a workbook with macros', book(simple, { kind: 'x' }), { name: 'book.xlsm', like })
+  await good('Japanese with how it is spoken, escapes, line ends, an empty text', book(`<sheetData>${row('<c t="s"><v>0</v></c>', t('b'))}${row('<c t="s"><v>1</v></c>', v(2))}${row('<c t="s"><v>2</v></c>', v(3))}${row('<c t="s"><v>3</v></c>', v(4))}</sheetData>`, { strings: '<si><t>東京</t><rPh sb="0" eb="2"><t>トウキョウ</t></rPh><phoneticPr fontId="1"/></si><si><t xml:space="preserve"> x_x005F_x0041_&#x41;&#66;&amp;amp; </t></si><si><t/></si><si><r><t>p,</t></r><r><t>"q"\r\nz</t></r></si>' }), { ...at, like: '東京,b\nx_x0041_AB&amp;,2\n,3\n"p,""q""\nz",4\n' })
+  await good('cells in any order of their letters, and one twice', book(`<sheetData><row r="2"><c s='0' r='B2' t='inlineStr'><is><t>a</t></is></c><c r="D2" t="str"><f>"b"</f><v>b</v></c></row><row spans="1:2" r="4"><c r="B4"><v>1</v></c><c r="B4"><v>9</v></c><c r="D4" cm="1" t="n"><v>2</v></c><extLst><ext/></extLst></row><row r="5"/><row r="6"><c r="C6"/><c r="D6" t="b"><v>1</v></c></row></sheetData>`), { ...at, like: 'a,,b\n1,,2\n,,true\n' , notes: [/^2 rows without any value are left out/] })
+  await good('a date as text, as ISO 8601 has it', book(`<sheetData>${row(t('d'), t('x'))}${row('<c t="d"><v>2021-03-04T05:06:07.000Z</v></c>', v(1))}${row('<c t="d"><v>2022-03-04</v></c>', v(2))}</sheetData>`), { ...at, like: 'd,x\n2021-03-04 05:06:07,1\n2022-03-04,2\n' })
+  await good('a date that is none for Excel', book(`<sheetData>${row(t('d'), t('x'))}${row('<c s="1"><v>44197</v></c>', v(1))}${row('<c s="1"><v>-5</v></c>', v(2))}${row('<c s="7"><v>60</v></c>', v(2))}</sheetData>`, { styles: '<cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14" xfId="0"/></cellXfs>' }), { ...at, like: 'd,x\n2021-01-01,1\n-5,2\n60,2\n' })
+  await good('numbers as they are written', book(`<sheetData>${row(t('n'), t('x'))}${['0.1', '-0', '1E-7', '1.7976931348623157E+308', '12345678901234567', '0.30000000000000004', '+5'].map((n) => row(v(n), v(1))).join('')}</sheetData>`), { ...at, like: 'n,x\n0.1,1\n0,1\n1e-7,1\n1.7976931348623157e308,1\n12345678901234567,1\n0.30000000000000004,1\n5,1\n' })
+  await good('the first row is no head', book(`<sheetData>${row(t('p'), v(1))}${row(t('q'), v(2))}</sheetData>`), { ...at, asked: { header: false }, like: 'p,1\nq,2\n' })
+  await good('a comment and a sheet without an end of its rows', book(`<!-- <c> --><sheetData><!-- > -->${row(t('a'), t('b'))}<row>${v(1)}${v(2)}</row></sheetData><!--`), { ...at, like: 'a,b\n1,2\n' })
+  await good('the first text of all is empty', book(`<sheetData>${row(t('a'), t('b'))}${row('<c t="s"><v>0</v></c>', v(1))}${row('<c t="s"><v>1</v></c>', v(2))}</sheetData>`, { strings: '<si><t></t></si><si><t>x</t></si>' }), { ...at, like: 'a,b\n,1\nx,2\n' })
+  await bad('text in UTF-16', book(Buffer.from('\ufeff<worksheet><sheetData/></worksheet>', 'utf16le')), /unusual way/, at)
+  await bad('a text that is not there', book(`<sheetData>${row(t('a'), t('b'))}${row('<c t="s"><v>7</v></c>', v(1))}</sheetData>`), /damaged or not complete/, at)
+  await bad('the sheet ends in the middle', book(`<sheetData>${row(t('a'), t('b'))}${row(v(1), v(2))}<row><c><v>1`), /damaged or not complete/, at)
+  await bad('no sheet at all', book(simple, { names: '' }), /no sheet with cells/, at)
+  await bad('a sheet without cells', book('<sheetData/>'), /nothing in this workbook/, at)
+  await bad('a column far out', book('<sheetData><row r="1"><c r="A1"><v>1</v></c><c r="ZZZZ1"><v>1</v></c></row></sheetData>'), /damaged|1,000 columns/, at)
+  await bad('a binary workbook', zip([['[Content_Types].xml', '<a/>'], ['xl/workbook.bin', 'x']]), /binary Excel file/, { name: 'a.xlsb' })
+  await bad('a presentation', book(simple, { kind: 'presentationml.presentation.main', main: 'ppt/p.xml' }), /Word or PowerPoint/, at)
+  await good('a workbook in a zip, beside a table', zip([['notes.txt', 'x'], ['in/book.xlsx', book(simple, { names: '<sheet name="One" sheetId="1" r:id="rId1"/><sheet name="Two" sheetId="2" r:id="rId2"/>', rels: '<Relationship Id="rId2" Type="x/worksheet" Target="worksheets/two.xml"/>', more: [['xl/worksheets/two.xml', `<worksheet>${simple}</worksheet>`]] })]]), { name: 'a.zip', like, asked: { part: 'in/book.xlsx › Two' }, notes: [/3 tables in this file. This is "in\/book.xlsx › Two"/], check: (t) => t.part === 'in/book.xlsx › Two' && t.tables.length === 3 && t.format === 'xlsx' })
+  const many = `<sheetData>${row(t('name'), t('x'))}${Array.from({ length: 30000 }, (_, i) => row(`<c t="s"><v>${(i * 7919) % 30000}</v></c>`, v(i / 8))).join('')}</sheetData>`, strings = Array.from({ length: 30000 }, (_, i) => `<si><t>word ${i} ${'é'.repeat(i % 40)}</t></si>`).join('')
+  await good('many texts in any order', book(many, { strings }), { ...at, like: `name,x\n${Array.from({ length: 30000 }, (_, i) => { const k = (i * 7919) % 30000; return `word ${k} ${'é'.repeat(k % 40)},${i / 8}` }).join('\n')}\n` })
+})
+
 await part('large', async () => {
   const long = rows(40000), many = Buffer.from(long.slice(long.indexOf('\n') + 1)), times = Math.ceil((60 * MB) / many.length), big = Buffer.concat([Buffer.from('id,size,kind,day,price\n'), ...Array.from({ length: times }, () => many)]), n = times * 40000, packed = gzipSync(big)
   const close = (t, name) => ok(`${name}: about so many rows`, t.large && Math.abs(t.large.rows / n - 1) < 0.1 && t.large.about && !t.whole && t.n > 50000 && t.n < 200000, JSON.stringify([t.large, t.n, n, t.whole]))
@@ -192,15 +264,27 @@ await part('large', async () => {
 
 await part('damaged', async () => {                                              // thousands of files with wrong bytes: a table or a sentence, never anything else
   const rng = makeRng(Number(option('seed') ?? 1)), all = [[gzipSync(table), 'a.csv.gz'], [zip([['a.csv', table], ['b.csv', people]]), 'a.zip']]
-  for (const [content, name] of all) for (let k = 0; k < 400; k++) {
-    let b = Buffer.from(content)
-    for (let i = 0; i < 1 + rng.int(4); i++) { const where = rng.next() < 0.5 ? rng.int(b.length) : rng.next() < 0.5 ? rng.int(Math.min(200, b.length)) : b.length - 1 - rng.int(Math.min(200, b.length)); b[where] = rng.int(256) }
-    if (rng.next() < 0.3) b = b.subarray(0, rng.int(b.length))
+  const spoil = (content) => {
+    const b = Buffer.from(content)
+    for (let i = 0; i < 1 + rng.int(4); i++) { const where = rng.next() < 0.5 ? rng.int(b.length) : rng.next() < 0.5 ? rng.int(Math.min(200, b.length)) : b.length - 1 - rng.int(Math.min(200, b.length)); b[where] = rng.next() < 0.5 ? rng.int(256) : b[rng.int(b.length)] }
+    return rng.next() < 0.3 ? b.subarray(0, rng.int(b.length)) : b
+  }
+  // the XML of a workbook: wrong inside, with a check sum that is right
+  const xml = '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>b&amp;</t></is></c></row><row r="2" hidden="1"><c r="A2" s="1"><v>44000.5</v></c><c r="B2"><f>A1</f><v>2.5</v></c></row><row r="3"><c r="A3" t="b"><v>1</v></c><c r="B3" t="e"><v>#N/A</v></c></row></sheetData><mergeCells><mergeCell ref="A1:B1"/></mergeCells></worksheet>'
+  const made = [() => [book(spoil(xml), { strings: '<si><t>a</t></si>' }), 'sheet.xlsx'], () => [book(xml.slice(11, -12), { strings: spoil('<si><t>a</t></si><si><r><t>b</t></r><rPh><t>c</t></rPh></si>').toString('latin1') }), 'texts.xlsx'],
+    () => [book(xml.slice(11, -12), { strings: '<si><t>a</t></si>', styles: spoil('<numFmts><numFmt numFmtId="170" formatCode="yy"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="170"/></cellXfs>').toString('latin1') }), 'styles.xlsx'],
+    () => [book(xml.slice(11, -12), { strings: '<si><t>a</t></si>', names: spoil('<sheet name="One" sheetId="1" r:id="rId1"/>').toString('latin1') }), 'names.xlsx']]
+  for (const from of [...all.map(([content, name]) => () => [spoil(content), name]), ...made]) for (let k = 0; k < 400; k++) {
+    const [b, name] = from()
     for (const [way, read] of [['whole', () => readTable(file(b, name), { large: true })], ['in pieces', () => survey(file(b, name))]]) {
       try { await read(); checks++ } catch (e) { ok(`${name} ${k} ${way}`, e.friendly === true, e.stack) }
     }
   }
 })
+
+if (process.env.ML_PYTHON) {
+  await python('xlsx')
+} else console.log('LEFT OUT: the files that Python writes. Set ML_PYTHON to one with pandas, openpyxl, xlsxwriter and pyarrow.')
 
 console.log(red ? `\n${red} RED of ${checks}` : `\nAll green, ${checks} checks`)
 process.exit(red ? 1 : 0)

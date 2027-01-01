@@ -20,7 +20,7 @@ const quoted = (name) => `"${String(name).slice(0, 60)}"`
 
 // What files that are not tables begin with, and what to do about them.
 const SIGNS = [
-  [[0xd0, 0xcf, 0x11, 0xe0], 'This is an older Excel file. Open it, choose "Save as" and the type "CSV UTF-8", then import that file.'],
+  [[0xd0, 0xcf, 0x11, 0xe0], 'This is an older Excel file (.xls), or one with a password. Open it in Excel, choose "Save as" and the type "Excel Workbook (.xlsx)" without a password, then import that file.'],
   [[0x25, 0x50, 0x44, 0x46], 'This is a PDF. Copy the table out of it and paste it here, or save it as CSV.'],
   [[0x42, 0x5a, 0x68], 'This file is packed (bzip2). Unpack it first, then import the file that comes out.'],
   [[0xfd, 0x37, 0x7a], 'This file is packed (xz). Unpack it first, then import the file that comes out.'],
@@ -260,6 +260,14 @@ async function beginningOf(blob) {
   return blob.slice(0, good > any / 2 ? good : any || b.length)                     // a quote that stands for inches throws the counting out
 }
 
+/** How a text is written. plain: what is known of it, when it came out of another kind of file. */
+export function formIn(text, { whole, asked, plain }) {
+  if (plain?.how) return { separator: ',', decimal: '.', skip: 0, framed: false, doubt: null, ...plain.how }
+  const how = sniff(text, { whole, asked: plain?.ask ? { header: asked.header, ...plain.ask } : asked })
+  if (plain?.width > how.width) how.width = plain.width
+  return how
+}
+
 // Looks at the beginning of the file: what is it, how is it cut, what are the columns called. source(onRow) then goes through its rows.
 // plain: what came out of a packed file before, so that it is not unpacked again.
 async function open(given, { name, onRead: tell, signal, header, separator, decimal, encoding: known, part = null, large = false, plain = null }) {
@@ -281,7 +289,7 @@ async function open(given, { name, onRead: tell, signal, header, separator, deci
   let done = 0
   const onRead = (n) => { done += n; tell(first + (1 - first) * Math.min(1, done / bytes / 2), done / bytes) }
   const head = new Uint8Array(await blob.slice(0, HEAD).arrayBuffer()), small = bytes <= HEAD
-  const file = { encoding: known ?? encodingOf(head, name, small) }
+  const own = plain !== null && plain.format !== 'csv', file = { encoding: own ? 'utf-8' : known ?? encodingOf(head, name, small) }       // own: a text that files/ has written itself
   const decode = (fatal) => new TextDecoder(file.encoding, { fatal: fatal && file.encoding === 'utf-8' })
   const start = decode(false).decode(head, { stream: !small })
   if (!start.trim()) throw friendly('There is nothing in here but empty lines.', 'EMPTY')
@@ -301,7 +309,7 @@ async function open(given, { name, onRead: tell, signal, header, separator, deci
   // JSON, if it begins like it and can be read as such
   let source = null, format = 'csv', how = null
   const looks = /^\s*[[{]/.test(start), named = /\.(json|ndjson|jsonl|geojson)$/i.test(name)
-  if (!separator && (looks || named)) {
+  if (!own && !separator && (looks || named)) {
     try {
       const json = fromJson(decode(false).decode(await blob.arrayBuffer()))
       if (!json.width || !json.rows.length) throw friendly('This JSON holds a table without rows.', 'EMPTY')
@@ -320,7 +328,8 @@ async function open(given, { name, onRead: tell, signal, header, separator, deci
     } catch (e) { if (named || e.reason !== 'JSON' || start.trimStart()[0] === '{') throw e }
   }
   if (!source) {
-    how = sniff(start, { whole: small, asked: { separator, decimal, header } })
+    how = formIn(start, { whole: small, asked: { separator, decimal, header }, plain })
+    format = plain?.format ?? 'csv'
     source = separated({ pieces, how })
   }
   const { width } = how
@@ -378,7 +387,7 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
     await each((cells, got) => {
       if (n >= most) { cut = true; more ??= pace; return false }
       n++; seen = n; tail = cells[0]
-      if (got < width) { short++; where ||= n } else if (got > width) { let more = false; for (let j = width; j < Math.min(got, cells.length); j++) if (cells[j] !== '') more = true; if (more) { long++; where ||= n } }
+      if (got < width) { if (!plain?.loose) { short++; where ||= n } } else if (got > width) { let more = false; for (let j = width; j < Math.min(got, cells.length); j++) if (cells[j] !== '') more = true; if (more) { long++; where ||= n } }
       for (let j = 0; j < width; j++) profiles[j].add(j < got ? cells[j] : '')
       return true
     })
@@ -395,18 +404,17 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
     if (!columns.some((c) => c.use)) own.push('No column holds numbers or classes that a model could learn from.')
     return { n, whole: whole && !cut, cut, notes: own, columns, slots, ...filler.end() }
   }
-  const about = (rows, digits) => Math.max(rows, Number(rows.toPrecision(digits)))
   const finish = (made) => {
-    const { n } = made, all = rest?.rows ?? plain?.rows, left = (rows, digits) => (all > n ? { rows: all, bytes: blob.size, about: false } : { rows: about(rows, digits), bytes: blob.size, about: true })
+    const { n } = made, all = rest?.rows ?? plain?.rows, left = (rows, digits) => (all > n ? { rows: all, bytes: blob.size, about: false } : { rows: Math.max(n, Number(rows.toPrecision(digits))), bytes: blob.size, about: true })
     return {
-      name: String(name).slice(0, 120), d: width, bytes: blob.size, read: made.whole ? blob.size : Math.min(blob.size, HEAD), format, separator: how.separator, decimal: how.decimal, encoding: file.encoding, header: how.header, ...made,
+      name: String(name).slice(0, 120), d: width, bytes: blob.size, read: made.whole ? blob.size : Math.min(blob.size, HEAD), format, separator: format === 'csv' ? how.separator : null, decimal: how.decimal, encoding: file.encoding, header: how.header, ...made,
       whole: made.whole && !rest, notes: [...(plain?.notes ?? []), ...notes, ...made.notes], tables: plain?.tables ?? null, part: plain?.part ?? null,
       large: rest && made.whole ? left((n * rest.all) / bytes, 2) : null, more: !rest && made.cut ? left(more ?? n, 3) : null,
     }
   }
 
-  if (format === 'csv') {
-    if (how.skip) notes.push(`${count(how.skip, 'line')} above the table ${how.skip === 1 ? 'is' : 'are'} left out.`)
+  if (format === 'csv' || format === 'xlsx') {
+    if (how.skip) notes.push(`${count(how.skip, format === 'csv' ? 'line' : 'row')} above the table ${how.skip === 1 ? 'is' : 'are'} left out.`)
     if (!how.header) notes.push('The first row holds data and no names, so the columns are numbered.')
   }
   if (how.decimal === ',') notes.push('The decimal sign is a comma: 1,5 is one and a half.')
@@ -414,7 +422,7 @@ export async function read(blob, { name = blob.name || 'Pasted table', onPiece, 
   const twice = how.names.filter((v, j) => v !== '' && how.names.indexOf(v) !== j).length
   if (twice) notes.push(`${count(twice, 'name')} of a column ${twice === 1 ? 'comes' : 'come'} twice and ${twice === 1 ? 'got' : 'got'} a number behind it.`)
 
-  if (!small && format === 'csv' && onPiece) {
+  if (!small && format !== 'json' && onPiece) {
     const text = start.slice(0, Math.max(start.lastIndexOf('\n'), start.lastIndexOf('\r')) + 1)
     async function* first() { yield text }
     try { onPiece(finish(await build(separated({ pieces: first, how }), { whole: false }))) } catch (e) { if (!e.friendly) throw e }      // the whole file decides
