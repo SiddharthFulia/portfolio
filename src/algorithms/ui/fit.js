@@ -7,7 +7,7 @@ import { wide as letters } from '../scene/layouts/parts.js'
 import { word } from '../scene/words.js'
 
 export const SMALLEST = 0.82 // letters get no smaller than this
-const SCALES = [1, 0.94, 0.88, SMALLEST], LARGE = [1.5, 1.25], GAP = 16 // larger only where a whole pane is there for it
+const SCALES = [1, 0.94, 0.88, SMALLEST], LARGE = [1.5, 1.25], LITTLE = [0.77, 0.72], GAP = 16 // larger only where a whole pane is there for it, and smaller only where it would have to be scrolled otherwise
 const EVEN = [0.5, 0.58, 0.42, 0.66, 0.34], WIDE = [0.66, 0.58, 0.5, 0.42, 0.34]
 const LAST = [0.54, 0.46, 0.72, 0.28] // only for what fits no other way
 const FINE = Array.from({ length: 23 }, (_, i) => 0.5 + (i % 2 ? 0.02 : -0.02) * Math.ceil(i / 2) + 0.01) // the last try, at the smallest letters: some miss by a few pixels
@@ -21,7 +21,7 @@ const PLACES = {
   tight: { pad: 8, edge: 12, look: { label: 21, letter: 7.3, under: 16 }, size: 16, line: 22.5, bar: 60 }, // a phone that is low as well
   close: { pad: 10, edge: 16, look: { label: 21, letter: 7.3, under: 20 }, size: 16, line: 22.5 }, // a pane that is low (desk.css)
 }
-const BAR = 74 // the buttons of a stage that fills a pane, with all their air
+const BAR = 74, FLATTER = 62 // the buttons of a stage that fills a pane, with all their air
 const LOW = 700, FLAT = 560, LEAST = 160 // no drawing can be laid out in less
 
 // The height of a text that wraps, a little more rather than less.
@@ -82,7 +82,18 @@ function measure(parts) {
     }
     return null
   }
-  return { one, two, fits: (w, k, look) => all.every((i) => size(i, w, k, look).fits) }
+  // Where nothing fits: what has to be scrolled the least.
+  const flattest = (w, k, look) => {
+    let best = { high: one(w, k, look), left: null }
+    for (const left of splits) for (const share of [...EVEN, ...LAST]) {
+      const right = all.filter((i) => !left.includes(i)), a = (w - GAP) * share, b = (w - GAP) * (1 - share)
+      if (!left.every((i) => size(i, a, k, look).fits) || !right.every((i) => size(i, b, k, look).fits)) continue
+      const tall = Math.max(high(left, a, k, look), high(right, b, k, look))
+      if (tall < best.high - 24) best = { high: tall, share, left }
+    }
+    return best
+  }
+  return { one, two, flattest, fits: (w, k, look) => all.every((i) => size(i, w, k, look).fits) }
 }
 
 const ROUNDS = [[null, SCALES], [LAST, SCALES], [FINE, [SMALLEST]]]
@@ -101,7 +112,7 @@ export function beside(parts, wide, height) {
   return { scale: SMALLEST, left: null, none: true }
 }
 
-const LETTERS = new Map([[1, 0], [0.94, 1], [0.88, 3], [SMALLEST, 8]]) // what smaller letters cost against the other ways
+const LETTERS = new Map([[1, 0], [0.94, 1], [0.88, 3], [SMALLEST, 8], [0.77, 20], [0.72, 24]]) // what smaller letters cost against the other ways
 
 /** Everywhere else. `wide` is the width of the stage, `high` the height of the screen, `bar` what
     the navigation covers of it, `say` the longest sentence, `chips` the letters of each value,
@@ -111,16 +122,16 @@ const LETTERS = new Map([[1, 0], [0.94, 1], [0.88, 3], [SMALLEST, 8]]) // what s
     drawing that is too high passes, tight: less air, low: the meaning of the colours below the buttons,
     or with `fill` not there at all, scale, share, left } */
 export function arrange(parts, { wide, high, bar, narrow, say, chips, tones, fill }) {
-  const { one, two, fits } = measure(parts), close = fill && high < FLAT, tight = close || (narrow && high < LOW), place = PLACES[close ? 'close' : tight ? 'tight' : narrow ? 'narrow' : 'wide'], { pad, look } = place, across = Math.max(wide - 2 * place.edge, LEAST)
+  const { one, two, flattest, fits } = measure(parts), close = fill && high < FLAT, tight = close || (narrow && high < LOW), foot = close ? FLATTER : fill ? BAR : 0, place = PLACES[close ? 'close' : tight ? 'tight' : narrow ? 'narrow' : 'wide'], { pad, look } = place, across = Math.max(wide - 2 * place.edge, LEAST)
   const text = pad + linesOf(say, across, place.size) * place.line + 8, values = !chips.length ? 0 : close ? 9 + wrap(chips.map((n) => Math.max(56, n * 8.5 + 26)), across, 6) * 33 - 6 : 14 + wrap(chips.map((n) => Math.max(64, n * 9 + 30)), across, 8) * 42 - 8
-  const legend = tones.length ? (close ? 5 : 13) + wrap(tones.map((n) => n * 7.7 + 21), across, 18) * (close ? 25 : 28) : 0, free = high - bar - 2 * pad - text - (fill ? BAR : place.bar) + look.under - 8 // the last view has nothing under it
+  const legend = tones.length ? (close ? 5 : 13) + wrap(tones.map((n) => n * 7.7 + 21), across, 18) * (close ? 25 : 28) : 0, free = high - bar - 2 * pad - text - (foot || place.bar) + look.under - 8 // the last view has nothing under it
   // What is there besides, and what it costs to go without.
   const over = narrow
     ? [[free - values, 0], [free, 2], [free + bar, 8.5], [free + bar + pad + 6, 9.5]].map(([room, cost]) => ({ room, cost, low: true }))
     : [{ room: free - values - legend, cost: 0, low: false }, ...(fill ? [{ room: free - values, cost: 9, low: true }] : [{ room: free - values, cost: 1, low: true }, { room: free, cost: 5, low: true }])]
-  const slim = wide - Math.max(WORDS, wide * SHARE) - 25, side = !narrow && wide >= 600 && { room: high - bar - 28 - (fill ? BAR : 0), cost: 4, side: true }
+  const slim = wide - Math.max(WORDS, wide * SHARE) - 25, side = !narrow && wide >= 600 && { room: high - bar - 28 - foot, cost: 4, side: true }
   const tries = fill ? LARGE.map((k) => ({ ...over[0], k, width: across, look, cost: -k })) : []
-  for (const k of SCALES) {
+  for (const k of fill ? [...SCALES, ...LITTLE] : SCALES) {
     const small = LETTERS.get(k)
     for (const w of [...over, ...(side ? [side] : [])]) {
       const at = { ...w, k, width: w.side ? slim : across, look: w.side ? CLOSE : look }
@@ -131,6 +142,10 @@ export function arrange(parts, { wide, high, bar, narrow, say, chips, tones, fil
   for (const t of tries.sort((a, b) => a.cost - b.cost)) {
     const found = t.columns ? two(t.width, t.k, t.look, t.shares, t.room) : ((!t.side && t.k <= 1) || fits(t.width, t.k, t.look)) && one(t.width, t.k, t.look, !t.side) <= t.room && { left: null }
     if (found) return { side: !!t.side, sheet: false, tight, low: !!t.low, scale: t.k, ...found }
+  }
+  if (fill) {
+    const { high: tall, ...found } = flattest(across, LITTLE[0], look)
+    return { side: false, sheet: false, tight, low: true, scale: LITTLE[0], ...found, none: true, over: Math.round(tall - over.at(-1).room) }
   }
   return { side: !!side, sheet: !side, tight, low: true, scale: SMALLEST, left: null, none: true }
 }
