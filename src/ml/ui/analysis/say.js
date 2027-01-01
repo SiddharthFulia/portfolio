@@ -372,9 +372,9 @@ export function runsHead({ kind, alike, best, next, twice, duel: d, same, score 
   if (!next) return { head: `Only ${name(best)} has a score to compare: ${how(best)}.`, note: 'The others were not measured on held-out rows.' }
   const luck = !d ? (kind === 'groups' ? 'The silhouette says how clearly the groups are apart, not whether they are the right ones.' : 'Whether that is more than luck can\'t be told from the scores alone.') : d.sure ? SURE : LUCK
   if (twice) return { head: `${name(best)} and ${name(next)} are the same training twice: ${how(best)}.`, note: 'The same model with the same settings and the same seed gives the same result. Change a setting to see a difference.' }
-  if (best.value === next.value) return { head: `${name(best)} and ${name(next)} are equally good: ${how(best)}.`, note: join(d && 'onlyA' in d ? alone(d, best, next) : '', 'Choose the simpler or quicker one.', same ? '' : OTHER) }
+  if (best.value === next.value) return { head: `${name(best)} and ${name(next)} are equally good: ${how(best)}.`, note: join(d && 'onlyA' in d ? alone(d, best, next) : '', 'Choose the simpler or quicker one.', same === false ? OTHER : '') }
   const then = kind === 'class' ? `${name(next)} gets ${next.text} right.` : score.id === 'mae' ? `${name(next)} is off by ${next.text}.` : `${name(next)} has ${next.text}.`
-  return { head: `${name(best)} is best: ${how(best)}.`, note: join(then, d && 'onlyA' in d ? alone(d, best, next) : '', luck, same || kind === 'groups' ? '' : OTHER) }
+  return { head: `${name(best)} is best: ${how(best)}.`, note: join(then, d && 'onlyA' in d ? alone(d, best, next) : '', luck, same === false ? OTHER : '') }
 }
 const alone = (d, a, b) => (d.onlyA + d.onlyB ? `Of the same ${count(d.n)}, ${big(d.onlyA)} ${verb(d.onlyA, 'is', 'are')} right only with “${a.run.name}” and ${big(d.onlyB)} only with “${b.run.name}”.` : d.a === d.n ? 'Both are right on every row.' : 'They are right and wrong on the same rows.')
 /** One run against the best, in a few words. d: duel or twoShares (best, this one). */

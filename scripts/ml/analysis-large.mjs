@@ -74,6 +74,21 @@ export default ({ A, is, yes, same, loadSet }) => {
         const bare = factsOf({ model, result: { ...r, rows: null, held: { rows: r.held.rows, every: 1, predictions: null, proba: null, y: null } }, names }); yes(`${slug}: only scores are left: ${bare.head}`, bare.head.startsWith(`On ${r.held.rows} rows the model has not seen, it `) && bare.head.endsWith('.') && !odd(bare.head)); yes(`${slug}: and the first is the one of the head`, bare.head.includes(bare.scores[0].text) || slug === 'linear-regression' && bare.scores[0].id === 'mae')
       }
     },
+    'large: runs of the server beside each other': async () => {
+      // the page knows neither the model nor the table of such a run, and the server sends every k-th answer, another k for each width of an answer
+      const sent = (r, k, data) => { const some = (l) => Array.from(l).filter((_, i) => i % k === 0), test = r.rows.test; return { ...r, state: null, seen: { rows: r.seen.rows }, rows: { train: null, test: some(test) }, held: { rows: r.held.rows, every: k, confusion: r.held.confusion, predictions: some(r.held.predictions), proba: null, y: some(Array.from(test, (i) => data.y[i])) } } }
+      const made = new Map(), run = async (slug, model, data, seed) => { const key = `${slug}${data.id}${seed}`; if (!made.has(key)) { const r = await runModel(model, { data, seed, look: false }).result; made.set(key, { ...r, scored: undefined }) } return made.get(key) }
+      const beside = async (id, rows, list) => { const data = await loadSet(id, { rows }), runs = []; for (const [slug, k, seed, lost] of list) { const model = await load(slug, 'model'), got = sent(await run(slug, model, data, seed), k, data); runs.push(runOf({ job: { slug, seed }, result: lost ? { ...got, rows: null, held: { ...got.held, predictions: null, y: null } } : got }, { id: `${slug}${seed}${k}`, title: slug, task: model.task, data: { title: 'a file', n: data.n, d: data.d } })) } return { C: compareRuns(runs), runs } }
+      const class2 = ['softmax-regression', 'logistic-regression'], number2 = ['linear-regression', 'regression-tree'], other = 'not measured on the same rows', unsure = 'told from the scores alone'
+      for (const [id, pair, kind] of [['moons-large', class2, 'class'], ['line-large', number2, 'number']]) for (const [a, b] of [[2, 2], [2, 1], [2, 3], [4, 6]]) {
+        const { C, runs } = await beside(id, 30000, [[pair[0], a, 1], [pair[1], b, 1]]), h = S.runsHead(C), at = `${pair.join(' and ')}, every ${a} and ${b}`; let step = Math.max(a, b); while (step % a || step % b) step++
+        is(`${at}: what they answer`, runs.map((r) => r.kind).join(), `${kind},${kind}`); yes(`${at}: on the same rows`, C.same === true && C.duel?.n === Math.ceil(6000 / step)); yes(`${at}: and it says so: ${h.note}`, !h.note.includes(other) && !h.note.includes(unsure))
+      }
+      for (const [id, pair] of [['moons-large', class2], ['line-large', number2]]) {
+        const seeds = S.runsHead((await beside(id, 30000, [[pair[0], 2, 1], [pair[1], 2, 2]])).C).note, lost = S.runsHead((await beside(id, 30000, [[pair[0], 2, 1], [pair[1], 2, 1, true]])).C).note
+        yes(`${pair[0]}: other rows are told: ${seeds}`, seeds.includes(other)); yes(`${pair[0]}: without answers nobody claims other rows: ${lost}`, !lost.includes(other) && lost.includes(unsure))
+      }
+    },
     'large: a table of which a part was drawn': async () => {
       const model = await load('logistic-regression', 'model'), all = await loadSet('moons-large', { rows: 20000 }), data = sampleOf(all, 3000), result = await runModel(model, { data, seed: 1, look: false }).result, f = factsOf({ model, data, result })
       yes(`it says so: ${f.small}`, f.small.includes('3,000 of the 20,000 rows')); yes('rows keep their number in the table', f.rowName(5) === `row ${big(data.rows[f.at.rows[5]] + 1)}`); is('no part', f.part, null)

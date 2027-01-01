@@ -32,19 +32,21 @@ function part(answers, rows, data, k) {
 }
 
 /** Are the answers of a model that learns without an answer still answers to the column y? Then they give the scores the run has of its own. */
-function agrees(kind, at, sc, data, { stream, scored }) {
+function agrees(kind, at, sc, data, { stream, scored, held }) {
   if (!at?.y) return false
   if (stream?.confusion) return kind === 'class' // only counted for a model that names classes
-  const near = (a, b, by) => Math.abs(a - b) <= by, { n, p, y, rows } = at
+  const near = (a, b, by) => Math.abs(a - b) <= by, { n, p, y, rows } = at, few = held?.every > 1 || scored?.test > n // fewer answers than were scored: then they agree as far as a sample can
   if (kind === 'class') {
     if (sc.accuracy === undefined) return false
     const share = (f) => { let s = 0; for (let i = 0; i < n; i++) s += +f(i); return s / n }, next = (i) => data.X[rows[i] + 1]
     // A chain says what comes next in its column. That is y only where y holds just that: the next letter, not the weather behind what was seen.
     if (data?.d === 1 && rows && near(share((i) => p[i] === next(i)), sc.accuracy, 0.002 + 1.5 / n)) return share((i) => y[i] === next(i)) > 0.99 - 1 / n
-    return near(share((i) => p[i] === y[i]), sc.accuracy, 1e-6)
+    const right = share((i) => p[i] === y[i]), M = few && held?.confusion, k = M && Math.sqrt(M.length)
+    if (M && !near(A.confusionFrom(Float64Array.from(M), k).accuracy, sc.accuracy, 1e-6)) return false // of all rows
+    return near(right, sc.accuracy, few ? (5 * Math.sqrt(sc.accuracy * (1 - sc.accuracy)) + 1 / Math.sqrt(n)) / Math.sqrt(n) : 1e-6)
   }
-  const r = A.residualsOf(y, p), own = ['rmse', 'mae', 'r2'].filter((id) => sc[id] !== undefined)
-  return own.length > 0 && own.every((id) => near(r[id], sc[id], (scored?.test > n ? 0.1 : 1e-3) * Math.max(Math.abs(sc[id]), 1e-3)))
+  const r = A.residualsOf(y, p), own = (few && sc.mae !== undefined ? ['mae'] : ['rmse', 'mae', 'r2']).filter((id) => sc[id] !== undefined)
+  return own.length > 0 && own.every((id) => near(r[id], sc[id], (few ? 0.1 : 1e-3) * Math.max(Math.abs(sc[id]), 1e-3)))
 }
 
 /** What all scores are called and how they are written, those that models have of their own among them. The one place where their names are read. */
