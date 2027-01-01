@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const made = await build({
-  stdin: { contents: "export * from './src/api/request.js'; export { watchJob } from './src/lib/jobWatcher.js'", resolveDir: ROOT }, bundle: true, write: false, format: 'esm', platform: 'node',
+  stdin: { contents: "export * from './src/api/request.js'; export { pollBeside, watchJob, watchJobEvents } from './src/lib/jobWatcher.js'", resolveDir: ROOT }, bundle: true, write: false, format: 'esm', platform: 'node',
   define: { 'import.meta.env.VITE_BE_URL': '"http://api.test"' },
   plugins: [{ name: 'no-vault', setup(b) { b.onResolve({ filter: /VaultContext$/ }, (a) => ({ path: a.path, namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export const requireVaultUnlock = async () => false' })) } }],
 })
@@ -16,7 +16,7 @@ const heard = {}, window = { addEventListener: (name, fn) => { heard[name] = fn 
 const connection = { onLine: true }
 Object.defineProperty(globalThis, 'navigator', { value: connection, configurable: true })
 Object.assign(globalThis, { window, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } })
-const { get, post, del, patch, watchJob } = await import(`data:text/javascript;base64,${Buffer.from(made.outputFiles[0].text).toString('base64')}`)
+const { get, post, del, patch, pollBeside, watchJob, watchJobEvents } = await import(`data:text/javascript;base64,${Buffer.from(made.outputFiles[0].text).toString('base64')}`)
 
 const json = (status, body, headers) => new Response(JSON.stringify(body), { status, headers })
 const nobody = () => { throw new TypeError('Failed to fetch') }, gateway = (status = 502) => () => new Response('<html><h1>502 Bad Gateway</h1></html>', { status })
@@ -28,7 +28,7 @@ async function timed(t, answer, work) {
   let over = false, result
   const task = Promise.resolve().then(work).then((data) => { result = { data } }, (error) => { result = { error } }).finally(() => { over = true })
   const turn = async () => { for (let i = 0; i < 12; i += 1) await new Promise((go) => setImmediate(go)) }
-  for (await turn(); !over && Date.now() < 120_000;) { t.mock.timers.tick(50); await turn() }
+  for (await turn(); !over && Date.now() < 200_000;) { t.mock.timers.tick(50); await turn() }
   await task
   t.mock.timers.reset()
   return { asked, ...result }
@@ -105,10 +105,48 @@ test('following a job: an answer in between begins the 30 seconds anew', async (
   const { data } = await timed(t, (now) => (now < 20_000 || (now > 24_500 && now < 46_000) ? nobody() : json(200, { data: { status: now > 46_000 ? 'completed' : 'processing' } })), () => follow(status)); assert.equal(data.seen.at(-1), 'completed')
 })
 
+/** The browser's own lines. They stand until `breaks`, and every one before `back` is refused. `closed`: Chrome gives up for
+    good on an error page (readyState 2), and tries a cut line again by itself (0). → all that were opened */
+function lines([breaks, back], closed = true) {
+  const all = []
+  globalThis.window.EventSource = globalThis.EventSource = class {
+    constructor() { this.readyState = 0; this.on = {}; this.at = Date.now(); all.push(this); setTimeout(() => (Date.now() < breaks || Date.now() >= back ? this.up() : this.down()), 20) }
+    addEventListener(name, fn) { this.on[name] = fn }
+    up() { if (this.readyState === 2) return; this.readyState = 1; this.onopen?.(); this.on.hello?.({}); if (Date.now() < breaks) setTimeout(() => this.down(), breaks - Date.now()) }
+    down() { if (this.readyState === 2) return; this.readyState = closed ? 2 : 0; this.onerror?.() }
+    close() { this.readyState = 2 }
+  }
+  return all
+}
+
 test('following a job: when the stream is back it asks at once, for what it has missed', async (t) => {
-  const streams = []
-  globalThis.window.EventSource = globalThis.EventSource = class { constructor() { this.readyState = 1; this.on = {}; streams.push(this) } addEventListener(name, fn) { this.on[name] = fn } close() { this.readyState = 2 } }
-  const { data, asked } = await timed(t, (now) => json(200, { data: { status: now > 5000 ? 'completed' : 'processing' } }), () => { setTimeout(() => streams[0].onopen(), 100); setTimeout(() => { streams[0].readyState = 0; streams[0].onerror() }, 4000); setTimeout(() => streams[0].onopen(), 6000); return follow(status) })
-  assert.deepEqual(data.seen, ['processing', 'completed']); assert.equal(asked.length, 2, `asked at ${asked}`); assert.ok(data.at < 6400)
-  delete globalThis.EventSource
+  for (const closed of [true, false]) {
+    const streams = lines([4000, 6000], closed)
+    const { data, asked } = await timed(t, (now) => json(200, { data: { status: now > 5000 ? 'completed' : 'processing' } }), () => follow(status, { pollMs: 20_000 }))
+    assert.deepEqual(data.seen, ['processing', 'completed']); assert.equal(asked.length, 2, `asked at ${asked}`); assert.ok(data.at < 8300, `${data.at}`); assert.ok(streams.every((s) => s.readyState === 2), 'and closes its line at the end')
+  }
+})
+
+test('following a job: no asking in an interval while the line stands, and again while it is broken', async (t) => {
+  lines([10_000, 14_000]); const { asked } = await timed(t, (now) => json(200, { data: { status: now > 20_500 ? 'completed' : 'processing' } }), () => follow(status, { pollMs: 1000, maxMs: 21_500 }))
+  assert.equal(asked.filter((at) => at > 200 && at < 10_000).length, 0, `asked at ${asked}`); assert.ok(asked.filter((at) => at > 10_500 && at < 14_000).length >= 3, `asked at ${asked}`); assert.equal(asked.filter((at) => at > 19_000).length, 0, `asked at ${asked}`)
+})
+
+test('a line that was answered with an error page is opened anew, less and less often, and after two minutes no more', async (t) => {
+  for (const closed of [true, false]) {
+    const streams = lines([5000, Infinity], closed); let heard = 0, stop, alive
+    await timed(t, nobody, () => new Promise((go) => { stop = watchJobEvents('j', () => { heard += 1 }); setTimeout(() => { alive = stop.isLive() }, 4000); setTimeout(go, 180_000) }))
+    const waits = streams.slice(1).map((s, i) => s.at - (i ? streams[i].at : 5000)); assert.equal(alive, true); assert.equal(stop.isLive(), false); assert.equal(heard, 0)
+    assert.ok(waits[0] >= 500 && waits[0] <= 1050, `${waits}`); assert.ok(waits.every((ms) => ms <= 10_050), `${waits}`); assert.ok(waits.slice(4, 8).every((ms) => ms >= 7000), `${waits}`); assert.ok(streams.length >= 10 && streams.length <= 20, `${streams.length} lines`); assert.ok(streams.at(-1).at >= 105_000 && streams.at(-1).at <= 126_000, `${streams.at(-1).at}`); stop()
+  }
+})
+
+test('a list beside a line: it hears once more when the line is back, and asks often only while it is broken', async (t) => {
+  const streams = lines([5000, 12_000]), heard = [], polled = []
+  await timed(t, nobody, () => new Promise((go) => { const stop = watchJobEvents('j', () => heard.push(Date.now())), end = pollBeside([stop], () => polled.push(Date.now()), 1000, 15_000); setTimeout(() => { stop(); end(); go() }, 20_000) }))
+  assert.equal(heard.length, 1, `${heard}`); assert.ok(heard[0] >= 12_000 && heard[0] <= 21_000, `${heard}`); assert.ok(polled.filter((at) => at > 5000 && at < 12_000).length >= 5, `${polled}`); assert.equal(polled.filter((at) => at < 5000).length, 0); assert.ok(streams.every((s) => s.readyState === 2))
+})
+
+test('a line that stops is left alone: nothing is opened after the end', async (t) => {
+  const streams = lines([2000, Infinity]); await timed(t, nobody, () => new Promise((go) => { const stop = watchJobEvents('j', () => assert.fail('it was stopped')); setTimeout(stop, 2500); setTimeout(go, 60_000) })); assert.ok(streams.length <= 2, `${streams.length}`); assert.ok(streams.every((s) => s.readyState === 2))
 })

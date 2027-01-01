@@ -3,8 +3,8 @@
 // Replaces the setInterval polling pattern across the studio pages:
 //   initial fetch of current state → subscribe SSE (/api/events/job/:jobId)
 //   → on any named event, refetch the status endpoint (authoritative) and
-//   push the fresh row to the caller → if SSE is unsupported or genuinely
-//   closed, fall back to the page's original polling interval.
+//   push the fresh row to the caller → while there is no stream, ask in the
+//   page's original polling interval.
 //
 // The SSE payloads are partial patches of the job row — we treat them only
 // as "something changed" signals; the status GET stays the source of truth.
@@ -19,38 +19,86 @@ const DEBOUNCE_MS = 250;
 const PATIENCE_MS = 30_000;   // this long without an answer, then it gives up
 const SLOWEST_MS = 4000;      // and meanwhile it asks less and less often, down to this
 const ONE_TRY_MS = 12_000;    // more than this between two misses was a sleeping computer, not the server
+const FIRST_WAIT_MS = 1000;   // a stream that broke is opened anew after this,
+const LONGEST_WAIT_MS = 10_000; // after twice as long each time, up to this,
+const NO_STREAM_MS = 120_000; // and no more after this long without one
+const STEADY_MS = 10_000;     // one that stood this long was a good one
 const ONCE = { once: true };  // it asks again by itself, so each question goes out once
 
 export const sseSupported = () =>
   typeof window !== 'undefined' && typeof window.EventSource === 'function';
 
 /**
- * Open a lightweight EventSource for one job and call `onPing` (debounced
- * ~250ms) on every named event. No fetching — the caller decides what a
- * ping means (usually: refresh a list). Returns stop(); null if SSE is
- * unavailable or the stream closes for good (caller's interval fallback
- * keeps working regardless).
+ * The stream of one job, kept up. While the API restarts, Nginx answers with
+ * an error page, and after that an EventSource never tries again by itself.
+ * So every break is mended here, with waits that grow.
+ *   onEvent()    something happened, or the stream is back and has missed it
+ *   onLine(up)   it stands now, or it doesn't
+ * Returns stop().
+ */
+function keepStream(jobId, onEvent, onLine) {
+  let es = null;
+  let timer = null;
+  let upAt = 0;        // since when it stands, 0: it doesn't
+  let wait = 0;        // the last wait
+  let gone = 0;        // ms without a stream so far
+  let since = Date.now();
+  let broke = false;
+
+  const open = () => {
+    timer = null;
+    try {
+      es = new EventSource(`${BE}/api/events/job/${encodeURIComponent(jobId)}`);
+    } catch {
+      es = null;
+      onLine(false);
+      return;
+    }
+    es.onopen = () => {
+      if (upAt) return;
+      upAt = Date.now();
+      onLine(true);
+      if (broke) onEvent();
+    };
+    SSE_EVENTS.forEach((type) => es.addEventListener(type, onEvent));
+    es.onerror = () => {
+      if (!es) return;
+      try { es.close(); } catch { /* already closed */ }
+      es = null;
+      const now = Date.now();
+      if (upAt && now - upAt >= STEADY_MS) { wait = 0; gone = 0; since = now; }
+      gone += Math.min(now - since, ONE_TRY_MS);
+      since = now;
+      upAt = 0;
+      broke = true;
+      onLine(false);
+      if (gone >= NO_STREAM_MS) return;
+      wait = Math.min(LONGEST_WAIT_MS, wait ? wait * 2 : FIRST_WAIT_MS);
+      // Not all pages at the same moment: the server has only just begun.
+      timer = setTimeout(open, wait * (0.75 + Math.random() * 0.25));
+    };
+  };
+  open();
+
+  return () => {
+    clearTimeout(timer);
+    if (es) { try { es.close(); } catch { /* already closed */ } es = null; }
+  };
+}
+
+/**
+ * Follow the stream of one job and call `onPing` (debounced ~250ms) on every
+ * named event. No fetching — the caller decides what a ping means (usually:
+ * refresh a list). Returns stop(), with isLive(): does the stream stand right
+ * now? null if SSE is unavailable. Without a stream the caller's interval
+ * fallback keeps working regardless.
  */
 export function watchJobEvents(jobId, onPing) {
   if (!jobId || !sseSupported() || typeof onPing !== 'function') return null;
 
   let stopped = false;
   let debounceId = null;
-  let es = null;
-  let everOpened = false;
-
-  try {
-    es = new EventSource(`${BE}/api/events/job/${encodeURIComponent(jobId)}`);
-  } catch {
-    return null;
-  }
-
-  const stop = () => {
-    if (stopped) return;
-    stopped = true;
-    if (debounceId) { clearTimeout(debounceId); debounceId = null; }
-    if (es) { try { es.close(); } catch { /* already closed */ } es = null; }
-  };
+  let live = false;
 
   const ping = () => {
     if (stopped) return;
@@ -61,23 +109,20 @@ export function watchJobEvents(jobId, onPing) {
     }, DEBOUNCE_MS);
   };
 
-  es.onopen = () => { everOpened = true; };
-  es.addEventListener('hello', () => { everOpened = true; });
-  SSE_EVENTS.forEach((type) => es.addEventListener(type, ping));
-  es.onerror = () => {
-    // EventSource auto-reconnects on transient drops — only give up when
-    // it's genuinely closed or it never managed to open at all.
-    if (stopped || !es) return;
-    if (es.readyState === 2 /* CLOSED */ || !everOpened) stop();
+  const endStream = keepStream(jobId, ping, (up) => { live = up; });
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (debounceId) { clearTimeout(debounceId); debounceId = null; }
+    endStream();
   };
-
-  stop.isLive = () => everOpened && !stopped;
+  stop.isLive = () => live && !stopped;
   return stop;
 }
 
 /**
  * Safety-net polling beside watchJobEvents: every slowMs while a stream is
- * really open, every fastMs when none is (it never opened, or it gave up).
+ * really open, every fastMs when none is (it never opened, or it is broken).
  * Returns the cleanup.
  */
 export function pollBeside(subs, fn, fastMs, slowMs) {
@@ -119,11 +164,10 @@ export function watchJob(jobId, {
   isTerminal = (j) => j && (j.status === 'completed' || j.status === 'failed'),
 } = {}) {
   let stopped = false;
-  let es = null;
+  let endStream = null;
   let intervalId = null;
   let debounceId = null;
   let ceilingId = null;
-  let everOpened = false;
   let silent = 0;      // ms without an answer so far
   let since = 0;       // when that was last counted
   let pause = 0;       // ms until the next try after a miss; 0 while answers come
@@ -134,7 +178,7 @@ export function watchJob(jobId, {
   const stop = () => {
     if (stopped) return;
     stopped = true;
-    if (es) { try { es.close(); } catch { /* already closed */ } es = null; }
+    endStream?.();
     if (intervalId) { clearInterval(intervalId); intervalId = null; }
     if (debounceId) { clearTimeout(debounceId); debounceId = null; }
     if (retryId) { clearTimeout(retryId); retryId = null; }
@@ -190,34 +234,16 @@ export function watchJob(jobId, {
 
   const openStream = () => {
     if (!sseSupported()) { startPollingFallback(); return; }
-    try {
-      es = new EventSource(`${BE}/api/events/job/${encodeURIComponent(jobId)}`);
-    } catch {
-      es = null;
-      startPollingFallback();
-      return;
-    }
     const onEvt = () => {
       if (stopped) return;
       if (debounceId) clearTimeout(debounceId);
       debounceId = setTimeout(() => { debounceId = null; refetch(); }, DEBOUNCE_MS);
     };
-    es.onopen = () => {
-      if (everOpened || pause) onEvt(); // back after a break: whatever happened meanwhile was not heard
-      everOpened = true;
-    };
-    es.addEventListener('hello', () => { everOpened = true; });
-    SSE_EVENTS.forEach((type) => es.addEventListener(type, onEvt));
-    es.onerror = () => {
-      if (stopped || !es) return;
-      // Transient drops auto-reconnect — only fall back to interval polling
-      // when the stream is genuinely closed or never opened at all.
-      if (es.readyState === 2 /* CLOSED */ || !everOpened) {
-        try { es.close(); } catch { /* already closed */ }
-        es = null;
-        startPollingFallback();
-      }
-    };
+    endStream = keepStream(jobId, onEvt, (up) => {
+      if (!up) { startPollingFallback(); return; }
+      if (intervalId) { clearInterval(intervalId); intervalId = null; }
+      if (pause) onEvt(); // the server is there after all
+    });
   };
 
   if (maxMs != null && maxMs > 0) {
