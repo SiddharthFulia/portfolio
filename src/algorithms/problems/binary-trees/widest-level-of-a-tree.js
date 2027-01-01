@@ -76,7 +76,7 @@ export default {
     valid: ({ root }) => (root[0] === null || widest(root) <= 1000000 ? undefined : 'A rail may cover at most 1,000,000 hooks.'),
   },
   examples: [
-    { in: { root: [5, 3, 8, 6, null, null, 9, null, 2, 7, null, null, null, 1, 4] }, out: 6, why: 'In the fourth row only 2 and 7 hang. Between them are four empty hooks: two below the empty hook beside the 6, two below the one beside the 9. So this rail covers 6.' },
+    { in: { root: [8, 6, 4, 1, null, null, 2, null, 7, 5, null, null, null, 3, 9] }, out: 6, why: 'In the fourth row only 7 and 5 hang. Between them are four empty hooks: two below the empty hook beside the 1, two below the one beside the 2. So this rail covers 6.' },
     { in: { root: [4, 2, 6, 1, 3, 5, 7] }, out: 4, why: 'All hooks are taken. The last row is the longest, with four pictures side by side.' },
     { in: { root: [9, 4, null, null, 7, 2] }, out: 1, why: 'Each row has a single picture, so each rail covers one hook. Empty hooks beside it do not count.' },
   ],
@@ -94,12 +94,12 @@ export default {
     views: { tree: { type: 'tree', label: 'the pictures' }, row: { type: 'row', label: 'one row of hooks, a dot is an empty one', index: false } },
     *steps({ root: cells }) {
       const rows = rowsOf(cells).map((r) => r.map(([i]) => i))
-      yield { say: 'Picture 5 hangs alone in the first row. Its rail covers 1 hook.', tree: { cells, tone: { now: rows[0] } }, row: { cells: [5], tone: { now: [0] }, span: { rail: [0, 0] } } }
-      yield { say: 'In the second row 3 and 8 hang side by side: 2 hooks.', tree: { cells, tone: { now: rows[1] } }, row: { cells: [3, 8], tone: { now: [0, 1] }, span: { rail: [0, 1] } } }
-      yield { say: 'Third row: the hooks between 6 and 9 are empty, but the rail runs over them. They count, so it covers 4.', tree: { cells, tone: { now: rows[2] } }, row: { cells: [6, '·', '·', 9], tone: { now: [0, 3] }, span: { rail: [0, 3] } } }
-      yield { say: 'Fourth row: also below an empty hook there are two hooks. Between 2 and 7 that makes four, and the rail covers 6.', tree: { cells, tone: { now: rows[3] } }, row: { cells: ['·', 2, '·', '·', '·', '·', 7, '·'], tone: { now: [1, 6] }, span: { rail: [1, 6] } } }
-      yield { say: 'The empty hooks outside of 2 and 7 do not count. A rail ends at the last picture.', tree: { cells, tone: { now: rows[3] } }, row: { cells: ['·', 2, '·', '·', '·', '·', 7, '·'], tone: { now: [1, 6], bad: [0, 7] }, span: { rail: [1, 6] } } }
-      yield { say: 'Last row: 1 and 4, a rail of 2. The longest one covers 6 hooks, and that is the answer.', tree: { cells, tone: { good: rows[3] } }, row: { cells: [2, '·', '·', '·', '·', 7], tone: { good: range(0, 6) }, span: { rail: [0, 5, 'good'] } } }
+      yield { say: 'Picture 8 hangs alone in the first row. Its rail covers 1 hook.', tree: { cells, tone: { now: rows[0] } }, row: { cells: [8], tone: { now: [0] }, span: { rail: [0, 0] } } }
+      yield { say: 'In the second row 6 and 4 hang side by side: 2 hooks.', tree: { cells, tone: { now: rows[1] } }, row: { cells: [6, 4], tone: { now: [0, 1] }, span: { rail: [0, 1] } } }
+      yield { say: 'Third row: the hooks between 1 and 2 are empty, but the rail runs over them. They count, so it covers 4.', tree: { cells, tone: { now: rows[2] } }, row: { cells: [1, '·', '·', 2], tone: { now: [0, 3] }, span: { rail: [0, 3] } } }
+      yield { say: 'Fourth row: also below an empty hook there are two hooks. Between 7 and 5 that makes four, and the rail covers 6.', tree: { cells, tone: { now: rows[3] } }, row: { cells: ['·', 7, '·', '·', '·', '·', 5, '·'], tone: { now: [1, 6] }, span: { rail: [1, 6] } } }
+      yield { say: 'The empty hooks outside of 7 and 5 do not count. A rail ends at the last picture.', tree: { cells, tone: { now: rows[3] } }, row: { cells: ['·', 7, '·', '·', '·', '·', 5, '·'], tone: { now: [1, 6], bad: [0, 7] }, span: { rail: [1, 6] } } }
+      yield { say: 'Last row: 3 and 9, a rail of 2. The longest one covers 6 hooks, and that is the answer.', tree: { cells, tone: { good: rows[3] } }, row: { cells: [7, '·', '·', '·', '·', 5], tone: { good: range(0, 6) }, span: { rail: [0, 5, 'good'] } } }
     },
   },
   hidden: [
