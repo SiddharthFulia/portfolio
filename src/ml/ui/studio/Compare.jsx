@@ -65,10 +65,10 @@ export function Chosen({ ids, onIds, onOpen, onBack }) {
   const shown = useMemo(() => runs?.filter((r) => ids.includes(r.id)), [runs, ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <header className="mlst-head">
+      <header className="mlst-head mlst-beside-head">
         <h1 className="text-title">Your runs, <span className="serif-accent text-grad">side by side</span></h1>
         <p className="ml-lead" role="status">{trouble ? 'They could not be fetched.' : shown ? `${plural(shown.length, 'run')}, and what sets them apart.` : 'Fetching them.'}</p>
-        <div className="mlst-row"><Button icon={<ArrowLeft size={17} />} className="!min-h-[44px]" onClick={onBack}>Back to the start</Button></div>
+        <Button icon={<ArrowLeft size={17} />} className="!min-h-[44px]" onClick={onBack}>Back to the start</Button>
       </header>
       {trouble && <Soon high={0}><Trouble of={trouble} on={{ retry: () => again((k) => k + 1) }} quiet /></Soon>}
       <div className="mlst-side">{shown && <Soon high={480}><SideBySide runs={shown} onOpen={onOpen} onDrop={shown.length > 2 ? (id) => onIds(ids.filter((x) => x !== id)) : null} /></Soon>}</div>

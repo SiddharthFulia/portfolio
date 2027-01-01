@@ -64,7 +64,7 @@ export default function Table({ plan }) {
   const n = Math.min(table.n, MOST), columns = table.columns
   const at = useMemo(() => { // where each column begins
     const first = cells(table, 0, 12), places = [NUMBERS]
-    columns.forEach((c, j) => { let long = Math.max(c.name.length * 1.12 + 3, 11); for (const r of first) long = Math.max(long, short(String(r[j] ?? '')).length + 3); places.push(places[j] + Math.round(Math.min(260, Math.max(116, long * 8.3)))) })
+    columns.forEach((c, j) => { let long = Math.max(c.name.length * 1.15 + 4.5, 11); for (const r of first) long = Math.max(long, short(String(r[j] ?? '')).length + 3); places.push(places[j] + Math.round(Math.min(260, Math.max(116, long * 8.3)))) })
     return places
   }, [table, columns])
   const wide = at[columns.length], spare = Math.max(0, view.w - wide), stretch = spare / columns.length
