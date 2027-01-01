@@ -226,3 +226,21 @@ export function tag(pane, text, x, y, { align = 'left', strong = false, px = 12.
   g.fillStyle = theme.css('ground', 0.86); g.beginPath(); g.roundRect(l, y - hi / 2, w + 12, hi, hi / 2); g.fill()
   g.font = font; g.fillStyle = theme.css('ink1'); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, l + 6, y + 0.5)
 }
+
+/** Numbers that glide into the next ones. A value that is none (NaN) has nothing to glide from. */
+export class Blend {
+  constructor() { this.n = 0; this.from = this.to = new Float32Array(0) }
+  set(list, k, n = list?.length ?? 0) {
+    if (n !== this.n) { this.n = n; this.from = new Float32Array(n); this.to = new Float32Array(n); for (let i = 0; i < n; i++) this.to[i] = list[i] ?? NaN; this.from.set(this.to); return this }
+    const { from, to } = this
+    for (let i = 0; i < n; i++) { const v = list[i] ?? NaN, now = from[i] + (to[i] - from[i]) * k; to[i] = v; from[i] = now === now ? now : v } // eslint-disable-line no-self-compare
+    return this
+  }
+  at(i, k) { const a = this.from[i]; return a + (this.to[i] - a) * k }
+}
+
+/** A ring in the colour of the model around something, with the ground between them. */
+export function halo(pane, trace, wide = 2.25) {
+  const { g, theme } = pane
+  g.beginPath(); trace(g); g.strokeStyle = theme.css('ground'); g.lineWidth = wide + 2.5; g.stroke(); g.strokeStyle = theme.css('main'); g.lineWidth = wide; g.stroke()
+}

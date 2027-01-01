@@ -218,7 +218,7 @@ function logTicks(lo, hi, high) {
 }
 
 export default {
-  name: 'Over the steps',
+  name: 'Curves',
   modes: (view, pane) => (pane?.canLog ? [{ id: 'log', label: 'Log', say: 'Show the loss on a logarithmic scale' }] : []),
   make: (box, env) => new Curves(box, env),
   high: (w, room, view) => { const keys = Object.keys(view?.frames?.[0]?.values ?? { loss: 0 }), n = Math.min(8, keys.filter((k) => !kinOf(k, keys).held).length - 1), cols = n < 2 ? 1 : w >= 560 ? Math.min(4, n) : 2; return clamp(w * 0.42, 190, 240) + (n > 0 ? Math.ceil(n / cols) * 62 + 10 : 0) },

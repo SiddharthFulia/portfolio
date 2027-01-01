@@ -12,6 +12,7 @@ import { still } from '../../components/redesign/motion'
 import { Fold, Player } from './player.js'
 import { useRead } from './read.js'
 import { Phases, restart, Say, toEnd, toggle, Transport } from './Transport.jsx'
+import Tabs from './Tabs.jsx'
 import { Head, Numbers, Screen, useLegend } from './View.jsx'
 import { kindOf, NAMES } from './views'
 import './stage.css'
@@ -132,13 +133,8 @@ export default function Stage({ run: given, views = ['plane', 'values'], phases,
   const choice = fits === 'one' ? others : fits === 'none' ? [first, ...others] : [], on = choice.find((p) => p.id === tab) ?? choice[0]
   const nameOf = (p) => p.title ?? names?.views?.[p.id] ?? (kindOf(p.id) === 'values' ? null : view(p.id)?.title) ?? NAMES[kindOf(p.id)] ?? p.id
   // Each panel carries the tabs, so the focus goes along to the panel that comes.
-  const choose = (p) => { setTab(p.id); requestAnimationFrame(() => root.current?.querySelector('.mls-panel:not([hidden]) [role=tab][aria-selected=true]')?.focus({ preventScroll: true })) }
-  const along = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); choose(choice[(choice.indexOf(on) + d + choice.length) % choice.length]) } }
-  const tabs = choice.length > 1 && (
-    <div className="mls-tabs" role="tablist" aria-label="Pictures" onKeyDown={along}>
-      {choice.map((p) => <Button key={p.id} variant="bare" role="tab" aria-selected={p === on} tabIndex={p === on ? 0 : -1} onClick={() => choose(p)}>{nameOf(p)}</Button>)}
-    </div>
-  )
+  const choose = (id) => { setTab(id); requestAnimationFrame(() => root.current?.querySelector('.mls-panel:not([hidden]) [role=tab][aria-selected=true]')?.focus({ preventScroll: true })) }
+  const tabs = choice.length > 1 && <Tabs list={choice.map((p) => ({ id: p.id, name: nameOf(p) }))} on={choice.indexOf(on)} onChoose={choose} />
   const panel = (p) => {
     const main = p === first, out = (fits === 'none' && p !== on) || (fits === 'one' && !main && p !== on)
     return <Panel key={p.id} part={p} run={run} names={names} screens={screens} view={view} high={side ? 'fill' : 'auto'} area={main || fits === 'none' ? 'main' : 'deck'} hidden={out || undefined} tabs={(fits === 'none' || !main) && tabs ? tabs : undefined} />

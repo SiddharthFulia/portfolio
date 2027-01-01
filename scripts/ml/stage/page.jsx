@@ -12,7 +12,7 @@ const which = ask.get('demo')?.split(',') ?? Object.keys(DEMOS)
 function One({ name }) {
   const demo = useMemo(() => DEMOS[name](name === 'kmeans' && ask.get('n') ? { n: Number(ask.get('n')) } : {}), [name]), run = useMemo(() => new Player(demo.frames), [demo])
   window.runs = { ...window.runs, [name]: run }
-  const stage = <Stage run={ask.get('auto') === '0' ? run : demo.frames} views={ask.get('views')?.split(',') ?? demo.views} phases={demo.phases} math={demo.math} names={demo.names} fill={!!ask.get('fill')} label={name} />
+  const stage = <Stage run={ask.get('auto') === '0' ? run : demo.frames} views={(ask.get('views')?.split(',') ?? demo.views).map((id, i) => (ask.get('long') && i ? { id, title: ['', 'Loss and accuracy', 'The network with its weights', 'Weights of the output layer'][i] } : id))} phases={demo.phases} math={demo.math} names={demo.names} fill={!!ask.get('fill')} label={name} />
   return (
     <section style={{ marginBottom: 40 }}>
       <h2 style={{ marginBottom: 12, fontWeight: 600 }}>{name}</h2>

@@ -7,7 +7,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import { num } from './fmt.js'
-import { frameOf, useRead } from './read.js'
+import { frameOf, useRead, useSaid } from './read.js'
 import { marked, signsOf } from './tex.js'
 import './stage.css'
 
@@ -77,7 +77,9 @@ function useUsed(run) {
   }, [run, count])
 }
 export function Formulas({ run, math = [] }) {
-  const used = useUsed(run), at = useRead(run, (r) => { let i = Math.min(r.at, r.count - 1); while (i > 0 && !r.frames[i]?.eq) i--; return i }, 560)
+  const used = useUsed(run), said = useSaid(run)
+  let at = said
+  while (at > 0 && !run.frames[at]?.eq) at-- // a frame without a formula keeps the one before
   const frame = frameOf(run, at), now = math.find((m) => m.id === frame?.eq)
   const room = used.map((u) => ({ ...u, m: math.find((m) => m.id === u.eq) })).filter((u) => u.m)
   useEffect(() => () => { if (made.size > 400) made.clear() }, [])
