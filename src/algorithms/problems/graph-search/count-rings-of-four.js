@@ -6,10 +6,6 @@ const FIRST = [[0, 1], [3, 1], [2, 0], [2, 3], [4, 0], [3, 4], [5, 3], [6, 5], [
 const spots = (links) => (String(links) === String(FIRST) ? { pos: [[0, 0.9], [1.1, 0], [1.1, 0.9], [2.2, 0.9], [1.1, 1.8], [3.2, 0.9], [2.2, 1.8]] } : {})
 const friendsOf = (n, links) => { const near = range(0, n).map(() => []); for (const [a, b] of links) { near[a].push(b); near[b].push(a) } return near }
 const pairs = (k) => (k * (k - 1)) / 2
-// Everybody of the first group knows everybody of the second one
-const groups = (a, b) => range(0, a).flatMap((x) => range(a, a + b).map((y) => [x, y]))
-// A few in the middle know the same others, and the rest knows nobody
-const middle = (n, few, part) => { const p = Math.min(few, n >> 1); return [p, Math.max(1, Math.min(n - p, Math.floor(n * part)))] }
 const all = (n) => range(0, n).flatMap((a) => range(a + 1, n).map((b) => [a, b]))
 // New numbers by chance, so that nothing depends on who comes first
 const mixed = (r, n, links) => { const name = r.shuffle(range(0, n)); return { n, links: r.shuffle(links).map(([a, b]) => (r.chance(0.5) ? [name[a], name[b]] : [name[b], name[a]])) } }
@@ -74,9 +70,9 @@ export default {
     name: 'countRounds',
     takes: {
       n: { type: 'int', label: 'Members', min: 1, max: 50000, most: 8 },
-      links: { type: 'int[][]', label: 'Who knows whom', min: 0, max: 49999, least: 0, upTo: 100000, most: 14 },
+      links: { type: 'int[][]', label: 'Who knows whom', min: 0, max: 49999, least: 0, upTo: 50000, most: 14 },
     },
-    gives: 'long',
+    gives: 'int',
     valid({ n, links }) {
       if (links.some((x) => x.length !== 2)) return 'Each entry needs two members, such as [0, 3].'
       const far = links.flat().find((x) => x >= n)
@@ -92,7 +88,7 @@ export default {
   ],
   limits: [
     { is: '1 to 50,000 members', so: 'There are about 1.25 billion pairs of members. A table with an entry for each of them does not fit into memory.' },
-    { is: '0 to 100,000 pairs who know each other', so: 'The answer can be too large for 32 bits. If 447 members all know each other, they can form almost 5 billion rounds.' },
+    { is: '0 to 50,000 pairs who know each other', so: 'If 316 members all know each other, they can form 1.2 billion rounds. That number still fits into 32 bits, but twice as much does not.' },
     { is: 'A single member may know all others', met: ({ n, links }) => n > 4 && friendsOf(n, links).some((f) => f.length === n - 1), so: 'Whoever asks this member for all friends again and again needs billions of looks.' },
   ],
   hints: [
@@ -122,15 +118,13 @@ export default {
     { name: 'Five who all know each other', in: { n: 5, links: all(5) }, breaks: 'Counting groups of four people. There are 5 such groups, and each can sit down in three ways.', catches: ['Counts the same four people only once', 'Wants opposites who don’t know each other'] },
     { name: 'One in the middle of six', in: { n: 7, links: [...range(0, 6).map((x) => [6, x]), ...range(0, 6).map((x) => [x, (x + 1) % 6])] }, breaks: 'Missing rounds with a member who knows all others. 6 sits down with any three who are next to each other in the ring.', catches: ['Takes each pair only as it is written'] },
     { name: 'Largest size, by chance', size: 50000, make: 'random', breaks: 'Comparing every member with every other one. That is more than a billion pairs, and nearly all have no common friend.', catches: ['every-two-opposites'] },
-    { name: 'Largest size, a net of squares', size: 50000, make: (r, n, wide = 250, high = Math.max(1, Math.floor(n / 250))) => mixed(r, wide * high, range(0, high).flatMap((y) => range(0, wide).flatMap((x) => [...(x + 1 < wide ? [[y * wide + x, y * wide + x + 1]] : []), ...(y + 1 < high ? [[y * wide + x, (y + 1) * wide + x]] : [])]))), want: ({ n }) => 249 * (n / 250 - 1), breaks: 'Counting a round more than once. Each of the 49,551 squares of the net is exactly one round.', catches: ['Counts both pairs of opposites', 'every-two-opposites'] },
-    { name: 'Largest size, one knows everybody', size: 50000, make: (r, n) => ({ n, links: r.shuffle([...range(0, n - 1).map((x) => [x, n - 1]), ...range(0, n - 2).map((x) => [x, x + 1])]) }), want: ({ n }) => Math.max(0, n - 3), breaks: 'Asking the last member for all friends again each time. Everybody knows this one, so that makes more than a billion looks.', catches: ['every-two-opposites', 'two-steps-from-each'] },
-    { name: 'Largest size, two know everybody', size: 50000, make: (r, n) => ({ n, links: r.shuffle(range(0, n - 2).flatMap((x) => [[x, n - 2], [n - 1, x]])) }), want: ({ n }) => pairs(n - 2), breaks: 'Multiplying in 32 bits. The two have 49,998 common friends, and 49,998 · 49,997 is already too large before it is halved.', catches: ['every-two-opposites', 'two-steps-from-each', 'Counts one round for each two opposites', 'Calculates in 32 bits'] },
-    { name: 'Everybody knows everybody', size: 260, make: (r, n) => mixed(r, n, all(n)), want: ({ n }) => (n * (n - 1) * (n - 2) * (n - 3)) / 8, breaks: 'Leaving out opposites who know each other. Here all do, and any four of the 260 can sit down in three ways.', catches: ['Wants opposites who don’t know each other'] },
-    { name: 'Largest size, eight in the middle', size: 50000, make: (r, n, [p, q] = middle(n, 8, 62 / 250)) => ({ n, links: r.shuffle(groups(p, q)) }), want: ({ n }) => { const [p, q] = middle(n, 8, 62 / 250); return pairs(p) * pairs(q) }, breaks: 'Adding up in 32 bits. Eight members know the same 12,400 others, and that makes 2,152,466,400 rounds. Only 2,147,483,647 fit in.', catches: ['Calculates in 32 bits', 'every-two-opposites'] },
-    { name: 'Largest size, sixteen in the middle', size: 50000, make: (r, n, [p, q] = middle(n, 16, 31 / 250)) => ({ n, links: r.shuffle([...all(p), ...groups(p, q)]) }), want: ({ n }) => { const [p, q] = middle(n, 16, 31 / 250); return pairs(p) * pairs(q) + (q * p * (p - 1) * (p - 2)) / 2 + (p * (p - 1) * (p - 2) * (p - 3)) / 8 }, breaks: 'Leaving out opposites who know each other. The sixteen all do, and two of them are opposites in each of the 2.3 billion rounds.', catches: ['Wants opposites who don’t know each other', 'Calculates in 32 bits', 'every-two-opposites'] },
+    { name: 'Largest size, a net of squares', size: 50000, make: (r, n, wide = Math.min(250, n >> 1), high = Math.floor((n >> 1) / wide)) => mixed(r, n, range(0, high).flatMap((y) => range(0, wide).flatMap((x) => [...(x + 1 < wide ? [[y * wide + x, y * wide + x + 1]] : []), ...(y + 1 < high ? [[y * wide + x, (y + 1) * wide + x]] : [])]))), want: () => 249 * 99, breaks: 'Counting a round more than once. Each of the 24,651 squares of the net is exactly one round.', catches: ['Counts both pairs of opposites', 'every-two-opposites'] },
+    { name: 'Largest size, one knows nearly all', size: 50000, make: (r, n, few = Math.min(24, (n - 3) >> 1)) => ({ n, links: r.shuffle([...range(0, n - 1 - few).map((x) => [x, n - 1]), ...range(0, few + 1).map((x) => [x, x + 1])]) }), want: () => 24, breaks: 'Asking the last member for all friends again each time. 49,975 others know this one, so that makes more than a billion looks.', catches: ['every-two-opposites', 'two-steps-from-each'] },
+    { name: 'Largest size, two know half the club', size: 50000, make: (r, n) => ({ n, links: r.shuffle(range(2, (n >> 1) + 1).flatMap((x) => [[x, 0], [1, x]])) }), want: () => pairs(24999), breaks: 'Counting one round for two opposites. 0 and 1 have 24,999 common friends, and that makes 312,462,501 rounds.', catches: ['every-two-opposites', 'Counts one round for each two opposites'] },
+    { name: 'Everybody knows everybody', size: 316, make: (r, n) => mixed(r, n, all(n)), want: ({ n }) => (n * (n - 1) * (n - 2) * (n - 3)) / 8, breaks: 'Halving at the end, in 32 bits. There are 1,222,873,785 rounds, and twice as many are more than 2,147,483,647.', catches: ['Halves only at the end, in 32 bits', 'Wants opposites who don’t know each other'] },
   ],
   random(r, n) {
-    const size = n || r.int(4, 7), most = (size * (size - 1)) / 2, m = Math.min(most, n ? 2 * size : r.int(3, 13)), seen = new Set(), links = []
+    const size = n || r.int(4, 7), most = (size * (size - 1)) / 2, m = Math.min(most, n ? size : r.int(3, 13)), seen = new Set(), links = []
     for (let k = 0; k < 40 * m && links.length < m; k++) {
       const a = r.int(0, size - 1), b = n && r.chance(0.8) ? Math.min(size - 1, a + r.int(1, 6)) : r.int(0, size - 1)
       if (a === b || seen.has(key(a, b))) continue
@@ -146,7 +140,7 @@ export default {
       name: 'Compare the friends of every two',
       time: 'O(n² + n · m)', space: 'O(n + m)',
       growth: false,
-      cost: 'For each of the n members all lists of friends are read, that is n times 2m entries. With 50,000 members and 100,000 pairs these are up to 10 billion.',
+      cost: 'For each of the n members all lists of friends are read, that is n times 2m entries. With 50,000 members and 50,000 pairs these are up to 5 billion.',
       idea: [
         'In a round of four there are two pairs of opposites, and everything depends on them: the two others have to be friends of both.',
         'So take two members and count their common friends. If there are `k`, any two of them can sit in between. That makes `k · (k - 1) / 2` rounds.',
@@ -224,20 +218,20 @@ class Solution {
     return friends;
   }
 
-  static long countRounds(int n, int[][] links) {
+  static int countRounds(int n, int[][] links) {
     int[][] friends = friendsOf(n, links);               //@ begin
     int[] known = new int[n];
     Arrays.fill(known, -1);
     long total = 0;
     for (int a = 0; a < n; a++) {
-      for (int b : friends[a]) known[b] = a;         //@ mark
+      for (int b : friends[a]) known[b] = a;             //@ mark
       for (int c = a + 1; c < n; c++) {
-        long k = 0;
+        int k = 0;
         for (int b : friends[c]) if (known[b] == a) k++;
         total += k * (k - 1) / 2;                        //@ add
       }
     }
-    return total / 2;                                    //@ end
+    return (int) (total / 2);                            //@ end
   }
 }
 `,
@@ -245,7 +239,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long countRounds(int n, const vector<vector<int>>& links) {
+int countRounds(int n, const vector<vector<int>>& links) {
   vector<vector<int>> friends(n);                        //@ begin
   for (const auto& link : links) {
     friends[link[0]].push_back(link[1]);                 //@ begin
@@ -256,12 +250,12 @@ long long countRounds(int n, const vector<vector<int>>& links) {
   for (int a = 0; a < n; a++) {
     for (int b : friends[a]) known[b] = a;               //@ mark
     for (int c = a + 1; c < n; c++) {
-      long long k = 0;
+      int k = 0;
       for (int b : friends[c]) if (known[b] == a) k++;
       total += k * (k - 1) / 2;                          //@ add
     }
   }
-  return total / 2;                                      //@ end
+  return (int)(total / 2);                               //@ end
 }
 `,
       },
@@ -284,18 +278,18 @@ long long countRounds(int n, const vector<vector<int>>& links) {
       code: {
         python: `
 from collections import Counter
+from itertools import chain
 
 def count_rounds(n, links):
-    friends = [set() for _ in range(n)]
+    friends = [[] for _ in range(n)]
     for a, b in links:
-        friends[a].add(b)
-        friends[b].add(a)
+        friends[a].append(b)
+        friends[b].append(a)
     total = 0                                            #@ begin
     for a in range(n):
-        tally = Counter()
         for b in friends[a]:
             friends[b].remove(a)                         #@ leave
-            tally.update(friends[b])                     #@ tally
+        tally = Counter(chain.from_iterable(friends[b] for b in friends[a]))    #@ tally
         for k in tally.values():
             total += k * (k - 1) // 2                    #@ add
     return total                                         #@ end
@@ -340,11 +334,11 @@ class Solution {
     return friends;
   }
 
-  static long countRounds(int n, int[][] links) {
+  static int countRounds(int n, int[][] links) {
     int[][] friends = friendsOf(n, links);
     boolean[] gone = new boolean[n];
-    long[] tally = new long[n];
-    long total = 0;                                      //@ begin
+    int[] tally = new int[n];
+    int total = 0;                                       //@ begin
     for (int a = 0; a < n; a++) {
       gone[a] = true;                                    //@ leave
       for (int b : friends[a]) {
@@ -367,15 +361,15 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long countRounds(int n, const vector<vector<int>>& links) {
+int countRounds(int n, const vector<vector<int>>& links) {
   vector<vector<int>> friends(n);
   for (const auto& link : links) {
     friends[link[0]].push_back(link[1]);
     friends[link[1]].push_back(link[0]);
   }
   vector<char> gone(n, 0);
-  vector<long long> tally(n, 0);
-  long long total = 0;                                   //@ begin
+  vector<int> tally(n, 0);
+  int total = 0;                                         //@ begin
   for (int a = 0; a < n; a++) {
     gone[a] = 1;                                         //@ leave
     for (int b : friends[a]) {
@@ -400,7 +394,7 @@ long long countRounds(int n, const vector<vector<int>>& links) {
       name: 'Whoever has the most friends goes first',
       time: 'O(m · √m)', space: 'O(n + m)',
       growth: false,
-      cost: 'm is the number of pairs. For each pair only the shorter of the two lists is read. In all that is at most a few times m · √m steps, even if one member knows everybody. 447 members who all know each other need about 45 million.',
+      cost: 'm is the number of pairs. For each pair only the shorter of the two lists is read. In all that is at most a few times m · √m steps, even if one member knows everybody. 316 members who all know each other need about 16 million.',
       idea: [
         'The way with two steps gets slow for one reason: somebody with a very long list is a friend of many, and for each of them the long list is read again.',
         'Everybody gets one turn, and it does not matter in which order. So let those with the **most friends** go first. When the turn comes to their friends, the members with the long lists have gone home.',
@@ -413,19 +407,19 @@ long long countRounds(int n, const vector<vector<int>>& links) {
       code: {
         python: `
 from collections import Counter
+from itertools import chain
 
 def count_rounds(n, links):
-    friends = [set() for _ in range(n)]
+    friends = [[] for _ in range(n)]
     for a, b in links:
-        friends[a].add(b)
-        friends[b].add(a)
+        friends[a].append(b)
+        friends[b].append(a)
     order = sorted(range(n), key=lambda x: -len(friends[x]))    #@ begin
     total = 0                                            #@ begin
     for a in order:
-        tally = Counter()
         for b in friends[a]:
             friends[b].remove(a)                         #@ leave
-            tally.update(friends[b])                     #@ tally
+        tally = Counter(chain.from_iterable(friends[b] for b in friends[a]))    #@ tally
         for k in tally.values():
             total += k * (k - 1) // 2                    #@ add
     return total                                         #@ end
@@ -474,14 +468,14 @@ class Solution {
     return friends;
   }
 
-  static long countRounds(int n, int[][] links) {
+  static int countRounds(int n, int[][] links) {
     int[][] friends = friendsOf(n, links);
     Integer[] order = new Integer[n];                    //@ begin
     for (int x = 0; x < n; x++) order[x] = x;            //@ begin
     Arrays.sort(order, (x, y) -> friends[y].length - friends[x].length);    //@ begin
     boolean[] gone = new boolean[n];
-    long[] tally = new long[n];
-    long total = 0;                                      //@ begin
+    int[] tally = new int[n];
+    int total = 0;                                       //@ begin
     for (int a : order) {
       gone[a] = true;                                    //@ leave
       for (int b : friends[a]) {
@@ -506,7 +500,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-long long countRounds(int n, const vector<vector<int>>& links) {
+int countRounds(int n, const vector<vector<int>>& links) {
   vector<vector<int>> friends(n);
   for (const auto& link : links) {
     friends[link[0]].push_back(link[1]);
@@ -517,8 +511,8 @@ long long countRounds(int n, const vector<vector<int>>& links) {
   auto more = [&](int x, int y) { return friends[x].size() > friends[y].size(); };    //@ begin
   sort(order.begin(), order.end(), more);                //@ begin
   vector<char> gone(n, 0);
-  vector<long long> tally(n, 0);
-  long long total = 0;                                   //@ begin
+  vector<int> tally(n, 0);
+  int total = 0;                                         //@ begin
   for (int a : order) {
     gone[a] = 1;                                         //@ leave
     for (int b : friends[a]) {
@@ -561,7 +555,7 @@ function countRounds(n, links) {
     { name: 'Counts both pairs of opposites', js: changed({ end: '2 * total' }) },
     { name: 'Counts one round for each two opposites', js: changed({ round: 'if (k > 1) total++;', end: 'total' }) },
     { name: 'Goes back to where it came from', js: changed({ self: 'true', end: 'total' }) },
-    { name: 'Calculates in 32 bits', js: changed({ round: 'total = (total + Math.trunc(Math.imul(k, k - 1) / 2)) | 0;', end: 'total' }) },
+    { name: 'Halves only at the end, in 32 bits', js: changed({ round: 'total = (total + k * (k - 1)) | 0;', end: 'total / 2' }), why: 'Only a group in which nearly all know each other forms more than 1,073,741,823 rounds, and only then twice the number is too large.' },
     { name: 'Wants opposites who don’t know each other', js: changed({ more: 'const know = near.map((xs) => new Set(xs));', round: 'if (!know[a].has(c)) total += (k * (k - 1)) / 2;', end: 'total' }) },
     { name: 'Takes each pair only as it is written', js: changed({ near: 'near[a].push(b);', end: 'total' }) },
     {
