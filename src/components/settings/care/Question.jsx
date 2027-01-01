@@ -1,0 +1,77 @@
+// The question before anything happens: what exactly goes or restarts, how large it is, and
+// what it means. For the few things that can't be taken back a short word has to be typed.
+// When the server wants the vault password once more, it is asked for here, in the same place.
+import { useEffect, useId, useRef, useState } from 'react'
+import { Input, Modal } from 'antd'
+import { Button } from '../../ui'
+import { trouble } from './rules'
+import { begin, hasKey } from './store'
+import './care.css'
+
+const SHOWN = 12 // things with a line of their own; a trash can hold hundreds
+
+function Inside({ order, onClose }) {
+  const [locked, setLocked] = useState(() => !hasKey()), [password, setPassword] = useState(''), [word, setWord] = useState('')
+  const [busy, setBusy] = useState(false), [wrong, setWrong] = useState(null)
+  const id = useId(), first = useRef(null), secret = useRef(null), on = useRef(true)
+  const { list = [], after, ok, look } = order
+  useEffect(() => { on.current = true; first.current?.focus(); return () => { on.current = false } }, [])
+  const spelled = !order.word || word.trim().toLowerCase() === order.word, ready = spelled && (!locked || password)
+
+  const go = async (e) => {
+    e.preventDefault()
+    if (!ready || busy) return
+    setBusy(true); setWrong(null)
+    try { await begin(order, locked ? password : undefined); onClose(true, !on.current) } catch (why) {
+      if (!on.current) return
+      setBusy(false); setWrong(why)
+      if (why.code === 'WRONG_PASSWORD' || why.code === 'CARE_KEY' || why.code === 'TRIES') { setPassword(''); setLocked(true); setTimeout(() => secret.current?.focus()) } else setLocked(!hasKey())
+    }
+  }
+  return (
+    <form onSubmit={go} className="cr-ask">
+      {list.length > 0 && (
+        <ul className="cr-ask-list" data-lenis-prevent tabIndex={list.length > 4 ? 0 : undefined} aria-label={list.length > 4 ? 'What this is about' : undefined}>
+          {list.slice(0, SHOWN).map((i) => <li key={i.key}><span><b>{i.name}</b>{i.note && <span>{i.note}</span>}</span>{i.value && <span>{i.value}</span>}</li>)}
+          {list.length > SHOWN && <li><span>{list.length - SHOWN} more</span></li>}
+        </ul>
+      )}
+      {after && <p>{after}</p>}
+      {locked && (
+        <div className="cr-field">
+          <label htmlFor={`${id}p`}>Vault password</label>
+          <Input.Password id={`${id}p`} ref={(el) => { secret.current = el; if (locked) first.current = el }} size="large" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} aria-describedby={`${id}h`} status={wrong?.code === 'WRONG_PASSWORD' ? 'error' : ''} />
+          <p id={`${id}h`}>Asked once more before the server is changed, then not again for 15 minutes.</p>
+        </div>
+      )}
+      {order.word && (
+        <div className="cr-field">
+          <label htmlFor={`${id}w`}>Type <b>{order.word}</b> to confirm</label>
+          <Input id={`${id}w`} ref={(el) => { if (!locked) first.current = el }} size="large" autoComplete="off" autoCapitalize="none" spellCheck={false} value={word} onChange={(e) => setWord(e.target.value)} disabled={busy} />
+        </div>
+      )}
+      <p role="alert" className="cr-wrong">{wrong && trouble(wrong)}</p>
+      <div className="cr-ask-end">
+        <Button size="large" ref={(el) => { if (!locked && !order.word) first.current = el }} onClick={() => onClose(false)}>Cancel</Button>
+        <Button size="large" htmlType="submit" variant={look} loading={busy} disabled={!ready}>{ok}</Button>
+      </div>
+    </form>
+  )
+}
+
+/** `order` from rules.js, null: no question. onDone() comes when the job has begun and the question is gone: before
+    that, its window would take the focus back. */
+export default function Question({ order, onClose, onDone }) {
+  const last = useRef(null), begun = useRef(false)
+  if (order) last.current = order
+  const close = (did, gone) => { // gone: it was closed while the server was still thinking, and another question may be open by now
+    if (gone) { onDone?.(); return }
+    begun.current = did; onClose()
+  }
+  const closed = () => { if (begun.current) { begun.current = false; onDone?.() } }
+  return (
+    <Modal open={!!order} title={last.current?.title} footer={null} centered width={520} destroyOnHidden onCancel={() => close(false)} afterClose={closed} className="cr-modal">
+      {last.current && <Inside order={last.current} onClose={close} />}
+    </Modal>
+  )
+}
