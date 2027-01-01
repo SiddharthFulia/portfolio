@@ -79,17 +79,18 @@ export default {
       yield draw('Here all 8 come up, each once. They begin at strokes 1 to 8, and the last one needs 2 strokes more. No row is shorter: return it.', 'aaababbbaa', { good: upTo(8) }, { good: upTo(8) })
     },
   },
-  cases: [
-    { name: 'One drum and one stroke', in: { drums: 1, k: 1 } },
-    { name: 'One drum only', in: { drums: 1, k: 16 } },
-    { name: 'All 26 drums, single strokes', in: { drums: 26, k: 1 } },
-    { name: 'Two drums, pairs', in: { drums: 2, k: 2 } },
-    { name: 'Patterns of four strokes', in: { drums: 2, k: 4 } },
-    { name: 'Patterns of five strokes', in: { drums: 2, k: 5 } },
-    { name: 'Four drums, three strokes', in: { drums: 4, k: 3 } },
-    { name: 'Five drums, pairs', in: { drums: 5, k: 2 } },
+  hidden: [
+    { name: 'One drum and one stroke', in: { drums: 1, k: 1 }, breaks: 'Code that builds on the codes that are one shorter: with one stroke these are empty.' },
+    { name: 'One drum only', in: { drums: 1, k: 16 }, breaks: 'Code that forgets that the row does not close to a ring.', catches: ['Forgets that the row does not close to a ring'] },
+    { name: 'All 26 drums, single strokes', in: { drums: 26, k: 1 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Two drums, pairs', in: { drums: 2, k: 2 }, breaks: 'Code that hangs the patterns on in alphabetical order, overlapping where it can.', catches: ['Takes the first drum that fits and stops when none does', 'Forgets that the row does not close to a ring', 'Hangs the patterns on in alphabetical order, overlapping where it can', 'Keeps a for last, but begins with the last drum'] },
+    { name: 'Patterns of four strokes', in: { drums: 2, k: 4 }, breaks: 'Code that takes the first drum that fits and stops when none does.', catches: ['Takes the first drum that fits and stops when none does', 'Forgets that the row does not close to a ring', 'Hangs the patterns on in alphabetical order, overlapping where it can', 'Keeps a for last, but begins with the last drum'] },
+    { name: 'Patterns of five strokes', in: { drums: 2, k: 5 }, breaks: 'Code that keeps a for last, but begins with the last drum.', catches: ['Takes the first drum that fits and stops when none does', 'Forgets that the row does not close to a ring', 'Hangs the patterns on in alphabetical order, overlapping where it can', 'Keeps a for last, but begins with the last drum'] },
+    { name: 'Four drums, three strokes', in: { drums: 4, k: 3 }, breaks: 'Code that hangs the patterns on in alphabetical order, overlapping where it can.', catches: ['Takes the first drum that fits and stops when none does', 'Forgets that the row does not close to a ring', 'Hangs the patterns on in alphabetical order, overlapping where it can', 'Keeps a for last, but begins with the last drum'] },
+    { name: 'Five drums, pairs', in: { drums: 5, k: 2 }, breaks: 'Code that takes the first drum that fits and stops when none does.', catches: ['Takes the first drum that fits and stops when none does', 'Forgets that the row does not close to a ring', 'Hangs the patterns on in alphabetical order, overlapping where it can', 'Keeps a for last, but begins with the last drum'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that keeps a for last, but begins with the last drum.', catches: ['Takes the first drum that fits and stops when none does', 'Forgets that the row does not close to a ring', 'Hangs the patterns on in alphabetical order, overlapping where it can', 'Keeps a for last, but begins with the last drum'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that forgets that the row does not close to a ring, or that takes the first drum that fits and stops when none does.', catches: ['Takes the first drum that fits and stops when none does', 'Forgets that the row does not close to a ring', 'Keeps a for last, but begins with the last drum'] },
   ],
-  large: [1000, 100000],
   random(r, n) {
     if (n === undefined) { const drums = r.int(1, 3); return { drums, k: r.int(1, drums === 3 ? 2 : 3) } }
     return r.pick(sizes(n))

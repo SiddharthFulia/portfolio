@@ -76,17 +76,18 @@ export default {
       yield { say: 'Now each line has two different ends. Return the pot of each hive: [0, 1, 0, 1, 2, 3].', meadow: draw([0, 1, 0, 1, 2, 3], { good: upTo(6) }), pots: shelf(4) }
     },
   },
-  cases: [
-    { name: 'One hive', in: { n: 1, close: [] } },
-    { name: 'No hive stands close to another', in: { n: 4, close: [] } },
-    { name: 'One hive in the middle of the others', in: { n: 6, close: [[5, 0], [1, 5], [5, 2], [3, 5], [5, 4]] } },
-    { name: 'Everyone close to everyone', in: { n: 4, close: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] } },
-    { name: 'A ring of five', in: { n: 5, close: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]] } },
-    { name: 'A long row', in: { n: 7, close: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]] } },
-    { name: 'Two groups and one hive alone', in: { n: 6, close: [[0, 2], [2, 5], [5, 0], [1, 4]] } },
-    { name: 'Two hives in the middle of four', in: { n: 6, close: [[4, 0], [4, 1], [4, 2], [4, 3], [5, 0], [5, 1], [5, 2], [5, 3], [4, 5]] } },
+  hidden: [
+    { name: 'One hive', in: { n: 1, close: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'No hive stands close to another', in: { n: 4, close: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One hive in the middle of the others', in: { n: 6, close: [[5, 0], [1, 5], [5, 2], [3, 5], [5, 4]] }, breaks: 'Code that repaints with the next pot without looking at the other neighbours.', catches: ['Repaints with the next pot without looking at the other neighbours'] },
+    { name: 'Everyone close to everyone', in: { n: 4, close: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] }, breaks: 'Code that uses only as many pots as there are neighbours.', catches: ['Uses only as many pots as there are neighbours'] },
+    { name: 'A ring of five', in: { n: 5, close: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]] }, breaks: 'Code that always takes a pot above those of the neighbours.', catches: ['Always takes a pot above those of the neighbours', 'Repaints with the next pot without looking at the other neighbours', 'Uses only as many pots as there are neighbours'] },
+    { name: 'A long row', in: { n: 7, close: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]] }, breaks: 'Code that always takes a pot above those of the neighbours.', catches: ['Always takes a pot above those of the neighbours'] },
+    { name: 'Two groups and one hive alone', in: { n: 6, close: [[0, 2], [2, 5], [5, 0], [1, 4]] }, breaks: 'Code that deals out the pots in turn.', catches: ['Deals out the pots in turn', 'Repaints with the next pot without looking at the other neighbours', 'Uses only as many pots as there are neighbours'] },
+    { name: 'Two hives in the middle of four', in: { n: 6, close: [[4, 0], [4, 1], [4, 2], [4, 3], [5, 0], [5, 1], [5, 2], [5, 3], [4, 5]] }, breaks: 'Code that repaints with the next pot without looking at the other neighbours.', catches: ['Repaints with the next pot without looking at the other neighbours'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Go through all ways to paint” runs out of time here.', catches: ['count-through-all-paintings', 'Deals out the pots in turn', 'Always takes a pot above those of the neighbours', 'Repaints with the next pot without looking at the other neighbours'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Go through all ways to paint” runs out of time here.', catches: ['count-through-all-paintings', 'Always takes a pot above those of the neighbours', 'Repaints with the next pot without looking at the other neighbours', 'Uses only as many pots as there are neighbours'] },
   ],
-  large: [1000, 50000],
   random(r, n) {
     const size = n || r.int(2, 6), close = []
     if (!n) {

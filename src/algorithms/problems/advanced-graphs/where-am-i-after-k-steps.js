@@ -74,18 +74,19 @@ export default {
       yield { say: 'The answer is the whole list, one room for each ghost, in the order of the rooms where they began.', ...paint(door, now, {}, {}, { good: home }) }
     },
   },
-  cases: [
-    { name: 'One room', in: { door: [0], nights: 1000 } },
-    { name: 'No night at all', in: { door: [1, 2, 0, 0], nights: 0 } },
-    { name: 'One night', in: { door: [1, 2, 0, 0, 3], nights: 1 } },
-    { name: 'Nobody ever leaves', in: { door: [0, 1, 2, 3], nights: 7 } },
-    { name: 'All doors lead to one room', in: { door: [3, 3, 3, 3, 3], nights: 40 } },
-    { name: 'Still on the way to the circle', in: { door: [1, 2, 3, 4, 5, 6, 6], nights: 4 } },
-    { name: 'A long way before a circle of two', in: { door: [1, 2, 3, 4, 3], nights: 6 } },
-    { name: 'Circles of 2, 3 and 4 rooms', in: { door: [1, 0, 3, 4, 2, 6, 7, 8, 5], nights: 1007 } },
-    { name: 'Two ways into the same circle', in: { door: [1, 2, 3, 4, 0, 0, 5, 3], nights: 99 } },
+  hidden: [
+    { name: 'One room', in: { door: [0], nights: 1000 }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'No night at all', in: { door: [1, 2, 0, 0], nights: 0 }, breaks: 'Code that lets the ghosts run on until they are in a circle.', catches: ['Lets the ghosts run on until they are in a circle'] },
+    { name: 'One night', in: { door: [1, 2, 0, 0, 3], nights: 1 }, breaks: 'Code that lets the ghosts run on until they are in a circle.', catches: ['Lets the ghosts run on until they are in a circle'] },
+    { name: 'Nobody ever leaves', in: { door: [0, 1, 2, 3], nights: 7 }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'All doors lead to one room', in: { door: [3, 3, 3, 3, 3], nights: 40 }, breaks: 'Code that forgets the way into the circle.', catches: ['Forgets the way into the circle', 'Takes the remainder by the number of rooms'] },
+    { name: 'Still on the way to the circle', in: { door: [1, 2, 3, 4, 5, 6, 6], nights: 4 }, breaks: 'Code that forgets the way into the circle, or that lets the ghosts run on until they are in a circle.', catches: ['Forgets the way into the circle', 'Lets the ghosts run on until they are in a circle'] },
+    { name: 'A long way before a circle of two', in: { door: [1, 2, 3, 4, 3], nights: 6 }, breaks: 'Code that writes the doubled plan into the old one.', catches: ['Writes the doubled plan into the old one', 'Forgets the way into the circle', 'Takes the remainder by the number of rooms'] },
+    { name: 'Circles of 2, 3 and 4 rooms', in: { door: [1, 0, 3, 4, 2, 6, 7, 8, 5], nights: 1007 }, breaks: 'Code that takes the remainder by the number of rooms.', catches: ['Writes the doubled plan into the old one', 'Takes the remainder by the number of rooms'] },
+    { name: 'Two ways into the same circle', in: { door: [1, 2, 3, 4, 0, 0, 5, 3], nights: 99 }, breaks: 'Code that writes the doubled plan into the old one, or that takes the remainder by the number of rooms.', catches: ['Writes the doubled plan into the old one', 'Takes the remainder by the number of rooms'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Go from night to night” runs out of time here.', catches: ['night-by-night', 'Writes the doubled plan into the old one', 'Forgets the way into the circle', 'Takes the remainder by the number of rooms', 'Lets the ghosts run on until they are in a circle'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Go from night to night” runs out of time here.', catches: ['night-by-night', 'Writes the doubled plan into the old one', 'Forgets the way into the circle', 'Takes the remainder by the number of rooms', 'Lets the ghosts run on until they are in a circle'] },
   ],
-  large: [9, 1000, 50000],
   random(r, n) {
     const size = n || r.int(1, 9), names = r.shuffle(upTo(size)), door = Array(size)
     upTo(size).forEach((i) => { door[names[i]] = names[r.chance(n ? 0.999 : 0.6) ? Math.max(0, i - 1) : r.int(0, size - 1)] })

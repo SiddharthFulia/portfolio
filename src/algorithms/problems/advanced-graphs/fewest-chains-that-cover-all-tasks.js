@@ -81,19 +81,20 @@ export default {
       yield { say: 'Every firing is in exactly one chain. Three chains, so the answer is 3.', ...paint(set([[1, 6], [6, 5], [3, 0], [0, 2]]), { good: [1, 6, 5], pair: [3, 0, 2], now: [4] }) }
     },
   },
-  cases: [
-    { name: 'A single firing', in: { n: 1, follows: [] } },
-    { name: 'Nothing fits together', in: { n: 5, follows: [] } },
-    { name: 'One firing before all others', in: { n: 5, follows: [[2, 0], [2, 1], [2, 3], [2, 4]] } },
-    { name: 'A shortcut that is better left alone', in: { n: 5, follows: [[0, 3], [0, 1], [1, 2], [2, 3], [3, 4]] } },
-    { name: 'Three have to change', in: { n: 8, follows: [[0, 4], [0, 5], [1, 5], [1, 6], [2, 6], [2, 7], [3, 4]] } },
-    { name: 'A wrong turn before the right one', in: { n: 8, follows: [[0, 5], [1, 6], [1, 7], [2, 5], [2, 6], [3, 6], [5, 4]] } },
-    { name: 'Two narrow places', in: { n: 8, follows: [[0, 2], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [5, 6], [5, 7]] } },
-    { name: 'The same one is wanted three times', in: { n: 6, follows: [[0, 5], [0, 3], [3, 5], [0, 2], [4, 5]] } },
-    { name: 'Two groups that never meet', in: { n: 6, follows: [[0, 2], [1, 2], [3, 4], [3, 5]] } },
-    { name: 'Everything fits after everything cooler', in: { n: 4, follows: [[3, 2], [3, 1], [3, 0], [2, 1], [2, 0], [1, 0]] } },
+  hidden: [
+    { name: 'A single firing', in: { n: 1, follows: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'Nothing fits together', in: { n: 5, follows: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One firing before all others', in: { n: 5, follows: [[2, 0], [2, 1], [2, 3], [2, 4]] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'A shortcut that is better left alone', in: { n: 5, follows: [[0, 3], [0, 1], [1, 2], [2, 3], [3, 4]] }, breaks: 'Code that gives each firing the first follower that is still free.', catches: ['Gives each firing the first follower that is still free'] },
+    { name: 'Three have to change', in: { n: 8, follows: [[0, 4], [0, 5], [1, 5], [1, 6], [2, 6], [2, 7], [3, 4]] }, breaks: 'Code that takes the longest chain away, again and again.', catches: ['Gives each firing the first follower that is still free', 'Takes the longest chain away, again and again'] },
+    { name: 'A wrong turn before the right one', in: { n: 8, follows: [[0, 5], [1, 6], [1, 7], [2, 5], [2, 6], [3, 6], [5, 4]] }, breaks: 'Code that takes the longest chain away, again and again.', catches: ['Gives each firing the first follower that is still free', 'Takes the longest chain away, again and again'] },
+    { name: 'Two narrow places', in: { n: 8, follows: [[0, 2], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [5, 6], [5, 7]] }, breaks: 'Code that lets a chain pass through a firing that is done already.', catches: ['Counts beginnings and ends instead of pairs', 'Lets a chain pass through a firing that is done already'] },
+    { name: 'The same one is wanted three times', in: { n: 6, follows: [[0, 5], [0, 3], [3, 5], [0, 2], [4, 5]] }, breaks: 'Code that counts beginnings and ends instead of pairs.', catches: ['Gives each firing the first follower that is still free', 'Counts beginnings and ends instead of pairs'] },
+    { name: 'Two groups that never meet', in: { n: 6, follows: [[0, 2], [1, 2], [3, 4], [3, 5]] }, breaks: 'Code that counts beginnings and ends instead of pairs.', catches: ['Counts beginnings and ends instead of pairs'] },
+    { name: 'Everything fits after everything cooler', in: { n: 4, follows: [[3, 2], [3, 1], [3, 0], [2, 1], [2, 0], [1, 0]] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Random, size 800', size: 800, make: 'random', breaks: 'Ways that are right but too slow. “Try every follower for each firing” runs out of time here.', catches: ['try-every-follower', 'Gives each firing the first follower that is still free', 'Takes the longest chain away, again and again', 'Counts beginnings and ends instead of pairs', 'Lets a chain pass through a firing that is done already'] },
+    { name: 'Hardest, size 800', size: 800, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every follower for each firing” runs out of time here.', catches: ['try-every-follower'], near: ['save-one-and-begin-again: js'] },
   ],
-  large: [100, 800],
   random(r, n) {
     const size = n || r.int(1, 8), mix = r.shuffle(upTo(size)), follows = new Map(), most = n ? 3 * n : Math.min(10, (size * (size - 1)) / 2)
     const add = (a, b) => { if (a !== b) follows.set(Math.min(a, b) * size + Math.max(a, b), [mix[Math.min(a, b)], mix[Math.max(a, b)]]) }

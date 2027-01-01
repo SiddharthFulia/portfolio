@@ -85,19 +85,20 @@ export default {
       yield show('With 0 → 2 → 5 → 7 for the second group there is room for all three. So the answer is 3.', {}, { good: over(a, c, d) }, [a, c, d])
     },
   },
-  cases: [
-    { name: 'A single path', in: { n: 2, paths: [[1, 0]], start: 1, goal: 0 } },
-    { name: 'No paths at all', in: { n: 3, paths: [], start: 0, goal: 2 } },
-    { name: 'The last path points the wrong way', in: { n: 4, paths: [[0, 1], [1, 2], [3, 2]], start: 0, goal: 3 } },
-    { name: 'A loop on the way', in: { n: 5, paths: [[0, 1], [1, 2], [2, 3], [3, 1], [2, 4]], start: 0, goal: 4 } },
-    { name: 'Three at both ends, two in the middle', in: { n: 9, paths: [[0, 1], [0, 2], [0, 3], [1, 4], [2, 4], [3, 4], [4, 5], [4, 6], [5, 8], [5, 7], [7, 8], [6, 8]], start: 0, goal: 8 } },
-    { name: 'The shortest way blocks two others', in: { n: 8, paths: [[0, 1], [1, 2], [2, 7], [0, 3], [3, 4], [4, 2], [1, 5], [5, 6], [6, 7]], start: 0, goal: 7 } },
-    { name: 'Two groups have to give way', in: { n: 9, paths: [[0, 1], [0, 2], [0, 3], [1, 5], [1, 4], [2, 6], [2, 5], [3, 6], [4, 8], [5, 8], [6, 8]], start: 0, goal: 8 } },
-    { name: 'Paths that lead back to the start', in: { n: 6, paths: [[2, 0], [0, 1], [1, 2], [2, 3], [3, 4], [3, 5], [5, 4]], start: 2, goal: 4 } },
-    { name: 'A path that leads towards you', in: { n: 6, paths: [[0, 1], [0, 2], [2, 3], [3, 1], [3, 4], [3, 5], [5, 4]], start: 0, goal: 4 } },
-    { name: 'Straight on and around', in: { n: 5, paths: [[0, 4], [0, 1], [1, 4], [0, 2], [2, 4], [0, 3], [3, 4]], start: 0, goal: 4 } },
+  hidden: [
+    { name: 'A single path', in: { n: 2, paths: [[1, 0]], start: 1, goal: 0 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'No paths at all', in: { n: 3, paths: [], start: 0, goal: 2 }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'The last path points the wrong way', in: { n: 4, paths: [[0, 1], [1, 2], [3, 2]], start: 0, goal: 3 }, breaks: 'Code that walks the paths in both directions.', catches: ['Walks the paths in both directions'] },
+    { name: 'A loop on the way', in: { n: 5, paths: [[0, 1], [1, 2], [2, 3], [3, 1], [2, 4]], start: 0, goal: 4 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Three at both ends, two in the middle', in: { n: 9, paths: [[0, 1], [0, 2], [0, 3], [1, 4], [2, 4], [3, 4], [4, 5], [4, 6], [5, 8], [5, 7], [7, 8], [6, 8]], start: 0, goal: 8 }, breaks: 'Code that looks only at the paths at the start and at the goal.', catches: ['Looks only at the paths at the start and at the goal', 'Lets only one group through each place'] },
+    { name: 'The shortest way blocks two others', in: { n: 8, paths: [[0, 1], [1, 2], [2, 7], [0, 3], [3, 4], [4, 2], [1, 5], [5, 6], [6, 7]], start: 0, goal: 7 }, breaks: 'Code that takes the paths of each group out for good.', catches: ['Takes the paths of each group out for good'] },
+    { name: 'Two groups have to give way', in: { n: 9, paths: [[0, 1], [0, 2], [0, 3], [1, 5], [1, 4], [2, 6], [2, 5], [3, 6], [4, 8], [5, 8], [6, 8]], start: 0, goal: 8 }, breaks: 'Code that takes the paths of each group out for good.', catches: ['Takes the paths of each group out for good'] },
+    { name: 'Paths that lead back to the start', in: { n: 6, paths: [[2, 0], [0, 1], [1, 2], [2, 3], [3, 4], [3, 5], [5, 4]], start: 2, goal: 4 }, breaks: 'Code that looks only at the paths at the start and at the goal.', catches: ['Looks only at the paths at the start and at the goal'] },
+    { name: 'A path that leads towards you', in: { n: 6, paths: [[0, 1], [0, 2], [2, 3], [3, 1], [3, 4], [3, 5], [5, 4]], start: 0, goal: 4 }, breaks: 'Code that walks the paths in both directions, or that looks only at the paths at the start and at the goal.', catches: ['Looks only at the paths at the start and at the goal', 'Walks the paths in both directions'] },
+    { name: 'Straight on and around', in: { n: 5, paths: [[0, 4], [0, 1], [1, 4], [0, 2], [2, 4], [0, 3], [3, 4]], start: 0, goal: 4 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Ways that are right but too slow. “Send one group after the other, try all ways” runs out of time here.', catches: ['try-all-ways', 'Lets only one group through each place', 'Walks the paths in both directions'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Code that lets only one group through each place.', catches: ['Lets only one group through each place'] },
   ],
-  large: [60, 1000],
   random(r, n) {
     const size = n || r.int(2, 8), names = r.shuffle(upTo(size)), chosen = new Map(), most = n ? Math.min(10 * n, 10000) : Math.min(11, (size * (size - 1)) / 2)
     const add = (a, b) => { if (a !== b && a >= 0 && b >= 0 && a < size && b < size) chosen.set(Math.min(a, b) * size + Math.max(a, b), [names[a], names[b]]) }

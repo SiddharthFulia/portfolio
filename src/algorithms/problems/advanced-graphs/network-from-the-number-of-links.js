@@ -118,18 +118,19 @@ export default {
       yield { say: 'Return the six pairs in any order. If no list of swaps makes all wishes come true, return an empty list.', camp: draw(after(all), all, { good: upTo(6) }, { good: all }) }
     },
   },
-  cases: [
-    { name: 'A child alone', in: { wishes: [1] } },
-    { name: 'One swap', in: { wishes: [1, 1] } },
-    { name: 'Two children, two bracelets each', in: { wishes: [2, 2] } },
-    { name: 'More than there are children', in: { wishes: [1, 4, 1, 2] } },
-    { name: 'The large wish comes last', in: { wishes: [1, 1, 2] } },
-    { name: 'One swaps with all', in: { wishes: [1, 1, 4, 1, 1] } },
-    { name: 'The order changes on the way', in: { wishes: [3, 2, 2, 3, 2, 2] } },
-    { name: 'Even sum, and still impossible', in: { wishes: [4, 4, 1, 4, 1, 2] } },
-    { name: 'One child wants 999 bracelets', in: { wishes: [999, ...Array(999).fill(1)] } },
+  hidden: [
+    { name: 'A child alone', in: { wishes: [1] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One swap', in: { wishes: [1, 1] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Two children, two bracelets each', in: { wishes: [2, 2] }, breaks: 'Code that only checks that the sum of the wishes is even.', catches: ['Only checks that the sum of the wishes is even', 'Always lets the two who want most swap'] },
+    { name: 'More than there are children', in: { wishes: [1, 4, 1, 2] }, breaks: 'Code that always lets the two who want most swap.', catches: ['Only checks that the sum of the wishes is even', 'Always lets the two who want most swap'] },
+    { name: 'The large wish comes last', in: { wishes: [1, 1, 2] }, breaks: 'Code that swaps with the first ones who still want a bracelet.', catches: ['Swaps with the first ones who still want a bracelet'] },
+    { name: 'One swaps with all', in: { wishes: [1, 1, 4, 1, 1] }, breaks: 'Code that swaps with the first ones who still want a bracelet.', catches: ['Swaps with the first ones who still want a bracelet'] },
+    { name: 'The order changes on the way', in: { wishes: [3, 2, 2, 3, 2, 2] }, breaks: 'Code that sorts at the beginning and never again.', catches: ['Always lets the two who want most swap', 'Sorts at the beginning and never again'] },
+    { name: 'Even sum, and still impossible', in: { wishes: [4, 4, 1, 4, 1, 2] }, breaks: 'Code that only checks that the sum of the wishes is even, or that always lets the two who want most swap.', catches: ['Only checks that the sum of the wishes is even', 'Always lets the two who want most swap'] },
+    { name: 'One child wants 999 bracelets', in: { wishes: [999, ...Array(999).fill(1)] }, breaks: 'Code that gives its bracelets to the wrong ones first: here every single child has to swap with the one at the front.' },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Ways that are right but too slow. “Try every pair, with a swap and without” runs out of time here.', catches: ['try-every-pair', 'Swaps with the first ones who still want a bracelet', 'Always lets the two who want most swap', 'Sorts at the beginning and never again'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every pair, with a swap and without” runs out of time here.', catches: ['try-every-pair', 'Swaps with the first ones who still want a bracelet', 'Always lets the two who want most swap', 'Sorts at the beginning and never again'] },
   ],
-  large: [6, 30, 1000],
   random(r, n) {
     const size = n || r.int(2, 6), seen = new Set(), wishes = Array(size).fill(0)
     const swap = (a, b) => { const key = Math.min(a, b) * size + Math.max(a, b); if (a !== b && !seen.has(key)) { seen.add(key); wishes[a]++; wishes[b]++ } }

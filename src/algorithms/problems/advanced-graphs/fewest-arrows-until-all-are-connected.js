@@ -112,19 +112,20 @@ export default {
       yield { say: 'With these three new pigeons all is well. Two are never enough here, so return 3.', sea: draw({ good: upTo(n) }, [], [[2, 5], [6, 0], [7, 0]]) }
     },
   },
-  cases: [
-    { name: 'One island', in: { islands: 1, pigeons: [] } },
-    { name: 'Two islands and one pigeon', in: { islands: 2, pigeons: [[1, 0]] } },
-    { name: 'Two circles without a link', in: { islands: 6, pigeons: [[0, 1], [1, 2], [2, 0], [3, 5], [5, 4], [4, 3]] } },
-    { name: 'All write to one', in: { islands: 5, pigeons: [[1, 0], [2, 0], [3, 0], [4, 0]] } },
-    { name: 'One writes to all', in: { islands: 5, pigeons: [[4, 0], [4, 1], [4, 2], [4, 3]] } },
-    { name: 'One alone, the others in a circle', in: { islands: 5, pigeons: [[0, 1], [1, 3], [3, 4], [4, 0]] } },
-    { name: 'The one that all begin from comes last', in: { islands: 6, pigeons: [[5, 4], [4, 3], [3, 2], [2, 1], [1, 0]] } },
-    { name: 'One long way that begins at 0', in: { islands: 5, pigeons: [[0, 1], [1, 2], [2, 3], [3, 4]] } },
-    { name: 'Two ways in, two ways out', in: { islands: 6, pigeons: [[0, 2], [1, 2], [2, 3], [3, 4], [3, 5]] } },
-    { name: 'A circle that a way leads out of', in: { islands: 5, pigeons: [[2, 3], [3, 4], [4, 2], [4, 1], [1, 0]] } },
+  hidden: [
+    { name: 'One island', in: { islands: 1, pigeons: [] }, breaks: 'Code that forgets that a single group needs nothing.', catches: ['Forgets that a single group needs nothing', 'Counts islands without a pigeon in or out, not groups'] },
+    { name: 'Two islands and one pigeon', in: { islands: 2, pigeons: [[1, 0]] }, breaks: 'Code that leaves out the second round.', catches: ['Adds up both numbers', 'Leaves out the second round'] },
+    { name: 'Two circles without a link', in: { islands: 6, pigeons: [[0, 1], [1, 2], [2, 0], [3, 5], [5, 4], [4, 3]] }, breaks: 'Code that counts islands without a pigeon in or out, not groups.', catches: ['Adds up both numbers', 'Counts islands without a pigeon in or out, not groups'] },
+    { name: 'All write to one', in: { islands: 5, pigeons: [[1, 0], [2, 0], [3, 0], [4, 0]] }, breaks: 'Code that adds up both numbers.', catches: ['Adds up both numbers', 'Leaves out the second round'] },
+    { name: 'One writes to all', in: { islands: 5, pigeons: [[4, 0], [4, 1], [4, 2], [4, 3]] }, breaks: 'Code that leaves out the second round, or that adds up both numbers.', catches: ['Adds up both numbers', 'Leaves out the second round'] },
+    { name: 'One alone, the others in a circle', in: { islands: 5, pigeons: [[0, 1], [1, 3], [3, 4], [4, 0]] }, breaks: 'Code that counts islands without a pigeon in or out, not groups.', catches: ['Adds up both numbers', 'Counts islands without a pigeon in or out, not groups'] },
+    { name: 'The one that all begin from comes last', in: { islands: 6, pigeons: [[5, 4], [4, 3], [3, 2], [2, 1], [1, 0]] }, breaks: 'Code that leaves out the second round, or that adds up both numbers.', catches: ['Adds up both numbers', 'Leaves out the second round'] },
+    { name: 'One long way that begins at 0', in: { islands: 5, pigeons: [[0, 1], [1, 2], [2, 3], [3, 4]] }, breaks: 'Code that leaves out the second round, or that adds up both numbers.', catches: ['Adds up both numbers', 'Leaves out the second round'] },
+    { name: 'Two ways in, two ways out', in: { islands: 6, pigeons: [[0, 2], [1, 2], [2, 3], [3, 4], [3, 5]] }, breaks: 'Code that leaves out the second round, or that adds up both numbers.', catches: ['Adds up both numbers', 'Leaves out the second round'] },
+    { name: 'A circle that a way leads out of', in: { islands: 5, pigeons: [[2, 3], [3, 4], [4, 2], [4, 1], [1, 0]] }, breaks: 'Code that leaves out the second round, or that adds up both numbers.', catches: ['Adds up both numbers', 'Leaves out the second round'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Try it out, with one more each time” runs out of time here.', catches: ['try-new-pigeons', 'Adds up both numbers', 'Counts islands without a pigeon in or out, not groups', 'Leaves out the second round'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try it out, with one more each time” runs out of time here.', catches: ['try-new-pigeons', 'Adds up both numbers', 'Leaves out the second round'] },
   ],
-  large: [300, 5000, 50000],
   random(r, n) {
     const size = n || r.int(2, 7), pigeons = [], seen = new Set()
     const add = (a, b) => { const key = a * size + b; if (a !== b && !seen.has(key) && pigeons.length < (n ? 100000 : 14)) { seen.add(key); pigeons.push([a, b]) } }

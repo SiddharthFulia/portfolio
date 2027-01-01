@@ -78,19 +78,20 @@ export default {
       yield { say: 'Two songs are sung: one by 1 and 4, one by 0, 2, 3, 5 and 6. Return 2.', sea: draw({ pair: [1, 4], good: [0, 2, 3, 5, 6] }) }
     },
   },
-  cases: [
-    { name: 'One whale', in: { whales: 1, ice: [] } },
-    { name: 'No ice at all', in: { whales: 6, ice: [] } },
-    { name: 'Two whales with ice between', in: { whales: 2, ice: [[1, 0]] } },
-    { name: 'A wall of ice through the middle', in: { whales: 6, ice: [[0, 1], [0, 3], [0, 5], [2, 1], [2, 3], [2, 5], [4, 1], [4, 3], [4, 5]] } },
-    { name: 'A song that goes from one to the next', in: { whales: 5, ice: [[0, 2], [0, 3], [0, 4], [1, 3], [1, 4], [2, 4]] } },
-    { name: 'Two whales alone, each for itself', in: { whales: 5, ice: [[0, 1], [0, 2], [0, 3], [0, 4], [3, 1], [3, 2], [3, 4]] } },
-    { name: 'Only one whale hears both others', in: { whales: 3, ice: [[0, 1]] } },
-    { name: 'Three that hear only the fourth', in: { whales: 4, ice: [[0, 1], [0, 2], [1, 2]] } },
-    { name: 'Five that hear only the last one', in: { whales: 6, ice: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]] } },
-    { name: 'Three groups of two', in: { whales: 6, ice: [[0, 1], [0, 2], [0, 4], [0, 5], [3, 1], [3, 2], [3, 4], [3, 5], [1, 4], [1, 5], [2, 4], [2, 5]] } },
+  hidden: [
+    { name: 'One whale', in: { whales: 1, ice: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'No ice at all', in: { whales: 6, ice: [] }, breaks: 'Code that counts the groups that are joined by the pairs on the list.', catches: ['Counts the groups that are joined by the pairs on the list'] },
+    { name: 'Two whales with ice between', in: { whales: 2, ice: [[1, 0]] }, breaks: 'Code that counts the groups that are joined by the pairs on the list.', catches: ['Counts the groups that are joined by the pairs on the list'] },
+    { name: 'A wall of ice through the middle', in: { whales: 6, ice: [[0, 1], [0, 3], [0, 5], [2, 1], [2, 3], [2, 5], [4, 1], [4, 3], [4, 5]] }, breaks: 'Code that counts only whales that have ice to everybody else.', catches: ['Counts the groups that are joined by the pairs on the list', 'Counts only whales that have ice to everybody else'] },
+    { name: 'A song that goes from one to the next', in: { whales: 5, ice: [[0, 2], [0, 3], [0, 4], [1, 3], [1, 4], [2, 4]] }, breaks: 'Code that forgets that whoever hears a song sings it on.', catches: ['Forgets that whoever hears a song sings it on'] },
+    { name: 'Two whales alone, each for itself', in: { whales: 5, ice: [[0, 1], [0, 2], [0, 3], [0, 4], [3, 1], [3, 2], [3, 4]] }, breaks: 'Code that counts the groups that are joined by the pairs on the list.', catches: ['Counts the groups that are joined by the pairs on the list'] },
+    { name: 'Only one whale hears both others', in: { whales: 3, ice: [[0, 1]] }, breaks: 'Code that takes whales out of the list while going through it.', catches: ['Counts the groups that are joined by the pairs on the list', 'Takes whales out of the list while going through it'] },
+    { name: 'Three that hear only the fourth', in: { whales: 4, ice: [[0, 1], [0, 2], [1, 2]] }, breaks: 'Code that takes whales out of the list while going through it, or that counts the groups that are joined by the pairs on the list.', catches: ['Counts the groups that are joined by the pairs on the list', 'Takes whales out of the list while going through it'] },
+    { name: 'Five that hear only the last one', in: { whales: 6, ice: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]] }, breaks: 'Code that takes whales out of the list while going through it, or that counts the groups that are joined by the pairs on the list.', catches: ['Counts the groups that are joined by the pairs on the list', 'Takes whales out of the list while going through it'] },
+    { name: 'Three groups of two', in: { whales: 6, ice: [[0, 1], [0, 2], [0, 4], [0, 5], [3, 1], [3, 2], [3, 4], [3, 5], [1, 4], [1, 5], [2, 4], [2, 5]] }, breaks: 'Code that counts only whales that have ice to everybody else, or that counts the groups that are joined by the pairs on the list.', catches: ['Counts the groups that are joined by the pairs on the list', 'Counts only whales that have ice to everybody else'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Let each whale ask all others” runs out of time here.', catches: ['ask-everybody', 'Forgets that whoever hears a song sings it on'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Let each whale ask all others” runs out of time here.', catches: ['ask-everybody'] },
   ],
-  large: [300, 20000, 100000],
   random(r, n) {
     const size = n || r.int(2, 7), ice = [], seen = new Set(), most = n ? 100000 : 15
     const add = (a, b) => { const key = Math.min(a, b) * size + Math.max(a, b); if (a !== b && !seen.has(key) && ice.length < most) { seen.add(key); ice.push(r.chance(0.5) ? [a, b] : [b, a]) } }

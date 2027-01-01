@@ -76,17 +76,19 @@ export default {
       yield { say: 'A stroke has one start and one end, so more than two odd points are never possible. Here there are two, and the answer is true.', figure: paint({ pair: [0, 4] }, works, 'good', countsOf(n, lines)) }
     },
   },
-  cases: [
-    { name: 'A single line', in: { n: 2, lines: [[1, 0]] } },
-    { name: 'A star with three rays', in: { n: 4, lines: [[2, 0], [2, 1], [2, 3]] } },
-    { name: 'Two lines far apart', in: { n: 5, lines: [[0, 3], [1, 4]] } },
-    { name: 'A ring', in: { n: 5, lines: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]] } },
-    { name: 'A ring and a line beside it', in: { n: 6, lines: [[0, 1], [1, 2], [2, 0], [4, 5]] } },
-    { name: 'A house with a cross inside', in: { n: 5, lines: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3], [2, 4], [4, 3]] } },
-    { name: 'A line with a point left over', in: { n: 7, lines: [[6, 1], [1, 4], [4, 2]] } },
-    { name: 'A ring with two tails at one point', in: { n: 6, lines: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [0, 5]] } },
+  hidden: [
+    { name: 'A single line', in: { n: 2, lines: [[1, 0]] }, breaks: 'Code that allows no odd point at all.', catches: ['Allows no odd point at all'] },
+    { name: 'A star with three rays', in: { n: 4, lines: [[2, 0], [2, 1], [2, 3]] }, breaks: 'Code that only looks if everything hangs together.', catches: ['Only looks if everything hangs together'] },
+    { name: 'Two lines far apart', in: { n: 5, lines: [[0, 3], [1, 4]] }, breaks: 'Code that follows each piece by itself: each of the two lines can be drawn in one stroke, both together cannot.' },
+    { name: 'A ring', in: { n: 5, lines: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'A ring and a line beside it', in: { n: 6, lines: [[0, 1], [1, 2], [2, 0], [4, 5]] }, breaks: 'Code that counts the odd points and nothing else.', catches: ['Counts the odd points and nothing else'] },
+    { name: 'A house with a cross inside', in: { n: 5, lines: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3], [2, 4], [4, 3]] }, breaks: 'Code that allows no odd point at all.', catches: ['Allows no odd point at all'] },
+    { name: 'A line with a point left over', in: { n: 7, lines: [[6, 1], [1, 4], [4, 2]] }, breaks: 'Code that demands that points without lines are reached too.', catches: ['Allows no odd point at all', 'Demands that points without lines are reached too'] },
+    { name: 'A ring with two tails at one point', in: { n: 6, lines: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [0, 5]] }, breaks: 'Code that allows no odd point at all.', catches: ['Allows no odd point at all'] },
+    { name: 'A ring of four and a line apart', in: { n: 6, lines: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5]] }, breaks: 'Code that counts the odd points and nothing else.', catches: ['Counts the odd points and nothing else'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Try every stroke” runs out of time here.', catches: ['try-every-stroke'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every stroke” runs out of memory here in JavaScript and Python.', catches: ['try-every-stroke: js, python'] },
   ],
-  large: [300, 100000],
   random(r, n) {
     if (n > 7) {
       // One large ring, two separate ones, or a ring that is torn in two places

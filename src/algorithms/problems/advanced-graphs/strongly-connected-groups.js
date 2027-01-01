@@ -79,18 +79,19 @@ export default {
       yield draw('Every square is in exactly one group. These three groups are the answer.', { ...one, pair: [1, 4, 6, 7], kept: [2] }, {}, [[0, 3, 5], [1, 4, 6, 7], [2]])
     },
   },
-  cases: [
-    { name: 'One square', in: { n: 1, streets: [] } },
-    { name: 'No streets', in: { n: 4, streets: [] } },
-    { name: 'One loop through all', in: { n: 6, streets: [[4, 2], [2, 0], [0, 5], [5, 1], [1, 3], [3, 4]] } },
-    { name: 'There and back', in: { n: 4, streets: [[0, 1], [1, 0], [2, 3], [3, 2], [1, 2]] } },
-    { name: 'A loop with a tail at each end', in: { n: 6, streets: [[5, 1], [1, 2], [2, 4], [4, 1], [4, 0], [0, 3]] } },
-    { name: 'Two loops that meet in one square', in: { n: 5, streets: [[2, 0], [0, 1], [1, 2], [2, 3], [3, 4], [4, 2]] } },
-    { name: 'The late walk meets a finished group', in: { n: 5, streets: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 1], [3, 0]] } },
-    { name: 'A shortcut across the loop', in: { n: 5, streets: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 3], [3, 0]] } },
-    { name: 'The loop closes at the very end', in: { n: 6, streets: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [4, 1]] } },
+  hidden: [
+    { name: 'One square', in: { n: 1, streets: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'No streets', in: { n: 4, streets: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One loop through all', in: { n: 6, streets: [[4, 2], [2, 0], [0, 5], [5, 1], [1, 3], [3, 4]] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'There and back', in: { n: 4, streets: [[0, 1], [1, 0], [2, 3], [3, 2], [1, 2]] }, breaks: 'Code that ignores the direction of the streets.', catches: ['Ignores the direction of the streets', 'Takes everybody who can be reached into the group', 'Reads the order from the front in the second walk'] },
+    { name: 'A loop with a tail at each end', in: { n: 6, streets: [[5, 1], [1, 2], [2, 4], [4, 1], [4, 0], [0, 3]] }, breaks: 'Code that looks at closed squares too when it takes the lowest number.', catches: ['Ignores the direction of the streets', 'Takes everybody who can be reached into the group', 'Reads the order from the front in the second walk', 'Looks at closed squares too when it takes the lowest number'] },
+    { name: 'Two loops that meet in one square', in: { n: 5, streets: [[2, 0], [0, 1], [1, 2], [2, 3], [3, 4], [4, 2]] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'The late walk meets a finished group', in: { n: 5, streets: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 1], [3, 0]] }, breaks: 'Code that takes everybody who can be reached into the group.', catches: ['Ignores the direction of the streets', 'Takes everybody who can be reached into the group', 'Reads the order from the front in the second walk', 'Looks at closed squares too when it takes the lowest number'] },
+    { name: 'A shortcut across the loop', in: { n: 5, streets: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 3], [3, 0]] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'The loop closes at the very end', in: { n: 6, streets: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [4, 1]] }, breaks: 'Code that reads the order from the front in the second walk.', catches: ['Ignores the direction of the streets', 'Takes everybody who can be reached into the group', 'Reads the order from the front in the second walk'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Search from each square in both directions” runs out of time here.', catches: ['search-in-both-directions', 'Ignores the direction of the streets', 'Takes everybody who can be reached into the group', 'Reads the order from the front in the second walk', 'Looks at closed squares too when it takes the lowest number'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Search from each square in both directions” runs out of time here.', catches: ['search-in-both-directions', 'Ignores the direction of the streets', 'Takes everybody who can be reached into the group', 'Reads the order from the front in the second walk', 'Looks at closed squares too when it takes the lowest number'] },
   ],
-  large: [500, 50000],
   random(r, n) {
     const size = n || r.int(2, 8)
     if (n && r.chance(0.5)) {

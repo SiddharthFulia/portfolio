@@ -102,18 +102,19 @@ export default {
       yield draw('Less than 6 is impossible. So the answer is the list of these two roads: [2, 1] and [5, 3].', base, { bad: [[2, 1], [5, 3]] })
     },
   },
-  cases: [
-    { name: 'No roads', in: { n: 2, roads: [], start: 1, goal: 0 } },
-    { name: 'A single road', in: { n: 2, roads: [[1, 0, 1000]], start: 0, goal: 1 } },
-    { name: 'One narrow place for all', in: { n: 7, roads: [[0, 1, 9], [0, 2, 8], [1, 3, 7], [2, 3, 6], [3, 4, 5], [4, 5, 9], [4, 6, 9], [5, 6, 9]], start: 0, goal: 6 } },
-    { name: 'A road is used against its writing', in: { n: 4, roads: [[1, 0, 4], [2, 1, 3], [3, 2, 5]], start: 0, goal: 3 } },
-    { name: 'A dead end costs nothing', in: { n: 5, roads: [[0, 1, 2], [1, 2, 6], [1, 3, 9], [3, 4, 9], [0, 2, 3]], start: 0, goal: 2 } },
-    { name: 'A cheap road that does not help', in: { n: 5, roads: [[0, 1, 5], [0, 2, 5], [1, 2, 1], [1, 3, 6], [2, 3, 6], [3, 4, 9]], start: 0, goal: 4 } },
-    { name: 'Two full roads in a row', in: { n: 5, roads: [[0, 1, 3], [1, 2, 3], [2, 4, 5], [0, 3, 2], [3, 4, 2], [2, 3, 4]], start: 0, goal: 4 } },
-    { name: 'Cars have to change their way', in: { n: 6, roads: [[0, 1, 2], [0, 2, 2], [1, 3, 2], [1, 4, 2], [2, 3, 2], [3, 5, 2], [4, 5, 2]], start: 0, goal: 5 } },
-    { name: 'Cars turn round and more follow', in: { n: 7, roads: [[0, 1, 2], [1, 2, 2], [2, 6, 2], [0, 3, 3], [3, 4, 3], [4, 2, 3], [1, 5, 4], [5, 6, 4]], start: 0, goal: 6 } },
+  hidden: [
+    { name: 'No roads', in: { n: 2, roads: [], start: 1, goal: 0 }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'A single road', in: { n: 2, roads: [[1, 0, 1000]], start: 0, goal: 1 }, breaks: 'Code that lets cars drive only in the direction in which a road is written.', catches: ['Lets cars drive only in the direction in which a road is written'] },
+    { name: 'One narrow place for all', in: { n: 7, roads: [[0, 1, 9], [0, 2, 8], [1, 3, 7], [2, 3, 6], [3, 4, 5], [4, 5, 9], [4, 6, 9], [5, 6, 9]], start: 0, goal: 6 }, breaks: 'Code that closes all roads at the start or all roads at the goal.', catches: ['Closes all roads at the start or all roads at the goal'] },
+    { name: 'A road is used against its writing', in: { n: 4, roads: [[1, 0, 4], [2, 1, 3], [3, 2, 5]], start: 0, goal: 3 }, breaks: 'Code that closes all roads at the start or all roads at the goal, or that lets cars drive only in the direction in which a road is written.', catches: ['Closes all roads at the start or all roads at the goal', 'Lets cars drive only in the direction in which a road is written'] },
+    { name: 'A dead end costs nothing', in: { n: 5, roads: [[0, 1, 2], [1, 2, 6], [1, 3, 9], [3, 4, 9], [0, 2, 3]], start: 0, goal: 2 }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'A cheap road that does not help', in: { n: 5, roads: [[0, 1, 5], [0, 2, 5], [1, 2, 1], [1, 3, 6], [2, 3, 6], [3, 4, 9]], start: 0, goal: 4 }, breaks: 'Code that closes the cheapest road on every way that is still open.', catches: ['Closes the cheapest road on every way that is still open', 'Closes every full road, not only those at the border'] },
+    { name: 'Two full roads in a row', in: { n: 5, roads: [[0, 1, 3], [1, 2, 3], [2, 4, 5], [0, 3, 2], [3, 4, 2], [2, 3, 4]], start: 0, goal: 4 }, breaks: 'Code that closes every full road, not only those at the border.', catches: ['Closes the cheapest road on every way that is still open', 'Closes every full road, not only those at the border'] },
+    { name: 'Cars have to change their way', in: { n: 6, roads: [[0, 1, 2], [0, 2, 2], [1, 3, 2], [1, 4, 2], [2, 3, 2], [3, 5, 2], [4, 5, 2]], start: 0, goal: 5 }, breaks: 'Code that closes every full road, not only those at the border.', catches: ['Closes every full road, not only those at the border'] },
+    { name: 'Cars turn round and more follow', in: { n: 7, roads: [[0, 1, 2], [1, 2, 2], [2, 6, 2], [0, 3, 3], [3, 4, 3], [4, 2, 3], [1, 5, 4], [5, 6, 4]], start: 0, goal: 6 }, breaks: 'Code that closes the cheapest road on every way that is still open, or that lets cars drive only in the direction in which a road is written.', catches: ['Closes the cheapest road on every way that is still open', 'Closes every full road, not only those at the border', 'Lets cars drive only in the direction in which a road is written'] },
+    { name: 'Random, size 200', size: 200, make: 'random', breaks: 'Ways that are right but too slow. “Try every border through the town” runs out of time here.', catches: ['try-every-border', 'Closes the cheapest road on every way that is still open', 'Closes every full road, not only those at the border', 'Lets cars drive only in the direction in which a road is written'] },
+    { name: 'Hardest, size 200', size: 200, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every border through the town” runs out of time here.', catches: ['try-every-border', 'Closes all roads at the start or all roads at the goal', 'Closes every full road, not only those at the border', 'Lets cars drive only in the direction in which a road is written'] },
   ],
-  large: [200],
   random(r, n) {
     const size = n || r.int(2, 6), roads = new Map(), mix = r.shuffle(upTo(size)), most = n ? 5 * n : 9
     const add = (a, b, price) => { if (a !== b) roads.set(Math.min(a, b) * size + Math.max(a, b), r.chance(0.5) ? [mix[a], mix[b], price] : [mix[b], mix[a], price]) }
@@ -195,7 +196,7 @@ class Solution {
   static int[][] roadsToClose(int n, int[][] roads, int start, int goal) {
     long best = 0;
     int fewest = Integer.MAX_VALUE, count = 0;
-    for (long near = 0; near < 1L << n; near++) {   //@ next
+    for (long near = 0; near < 1L << Math.min(n, 62); near++) {   //@ next
       if ((near >> start & 1) == 0 || (near >> goal & 1) == 1) continue;
       int stewards = 0, across = 0;
       for (int[] road : roads) {
@@ -221,6 +222,7 @@ class Solution {
 }
 `,
         cpp: `
+#include <algorithm>
 #include <climits>
 #include <vector>
 using namespace std;
@@ -229,7 +231,7 @@ vector<vector<int>> roadsToClose(int n, const vector<vector<int>>& roads,
                                  int start, int goal) {
   long long best = 0;
   int fewest = INT_MAX;
-  for (long long near = 0; near < 1LL << n; near++) {   //@ next
+  for (long long near = 0; near < 1LL << min(n, 62); near++) {   //@ next
     if (!(near >> start & 1) || (near >> goal & 1)) continue;
     int stewards = 0;
     for (const auto& road : roads) {

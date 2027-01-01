@@ -82,19 +82,20 @@ export default {
       yield draw('The answer lists the windows in their order, 1 for open and 0 for shut: 0, 0, 1. If there were no plan, the list would be empty.', [0, 0, 1], { good: [0, 1, 2, 3] })
     },
   },
-  cases: [
-    { name: 'Nobody has a wish', in: { n: 3, wishes: [] } },
-    { name: 'One window has to be shut', in: { n: 1, wishes: [[-1, -1]] } },
-    { name: 'One window, open and shut', in: { n: 1, wishes: [[1, 1], [-1, -1]] } },
-    { name: 'A guest who is always content', in: { n: 2, wishes: [[1, -1], [-2, -2]] } },
-    { name: 'Not both open', in: { n: 2, wishes: [[-1, -2]] } },
-    { name: 'The last window shuts the first', in: { n: 3, wishes: [[-3, -1], [3, 3], [2, 1]] } },
-    { name: 'Exactly one of two', in: { n: 3, wishes: [[1, 2], [-1, -2], [-2, 3], [-3, 2]] } },
-    { name: 'All alike, and one shut', in: { n: 4, wishes: [[-1, 2], [-2, 3], [-3, 4], [-4, 1], [-3, -3]] } },
-    { name: 'A long chain with a bad end', in: { n: 4, wishes: [[-1, 2], [-2, 3], [-3, 4], [-4, -1], [1, 4], [1, -3]] } },
-    { name: 'All alike, but one open and one shut', in: { n: 4, wishes: [[-1, 2], [-2, 3], [-3, 4], [-4, 1], [-3, -3], [1, 1]] } },
+  hidden: [
+    { name: 'Nobody has a wish', in: { n: 3, wishes: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One window has to be shut', in: { n: 1, wishes: [[-1, -1]] }, breaks: 'Code that never tries a window shut after open has failed.', catches: ['Never tries a window shut after open has failed'] },
+    { name: 'One window, open and shut', in: { n: 1, wishes: [[1, 1], [-1, -1]] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'A guest who is always content', in: { n: 2, wishes: [[1, -1], [-2, -2]] }, breaks: 'Code that never tries a window shut after open has failed.', catches: ['Never tries a window shut after open has failed'] },
+    { name: 'Not both open', in: { n: 2, wishes: [[-1, -2]] }, breaks: 'Code that decides each window on its own, without telling the others.', catches: ['Decides each window on its own, without telling the others'] },
+    { name: 'The last window shuts the first', in: { n: 3, wishes: [[-3, -1], [3, 3], [2, 1]] }, breaks: 'Code that grants each guest the first wish that is still possible.', catches: ['Grants each guest the first wish that is still possible', 'Never tries a window shut after open has failed', 'Draws only one of the two arrows for each guest'] },
+    { name: 'Exactly one of two', in: { n: 3, wishes: [[1, 2], [-1, -2], [-2, 3], [-3, 2]] }, breaks: 'Code that decides each window on its own, without telling the others.', catches: ['Decides each window on its own, without telling the others'] },
+    { name: 'All alike, and one shut', in: { n: 4, wishes: [[-1, 2], [-2, 3], [-3, 4], [-4, 1], [-3, -3]] }, breaks: 'Code that never tries a window shut after open has failed.', catches: ['Never tries a window shut after open has failed'] },
+    { name: 'A long chain with a bad end', in: { n: 4, wishes: [[-1, 2], [-2, 3], [-3, 4], [-4, -1], [1, 4], [1, -3]] }, breaks: 'Code that never tries a window shut after open has failed.', catches: ['Never tries a window shut after open has failed'] },
+    { name: 'All alike, but one open and one shut', in: { n: 4, wishes: [[-1, 2], [-2, 3], [-3, 4], [-4, 1], [-3, -3], [1, 1]] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Ways that are right but too slow. “Try every plan for the night” runs out of time here.', catches: ['try-every-plan', 'Grants each guest the first wish that is still possible', 'Draws only one of the two arrows for each guest'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Decide one window and follow what it forces” runs out of time here in Python.', catches: ['decide-and-follow: python', 'Never tries a window shut after open has failed'], near: ['decide-and-follow: js, java, cpp'] },
   ],
-  large: [500, 10000],
   random(r, n) {
     const size = n || r.int(1, 4), sign = (x) => (r.chance(0.5) ? x : -x), wish = () => sign(r.int(1, size))
     if (!n) return { n: size, wishes: r.list(r.int(0, 6), () => [wish(), wish()]) }

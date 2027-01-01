@@ -82,15 +82,17 @@ export default {
       yield { say: 'The answer lists the workshops of A0, A1, A2 and A3 in this order: 0, 3, 1, 2.', ...show({ good: pairsOf(good) }) }
     },
   },
-  cases: [
-    { name: 'One of each', in: { apprentices: [[0]], workshops: [[0]] } },
-    { name: 'Everybody gets the favourite', in: { apprentices: [[2, 0, 1], [0, 1, 2], [1, 2, 0]], workshops: [[1, 0, 2], [2, 1, 0], [0, 2, 1]] } },
-    { name: 'Wishes that go round in a circle', in: { apprentices: [[0, 1, 2], [1, 2, 0], [2, 0, 1]], workshops: [[1, 2, 0], [2, 0, 1], [0, 1, 2]] } },
-    { name: 'All apprentices want the same', in: { apprentices: [[1, 3, 0, 2], [1, 3, 0, 2], [1, 3, 0, 2], [1, 3, 0, 2]], workshops: [[0, 1, 2, 3], [3, 2, 1, 0], [1, 0, 3, 2], [2, 3, 0, 1]] } },
-    { name: 'All workshops want the same', in: { apprentices: [[0, 1, 2, 3], [0, 2, 1, 3], [3, 0, 1, 2], [0, 3, 2, 1]], workshops: [[3, 1, 0, 2], [3, 1, 0, 2], [3, 1, 0, 2], [3, 1, 0, 2]] } },
-    { name: 'The last one pushes out all others', in: { apprentices: [[0, 1, 2, 3, 4], [1, 2, 3, 4, 0], [2, 3, 4, 0, 1], [3, 4, 0, 1, 2], [0, 1, 2, 3, 4]], workshops: [[4, 0, 1, 2, 3], [0, 1, 2, 3, 4], [1, 2, 3, 4, 0], [2, 3, 4, 0, 1], [3, 4, 0, 1, 2]] } },
+  hidden: [
+    { name: 'One of each', in: { apprentices: [[0]], workshops: [[0]] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Everybody gets the favourite', in: { apprentices: [[2, 0, 1], [0, 1, 2], [1, 2, 0]], workshops: [[1, 0, 2], [2, 1, 0], [0, 2, 1]] }, breaks: 'Code that only works when somebody is turned down. Here every first wish comes true at once.' },
+    { name: 'Wishes that go round in a circle', in: { apprentices: [[0, 1, 2], [1, 2, 0], [2, 0, 1]], workshops: [[1, 2, 0], [2, 0, 1], [0, 1, 2]] }, breaks: 'Code in which the workshops ask instead of the apprentices. They would get their own favourites, and the answer is another one.' },
+    { name: 'All apprentices want the same', in: { apprentices: [[1, 3, 0, 2], [1, 3, 0, 2], [1, 3, 0, 2], [1, 3, 0, 2]], workshops: [[0, 1, 2, 3], [3, 2, 1, 0], [1, 0, 3, 2], [2, 3, 0, 1]] }, breaks: 'Code that always gives the place to the last one who asks.', catches: ['First come, first served', 'The last one who asks always gets the place'] },
+    { name: 'All workshops want the same', in: { apprentices: [[0, 1, 2, 3], [0, 2, 1, 3], [3, 0, 1, 2], [0, 3, 2, 1]], workshops: [[3, 1, 0, 2], [3, 1, 0, 2], [3, 1, 0, 2], [3, 1, 0, 2]] }, breaks: 'Code that reads the list of a workshop as if it were a table of ranks.', catches: ['First come, first served', 'Reads the list of a workshop as if it were a table of ranks'] },
+    { name: 'The last one pushes out all others', in: { apprentices: [[0, 1, 2, 3, 4], [1, 2, 3, 4, 0], [2, 3, 4, 0, 1], [3, 4, 0, 1, 2], [0, 1, 2, 3, 4]], workshops: [[4, 0, 1, 2, 3], [0, 1, 2, 3, 4], [1, 2, 3, 4, 0], [2, 3, 4, 0, 1], [3, 4, 0, 1, 2]] }, breaks: 'Code that gives the place to whoever comes first.', catches: ['First come, first served', 'Reads the list of a workshop as if it were a table of ranks'] },
+    { name: 'The smallest sum is the wrong pair', in: { apprentices: [[1, 0, 2], [2, 1, 0], [0, 1, 2]], workshops: [[0, 2, 1], [1, 2, 0], [0, 1, 2]] }, breaks: 'Code that joins those first whose two places in the lists have the smallest sum.', catches: ['Joins those first whose two places in the lists have the smallest sum'] },
+    { name: 'Random, size 200', size: 200, make: 'random', breaks: 'Ways that are right but too slow. “Try every arrangement and look for a couple” runs out of time here.', catches: ['try-every-arrangement', 'First come, first served', 'Reads the list of a workshop as if it were a table of ranks', 'The last one who asks always gets the place', 'Joins those first whose two places in the lists have the smallest sum'] },
+    { name: 'Hardest, size 200', size: 200, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every arrangement and look for a couple” runs out of time here.', catches: ['try-every-arrangement', 'First come, first served'] },
   ],
-  large: [30, 200],
   random(r, n) {
     // Now and then most of them have a similar taste, so that many ask the same
     const size = n || r.int(2, 5), row = (alike) => (alike ? upTo(size).map((x) => [x + r.int(0, 2), r.int(0, 99), x]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map((x) => x[2]) : r.shuffle(upTo(size)))

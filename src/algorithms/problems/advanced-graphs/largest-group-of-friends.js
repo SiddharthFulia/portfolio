@@ -75,19 +75,21 @@ export default {
       yield { say: 'No other three do, and four do not at all. So the answer is [1, 2, 4], in any order.', people: draw({ good: [1, 2, 4] }, { good: [[1, 2], [1, 4], [2, 4]] }) }
     },
   },
-  cases: [
-    { name: 'One person', in: { n: 1, friends: [] } },
-    { name: 'A ring of five', in: { n: 5, friends: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]] } },
-    { name: 'The one with most friends stays at home', in: { n: 7, friends: [[0, 1], [0, 2], [0, 3], [0, 4], [4, 5], [5, 6], [4, 6]] } },
-    { name: 'Three pairs who are not friends', in: { n: 6, friends: [[0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 4], [2, 5], [3, 4], [3, 5]] } },
-    { name: 'Everybody has a wrong first friend', in: { n: 6, friends: [[0, 5], [1, 4], [2, 3], [2, 4], [2, 5], [4, 5]] } },
-    { name: 'A wrong first friend for 3, 4 and 6', in: { n: 7, friends: [[0, 3], [1, 4], [2, 6], [3, 4], [3, 6], [4, 6]] } },
-    { name: 'Four at the front', in: { n: 6, friends: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3], [3, 4], [4, 5]] } },
-    { name: 'Four at the back', in: { n: 7, friends: [[3, 4], [6, 3], [3, 5], [5, 4], [4, 6], [5, 6], [0, 1], [1, 3], [2, 6]] } },
-    { name: 'All but one pair', in: { n: 5, friends: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [2, 3], [2, 4], [3, 4]] } },
-    { name: 'Two groups that share a person', in: { n: 7, friends: [[0, 1], [0, 2], [1, 2], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5], [5, 6]] } },
+  hidden: [
+    { name: 'One person', in: { n: 1, friends: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'A ring of five', in: { n: 5, friends: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]] }, breaks: 'Code that asks only whether the new one knows the one before.', catches: ['Asks only whether the new one knows the one before'] },
+    { name: 'The one with most friends stays at home', in: { n: 7, friends: [[0, 1], [0, 2], [0, 3], [0, 4], [4, 5], [5, 6], [4, 6]] }, breaks: 'Code that begins with the one who has the most friends and adds who fits.', catches: ['Begins with the one who has the most friends and adds who fits', 'Compares only the rest with the best, without the group'] },
+    { name: 'Three pairs who are not friends', in: { n: 6, friends: [[0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 4], [2, 5], [3, 4], [3, 5]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Everybody has a wrong first friend', in: { n: 6, friends: [[0, 5], [1, 4], [2, 3], [2, 4], [2, 5], [4, 5]] }, breaks: 'Code that tries everybody as the first one, then adds in the order of the list.', catches: ['Tries everybody as the first one, then adds in the order of the list', 'Asks only whether the new one knows the one before', 'Compares only the rest with the best, without the group'] },
+    { name: 'A wrong first friend for 3, 4 and 6', in: { n: 7, friends: [[0, 3], [1, 4], [2, 6], [3, 4], [3, 6], [4, 6]] }, breaks: 'Code that compares only the rest with the best, without the group.', catches: ['Tries everybody as the first one, then adds in the order of the list', 'Asks only whether the new one knows the one before', 'Compares only the rest with the best, without the group'] },
+    { name: 'Four at the front', in: { n: 6, friends: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3], [3, 4], [4, 5]] }, breaks: 'Code that asks only whether the new one knows the one before.', catches: ['Asks only whether the new one knows the one before', 'Compares only the rest with the best, without the group'] },
+    { name: 'Four at the back', in: { n: 7, friends: [[3, 4], [6, 3], [3, 5], [5, 4], [4, 6], [5, 6], [0, 1], [1, 3], [2, 6]] }, breaks: 'Code that compares only the rest with the best, without the group.', catches: ['Asks only whether the new one knows the one before', 'Compares only the rest with the best, without the group'] },
+    { name: 'All but one pair', in: { n: 5, friends: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [2, 3], [2, 4], [3, 4]] }, breaks: 'Code that asks only whether the new one knows the one before.', catches: ['Asks only whether the new one knows the one before', 'Compares only the rest with the best, without the group'] },
+    { name: 'Two groups that share a person', in: { n: 7, friends: [[0, 1], [0, 2], [1, 2], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5], [5, 6]] }, breaks: 'Code that compares only the rest with the best, without the group.', catches: ['Asks only whether the new one knows the one before', 'Compares only the rest with the best, without the group'] },
+    { name: 'A wrong first friend for each of four', in: { n: 8, friends: [[0, 4], [1, 5], [2, 6], [3, 7], [4, 5], [4, 6], [4, 7], [5, 6], [5, 7], [6, 7]] }, breaks: 'Code that tries everybody as the first one, then adds in the order of the list.', catches: ['Tries everybody as the first one, then adds in the order of the list', 'Asks only whether the new one knows the one before', 'Compares only the rest with the best, without the group'] },
+    { name: 'Random, size 30', size: 30, make: 'random', breaks: 'Ways that are right but too slow. “Check every choice of people” runs out of time here in JavaScript, Python and C++.', catches: ['check-every-choice: js, python, cpp', 'Compares only the rest with the best, without the group'], near: ['check-every-choice: java'] },
+    { name: 'Hardest, size 30', size: 30, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Check every choice of people” runs out of time here.', catches: ['check-every-choice', 'Compares only the rest with the best, without the group'] },
   ],
-  large: [16, 21, 30],
   random(r, n) {
     // At 30 people all are friends, so that the longest possible list is tested as well
     if (n === 30) return { n, friends: r.shuffle(pairsOf(upTo(n))) }

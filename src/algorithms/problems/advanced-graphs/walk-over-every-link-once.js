@@ -84,16 +84,17 @@ export default {
       yield draw('The answer is the list of places. It has one entry more than there are paths. The same list backwards is right as well.', { good: full }, { good: full }, full)
     },
   },
-  cases: [
-    { name: 'A single path', in: { n: 2, paths: [[1, 0]] } },
-    { name: 'Two loops that touch', in: { n: 5, paths: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 2]] } },
-    { name: 'Two loops far apart', in: { n: 6, paths: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]] } },
-    { name: 'The odd places come late', in: { n: 5, paths: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 1]] } },
-    { name: 'Four odd places', in: { n: 4, paths: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] } },
-    { name: 'Everybody with everybody', in: { n: 5, paths: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]] } },
-    { name: 'A loop behind a loop', in: { n: 7, paths: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 2], [4, 5], [5, 6], [6, 4]] } },
+  hidden: [
+    { name: 'A single path', in: { n: 2, paths: [[1, 0]] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two loops that touch', in: { n: 5, paths: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 2]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Two loops far apart', in: { n: 6, paths: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]] }, breaks: 'Code that counts the odd places but not whether all paths were reached.', catches: ['Counts the odd places but not whether all paths were reached'] },
+    { name: 'The odd places come late', in: { n: 5, paths: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 1]] }, breaks: 'Code that always begins at the first place.', catches: ['Always begins at the first place'] },
+    { name: 'Four odd places', in: { n: 4, paths: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'Everybody with everybody', in: { n: 5, paths: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A loop behind a loop', in: { n: 7, paths: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 2], [4, 5], [5, 6], [6, 4]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Ways that are right but too slow. “Try it out and go back when stuck” runs out of time here.', catches: ['try-and-go-back', 'Walks once until stuck and gives up if something is left', 'Writes the places down when it comes to them'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try it out and go back when stuck” runs out of memory here in Python.', catches: ['try-and-go-back: python', 'Walks once until stuck and gives up if something is left', 'Writes the places down when it comes to them'] },
   ],
-  large: [300, 10000],
   random(r, n) {
     if (n > 5) {
       // Everybody is joined with the next one and the one after, so every place has four paths. Sometimes one is missing

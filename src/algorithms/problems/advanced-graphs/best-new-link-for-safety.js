@@ -106,19 +106,21 @@ export default {
       yield { say: 'A new tunnel from 6 to 3 is better: only 5–1 is still critical. Return [6, 3]. The order does not matter.', net: draw({ good: [6, 3] }, [[5, 1]], [], [], [[6, 3]]) }
     },
   },
-  cases: [
-    { name: 'Three modules in a line', in: { modules: 3, tunnels: [[1, 0], [2, 1]] } },
-    { name: 'A star', in: { modules: 6, tunnels: [[3, 0], [3, 1], [3, 2], [3, 4], [3, 5]] } },
-    { name: 'A line with the numbers mixed', in: { modules: 7, tunnels: [[4, 0], [0, 6], [6, 2], [2, 5], [5, 1], [1, 3]] } },
-    { name: 'A circle with one arm', in: { modules: 6, tunnels: [[0, 1], [1, 2], [2, 3], [3, 0], [2, 4], [4, 5]] } },
-    { name: 'Two circles and a line between them', in: { modules: 8, tunnels: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 6], [6, 4], [6, 7]] } },
-    { name: 'Far apart, but not over critical ones', in: { modules: 8, tunnels: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [1, 6], [6, 7]] } },
-    { name: 'Two circles that share a tunnel', in: { modules: 8, tunnels: [[3, 6], [1, 3], [4, 1], [5, 4], [0, 5], [7, 5], [2, 7], [6, 5], [6, 7]] } },
-    { name: 'One circle and nothing else', in: { modules: 5, tunnels: [[2, 0], [0, 4], [4, 1], [1, 3], [3, 2]] } },
-    { name: 'Everybody joined to everybody', in: { modules: 4, tunnels: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] } },
-    { name: 'Module 0 in the middle of the best way', in: { modules: 7, tunnels: [[0, 1], [1, 2], [0, 3], [3, 4], [4, 5], [3, 6]] } },
+  hidden: [
+    { name: 'Three modules in a line', in: { modules: 3, tunnels: [[1, 0], [2, 1]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A star', in: { modules: 6, tunnels: [[3, 0], [3, 1], [3, 2], [3, 4], [3, 5]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A line with the numbers mixed', in: { modules: 7, tunnels: [[4, 0], [0, 6], [6, 2], [2, 5], [5, 1], [1, 3]] }, breaks: 'Code that walks only once and builds from module 0.', catches: ['Walks only once and builds from module 0'] },
+    { name: 'A circle with one arm', in: { modules: 6, tunnels: [[0, 1], [1, 2], [2, 3], [3, 0], [2, 4], [4, 5]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Two circles and a line between them', in: { modules: 8, tunnels: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 6], [6, 4], [6, 7]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Far apart, but not over critical ones', in: { modules: 8, tunnels: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [1, 6], [6, 7]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Two circles that share a tunnel', in: { modules: 8, tunnels: [[3, 6], [1, 3], [4, 1], [5, 4], [0, 5], [7, 5], [2, 7], [6, 5], [6, 7]] }, breaks: 'Code that joins the two modules that are the most tunnels apart.', catches: ['Joins the two modules that are the most tunnels apart'] },
+    { name: 'One circle and nothing else', in: { modules: 5, tunnels: [[2, 0], [0, 4], [4, 1], [1, 3], [3, 2]] }, breaks: 'Code that stays where it is if nothing is critical.', catches: ['Stays where it is if nothing is critical'] },
+    { name: 'Everybody joined to everybody', in: { modules: 4, tunnels: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] }, breaks: 'Code that stays where it is if nothing is critical.', catches: ['Stays where it is if nothing is critical'] },
+    { name: 'Module 0 in the middle of the best way', in: { modules: 7, tunnels: [[0, 1], [1, 2], [0, 3], [3, 4], [4, 5], [3, 6]] }, breaks: 'Code that walks only once and builds from module 0.', catches: ['Walks only once and builds from module 0'] },
+    { name: 'A circle of four with two arms', in: { modules: 6, tunnels: [[1, 2], [4, 1], [4, 3], [5, 3], [3, 2], [2, 0]] }, breaks: 'Code that joins the two modules that are the most tunnels apart.', catches: ['Joins the two modules that are the most tunnels apart'] },
+    { name: 'Random, size 5,000', size: 5000, make: 'random', breaks: 'Ways that are right but too slow. “Build every possible tunnel and count” and “Count the critical ones on every way” run out of time here.', catches: ['build-every-tunnel', 'count-from-every-module', 'Joins two modules with a single tunnel each'] },
+    { name: 'Hardest, size 5,000', size: 5000, make: 'worst', breaks: '“Build every possible tunnel and count” and “Count the critical ones on every way” run out of time here in some languages.', catches: ['build-every-tunnel', 'count-from-every-module: python', 'Joins two modules with a single tunnel each'], near: ['count-from-every-module: js, java, cpp'] },
   ],
-  large: [30, 1000, 5000],
   random(r, n) {
     const size = n || r.int(2, 8), mix = r.shuffle(upTo(size)), tunnels = [], seen = new Set(), most = n ? 2 * n : 12
     const add = (i, j) => { const a = mix[i], b = mix[j], key = Math.min(a, b) * size + Math.max(a, b); if (a !== b && !seen.has(key) && tunnels.length < most) { seen.add(key); tunnels.push(r.chance(0.5) ? [a, b] : [b, a]) } }

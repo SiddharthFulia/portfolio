@@ -112,17 +112,18 @@ export default {
       yield { say: 'More is impossible. All water has to pass 0 → 3 or 1 → 4, and both are full: 2 + 3 = 5. That is the answer.', net: paint({ good: [2, 0, 5, 1], kept: [3, 4] }, [6, 10]) }
     },
   },
-  cases: [
-    { name: 'No pipes', in: { n: 2, pipes: [], spring: 0, village: 1 } },
-    { name: 'A single pipe', in: { n: 2, pipes: [[1, 0, 8]], spring: 1, village: 0 } },
-    { name: 'One narrow place for all', in: { n: 6, pipes: [[0, 1, 9], [0, 2, 9], [1, 3, 9], [2, 3, 9], [3, 4, 4], [4, 5, 20]], spring: 0, village: 5 } },
-    { name: 'A narrow pipe leads across', in: { n: 4, pipes: [[0, 1, 50], [0, 2, 50], [1, 2, 1], [1, 3, 50], [2, 3, 50]], spring: 0, village: 3 } },
-    { name: 'Water in a circle does not help', in: { n: 5, pipes: [[0, 1, 5], [1, 2, 5], [2, 3, 5], [3, 1, 5], [2, 4, 3]], spring: 0, village: 4 } },
-    { name: 'Two decisions have to be taken back', in: { n: 7, pipes: [[0, 1, 1], [1, 2, 1], [2, 6, 1], [0, 3, 1], [3, 2, 1], [1, 4, 1], [4, 5, 1], [5, 6, 1]], spring: 0, village: 6 } },
-    { name: 'Pipes in both directions', in: { n: 4, pipes: [[0, 1, 3], [0, 2, 2], [1, 2, 4], [2, 1, 4], [1, 3, 1], [2, 3, 6]], spring: 0, village: 3 } },
-    { name: 'More comes in than goes out', in: { n: 5, pipes: [[4, 0, 6], [4, 1, 7], [4, 2, 5], [0, 3, 2], [1, 3, 3], [2, 3, 4]], spring: 4, village: 3 } },
+  hidden: [
+    { name: 'No pipes', in: { n: 2, pipes: [], spring: 0, village: 1 }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'A single pipe', in: { n: 2, pipes: [[1, 0, 8]], spring: 1, village: 0 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'One narrow place for all', in: { n: 6, pipes: [[0, 1, 9], [0, 2, 9], [1, 3, 9], [2, 3, 9], [3, 4, 4], [4, 5, 20]], spring: 0, village: 5 }, breaks: 'Code that compares only what leaves the spring and what enters the village.', catches: ['Compares only what leaves the spring and what enters the village'] },
+    { name: 'A narrow pipe leads across', in: { n: 4, pipes: [[0, 1, 50], [0, 2, 50], [1, 2, 1], [1, 3, 50], [2, 3, 50]], spring: 0, village: 3 }, breaks: 'Code that never takes anything back.', catches: ['Never takes anything back', 'Uses only the widest single way'] },
+    { name: 'Water in a circle does not help', in: { n: 5, pipes: [[0, 1, 5], [1, 2, 5], [2, 3, 5], [3, 1, 5], [2, 4, 3]], spring: 0, village: 4 }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Two decisions have to be taken back', in: { n: 7, pipes: [[0, 1, 1], [1, 2, 1], [2, 6, 1], [0, 3, 1], [3, 2, 1], [1, 4, 1], [4, 5, 1], [5, 6, 1]], spring: 0, village: 6 }, breaks: 'Code that uses every pipe for one way only.', catches: ['Never takes anything back', 'Uses only the widest single way', 'Uses every pipe for one way only'] },
+    { name: 'Pipes in both directions', in: { n: 4, pipes: [[0, 1, 3], [0, 2, 2], [1, 2, 4], [2, 1, 4], [1, 3, 1], [2, 3, 6]], spring: 0, village: 3 }, breaks: 'Code that uses only the widest single way.', catches: ['Uses only the widest single way', 'Uses every pipe for one way only'] },
+    { name: 'More comes in than goes out', in: { n: 5, pipes: [[4, 0, 6], [4, 1, 7], [4, 2, 5], [0, 3, 2], [1, 3, 3], [2, 3, 4]], spring: 4, village: 3 }, breaks: 'Code that uses only the widest single way.', catches: ['Uses only the widest single way'] },
+    { name: 'Random, size 500', size: 500, make: 'random', breaks: 'Code that uses every pipe for one way only, or that uses only the widest single way.', catches: ['Uses only the widest single way', 'Uses every pipe for one way only'] },
+    { name: 'Hardest, size 500', size: 500, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Send water along any way with room” runs out of time here in Python.', catches: ['any-way-with-room: python', 'Never takes anything back', 'Compares only what leaves the spring and what enters the village', 'Uses only the widest single way', 'Uses every pipe for one way only'], near: ['any-way-with-room: js, java, cpp'] },
   ],
-  large: [100, 500],
   random(r, n) {
     const size = n || r.int(2, 7), pipes = new Map(), mix = r.shuffle(upTo(size))
     const add = (a, b, limit) => { if (a !== b) pipes.set(a * size + b, [mix[a], mix[b], limit]) }

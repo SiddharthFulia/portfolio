@@ -83,18 +83,19 @@ export default {
       yield draw('The answer is two lists, first the north side, then the south side: [0] and [2, 3].', [0, 6, 7])
     },
   },
-  cases: [
-    { name: 'No strings', in: { north: 2, south: 3, strings: [] } },
-    { name: 'A single string', in: { north: 1, south: 1, strings: [[0, 0]] } },
-    { name: 'One string for each house', in: { north: 4, south: 4, strings: [[0, 2], [1, 0], [2, 3], [3, 1]] } },
-    { name: 'The busiest house is not needed', in: { north: 4, south: 3, strings: [[0, 0], [0, 1], [0, 2], [1, 0], [2, 1], [3, 2]] } },
-    { name: 'A zigzag through all houses', in: { north: 4, south: 4, strings: [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2], [3, 3]] } },
-    { name: 'Two bunches', in: { north: 5, south: 5, strings: [[0, 0], [1, 0], [2, 0], [3, 1], [3, 2], [3, 3], [3, 4]] } },
-    { name: 'Everybody with everybody', in: { north: 3, south: 3, strings: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]] } },
-    { name: 'More houses in the north', in: { north: 5, south: 2, strings: [[0, 1], [1, 0], [2, 1], [3, 0], [3, 1], [4, 1]] } },
-    { name: 'Partners change first', in: { north: 4, south: 5, strings: [[0, 0], [0, 1], [1, 0], [2, 1], [2, 2], [3, 2], [3, 3], [3, 4]] } },
+  hidden: [
+    { name: 'No strings', in: { north: 2, south: 3, strings: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'A single string', in: { north: 1, south: 1, strings: [[0, 0]] }, breaks: 'Code that gives a box to both houses of a string that is still dark.', catches: ['Gives a box to both houses of a string that is still dark'] },
+    { name: 'One string for each house', in: { north: 4, south: 4, strings: [[0, 2], [1, 0], [2, 3], [3, 1]] }, breaks: 'Code that gives a box to both houses of a string that is still dark.', catches: ['Gives a box to both houses of a string that is still dark'] },
+    { name: 'The busiest house is not needed', in: { north: 4, south: 3, strings: [[0, 0], [0, 1], [0, 2], [1, 0], [2, 1], [3, 2]] }, breaks: 'Code that always takes the house with the most dark strings.', catches: ['Always takes the house with the most dark strings', 'Gives the box to the house in the north of every pair', 'Gives a box to both houses of a string that is still dark'] },
+    { name: 'A zigzag through all houses', in: { north: 4, south: 4, strings: [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2], [3, 3]] }, breaks: 'Code that gives a box to both houses of a string that is still dark.', catches: ['Gives a box to both houses of a string that is still dark'] },
+    { name: 'Two bunches', in: { north: 5, south: 5, strings: [[0, 0], [1, 0], [2, 0], [3, 1], [3, 2], [3, 3], [3, 4]] }, breaks: 'Code that puts all boxes on the side with fewer houses in use.', catches: ['Gives the box to the house in the north of every pair', 'Puts all boxes on the side with fewer houses in use', 'Gives a box to both houses of a string that is still dark'] },
+    { name: 'Everybody with everybody', in: { north: 3, south: 3, strings: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]] }, breaks: 'Code that gives a box to both houses of a string that is still dark.', catches: ['Gives a box to both houses of a string that is still dark'] },
+    { name: 'More houses in the north', in: { north: 5, south: 2, strings: [[0, 1], [1, 0], [2, 1], [3, 0], [3, 1], [4, 1]] }, breaks: 'Code that gives the box to the house in the north of every pair.', catches: ['Gives the box to the house in the north of every pair', 'Gives a box to both houses of a string that is still dark'] },
+    { name: 'Partners change first', in: { north: 4, south: 5, strings: [[0, 0], [0, 1], [1, 0], [2, 1], [2, 2], [3, 2], [3, 3], [3, 4]] }, breaks: 'Code that gives a box to both houses of a string that is still dark.', catches: ['Gives a box to both houses of a string that is still dark'] },
+    { name: 'Random, size 300', size: 300, make: 'random', breaks: 'Ways that are right but too slow. “Decide each string: its north or its south house” runs out of time here.', catches: ['decide-each-string', 'Always takes the house with the most dark strings', 'Gives the box to the house in the north of every pair', 'Puts all boxes on the side with fewer houses in use', 'Gives a box to both houses of a string that is still dark'] },
+    { name: 'Hardest, size 300', size: 300, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Decide each string: its north or its south house” runs out of time here.', catches: ['decide-each-string', 'Always takes the house with the most dark strings', 'Gives the box to the house in the north of every pair', 'Gives a box to both houses of a string that is still dark'] },
   ],
-  large: [300],
   random(r, n) {
     const north = n || r.int(1, 5), south = n || r.int(1, 5), most = n ? Math.floor((10 * n) / 3) : 9, strings = new Map()
     for (let tries = n ? most : r.int(1, most); tries > 0; tries--) { const a = r.chance(0.4) ? r.int(0, Math.floor(north / 3)) : r.int(0, north - 1), b = r.chance(0.4) ? r.int(0, Math.floor(south / 3)) : r.int(0, south - 1); strings.set(a * 1000 + b, [a, b]) }

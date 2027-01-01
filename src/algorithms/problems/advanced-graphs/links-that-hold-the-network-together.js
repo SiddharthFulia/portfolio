@@ -77,17 +77,18 @@ export default {
       yield draw('All others lie on a circle. The answer is 4–1 and 3–2.', {}, { good: [[4, 1], [3, 2]] }, ['4–1', '3–2'])
     },
   },
-  cases: [
-    { name: 'One village', in: { n: 1, cables: [] } },
-    { name: 'A single cable', in: { n: 2, cables: [[1, 0]] } },
-    { name: 'One circle through all', in: { n: 6, cables: [[2, 5], [5, 0], [0, 3], [3, 1], [1, 4], [4, 2]] } },
-    { name: 'Two circles that touch in one village', in: { n: 5, cables: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 2]] } },
-    { name: 'A long line between two circles', in: { n: 8, cables: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 5]] } },
-    { name: 'Two networks side by side', in: { n: 7, cables: [[0, 4], [4, 6], [6, 0], [1, 3], [3, 5]] } },
-    { name: 'A circle inside a larger circle', in: { n: 6, cables: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 3], [5, 2]] } },
-    { name: 'The circle begins behind a line', in: { n: 6, cables: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 2]] } },
+  hidden: [
+    { name: 'One village', in: { n: 1, cables: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'A single cable', in: { n: 2, cables: [[1, 0]] }, breaks: 'Code that counts the cable it came over as a shortcut back.', catches: ['Counts the cable it came over as a shortcut back'] },
+    { name: 'One circle through all', in: { n: 6, cables: [[2, 5], [5, 0], [0, 3], [3, 1], [1, 4], [4, 2]] }, breaks: 'Code that takes every cable of the tree.', catches: ['Takes every cable of the tree', 'Calls a cable critical if the way back ends right before it'] },
+    { name: 'Two circles that touch in one village', in: { n: 5, cables: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 2]] }, breaks: 'Code that calls a cable critical if the way back ends right before it.', catches: ['Takes every cable of the tree', 'Calls a cable critical if the way back ends right before it'] },
+    { name: 'A long line between two circles', in: { n: 8, cables: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 5]] }, breaks: 'Code that looks only for villages with a single cable.', catches: ['Looks only for villages with a single cable', 'Takes every cable of the tree', 'Counts the cable it came over as a shortcut back', 'Calls a cable critical if the way back ends right before it'] },
+    { name: 'Two networks side by side', in: { n: 7, cables: [[0, 4], [4, 6], [6, 0], [1, 3], [3, 5]] }, breaks: 'Code that counts the cable it came over as a shortcut back, or that takes every cable of the tree.', catches: ['Takes every cable of the tree', 'Counts the cable it came over as a shortcut back', 'Calls a cable critical if the way back ends right before it'] },
+    { name: 'A circle inside a larger circle', in: { n: 6, cables: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 3], [5, 2]] }, breaks: 'Code that calls a cable critical if the way back ends right before it, or that counts the cable it came over as a shortcut back.', catches: ['Takes every cable of the tree', 'Counts the cable it came over as a shortcut back', 'Calls a cable critical if the way back ends right before it'] },
+    { name: 'The circle begins behind a line', in: { n: 6, cables: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 2]] }, breaks: 'Code that looks only for villages with a single cable, or that takes every cable of the tree.', catches: ['Looks only for villages with a single cable', 'Takes every cable of the tree', 'Counts the cable it came over as a shortcut back', 'Calls a cable critical if the way back ends right before it'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Take out each cable and look for a detour” runs out of time here.', catches: ['take-out-each-cable', 'Looks only for villages with a single cable', 'Takes every cable of the tree', 'Counts the cable it came over as a shortcut back', 'Calls a cable critical if the way back ends right before it'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Take out each cable and look for a detour” runs out of time here.', catches: ['take-out-each-cable', 'Looks only for villages with a single cable', 'Takes every cable of the tree', 'Counts the cable it came over as a shortcut back', 'Calls a cable critical if the way back ends right before it'] },
   ],
-  large: [500, 50000],
   random(r, n) {
     if (n) {
       // Circles of all sizes in a row, joined by single cables, and shortcuts inside the circles

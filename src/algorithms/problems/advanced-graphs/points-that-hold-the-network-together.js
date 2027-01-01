@@ -72,19 +72,20 @@ export default {
       yield draw('The answer is 0, 2 and 4, in any order.', { good: [0, 2, 4] }, [0, 2, 4])
     },
   },
-  cases: [
-    { name: 'One room', in: { n: 1, doors: [] } },
-    { name: 'Two rooms', in: { n: 2, doors: [[1, 0]] } },
-    { name: 'A row of rooms', in: { n: 5, doors: [[3, 1], [1, 0], [0, 4], [4, 2]] } },
-    { name: 'One hall in the middle', in: { n: 6, doors: [[5, 0], [5, 1], [5, 2], [5, 3], [5, 4]] } },
-    { name: 'The start is one of several branches', in: { n: 5, doors: [[0, 1], [0, 2], [1, 3], [3, 0], [2, 4], [4, 0]] } },
-    { name: 'The start has many doors into one circle', in: { n: 5, doors: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [2, 3], [3, 4]] } },
-    { name: 'Two circles that touch in one room', in: { n: 6, doors: [[0, 1], [1, 3], [3, 0], [3, 2], [2, 5], [5, 3], [4, 5], [2, 4]] } },
-    { name: 'Two museums', in: { n: 8, doors: [[0, 2], [2, 4], [4, 0], [4, 6], [1, 3], [3, 5], [5, 7], [7, 3]] } },
-    { name: 'Two halves with one door between them', in: { n: 6, doors: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3]] } },
-    { name: 'Two parts without a door between them', in: { n: 6, doors: [[0, 1], [1, 2], [3, 4], [4, 5]] } },
+  hidden: [
+    { name: 'One room', in: { n: 1, doors: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'Two rooms', in: { n: 2, doors: [[1, 0]] }, breaks: 'Code that has no rule of its own for the start.', catches: ['Has no rule of its own for the start'] },
+    { name: 'A row of rooms', in: { n: 5, doors: [[3, 1], [1, 0], [0, 4], [4, 2]] }, breaks: 'Code that takes all rooms with three doors or more.', catches: ['Takes all rooms with three doors or more'] },
+    { name: 'One hall in the middle', in: { n: 6, doors: [[5, 0], [5, 1], [5, 2], [5, 3], [5, 4]] }, breaks: 'Code that has no rule of its own for the start.', catches: ['Has no rule of its own for the start'] },
+    { name: 'The start is one of several branches', in: { n: 5, doors: [[0, 1], [0, 2], [1, 3], [3, 0], [2, 4], [4, 0]] }, breaks: 'Code that takes only the ends of doors that have no detour.', catches: ['Takes only the ends of doors that have no detour'] },
+    { name: 'The start has many doors into one circle', in: { n: 5, doors: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [2, 3], [3, 4]] }, breaks: 'Code that takes all rooms with three doors or more, or that has no rule of its own for the start.', catches: ['Takes all rooms with three doors or more', 'Has no rule of its own for the start'] },
+    { name: 'Two circles that touch in one room', in: { n: 6, doors: [[0, 1], [1, 3], [3, 0], [3, 2], [2, 5], [5, 3], [4, 5], [2, 4]] }, breaks: 'Code that asks for a low that is larger than the number, or that takes only the ends of doors that have no detour.', catches: ['Takes all rooms with three doors or more', 'Takes only the ends of doors that have no detour', 'Has no rule of its own for the start', 'Asks for a low that is larger than the number'] },
+    { name: 'Two museums', in: { n: 8, doors: [[0, 2], [2, 4], [4, 0], [4, 6], [1, 3], [3, 5], [5, 7], [7, 3]] }, breaks: 'Code that asks for a low that is larger than the number, or that has no rule of its own for the start.', catches: ['Has no rule of its own for the start', 'Asks for a low that is larger than the number'] },
+    { name: 'Two halves with one door between them', in: { n: 6, doors: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3]] }, breaks: 'Code that asks for a low that is larger than the number, or that has no rule of its own for the start.', catches: ['Has no rule of its own for the start', 'Asks for a low that is larger than the number'] },
+    { name: 'Two parts without a door between them', in: { n: 6, doors: [[0, 1], [1, 2], [3, 4], [4, 5]] }, breaks: 'A walk that only begins in room 0 and never sees the other part of the museum.', catches: ['Takes all rooms with three doors or more', 'Has no rule of its own for the start'] },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Ways that are right but too slow. “Close each room and look around” runs out of time here.', catches: ['close-each-room', 'Takes all rooms with three doors or more', 'Has no rule of its own for the start', 'Asks for a low that is larger than the number'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Close each room and look around” runs out of time here in JavaScript and Python.', catches: ['close-each-room: js, python', 'Takes all rooms with three doors or more', 'Has no rule of its own for the start', 'Asks for a low that is larger than the number'], near: ['close-each-room: java, cpp'] },
   ],
-  large: [500, 10000],
   random(r, n) {
     if (n) {
       // Circles of all sizes that touch in one room or are joined by a door
