@@ -102,7 +102,9 @@
   [data-tight] .alg-say { padding-top: 9px; font-size: 1rem; line-height: 1.4; }
   /* A drawing that is too high even so: the sentence stays with the buttons, and the drawing passes above them. */
   .alg-below > .alg-controls { margin-top: 0; }
-  [data-sheet] .alg-say { position: sticky; bottom: calc(var(--dock, 0px) + 48px + 2 * var(--air) + env(safe-area-inset-bottom, 0px)); z-index: 2; margin-inline: 0; padding: 10px var(--pad) 4px; border-top: 1px solid var(--line); margin-top: -1px; background: rgb(var(--surface-1-c)); }
+  [data-sheet] .alg-words { display: contents; } /* it would hold the sentence below the drawing */
+  [data-sheet] .alg-words > * { margin-inline: var(--pad); }
+  [data-sheet] .alg-words > .alg-say { position: sticky; bottom: calc(var(--dock, 0px) + 48px + 2 * var(--air) + env(safe-area-inset-bottom, 0px)); z-index: 2; margin-inline: 0; padding: 10px var(--pad) 4px; border-top: 1px solid var(--line); margin-top: -1px; background: rgb(var(--surface-1-c)); }
 }
 @container (max-width: 519px) { /* where the count has no room beside the slider it stands over it */
   .alg-below > .alg-controls { flex-wrap: nowrap; }

@@ -127,7 +127,7 @@ export function arrange(parts, { wide, high, bar, narrow, say, chips, tones, fil
   const legend = tones.length ? (close ? 5 : 13) + wrap(tones.map((n) => n * 7.7 + 21), across, 18) * (close ? 25 : 28) : 0, free = high - bar - 2 * pad - text - (foot || place.bar) + look.under - 8 // the last view has nothing under it
   // What is there besides, and what it costs to go without.
   const over = narrow
-    ? [[free - values, 0], [Math.min(free, free + bar - values), 2], [free + bar, 8.5], [free + bar + pad + 6, 9.5]].map(([room, cost]) => ({ room, cost, low: true }))
+    ? [[free - values, 0], [Math.min(free, free + bar - values - 8), 2], [free + bar, 10.5], [free + bar + pad + 6, 11.5]].map(([room, cost]) => ({ room, cost, low: true }))
     : [{ room: free - values - legend, cost: 0, low: false }, ...(fill ? [{ room: free - values, cost: 9, low: true }] : [{ room: free - values, cost: 1, low: true }, { room: free, cost: 5, low: true }])]
   const slim = wide - Math.max(WORDS, wide * SHARE) - 25, side = !narrow && wide >= 600 && { room: high - bar - 28 - foot, cost: 4, side: true }
   const tries = fill ? LARGE.map((k) => ({ ...over[0], k, width: across, look, cost: -k })) : []
