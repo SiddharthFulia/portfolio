@@ -634,10 +634,10 @@ export default {
       await page.getByLabel('Find an icon').focus(); await page.keyboard.press('Tab'); assert.equal(await here(), 'sailboat'); await page.keyboard.press('ArrowRight'); assert.equal(await here(), 'heart'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp'); assert.equal(await here(), 'heart')
       await page.keyboard.press('Enter'); await page.locator('.ds-iconbig').getByText('heart', { exact: true }).waitFor(); await page.keyboard.press('Tab'); assert.match(await page.evaluate(() => document.activeElement.textContent), /Show more/)
     } },
-    { do: async (page) => { // the first icons are there before the others have come, and nothing moves when they do
-      let go; const wait = new Promise((r) => { go = r }); await page.route(/assets\/.*\.js/, async (r) => { const size = Number((await r.fetch().catch(() => null))?.headers()['content-length'] ?? 0); if (size > 300000) await wait; await r.continue() })
-      await page.reload(); await page.locator('.ds-iconwall button').first().waitFor(); const place = () => page.evaluate(() => ['.ds-iconwall', '.ds-code', '.ds-tools'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top + scrollY))), was = await place()
-      assert.ok(await page.locator('.ds-iconwall button').count() >= 48); assert.match(await code(page, 'SVG'), /<path/); go(); await page.getByRole('button', { name: /Show more of 1,/ }).waitFor(); assert.deepEqual(await place(), was)
+    { do: async (page) => { // the first icons are there before the others have come, and nothing moves when they do. The file with all of them is known by an icon the site uses nowhere else, its size says nothing: files of the site itself are as large
+      let go, held = 0; const wait = new Promise((r) => { go = r }); await page.route(/assets\/.*\.js/, async (r) => { const js = await r.fetch().then((a) => a.text(), () => ''); if (js.includes('"axis-3d"')) { held++; await wait } await r.continue() })
+      await page.reload({ waitUntil: 'domcontentloaded' }); await page.locator('.ds-iconwall button').first().waitFor(); await page.getByRole('button', { name: 'The others are coming' }).waitFor(); const place = () => page.evaluate(() => ['.ds-iconwall', '.ds-code', '.ds-tools'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top + scrollY))), was = await place()
+      assert.ok(await page.locator('.ds-iconwall button').count() >= 48); assert.match(await code(page, 'SVG'), /<path/); assert.equal(held, 1, 'the file with all icons is still on its way'); go(); await page.getByRole('button', { name: /Show more of 1,/ }).waitFor(); assert.deepEqual(await place(), was)
     } },
     { do: async (page, help) => { // found by what it means
       await page.getByRole('button', { name: /Show more of 1,/ }).waitFor()

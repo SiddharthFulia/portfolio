@@ -570,7 +570,7 @@ export default {
     { do: async (page, help) => {
       await page.getByRole("button", { name: "One beat faster" }).click(); help.assert((await page.locator(".ma-bpm b").innerText()) === "101", "one faster");
       await page.getByRole("radio", { name: "3", exact: true }).click(); help.assert((await page.locator(".ma-beats li").count()) === 3, "three beats");
-      await page.getByRole("button", { name: "Start" }).click(); await page.waitForFunction(() => document.querySelector(".ma-beats li[data-on]"), null, { timeout: 5000 }); await page.getByRole("button", { name: "Stop" }).click();
+      await page.getByRole("button", { name: "Start", exact: true }).click(); await page.waitForFunction(() => document.querySelector(".ma-beats li[data-on]"), null, { timeout: 5000 }); await page.getByRole("button", { name: "Stop" }).click();
       await page.waitForTimeout(200); help.assert((await page.locator(".ma-beats li[data-on]").count()) === 0, "it stops");
       const tap = page.getByRole("button", { name: /Tap the tempo/ }); for (let i = 0; i < 6; i++) { await tap.click(); await page.waitForTimeout(460); }
       const bpm = Number(await page.locator(".ma-bpm b").innerText()); help.assert(bpm > 95 && bpm < 131, `taps half a second apart are ${bpm} beats a minute`);

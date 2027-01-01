@@ -261,7 +261,7 @@ const CASES = {
   ],
   "find-equal-files": [
     { files: ["photo.jpg", "notes.txt", "photo.jpg"], check: (out) => /1 copy/.test(out.text) },
-    { do: async (page, { assert: is, save, zip }) => { await put(page, ["a.txt", "same"], ["b.txt", "same"], ["c.txt", "else"], ["d.txt", "diff"]); await page.getByText("1 copy").waitFor(); await page.getByText("A ZIP without the copies").click(); const out = await save(page.locator(".tl-result-line").getByRole("button", { name: "Download" })); is.deepEqual(Object.keys(await zip(out.bytes)).sort(), ["a.txt", "c.txt", "d.txt"]); } },
+    { do: async (page, { assert: is, save, zip }) => { await put(page, ["a.txt", "same"], ["b.txt", "same"], ["c.txt", "else"], ["d.txt", "diff"]); await page.getByText("1 copy").waitFor(); await page.locator(".tl-fields").getByText("A ZIP without the copies").click(); const out = await save(page.locator(".tl-result-line").getByRole("button", { name: "Download" })); is.deepEqual(Object.keys(await zip(out.bytes)).sort(), ["a.txt", "c.txt", "d.txt"]); } },
   ],
   "zip-files": [
     { files: ["photo.jpg", "notes.txt", "photo.jpg"], with: { name: "my:files.zip" }, check: async (out, { zip, file }) => { assert.equal(out[0].name, "my-files.zip"); const z = await zip(out[0].bytes); assert.equal(Object.keys(z).length, 3); const { buffer, name } = file("notes.txt"); assert.ok(Buffer.from(z[name]).equals(buffer)); } },
