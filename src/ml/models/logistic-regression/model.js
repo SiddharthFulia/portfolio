@@ -185,7 +185,7 @@ function newtonEnd(Z, y, n, d, one, lambda) {
 // Newton needs only sums over the rows. Each pass adds up the slope and the curvature, and its last piece takes the step. The next pass tells
 // whether the loss fell; if it did not, half of the step is taken back. The other two ways take a step with every batch.
 const TABLES = 250000;                                                                                  // most numbers in the curvature tables: a pause has to stay small
-const count = (n) => n.toLocaleString('en');
+const count = (n) => n.toLocaleString('en'), rowsOf = (n) => `${count(n)} ${n === 1 ? 'row' : 'rows'}`;
 const partOf = (s, A, g) => A.subarray(g * (s.d + 1), (g + 1) * (s.d + 1));
 const priceOf = (s, g) => { let sum = 0; for (let j = 0; j < s.d; j++) sum += partOf(s, s.T, g)[j] ** 2; return (s.lambda / 2) * sum; };
 
@@ -215,6 +215,7 @@ function jump(s) {
   let back = 0;
   for (let g = 0; g < s.parts; g++) {
     const T = partOf(s, s.T, g), good = partOf(s, s.good, g), grad = partOf(s, s.G, g), hess = s.H.subarray(g * c * c, (g + 1) * c * c), loss = s.J[g] / s.n + priceOf(s, g);
+    const first = s.low[g] === Infinity;
     s.sure[g] = 0;
     if (!(loss <= s.low[g] + 1e-12 * (1 + loss))) { back++; for (let j = 0; j < c; j++) T[j] = (T[j] + good[j]) / 2; continue; }
     s.low[g] = loss; good.set(T);
@@ -224,14 +225,28 @@ function jump(s) {
     const dir = solveSpd(hess, grad, c);
     if (!dir.every(Number.isFinite)) continue;
     for (let j = 0; j < c; j++) T[j] -= dir[j];
-    s.sure[g] = dot(grad, dir) / 2 <= 0.05 * loss ? 1 : 0;                                              // so short a step needs no pass that checks it
+    // These steps need no pass that checks them: a short one, and the first. It starts at weights of 0, where p(1 − p) is 1/4, the greatest there is. So nowhere
+    // is the loss bent more than the step assumes, and it can't grow.
+    s.sure[g] = first || dot(grad, dir) / 2 <= 0.05 * loss ? 1 : 0;
   }
   s.G.fill(0); s.H.fill(0); s.J.fill(0); s.n = 0;
   return back;
 }
-/** Steps with every batch of these rows. → { loss, slope, rate, lost }; lost: the steps were too long, and the best weights are back. */
+/** What is kept when no more passes come: a last step only if it is sure, or if the rows seen since then say that the loss fell. → how many classes go back to their best weights. */
+function settle(s) {
+  let old = 0;
+  for (let g = 0; g < s.parts; g++) if (!s.sure[g] && !(s.n && s.J[g] / s.n + priceOf(s, g) <= s.low[g])) { partOf(s, s.T, g).set(partOf(s, s.good, g)); old++; }
+  return old;
+}
+/**
+ * Steps with every batch of these rows. → { loss, slope, rate, lost }; lost: the steps were too long, and the best weights are back. One piece can be much harder
+ * than another, when a class stands in one part of the file for example. So the loss on the way is compared with the one that the old weights have on the same rows.
+ */
 function walk(s, Z, y, n, at, steps, rng) {
   const { T, v, d, parts } = s, m = T.length, G = new Float64Array(m), sum = new Float64Array(m), order = rng.order(n), first = s.slow * schedules.cosine(at, steps, s.rate);
+  const few = order.subarray(0, Math.min(n, 2000)), worth = (A) => { let sum = 0; for (let g = 0; g < parts; g++) sum += lossAt(Z, y, n, d, s.ones[g], s.lambda, partOf(s, A, g), partOf(s, G, g), { rows: few }) / parts; return sum; };
+  const here = worth(T), best = worth(s.good), least = Math.min(here, best);
+  if (here < best) s.good.set(T);
   let total = 0, batch = 0, lost = false;
   for (let from = 0; from < n && !lost; from += s.size) {
     const rows = order.subarray(from, Math.min(n, from + s.size)), rate = s.slow * schedules.cosine(Math.min(steps, at + from / n), steps, s.rate);
@@ -242,9 +257,8 @@ function walk(s, Z, y, n, at, steps, rng) {
     for (let i = 0; i < m; i++) { sum[i] += G[i]; v[i] = s.beta * v[i] + G[i]; T[i] -= rate * v[i]; }
   }
   const loss = total / n;
-  lost ||= loss > 2 * s.low[0] + 0.1 || !T.every(Number.isFinite);
-  if (lost) { T.set(s.good); v.fill(0); s.slow /= 2; return { loss: s.low[0], slope: s.slope, rate: first, lost }; }
-  if (loss < s.low[0]) { s.low[0] = loss; s.good.set(T); }
+  lost ||= loss > 2 * least + 0.1 || !T.every(Number.isFinite);
+  if (lost) { T.set(s.good); v.fill(0); s.slow /= 2; return { loss: least, slope: s.slope, rate: first, lost }; }
   return { loss, slope: Math.sqrt(dot(sum, sum)) / batch, rate: first, lost };
 }
 function pictures(s, rows) {
@@ -269,7 +283,7 @@ const stream = {
       mean: on ? Float64Array.from(stats.mean) : new Float64Array(d), scale: on ? Float64Array.from(stats.scale, (v) => (v > 0 ? v : 1)) : new Float64Array(d).fill(1),
       T: new Float64Array(m), good: new Float64Array(m), loss: Math.LN2, slope: 0,
       ...(sums ? { n: 0, J: new Float64Array(parts), G: new Float64Array(m), H: new Float64Array(parts * c * c), low: new Float64Array(parts).fill(Infinity), sure: new Uint8Array(parts) }
-        : { t: 0, v: new Float64Array(m), low: Float64Array.of(Math.LN2), slow: 1, rate: params.rate, size: params.size, beta: way === 'descent' ? 0 : params.beta }),
+        : { t: 0, v: new Float64Array(m), slow: 1, rate: params.rate, size: params.size, beta: way === 'descent' ? 0 : params.beta }),
     };
   },
   first: (s, { rows, sample }) => ({
@@ -282,19 +296,22 @@ const stream = {
     let right = 0, text = 'All rows of this part are held back for the test, so there is nothing new to learn from.', more = { eq: sums ? 'slope' : 'step' };
     if (look && n) { const told = predict(plain(s.T, s, d, s.parts), X, n); for (let i = 0; i < n; i++) if (told[i] === y[i]) right++; }
     if (sums) {
-      if (n) { addUp(s, Z, y, n); text = `Pass ${pass + 1} of ${passes}: ${count(s.n)} rows have added their errors and their curvature. The weights wait for the end of the pass.`; }
+      if (n) { addUp(s, Z, y, n); text = `Pass ${pass + 1} of ${passes}: ${rowsOf(s.n)} ${s.n === 1 ? 'has added its error and its' : 'have added their errors and their'} curvature. The weights wait for the end of the pass.`; }
       if (s.n) Object.assign(s, soFar(s));
       if (last && s.n) {
-        const rows = s.n, back = jump(s);
+        const rows = s.n, back = jump(s), old = step === steps - 1 ? settle(s) : 0;
+        if (old) s.loss = s.low.reduce((a, v) => a + v, 0) / s.parts;                                    // that of the weights that are kept
         more = { eq: 'newton' };
-        text = `All ${count(rows)} rows are added up. The loss is ${say(s.loss)}, the slope ${say(s.slope)}. ${back === s.parts ? 'The loss grew, so half of the last step is taken back.' : 'Now all weights take one step at once.'}`;
+        text = `All ${count(rows)} rows are added up. The loss is ${say(s.loss)}, the slope ${say(s.slope)}. ${old === s.parts ? 'No pass is left to check another long step, so the best weights so far are kept.'
+          : old ? `No pass is left to check long steps, so ${old} of ${s.parts} classes ${old === 1 ? 'keeps its' : 'keep their'} best weights.` : back === s.parts ? 'The loss grew, so half of the last step is taken back.'
+            : back ? `The loss grew in ${back === 1 ? '1 class: half of its' : `${back} classes: half of their`} step is taken back. The others take a new one.` : 'Now all weights take one step at once.'}`;
       }
     } else if (n) {
       const now = walk(s, Z, y, n, step, steps, rng);
       s.loss = now.loss; s.slope = now.slope;
       more = s.beta ? { eq: 'momentum', put: { '\\eta_t': say(now.rate) } } : { eq: 'step', put: { eta: say(now.rate) } };
       text = now.lost ? 'The steps were too long, and the loss grew. The best weights so far are back, and the steps are half as long from here on.'
-        : `${count(n)} more rows, ${count(s.t)} ${s.t === 1 ? 'step' : 'steps'} so far. Before they were learned, ${say((100 * right) / n)} % of them got their true class.`;
+        : `${count(n)} more ${n === 1 ? 'row' : 'rows'}, ${count(s.t)} ${s.t === 1 ? 'step' : 'steps'} so far. Before ${n === 1 ? 'it was' : 'they were'} learned, ${n === 1 ? `it got ${right ? 'its true' : 'the wrong'} class` : `${say((100 * right) / n)} % of them got their true class`}.`;
     }
     const values = { loss: s.loss, slope: s.slope };
     if (!look) return { phase, values };
@@ -302,11 +319,10 @@ const stream = {
     if (!s.paint && n) { const few = someRows(n, 2000); rows = { X: new Float64Array(few.length * d), y: Float64Array.from(few, (i) => y[i]), n: few.length }; few.forEach((i, k) => rows.X.set(X.subarray(i * d, i * d + d), k * d)); }
     return { phase, values, say: text, ...more, ...(s.paint || rows ? { views: pictures(s, rows) } : {}) };
   },
-  /** Newton's last step is taken only if it is short, or if the rows seen since then say that the loss fell. */
   end(s) {
-    const T = Float64Array.from(s.T);
-    if (s.sums) for (let g = 0; g < s.parts; g++) if (!s.sure[g] && !(s.n && s.J[g] / s.n + priceOf(s, g) <= s.low[g])) partOf(s, T, g).set(partOf(s, s.good, g));
-    return plain(T, s, s.d, s.parts);
+    if (s.sums && s.n && s.low[0] === Infinity) jump(s);                                                // stopped in the first pass: the step that the rows so far ask for
+    if (s.sums) settle(s);
+    return plain(s.T, s, s.d, s.parts);
   },
   keep: ({ paint, goal, ...rest }) => rest,
   back: (kept) => kept,
