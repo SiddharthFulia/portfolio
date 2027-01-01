@@ -72,6 +72,8 @@ export default {
     { name: 'All below zero', in: { a: [-9, -8, -3, -4], b: [-5, -6, -1, -1] } },
     { name: 'All of a large lawn, and half of it', in: { a: [-700, -700, 700, 700], b: [0, -700, 700, 700] } },
     { name: 'In two corners of a large lawn', in: { a: [-700, -700, -1, -1], b: [1, 1, 700, 700] } },
+    { name: 'The largest numbers', in: { a: [29999998, 29999998, 30000000, 30000000], b: [29999997, 29999997, 29999999, 29999999] } },
+    { name: 'The smallest numbers', in: { a: [-29999999, -29999999, -29999997, -29999997], b: [-30000000, -30000000, -29999998, -29999998] } },
   ],
   large: [1000, 30000000],
   random(r, n) {

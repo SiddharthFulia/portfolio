@@ -94,6 +94,7 @@ export default {
     { name: 'One step inwards in the largest hall', in: { corners: [[-10000000, -10000000], [10000000, -10000000], [10000000, 10000000], [1, 9999999], [-10000000, 10000000]] } },
     { name: 'A large hall with slanted walls', in: { corners: [[-10000000, -10000000], [9000000, -9500000], [10000000, 10000000], [-8000000, 9000000]] } },
     { name: 'With the clock, a straight corner first', in: { corners: [[-9, -5], [-9, -2], [-2, -2], [-6, -5], [-2, -8], [-9, -8]] } },
+    { name: 'A square, with the clock', in: { corners: [[0, 0], [0, 5], [5, 5], [5, 0]] } },
   ],
   large: [1000, 10000],
   random(r, n) {

@@ -78,6 +78,7 @@ export default {
     { name: 'Just before and just after six', in: { centre: [2, 9], ships: [[1, 0], [2, 1], [3, 0], [2, 7]] } },
     { name: 'Two directions that hardly differ', in: { centre: [-10000, -10000], ships: [[9999, 9998], [10000, 9999], [9998, 9997]] } },
     { name: 'Two ships at the same place', in: { centre: [1, 1], ships: [[4, 0], [0, 3], [4, 0], [1, 5]] } },
+    { name: 'The centre in the far corner', in: { centre: [10000, 10000], ships: [[9999, 10000], [10000, 9999]] } },
   ],
   large: [1000, 20000],
   random(r, n) {

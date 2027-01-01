@@ -77,6 +77,7 @@ export default {
     { name: 'Below zero', in: { a: [-6, -1], b: [-2, -7], points: [[-4, -4], [-7, -4], [-1, -4], [0, -10]] } },
     { name: 'A height that is not whole', in: { a: [0, 0], b: [7, -5], points: [[3, -2], [3, -3], [4, -3], [4, -2], [-3, 2], [-3, 3]] } },
     { name: 'One step beside a very long line', in: { a: [-30000000, -30000000], b: [30000000, 29999999], points: [[0, 0], [0, -1], [29999999, 29999998], [29999999, 29999999]] } },
+    { name: 'A single house, far away', in: { a: [0, 0], b: [0, 1], points: [[-30000000, -30000000]] } },
   ],
   large: [1000, 50000],
   random(r, n) {

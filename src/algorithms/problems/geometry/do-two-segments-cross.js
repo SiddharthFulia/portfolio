@@ -72,6 +72,7 @@ export default {
     { name: 'Corner to corner, both ways', in: { a: [-30000000, -30000000], b: [30000000, 30000000], c: [-30000000, 30000000], d: [30000000, -30000000] } },
     { name: 'A hair short, over the whole width', in: { a: [-30000000, -30000000], b: [30000000, 29999999], c: [0, 0], d: [-30000000, 30000000] } },
     { name: 'A touch, with a slope of 4 to 5', in: { a: [0, 6], b: [9, 6], c: [4, 6], d: [9, 2] } },
+    { name: 'Both drawn from the far end', in: { a: [30000000, 30000000], b: [-30000000, -30000000], c: [30000000, -30000000], d: [-30000000, 30000000] } },
   ],
   large: [1000, 30000000],
   // Half of the pipes begin on the line of the tunnel or one step beside it.

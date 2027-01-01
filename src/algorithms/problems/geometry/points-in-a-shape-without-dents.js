@@ -97,6 +97,7 @@ export default {
     { name: 'One drop beside a tiny roof', in: { corners: [[0, 0], [1, 0], [0, 1]], drops: [[1, 1]] } },
     { name: 'A flat triangle, drops below it', in: { corners: [[0, 1], [9, 1], [5, 3]], drops: [[5, 0], [5, 2], [4, 1], [4, 0]] } },
     { name: 'A long roof with corners at one end', in: { corners: [[0, 0], [9, 3], [9, 4], [8, 5], [1, 2]], drops: [[4, 1], [4, 2], [4, 4], [6, 4]] } },
+    { name: 'Far behind the first corner', in: { corners: [[0, 0], [5, 0], [0, 5]], drops: [[-10000000, -10000000]] } },
   ],
   large: [1000, 50000],
   random(r, n) {

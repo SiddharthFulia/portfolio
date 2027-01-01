@@ -76,6 +76,7 @@ export default {
     { name: 'The last two are reached together', in: { buoys: [[1, 1], [6, 2], [4, 6], [2, 5]], wave: [2, 1] } },
     { name: 'To the lower left', in: { buoys: [[2, 9], [9, 1], [3, 3], [1, 6]], wave: [-2, -3] } },
     { name: 'One step apart in the largest bay', in: { buoys: [[30000000, 29999999], [29999999, 30000000], [-30000000, 30000000]], wave: [29999999, 30000000] } },
+    { name: 'Straight down, with all its force', in: { buoys: [[0, 0], [0, 5]], wave: [0, -30000000] } },
   ],
   large: [1000, 50000],
   random(r, n) {

@@ -72,6 +72,8 @@ export default {
     { name: 'With the clock, below zero', in: { corners: [[-9, -9], [-5, -1], [-1, -8]], beans: [[-5, -5], [-9, -1], [-7, -5], [-3, -4]] } },
     { name: 'One step beside a long string', in: { corners: [[-10000000, -10000000], [10000000, 9999999], [-9999999, 10000000]], beans: [[0, 0], [0, -1], [1, 0], [-9999999, -9999999]] } },
     { name: 'Four kilometres wide', in: { corners: [[0, 0], [4000000, 1000000], [1000000, 3500000]], beans: [[2000000, 2000000], [3000000, 3000000], [2400000, 600000], [2400000, 599999], [100000, 350001]] } },
+    { name: 'A single bean, far outside', in: { corners: [[0, 0], [8, 0], [0, 8]], beans: [[10000000, 10000000]] } },
+    { name: 'A single bean at a far corner', in: { corners: [[-10000000, -10000000], [10000000, -10000000], [0, 10000000]], beans: [[-10000000, -10000000]] } },
   ],
   large: [1000, 50000],
   random(r, n) {

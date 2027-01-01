@@ -98,6 +98,7 @@ export default {
     { name: 'The largest garden', in: { corners: [[-10000000, -10000000], [10000000, -10000000], [10000000, 10000000]], animals: [[1, 0], [0, 0], [0, 1]] } },
     { name: 'One step beside a long slanted side', in: { corners: [[-10000000, -9999999], [10000000, 9999998], [10000000, 10000000], [-10000000, 10000000]], animals: [[0, 0], [0, -1], [9999999, 9999997]] } },
     { name: 'All of them on corners', in: { corners: [[0, 0], [6, 2], [3, 3], [2, 6]], animals: [[2, 6], [3, 3], [0, 0]] } },
+    { name: 'As far away as it can be', in: { corners: [[0, 0], [4, 0], [4, 4], [0, 4]], animals: [[-10000000, 10000000]] } },
   ],
   large: [1000, 100000],
   random(r, n) {
