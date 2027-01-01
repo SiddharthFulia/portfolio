@@ -140,6 +140,9 @@ svg[data-works] .mlf-fan { animation: mlf-turn 2.4s linear infinite; }
 .mlf-again[data-busy] { cursor: progress; }
 .mlf-again > span:nth-of-type(1) { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .mlf-again b { font-weight: 600; } .mlf-again .ml-num { font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
+.mlf-end { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; } .mlf-rest .mlf-end > p { margin: 0; flex: 1 1 320px; }
+.mlf-rest > span > .ant-btn { margin-inline-start: -15px; }
+@media (max-width: 559px) { .mlf-end > .mlf-acts { flex: 1 1 100%; } .mlf-rest > span > .ant-btn { width: 100%; margin: 0; } }
 .mlf-again-do { font-weight: 600; color: rgb(var(--accent-words-c)); }
 @media (min-width: 560px) and (max-width: 1179px) { .mlf-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 559px) { .mlf-river { height: 372px; } .mlf-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; } .mlf-numbers dd { font-size: 1rem; } .mlf-numbers i { display: block; font-size: 0.8125rem; line-height: 1.3; } }

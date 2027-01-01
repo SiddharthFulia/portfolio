@@ -42,7 +42,7 @@ function make(slug, ears) {
   let id = null, status = null, link = null, sender = null, model = null, over = false, gone = false, drawn = 0, known = -1
 
   const tell = (change) => { if (gone) return; status = change.status ?? status; ears.onRemote(change) }
-  const finish = (change = {}) => { over = true; sender?.stop(); sender = null; if (id) dropRun(id); tell({ status: 'over', position: null, ...change }) }
+  const finish = (change = {}) => { over = true; sender?.stop(); sender = null; if (id) dropRun(id); tell({ status: 'over', position: null, file: null, ...change }) }
   const fail = (error) => { if (gone || over) return; finish(); ears.onError(error) }
   const place = (e) => ({ position: e.position || null, inLine: e.inLine ?? null, estimateMs: e.estimateMs ?? null })
   const most = (run) => ({ memory: run?.memory ?? null, temperature: run?.temperature ?? null, ms: run?.ms ?? null })

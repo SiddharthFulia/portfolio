@@ -43,7 +43,7 @@ export async function startHere(job, ears, kept = null) {
   } else look().then(() => { if (!over && !gone) begin() }, (e) => { if (over || gone) return; over = true; tell({ status: 'over' }); ears.onError(e) })
 
   return {
-    stop() { over = true; run?.stop(); dropRun(id); tell({ status: 'over' }) },
+    stop() { over = true; run?.stop(); dropRun(id); tell({ status: 'over', file: null }) },
     /** What it has learned by now is kept already; the worker goes with the page. */
     end() { gone = true; run?.drop() },
     predict: (X, n, how) => run.predict(X, n, how),
