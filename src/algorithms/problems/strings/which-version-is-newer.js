@@ -17,7 +17,7 @@ export default {
 
   task: [
     'Two phones have the same app, but perhaps not the same version. `first` and `second` are the two version numbers. A version is made of whole numbers with dots in between, and the number furthest left counts most.',
-    'Return the version that is newer, exactly as it is written. If both stand for the same version, return `same`. Zeros in front of a number mean nothing, and a part that is not there counts as 0. So `1.05` and `1.5.0` are the same.',
+    'Return the version that is newer, exactly as it is written. If both stand for the same version, return `same`. Zeros in front of a number mean nothing, and a part that is not there counts as 0. So `3.12.08` and `3.12.8.0` are the same.',
   ],
   call: {
     name: 'newerVersion',
@@ -38,7 +38,7 @@ export default {
   },
   examples: [
     { in: { first: '4.0.9.1', second: '4.0.10' }, out: '4.0.10', why: '4 and 0 are equal. Then 10 is more than 9, and that decides. The 1 at the end of the first version is no longer looked at.' },
-    { in: { first: '1.05', second: '1.5.0' }, out: 'same', why: '05 is the number 5. The first version has no third part, so a 0 stands against the 0.' },
+    { in: { first: '3.12.08', second: '3.12.8.0' }, out: 'same', why: '08 is the number 8. The first version has no fourth part, so a 0 stands against the 0.' },
     { in: { first: '7.2', second: '7.2.0.1' }, out: '7.2.0.1', why: 'The first version goes on with 0 and 0. The fourth part is 0 against 1.' },
   ],
   limits: [
@@ -94,7 +94,7 @@ export default {
       time: 'O(n)', space: 'O(n)',
       cost: 'n stands for the letters of both versions. They are read once to cut them, and the two lists hold at most 100 numbers each.',
       idea: [
-        'Cut both texts at the dots and turn each part into a number. Then `05` becomes 5 by itself.',
+        'Cut both texts at the dots and turn each part into a number. Then `08` becomes 8 by itself.',
         'Now go along both lists at once. Where one list has ended, take a 0.',
         'The first place where the numbers differ decides. If there is none, the versions are the same.',
       ],
@@ -408,7 +408,7 @@ function newerVersion(first, second) {
   ],
   mistakes: [
     { title: 'Comparing text', text: 'Programming languages compare texts sign by sign, like a dictionary. There “4.0.9.1” comes after “4.0.10”, because the sign 9 comes after the sign 1. Turn each part into a number first.', wrong: 'Compares the two texts as a dictionary does', shows: { first: '4.0.9.1', second: '4.0.10' } },
-    { title: 'Cutting, but forgetting the numbers', text: 'After cutting at the dots the parts are still texts. “05” and “5” are then different, and “10” is smaller than “9”. One call that turns the part into a number is missing.', wrong: 'Cuts at the dots, but compares text', shows: { first: '1.05', second: '1.5' } },
+    { title: 'Cutting, but forgetting the numbers', text: 'After cutting at the dots the parts are still texts. “08” and “8” are then different, and “10” is smaller than “9”. One call that turns the part into a number is missing.', wrong: 'Cuts at the dots, but compares text', shows: { first: '12.08', second: '12.8' } },
     { title: 'Letting the length decide', text: 'More parts do not make a version newer. 5 and 5.0.0 are the same, and only a part above 0 makes a difference.', wrong: 'Takes the longer one when the rest is equal', shows: { first: '5', second: '5.0.0' } },
     { title: 'Ending with the shorter version', text: 'In 7.2 and 7.2.0.1 the difference comes only after the shorter one has ended. Walk along to the end of the longer one.', wrong: 'Stops where the shorter one ends', shows: { first: '7.2', second: '7.2.0.1' } },
   ],
