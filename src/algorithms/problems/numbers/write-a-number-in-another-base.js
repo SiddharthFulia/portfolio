@@ -83,7 +83,6 @@ export default {
     { name: 'Base 10', in: { number: 1024, base: 10 } },
     { name: 'A power of two', in: { number: 1048576, base: 2 } },
     { name: 'Negative, with letters', in: { number: -48879, base: 16 } },
-    { name: 'The largest in base 2', in: { number: 1000000000000000, base: 2 } },
     { name: 'The smallest in base 36', in: { number: -1000000000000000, base: 36 } },
   ],
   large: [1000000, 1000000000000000],

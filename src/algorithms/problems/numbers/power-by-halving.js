@@ -61,6 +61,7 @@ export default {
     { name: 'Exponent 63, all bits set', in: { a: 3, n: 63, m: 1000 } },
     { name: 'A square of 18 digits', in: { a: 999999999, n: 3, m: 90000000 } },
     { name: 'The largest product of two rests', in: { a: 89999999, n: 2, m: 90000000 } },
+    { name: 'Nothing to multiply and m is 1', in: { a: 1000000000, n: 0, m: 1 } },
   ],
   large: [1000, 1000000000000, 1000000000000000],
   random: (r, n) => (n ? { a: r.int(1, 1000000000), n: r.int(Math.floor(n / 2), n), m: r.int(80000000, 90000000) } : { a: r.int(0, 20), n: r.int(0, 20), m: r.int(1, 40) }),
