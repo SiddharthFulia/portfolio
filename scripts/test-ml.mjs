@@ -572,6 +572,20 @@ async function core() {
     const again = await wait((m) => m.ask === 4);
     ok(heard.some((m) => m.type === 'frames') && one.answer?.length === 2 && one.answer[1].text === '13' && JSON.stringify(one.answer) === JSON.stringify(again.answer) && none.type === 'error', `worker: ${JSON.stringify([one, again, none])}`);
   }
+  { // a stop in the worker while the code of the model is still on its way, which takes seconds on a slow line: also for a model that says two things before it ends
+    const { serve } = await load('src/ml/core/worker.js'), walk = (closing) => ({ slug: 'x', needs: null, params: [], split: 'none', predict: () => null, save: () => null, * train() {
+      let i = 0; for (; i < 40; i++) if (yield { phase: 'a', step: i, of: 40, values: {} }) break;
+      for (let k = 0; k < closing; k++) yield { phase: 'done', step: i, of: 40, values: {}, say: 'It ended early.' };
+      return { at: i };
+    } });
+    const end = (closing, act) => new Promise((done) => {
+      let open, frames = 0; const kind = act === 'none' ? [] : [{ type: act, id: 1 }], port = { postMessage(m) { if (m.type === 'frames') frames += m.frames.length; else done(m.type === 'error' ? `error: ${m.message}` : [m.result.stopped, m.result.steps, frames, m.result.words].join(' ')); } };
+      serve(port, () => new Promise((yes) => { open = () => yes(walk(closing)); }));
+      port.onmessage({ data: { type: 'start', id: 1, slug: 'x', options: {} } }); for (const data of kind) port.onmessage({ data }); open(); setTimeout(() => done('nothing came'), 400);
+    });
+    const got = [await end(1, 'stop'), await end(2, 'stop'), await end(1, 'none'), await end(1, 'drop')].join(' | ');
+    ok(got === 'user 0 2 It ended early. | user 0 3 It ended early. |  40 41  | nothing came', `a stop before the model is there (stopped, steps, frames, words): ${got}`);
+  }
   { // what a run says that was ended early: only a sentence that came after the end was asked for
     const R = await load('src/ml/core/run.js'), plain = { slug: 'x', needs: null, params: [], split: 'none', predict: () => null, save: () => null }, walk = (close) => ({ ...plain, * train() { for (let i = 0; i < 9; i++) if (yield { phase: 'a', step: i, of: 9, values: {}, say: `Step ${i}.` }) break; if (close) yield { phase: 'done', step: 9, of: 9, values: {}, say: 'It ended early.' }; return 1; } });
     const end = async (close, at) => { const run = R.runModel(walk(close)); let k = 0; for await (const _ of run) if (++k === at) run.stop(); const { stopped, words } = await run.result; return `${stopped} ${words}`; };

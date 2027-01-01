@@ -160,7 +160,7 @@ export function runModel(model, { data = null, params = {}, way = null, seed = 1
     for (;;) {
       const ending = why !== null, { done, value } = walk.next(ending);
       if (done) { state = value; break; }
-      if (why !== null && ++asked > 2) { walk.return(); break; }       // it was asked to end and goes on: then without a state
+      if (why !== null && count && ++asked > 2) { walk.return(); break; }       // it was asked to end and goes on: then without a state. The first frame does not count, a generator can't be told anything before it
       count++; steps = value.step; if (value.values) values = value.values;
       if (ending && value.say) words = value.say;                       // what the model says about its early end
       const now = clock();

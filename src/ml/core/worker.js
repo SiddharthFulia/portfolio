@@ -28,10 +28,10 @@ async function answers({ model, state, params }, id, values, seed) {
 }
 
 export function serve(port, load = loadModel) {
-  const runs = new Map();                    // id → { model, run, state }
+  const runs = new Map();                    // id → { model, run, state, ended: a stop came before there was a run }
   const handle = async (m) => {
     const entry = runs.get(m.id);
-    if (m.type === 'stop') return entry?.run?.stop();
+    if (m.type === 'stop') { if (entry && !entry.run) entry.ended = true; return entry?.run?.stop(); }      // the code of the model may still be on its way
     if (m.type === 'drop') { entry?.run?.stop(); return runs.delete(m.id); }
     if (m.type === 'load') { const model = await load(m.slug); runs.set(m.id, { model, state: model.load(m.saved), params: cleanParams(model, m.params) }); return port.postMessage({ type: 'result', id: m.id, result: null }); }
     if (m.type === 'predict') {
@@ -65,6 +65,7 @@ export function serve(port, load = loadModel) {
     mine.model = await load(m.slug);
     if (runs.get(m.id) !== mine) return undefined;
     mine.run = runModel(mine.model, m.options);
+    if (mine.ended) mine.run.stop();
     let pack = [], sent = 0;
     const flush = () => { if (pack.length) port.postMessage({ type: 'frames', id: m.id, frames: pack }); pack = []; sent = performance.now(); };
     for await (const frame of mine.run) { pack.push(frame); if (performance.now() - sent > 16) flush(); }
