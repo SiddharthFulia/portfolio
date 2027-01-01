@@ -23,7 +23,7 @@ const bothSides = (n) => [...range(1, n + 1).filter((x) => x > 1 && x % 2).rever
 export default {
   rank: 2016,
   title: 'Stretches that hold exactly 1 to their length',
-  also: ['count subpermutations', 'subarrays that are permutations', 'permutation subarrays from 1 to m'],
+  also: ['subarrays that form a permutation', 'subarrays that are permutations', 'permutation subarrays from 1 to m'],
   level: 'very hard',
   sections: ['arrays'],
   parts: { hashing: 'random-fingerprints' },
@@ -43,8 +43,8 @@ export default {
     valid: ({ pages }) => (pages.some((page) => page > pages.length) ? `With ${pages.length} pages in the row no number can be larger than ${pages.length}.` : undefined),
   },
   examples: [
-    { in: { pages: [3, 4, 2, 1, 5, 4, 5, 1] }, out: 5, why: 'The stretches are 1 and 1, then 2 1, then 3 4 2 1, and with the page behind it 3 4 2 1 5. The pages 4 2 1 are not complete, the 3 is missing.' },
-    { in: { pages: [2, 2, 5, 1, 5] }, out: 1, why: 'Only the single 1. All five pages add up to 15, just as 1 to 5 do, but 2 and 5 come twice.' },
+    { in: { pages: [3, 4, 2, 1, 5, 4, 5] }, out: 4, why: 'The stretches are the single 1, then 2 1, then 3 4 2 1, and with the page behind it 3 4 2 1 5. The pages 4 2 1 are not complete, the 3 is missing.' },
+    { in: { pages: [1, 6, 5, 1, 2, 6] }, out: 3, why: 'Each 1 alone, and the pair 1 2. All six pages add up to 21, just as 1 to 6 do, but 1 and 6 come twice.' },
   ],
   limits: [
     { is: '1 to 200,000 pages in the row', so: 'There are 20 billion stretches. Even looking at each one for a moment takes too long.' },
@@ -59,12 +59,12 @@ export default {
     views: { pages: { type: 'row', label: 'pages' } },
     *steps({ pages }) {
       const draw = (say, tone = {}, span = {}) => ({ say, pages: { cells: pages, tone, span } })
-      yield draw('Eight pages in a row. Which neighbours make a complete booklet?')
+      yield draw('Seven pages in a row. Which neighbours make a complete booklet?')
       yield draw('Two pages, and they are 2 and 1. That is complete, the order does not matter.', { good: [2, 3] }, { booklet: [2, 3] })
       yield draw('Three pages, but 4, 2 and 1. The 3 is missing, so this is not complete.', { bad: [1] }, { 'not one': [1, 3] })
       yield draw('With the 3 in front there are four pages, 1 to 4. Complete.', { good: range(0, 4) }, { booklet: [0, 3] })
       yield draw('The page behind is the 5. So 1 to 5 are there, and that counts again.', { good: range(0, 5) }, { booklet: [0, 4] })
-      yield draw('Each single 1 is a booklet of one page. Together that makes 5.', { good: [3, 7] })
+      yield draw('The 1 alone is a booklet of one page too. Together that makes 4.', { good: [3] })
     },
   },
   hidden: [
@@ -105,7 +105,7 @@ export default {
       views: { pages: { type: 'row', label: 'pages' }, seen: { type: 'set', label: 'numbers since the start' } },
       *steps({ pages }) {
         let booklets = 0
-        yield { at: 'begin', say: 'Try each place as the start of a booklet.', vars: { booklets }, pages: { cells: pages }, seen: { cells: [] } }
+        yield { at: 'begin', say: 'Try each place as the start of a booklet. The places count from 0.', vars: { booklets }, pages: { cells: pages }, seen: { cells: [] } }
         for (const left of range(0, pages.length)) {
           const seen = [], ends = []
           let r = left
@@ -214,7 +214,7 @@ int completeBooklets(const vector<int>& pages) {
         for (const row of [pages, [...pages].reverse()]) {
           const totals = sum(row), turned = row !== pages
           let largest = 0
-          yield { at: turned ? 'turn' : 'begin', say: turned ? 'Turn the row around. Now the booklets show up whose largest page was in front of the 1.' : 'Running totals of the random numbers, so that each stretch is one subtraction.', vars: { booklets }, pages: { cells: row }, totals: { cells: totals, tone: { now: turned ? [] : range(1, n + 1) } }, full: { cells: full } }
+          yield { at: turned ? 'turn' : 'begin', say: turned ? 'Turn the row around. Now the booklets show up whose largest page was in front of the 1.' : 'Running totals of the random numbers, so that each stretch is one subtraction. The places count from 0.', vars: { booklets }, pages: { cells: row }, totals: { cells: totals, tone: { now: turned ? [] : range(1, n + 1) } }, full: { cells: full } }
           for (const r of range(0, n)) {
             largest = row[r] === 1 ? 1 : Math.max(largest, row[r])
             const left = r - largest + 1, has = left >= 0 ? totals[r + 1] - totals[left] : 0, good = largest > 1 && left >= 0 && has === full[largest], started = row.slice(0, r + 1).includes(1)
@@ -380,7 +380,7 @@ int completeBooklets(const vector<int>& pages) {
           const last = new Map(), sums = [0]
           let largest = 0, from = 0
           const shownSums = () => range(0, n + 1).map((i) => sums[i] ?? null)
-          yield { at: row === pages ? 'begin' : ['turn', 'begin'], say: row === pages ? 'Walk to the right. Keep the largest number since the last 1, and where a stretch without repeats may begin.' : 'Turn the row around and walk again, for the booklets with the largest page on the other side.', vars: { largest, start: from, booklets }, pages: { cells: row }, sums: { cells: shownSums() } }
+          yield { at: row === pages ? 'begin' : ['turn', 'begin'], say: row === pages ? 'Walk to the right. Keep the largest number since the last 1, and where a stretch without repeats may begin. The places count from 0.' : 'Turn the row around and walk again, for the booklets with the largest page on the other side.', vars: { largest, start: from, booklets }, pages: { cells: row }, sums: { cells: shownSums() } }
           for (const r of range(0, n)) {
             const page = row[r]
             from = Math.max(from, (last.get(page) ?? -1) + 1)
