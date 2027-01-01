@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BY_SECTION } from 'virtual:algorithms/counts'
 import { loadNames, loadParts } from '../../data.js'
-import { FAMILIES, SECTION_BY_ID } from '../../sections.js'
+import { FAMILIES, LEVELS, SECTION_BY_ID, sectionsOf } from '../../sections.js'
 import { useProgress } from '../progress'
 
 export const SHELVES = FAMILIES.map((f) => ({ ...f, topics: f.topics.filter((id) => BY_SECTION[id]).map((id) => SECTION_BY_ID[id]) })).filter((f) => f.topics.length)
@@ -34,8 +34,9 @@ export function useTopic(id) {
   return ready.get(id) ?? (got.id === id && got.error ? got : null)
 }
 
-/** How many problems of each topic are solved. The names are fetched only for somebody who has solved some. */
-export function useDone() {
+/** How much of each topic is solved, { topic: n }, and of each of its levels, { topic: [n, n, n, n] }.
+    The names are fetched only for somebody who has solved some. */
+export function useSolved() {
   const { solved } = useProgress(), some = Object.keys(solved).length > 0
   const [names, setNames] = useState(null)
   useEffect(() => {
@@ -44,5 +45,13 @@ export function useDone() {
     const t = setTimeout(() => loadNames().then((list) => here && setNames(list), () => {}), 300)
     return () => { here = false; clearTimeout(t) }
   }, [some, names])
-  return useMemo(() => { const n = {}; for (const p of names ?? []) if (solved[p.slug]) n[p.section] = (n[p.section] ?? 0) + 1; return n }, [names, solved])
+  return useMemo(() => {
+    const done = {}, levels = {}
+    for (const p of names ?? []) if (solved[p.slug]) for (const id of sectionsOf(p)) {
+      done[id] = (done[id] ?? 0) + 1;
+      (levels[id] ??= LEVELS.map(() => 0))[LEVELS.findIndex((l) => l.id === p.level)] += 1
+    }
+    return { done, levels }
+  }, [names, solved])
 }
+export const useDone = () => useSolved().done

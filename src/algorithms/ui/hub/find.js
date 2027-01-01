@@ -1,11 +1,13 @@
-// Searching topics, their parts, the lessons and the problems. Every word has to be
-// there; what is named like the search comes first, then the parts, then what only
+// Searching topics, their parts, the lessons and the problems, with the search of
+// algorithms/find/engine.js. What is named like the search comes first, then what only
 // speaks of it.
 import PARTS from 'virtual:algorithms/parts'
 import { TOPICS } from '../../../components/algorithms/topics'
 import { FAMILIES, SECTION_BY_ID } from '../../sections.js'
 import { sectionPath } from '../../entry.js'
 import { loadNames } from '../../data.js'
+import { makeIndex, plain } from '../../find/engine.js'
+import { entryOf } from '../../find/entries.js'
 
 // Other words that people type for a topic.
 const ALSO = {
@@ -19,50 +21,34 @@ const ALSO = {
   numbers: 'math mathematics prime gcd', 'number-theory': 'modulo modular inverse math mathematics combinatorics', bits: 'bit manipulation xor bitmask binary', geometry: 'convex hull points lines',
 }
 
-export const partsOf = (id) => (PARTS[id] ?? []).map(([part, title, count]) => ({ id: part, title, count }))
+export const partsOf = (id) => (PARTS[id] ?? []).map(([part, title, count, own = count]) => ({ id: part, title, count, own }))
 /** The parts that say something: not the one that holds everything. */
 export const namedParts = (id) => { const all = partsOf(id); return all.length > 1 ? all : [] }
 export const partPath = (id, part) => `${sectionPath(id)}?part=${part}`
 
-// Signs that people leave out or type another way: Dijkstra's, Floyd–Warshall, k-th, 0/1.
-const plain = (text) => text.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}+#*]+/gu, ' ').trim()
-// "graphs" finds "graph", and "arrays" is found by "array". One or two letters have to begin a word.
-const has = (text, word) => (word.length < 3 ? ` ${text}`.includes(` ${word}`) : text.includes(word)) || (word.length > 3 && word.endsWith('s') && text.includes(word.slice(0, -1)))
-const PLACES = FAMILIES.flatMap((f) => f.topics).map((id) => {
-  const s = SECTION_BY_ID[id]
-  return { s, name: plain(s.name), title: plain(`${s.name} ${s.title}`), all: plain(`${s.name} ${s.title} ${s.about} ${ALSO[id] ?? ''}`), parts: namedParts(id).filter((p) => p.id !== 'more').map((p) => ({ ...p, name: plain(p.title) })) }
-})
-const LESSONS = TOPICS.map((t) => ({ t, name: plain(t.title), all: plain(`${t.title} ${t.head} ${t.tags.join(' ')}`) }))
+const PLACES = makeIndex(FAMILIES.flatMap((f) => f.topics).filter((id) => PARTS[id]).flatMap((id) => {
+  const s = SECTION_BY_ID[id], about = `${s.about} ${ALSO[id] ?? ''}`
+  return [
+    { item: { key: s.id, s }, names: [s.name, s.title], fields: [[about, 3]] },
+    ...namedParts(id).filter((p) => p.id !== 'more' && p.id !== 'also').map((part) => ({ item: { key: `${s.id}/${part.id}`, s, part, name: plain(part.title) }, names: [part.title], fields: [[`${s.name} ${s.title} ${ALSO[id] ?? ''}`, 2]] })),
+  ]
+}))
+const LESSONS = makeIndex(TOPICS.map((t) => ({ item: t, names: [t.title], fields: [[`${t.head} ${t.tags.join(' ')}`, 3]] })))
 
-const best = (hits) => hits.sort((a, b) => a.at - b.at).map((h) => h.hit)
-export const wordsOf = (query) => plain(query).split(' ').filter(Boolean)
-
+/** Topics and their parts. A part has to be named like the search at least in one word, or every part of a topic would come with it. */
 export function findPlaces(query) {
-  const words = wordsOf(query), hits = []
-  if (!words.length) return hits
-  const every = (text) => words.every((w) => has(text, w)), first = (text) => ` ${text}`.includes(` ${words[0]}`)
-  for (const { s, name, title, all, parts } of PLACES) {
-    if (every(all)) hits.push({ at: every(name) ? (first(name) ? 0 : 2) : every(title) ? 3 : 5, hit: { key: s.id, s } })
-    for (const p of parts) {
-      if (every(p.name)) hits.push({ at: first(p.name) ? 1 : 4, hit: { key: `${s.id}/${p.id}`, s, part: p } })
-      else if (words.some((w) => has(p.name, w)) && every(`${p.name} ${all}`)) hits.push({ at: 4, hit: { key: `${s.id}/${p.id}`, s, part: p } })
-    }
-  }
-  return best(hits)
+  const { hits, near, meant } = PLACES.find(query)
+  return near ? [] : hits.filter(({ part, name }) => !part || meant.some((w) => name.includes(w.length > 3 ? w.replace(/s$/, '') : w)))
 }
-
-export function findLessons(query) {
-  const words = wordsOf(query)
-  return words.length ? best(LESSONS.filter((l) => words.every((w) => has(l.all, w))).map((l) => ({ at: words.every((w) => has(l.name, w)) ? 0 : 1, hit: l.t }))) : []
-}
+export function findLessons(query) { const { hits, near } = LESSONS.find(query); return near ? [] : hits }
 
 // The names of all problems come in the order of the parts (scripts/algorithms/plugin.mjs),
-// so the numbers of the parts say which one a problem is in.
+// so the numbers of the parts say which one a problem is in (`own`: without the guests).
 function inParts(list) {
   const nth = {}
   return list.map((p) => {
     let end = 0
-    const n = nth[p.section] = (nth[p.section] ?? 0) + 1, part = namedParts(p.section).find((x) => (end += x.count) >= n)
+    const n = nth[p.section] = (nth[p.section] ?? 0) + 1, part = namedParts(p.section).find((x) => (end += x.own) >= n)
     return part && part.id !== 'more' ? { ...p, part } : p
   })
 }
@@ -75,23 +61,13 @@ const inLine = (title) => (/^([A-Z][A-Z ]|Dijkstra|Euler|Nim)/.test(title) ? tit
 /** Where a problem belongs, for the line under its name: "Arrays, one pass". */
 export const homeOf = (p) => `${SECTION_BY_ID[p.section].name}${p.part ? `, ${inLine(p.part.title)}` : ''}`
 
-const texts = new WeakMap()
-function textsOf(p) {
-  let t = texts.get(p)
-  if (!t) {
-    const topic = plain(SECTION_BY_ID[p.section].name), home = `${topic} ${plain(p.part?.title ?? '')}`, own = plain(`${p.title} ${p.also} ${p.tags.join(' ')} ${p.level}`)
-    texts.set(p, t = { title: plain(p.title), topic, home, own, all: `${own} ${home}` })
-  }
-  return t
+const indexes = new WeakMap()
+function indexOf(list) {
+  let index = indexes.get(list)
+  if (!index) indexes.set(list, index = makeIndex(list.map(entryOf)))
+  return index
 }
-/** The problems for a search: named like it, in a topic or part named like it, then those that only have to do with it. */
-export function findProblems(list, query) {
-  const words = wordsOf(query), found = [[], [], [], [], [], []]
-  if (!words.length) return list
-  const every = (text) => words.every((w) => has(text, w)), phrase = ` ${words.join(' ')}`
-  for (const p of list) {
-    const t = textsOf(p)
-    if (every(t.all)) found[` ${t.title}`.includes(phrase) ? 0 : every(t.topic) ? 1 : every(t.home) ? 2 : has(t.title, words[0]) ? 3 : every(t.own) ? 4 : 5].push(p)
-  }
-  return found.flat()
-}
+/** { hits, near }: the nearest first. `near`: nothing has all of the words, these have all but one. */
+export const findProblems = (list, query) => indexOf(list).find(query)
+/** The other name that was typed, when the title has nothing of it: "Two Sum" for "two sum". */
+export const calledAs = (p, query) => { const typed = plain(query); return typed.length > 2 && !plain(p.title).includes(typed) && p.also ? p.also.split(', ').find((name) => plain(name).includes(typed)) ?? null : null }

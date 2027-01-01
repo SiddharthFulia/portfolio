@@ -38,7 +38,7 @@ export default memo(function Library({ query, list, error, solved, others = 0, o
   const pick = (set) => (value) => { set(value); setView('problems') }
   const filtered = level !== 'all' || section !== ANY || tag !== ANY
 
-  const found = useMemo(() => (list ? findProblems(list, query) : []), [list, query])
+  const found = useMemo(() => (!list ? [] : query ? findProblems(list, query).hits : list), [list, query])
   const inside = useMemo(() => found.filter((p) => (section === ANY || p.section === section) && (tag === ANY || p.tags.includes(tag))), [found, section, tag])
   const rows = useMemo(() => (level === 'all' ? inside : inside.filter((p) => p.level === level)), [inside, level])
   const levels = useMemo(() => {
