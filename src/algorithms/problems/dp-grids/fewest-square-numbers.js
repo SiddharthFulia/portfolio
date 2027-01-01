@@ -51,7 +51,7 @@ export default {
     { in: { patches: 25 }, out: 1, why: 'All patches together make one blanket with a side of 5.' },
   ],
   limits: [
-    { is: '1 to 10,000,000 patches', so: 'A table with an entry for each smaller number would need more than ten thousand million steps. The largest blanket has a side of 3,162.' },
+    { is: '1 to 10,000,000 patches', so: 'A table with an entry for each smaller number would need more than ten billion steps. The largest blanket has a side of 3,162.' },
   ],
   hints: [
     'Suppose you knew the answer for every smaller number. Which blanket could be the last one, and how many patches are left without it?',
