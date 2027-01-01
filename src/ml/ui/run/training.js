@@ -8,13 +8,21 @@
 //   await t.predict(X, n, { proba })            a question to the trained model, in the worker
 //   await t.save()                              the trained model as plain JSON
 //   useRead(t, (t) => t.at)                     draws again only when this changes
+//   await t.open(id)                            a run that was begun before: it goes on, rests, or is over
+//   await t.hold()   await t.goOn(file)         a run that reads a file rests, and goes on
+//
+// remote   null for a usual run in this browser, else { id, where, status: 'reading' | 'sending' | 'queued' | 'feeding' |
+//          'running' | 'paused' | 'stopping' | 'over', link: 'open' | 'lost', position, inLine, estimateMs, memory,
+//          temperature, ms, why, until }
+// flow     null, or the newest report about the pieces of a large file (src/ml/data/pieces.js)
+// trouble  null, or what `error` was: { code, message, data, retryAfterMs }
 //
 // state: 'idle' | 'running' | 'done' | 'stopped' | 'failed'. `frames` keeps being the
 // same list while it grows; `count` says how long it is. Whoever asked for less movement
 // sees the last frame at once and can go through the others by hand.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { still } from '../../../components/redesign/motion'
-import { startRun } from './engine.js'
+import { findRun, startRun } from './engine.js'
 
 const LONG = 20, QUICK = 24, SLOW = 2.5 // seconds for a whole run at speed 1, and frames a second at most and at least
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -28,6 +36,9 @@ export class Training {
   speed = 1
   result = null
   error = null
+  trouble = null
+  remote = null
+  flow = null
   job = null
   seen = true
   #run = null
@@ -40,28 +51,50 @@ export class Training {
   #tell() { this.#told += 1; for (const ear of this.#ears) ear() }
   get version() { return this.#told }
 
-  start(job, { play = true } = {}) {
-    this.#run?.stop()
-    Object.assign(this, { job, frames: [], count: 0, at: 0, state: 'running', result: null, error: null, playing: play && !still() })
-    const mine = {
-      onFrames: (list) => {
-        if (run !== this.#run) return
+  start(job, how) {
+    if (this.state === 'running') this.#run?.stop()
+    this.#run?.end()
+    this.#begin(job, (ears) => startRun(job, ears), how)
+  }
+  /** Shows a run by its id. Nothing changes here when it can't be found. */
+  async open(id, how) {
+    const found = await findRun(id)
+    this.#run?.end()
+    this.#begin(found.job, found.open, { ...how, live: found.live })
+    return this
+  }
+  #begin(job, begin, { play = true, live = false } = {}) {
+    Object.assign(this, { job, frames: [], count: 0, at: 0, state: 'running', result: null, error: null, trouble: null, remote: null, flow: null, playing: play && !still() })
+    const mine = (act) => (...a) => { if (run === this.#run) { act(...a); this.#tell() } }
+    let run = null // some places speak before they have given back their handle
+    const ears = {
+      onFrames: mine((list, { old = false } = {}) => {
         for (const f of list) this.frames.push(f)
         const first = this.count === 0
         this.count = this.frames.length
-        if (still() && play) this.at = this.count - 1
+        if ((still() && play) || (live && old)) this.at = this.count - 1
         if (first) this.#last = performance.now()
-        this.#tell(); this.#wake()
-      },
-      onDone: (result) => { if (run === this.#run) { this.state = result?.stopped ? 'stopped' : 'done'; this.result = result; this.#tell() } },
-      onError: (error) => { if (run === this.#run) { this.state = 'failed'; this.error = String(error?.message ?? error); this.playing = false; this.#tell() } },
+        this.#wake()
+      }),
+      onDone: mine((result) => { this.state = result?.stopped ? 'stopped' : 'done'; this.result = result }),
+      onError: mine((error) => {
+        Object.assign(this, { state: 'failed', error: String(error?.message ?? error), playing: false })
+        this.trouble = { code: error?.code ?? 'FAILED', message: this.error, data: error?.data ?? null, retryAfterMs: error?.retryAfterMs ?? null }
+      }),
+      onRemote: mine((change) => { this.remote = { ...this.remote, ...change } }),
+      onReport: mine((report) => { this.flow = report }),
+      onClear: mine(() => { this.frames = []; this.count = 0; this.at = 0 }),
     }
-    const run = startRun(job, mine)
+    this.#run = null
+    run = begin(ears)
     this.#run = run
     this.#tell()
   }
   stop() { if (this.state === 'running') { this.#run?.stop(); this.state = 'stopped'; this.#tell() } }
   predict(X, n, how) { return this.#run ? this.#run.predict(X, n, how) : Promise.reject(new Error('Nothing is trained yet.')) }
+  hold() { return this.#run?.hold?.() ?? Promise.resolve() }
+  goOn(how) { return this.#run?.goOn?.(how) ?? Promise.resolve() }
+  move(where) { return this.#run?.move?.(where) ?? Promise.resolve() }
   save() { return this.#run ? this.#run.save() : Promise.reject(new Error('Nothing is trained yet.')) }
 
   play() { if (this.at >= this.count - 1 && this.state !== 'running') this.at = 0; this.playing = true; this.#last = performance.now(); this.#tell(); this.#wake() }

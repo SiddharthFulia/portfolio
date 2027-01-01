@@ -1,0 +1,50 @@
+// A run in this browser out of a file that is too large to be held, or out of rows that are
+// made while it runs (src/ml/data/pieces-client.js). It can rest, and go on another day with
+// the same file: what the model has learned is kept every 20 seconds (kept.js).
+import { orderId } from '../../../api/ml.js'
+import { again, dropRun, keepRun } from './kept.js'
+import { reader } from './stream.js'
+
+const CURVE = 1500 // points of the curves that are kept for later
+
+export async function startHere(job, ears, kept = null) {
+  const { startStream } = await reader()
+  const id = kept?.id ?? `here-${orderId()}`, options = kept?.options ?? { params: job.params, way: job.way, seed: job.seed, share: job.share }
+  const curve = kept?.curve ?? []
+  let run = null, gone = false, over = false, keep = kept?.keep ?? null
+  let from = kept?.from ?? (job.file ? { file: job.file, recipe: job.recipe, survey: job.survey } : { made: job.large })
+
+  const tell = (change) => { if (!gone) ears.onRemote(change) }
+  const entry = () => { const { file, ...rest } = from; return { id, where: 'browser', slug: job.slug, name: job.file?.name ?? kept?.name ?? null, print: from.survey?.print ?? null, from: rest, options, keep, curve: thin(curve) } }
+  const learn = (list) => { for (const { phase, step, of, values } of list) if (values) curve.push({ phase, step, of, values }) }
+
+  function begin() {
+    const mine = startStream(job.slug, from, { ...options, resume: keep ?? undefined }, {
+      onFrames: (list) => { if (run !== mine || gone) return; learn(list); tell({ status: 'running', why: null }); ears.onFrames(list, { old: false }) },
+      onReport: (report) => { if (run === mine && !gone) ears.onReport(report) },
+      onKeep: (now) => { if (run !== mine || over) return; keep = now; keepRun(entry()) },
+      onResult: (result) => { if (run !== mine || gone) return; over = true; dropRun(id); tell({ status: 'over' }); ears.onDone(result) },
+      onError: (error) => { if (run !== mine || gone || over) return; over = true; tell({ status: 'over' }); ears.onError(error) },
+    })
+    run = mine
+    mine.survey?.then((survey) => { from = { ...from, survey } }, () => {})
+  }
+  tell({ id, where: 'browser', link: 'open', status: kept ? 'paused' : 'reading', why: kept ? 'away' : null })
+  if (kept) { if (curve.length) ears.onFrames(curve, { old: true }) } else begin()
+
+  return {
+    stop() { over = true; run?.stop(); dropRun(id); tell({ status: 'over' }) },
+    /** What it has learned by now is kept already; the worker goes with the page. */
+    end() { gone = true; run?.drop() },
+    predict: (X, n, how) => run.predict(X, n, how),
+    save: () => run.save(),
+    async hold() { run?.pause(); tell({ status: 'paused', why: 'visitor' }) },
+    async goOn(file) {
+      if (run && !file) { run.resume(); tell({ status: 'running', why: null }); return }
+      from = (await again(entry(), file)).from
+      begin()
+      tell({ status: 'running', why: null })
+    },
+  }
+}
+const thin = (list) => { const every = Math.ceil(list.length / CURVE); return every > 1 ? list.filter((_, i) => i % every === 0 || i === list.length - 1) : list }
