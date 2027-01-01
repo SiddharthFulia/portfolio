@@ -81,7 +81,7 @@ export default {
         for (let i = 0; i < n; i++) {
           if (head[i]) sum += worth
           adds[i] = head[i] ? worth : 0
-          yield { at: 'add', say: head[i] ? `This lamp is worth ${worth} and it is on. The total is ${sum}.` : `This lamp would be worth ${worth}, but it is off. The total stays ${sum}.`, vars: { worth, total: sum }, row: { cells: head, at: { node: i }, tone: { kept: from(0, i), now: [i] } }, sums: { cells: adds, tone: { [head[i] ? 'good' : 'gone']: [i] } } }
+          yield { at: head[i] ? ['add', 'on'] : 'add', say: head[i] ? `This lamp is worth ${worth} and it is on. The total is ${sum}.` : `This lamp would be worth ${worth}, but it is off. The total stays ${sum}.`, vars: { worth, total: sum }, row: { cells: head, at: { node: i }, tone: { kept: from(0, i), now: [i] } }, sums: { cells: adds, tone: { [head[i] ? 'good' : 'gone']: [i] } } }
           worth /= 2
         }
         yield { at: 'end', say: `The row is over. The number is ${sum}.`, vars: { total: sum }, row: { cells: head, tone: { kept: from(0, n) } }, sums: { cells: adds, tone: { good: from(0, n).filter((i) => head[i]) } } }
@@ -97,7 +97,7 @@ def lamp_number(head):
     total, node = 0, head
     while node:
         if node.value:          #@ add
-            total += worth      #@ add
+            total += worth      #@ on
         worth //= 2             #@ add
         node = node.next        #@ add
     return total                #@ end
@@ -107,7 +107,7 @@ function lampNumber(head) {
   let worth = 1, total = 0;
   for (let node = head.next; node; node = node.next) worth *= 2;  //@ first
   for (let node = head; node; node = node.next) {                 //@ add
-    if (node.value) total += worth;                               //@ add
+    if (node.value) total += worth;                               //@ add on
     worth /= 2;                                                   //@ add
   }
   return total;                                                   //@ end
@@ -119,7 +119,7 @@ class Solution {
     long worth = 1, total = 0;
     for (ListNode node = head.next; node != null; node = node.next) worth *= 2;  //@ first
     for (ListNode node = head; node != null; node = node.next) {                 //@ add
-      if (node.value == 1) total += worth;                                       //@ add
+      if (node.value == 1) total += worth;                                       //@ add on
       worth /= 2;                                                                //@ add
     }
     return total;                                                                //@ end
@@ -131,7 +131,7 @@ long long lampNumber(ListNode* head) {
   long long worth = 1, total = 0;
   for (ListNode* node = head->next; node; node = node->next) worth *= 2;  //@ first
   for (ListNode* node = head; node; node = node->next) {                  //@ add
-    if (node->value) total += worth;                                      //@ add
+    if (node->value) total += worth;                                      //@ add on
     worth /= 2;                                                           //@ add
   }
   return total;                                                           //@ end
