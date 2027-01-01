@@ -26,6 +26,7 @@ export function makeFacts(onLog, { auto = false, resumed = false, clock = Date.n
 
   const say = (...lines) => { if (over || !lines.length) return; for (const l of lines) last = l.at = Math.max(last, l.at); onLog?.(lines) } // what waited is told late: the time never goes back
   const phase = (id, at) => (id && !phases.has(id) ? [(phases.add(id), { at, what: 'phase', phase: id })] : [])
+  const turnTo = (id, at) => { const now = phase(id, at); return now.length ? [...rest(), ...now] : now } // what was learned before it stands before it
   const rest = () => { const left = [sum, waits].filter(Boolean).sort((a, b) => a.at - b.at); sum = waits = null; return left }
   const end = (status, { ms = clock() - began, test = 0, code, reason } = {}) => { const at = clock(); say(...rest(), ...(test > 0 ? [{ at, what: 'test', rows: test }] : []), { at, what: 'end', status, ms, ...(code && { code }), ...(reason && { reason }) }); over = true }
 
@@ -56,14 +57,14 @@ export function makeFacts(onLog, { auto = false, resumed = false, clock = Date.n
     frames(list) {
       const at = clock(), out = []
       for (const f of list) {
-        out.push(...phase(f.phase, at))
+        out.push(...turnTo(f.phase, at))
         if (!(f.step >= 0)) continue
         if (at - rounds >= SECOND) { out.push({ at, ...roundOf(f) }); rounds = at; waits = null } else waits = { at, ...roundOf(f) }
       }
       say(...out)
     },
     report(r) {
-      const at = clock(), out = [...(r.phase === 'done' ? [] : phase(r.phase, at)), ...pieces(r, at)]
+      const at = clock(), out = [...(r.phase === 'done' ? [] : turnTo(r.phase, at)), ...pieces(r, at)]
       if (r.phase === 'train') {
         used ??= at
         if (at - used >= USE) { used = at; out.push({ at, what: 'use', memory: r.memory, speed: r.rowsPerSecond }) }
