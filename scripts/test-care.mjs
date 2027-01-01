@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { follow } from '../src/components/settings/care/follow.js'
 import { failureIn, patiently, withKeyOfNow } from '../src/api/careAnswer.js'
 import * as R from '../src/components/settings/care/rules.js'
+import * as U from '../src/components/settings/care/unused.js'
 
 const GB = 1024 ** 3, MB = 1024 ** 2
 const item = (id, sizeBytes, can = true) => ({ id, label: id, sizeBytes, can })
@@ -205,4 +206,86 @@ test('a refusal for an old key of the vault decides nothing once there is a new 
   assert.deepEqual(await run(['old', null], [no()]), { code: 'VAULT', asked: ['old'] }, 'closed meanwhile: nothing to ask with')
   assert.deepEqual(await run(['old', 'new'], [no('AWAY')]), { code: 'AWAY', asked: ['old'] }, 'another refusal is one')
   assert.deepEqual(await run(['old', 'new'], [no(), no()]), { code: 'VAULT', asked: ['old', 'new'] }, 'the new one is refused, too: that counts')
+})
+
+/* ── What nobody uses ── */
+const DAYS = (n) => new Date(Date.now() - n * 86_400_000).toISOString()
+const thing = (id, sizeBytes, verdict, more = {}) => ({ id, label: id, sizeBytes, can: true, why: null, command: null, advice: verdict && { verdict, why: 'So it is.', usedBy: [], lastUsedAt: null, regrows: verdict === 'fine' }, ...more })
+const answer = (items, ids = items.map((i) => i.id), more = {}) => ({ supported: true, rights: 'all', items, advice: { ids, bytes: 0, locked: { ids: [], bytes: 0 }, lookedAt: DAYS(0), looking: false }, ...more })
+const names = (list) => list.map((i) => i.id)
+
+test('recommended is only what was found to be good to go, can go, and is there, each once and the largest first', () => {
+  const items = [thing('small', 5 * MB, 'fine'), thing('large', GB, 'remove'), thing('tiny', MB / 2, 'fine'), thing('doubt', GB, 'look'), thing('used', GB, 'keep'), thing('locked', GB, 'remove', { can: false }), thing('no-size', null, 'remove'), thing('no-word', GB, null), thing('not-said', GB, 'remove')]
+  const care = answer(items, ['small', 'large', 'large', 'tiny', 'doubt', 'used', 'locked', 'no-size', 'no-word', 'nobody-knows'])
+  assert.deepEqual(names(U.picksOf(care)), ['large', 'small']); assert.deepEqual(names(U.picksOf(care, new Set(['large']))), ['small'], 'what is gone is gone')
+  for (const old of [null, {}, { supported: true, items }, { supported: true, items, advice: null }, { supported: false, items, advice: care.advice }]) { assert.deepEqual(U.picksOf(old), []); assert.equal(U.knows(old), false); assert.equal(U.standOf(old, []), 'old') }
+})
+test('chosen is what is recommended, until somebody says otherwise, and never a doubt by itself', () => {
+  const all = [thing('a', GB, 'remove'), thing('b', GB, 'fine'), thing('c', GB, 'look')], picks = all.slice(0, 2), of = (touched) => [...U.chosenOf(all, picks, new Map(touched))]
+  assert.deepEqual(of([]), ['a', 'b']); assert.deepEqual(of([['a', false], ['c', true]]), ['b', 'c']); assert.deepEqual(of([['gone-meanwhile', true]]), ['a', 'b'], 'what left the list isn\'t sent')
+  assert.deepEqual([...U.chosenOf(all, [], new Map())], [], 'nothing recommended, nothing chosen')
+  assert.deepEqual([...U.afterJob(new Map([['a', false], ['c', true]]))], [['a', false]], 'after a job: what was taken out stays out, what was added doesn\'t stay')
+})
+test('how the look stands: for the first time, over, not possible, nothing found', () => {
+  const at = (advice, picks = []) => U.standOf({ supported: true, items: [], advice: { ids: [], ...advice } }, picks)
+  assert.equal(at({ lookedAt: null, looking: true }), 'looking'); assert.equal(at({ lookedAt: null, looking: false }), 'unknown'); assert.equal(at({ lookedAt: DAYS(0), looking: false }), 'nothing')
+  assert.equal(at({ lookedAt: DAYS(0), looking: true }, [1]), 'some', 'while it looks again, what it knew stays')
+  assert.ok(!U.looked(thing('x', null, null, { can: false }))); assert.ok(U.looked(thing('x', null, null))); assert.ok(U.looked(thing('x', 0, 'keep', { can: false })))
+})
+test('the bar is the whole disk, and its parts are what is chosen', () => {
+  const disk = { freeBytes: 20 * GB, sizeBytes: 100 * GB }, bar = U.barOf(disk, [thing('a', 7 * GB, 'remove'), thing('b', 3 * GB, 'fine'), thing('c', GB, 'look'), thing('d', null, 'fine')])
+  assert.deepEqual(bar, { all: 100 * GB, free: 20 * GB, after: 31 * GB, unused: 7 * GB, back: 3 * GB, own: GB, stays: 69 * GB }); assert.equal(bar.stays + bar.unused + bar.back + bar.own + bar.free, bar.all)
+  assert.equal(U.barOf(disk, [], 5 * GB).free, 25 * GB, 'what went since the server was asked is free'); assert.equal(U.barOf(null, []), null); assert.equal(U.barOf({ freeBytes: null, sizeBytes: 1 }, []), null)
+})
+test('every row has one of five marks, and the most careful one counts', () => {
+  const row = (id, kind, ...items) => U.rowMark({ id, kind }, items).text
+  assert.equal(row('ollama', 'files', thing('ollama', GB, 'remove')), 'Not used'); assert.equal(row('ollama', 'files', thing('ollama', GB, 'keep', { advice: { verdict: 'keep', usedBy: ['open-webui'] } })), 'In use by open-webui')
+  assert.equal(row('caches', 'go', thing('a', GB, 'fine'), thing('b', GB, 'fine')), 'Comes back by itself'); assert.equal(row('caches', 'go', thing('a', GB, 'remove'), thing('b', GB, 'look'), thing('c', GB, 'fine')), 'Look first')
+  assert.equal(row('snap', 'system', thing('old-snaps', GB, 'remove')), 'Needed', 'a part that can go doesn\'t make the row one that can'); assert.equal(row('home', 'files'), 'Look first'); assert.equal(row('temp', 'files'), 'Needed'); assert.equal(row('unassigned', 'rest'), 'Needed'); assert.equal(row('pm2-logs', 'go'), 'Comes back by itself'); assert.equal(row('new', 'files'), 'Look first')
+  assert.equal(U.markOf(null), null); assert.equal(U.markOf({ verdict: 'toString' }), null)
+})
+test('who uses it is said short, whatever a program calls itself', () => {
+  assert.equal(U.usedSays(['PM2', 'sid-be']), 'In use by PM2 and sid-be'); assert.equal(U.usedSays(['PM2', 'a', 'b', 'c']), 'In use by PM2 and 3 more'); assert.equal(U.usedSays([]), 'Needed'); assert.equal(U.usedSays(null), 'Needed'); assert.equal(U.usedSays(['a\n  b', 'a b', '', null]), 'In use by a b')
+  assert.ok(U.usedSays(['x'.repeat(300)]).length < 42)
+})
+test('last used: round, honest, and nothing for a time that makes no sense', () => {
+  const now = Date.parse('2027-01-02T00:00:00Z'), says = (lastUsedAt, why = 'So it is.') => U.lastUsed({ lastUsedAt, why }, now)
+  assert.equal(says('2026-06-12T00:00:00Z'), 'Last used 7 months ago'); assert.equal(says('2027-01-01T22:00:00Z'), 'Last used 2 hours ago'); assert.equal(says('2027-01-01T23:50:00Z'), 'Last used less than an hour ago'); assert.equal(says('2026-12-20T00:00:00Z'), 'Last used 13 days ago'); assert.equal(says('2023-12-20T00:00:00Z'), 'Last used 3 years ago')
+  for (const odd of [null, undefined, 'x', '1970-01-01T00:00:00Z', '2027-03-01T00:00:00Z']) assert.equal(says(odd), null, String(odd)); assert.equal(U.lastUsed(null), null)
+  assert.equal(says('2026-10-02T00:00:00Z', 'Nobody read them since 2 October 2026.'), null, 'the sentence says it already')
+})
+test('a cleaning as its lines tell it, thing by thing', () => {
+  const job = { kind: 'clean', ids: ['a', 'b', 'c'], end: null }, lines = [{ step: 'start', say: 'x' }, { step: 'a', say: 'now' }, { step: 'a', ok: true, bytes: 1 }, { step: 'b', say: 'now' }], of = (id, more = {}, l = lines) => U.stepOf(id, { ...job, ...more }, l)
+  assert.deepEqual(['a', 'b', 'c', 'd'].map((id) => of(id)), ['gone', 'now', 'waits', null]); assert.equal(of('b', {}, [...lines, { step: 'b', ok: false, used: true }]), 'stays')
+  assert.equal(of('c', { end: 'failed' }), 'stays', 'it broke off before its turn'); assert.equal(of('c', { end: 'done' }), 'gone'); assert.equal(of('a', { kind: 'restart' }), null); assert.equal(U.stepOf('a', null), null)
+})
+test('what a program began to use in the last moment isn\'t recommended again until the server has looked', () => {
+  const stayed = U.refusals([{ step: 'ollama', ok: false, used: true, at: '2027-01-02T10:00:00Z', say: 'x' }, { step: 'pip-cache', ok: false, at: '2027-01-02T10:00:00Z' }, { end: 'failed', ok: false, used: true }])
+  assert.deepEqual([...stayed.keys()], ['ollama']); assert.deepEqual([...U.stillIn(stayed, '2027-01-02T09:55:00Z')], ['ollama']); assert.deepEqual([...U.stillIn(stayed, null)], ['ollama']); assert.deepEqual([...U.stillIn(stayed, '2027-01-02T10:00:20Z')], [])
+  assert.equal(R.jobEnd({ kind: 'clean', ids: ['ollama'], end: 'failed', code: 'NOT_DONE', used: true }), 'It is in use again, so nothing was removed'); assert.match(R.jobEnd({ kind: 'clean', ids: ['a', 'b'], end: 'failed', code: 'NOT_DONE', used: true }), /^These are/); assert.equal(R.jobEnd({ kind: 'clean', ids: ['a'], end: 'failed', code: 'NOT_DONE', used: false }), 'The cleaning didn\'t finish')
+})
+test('without rights for the system: one sentence in one place, and a thing of it says nothing of its own', () => {
+  const locked = { ids: ['journal'], bytes: 4 * GB }, care = answer([thing('journal', GB, 'fine', { can: false, command: 'sudo x' })], [], { rights: 'own' }); care.advice.locked = locked
+  assert.match(U.rightsSays(care), /^4 GB more could go, but it belongs to the system\. This page can only remove/); assert.match(U.rightsSays({ ...care, advice: { ...care.advice, locked: undefined } }), /^This page can only/); assert.equal(U.rightsSays({ ...care, rights: 'all' }), null); assert.equal(U.rightsSays({ advice: care.advice }), null)
+  assert.ok(U.beyond(care, care.items[0])); assert.ok(!U.beyond({ items: [] }, care.items[0]), 'an older server: as before'); assert.ok(!U.beyond(care, thing('x', GB, 'keep', { can: false })), 'in use is something else than not allowed')
+  const own = R.withNames({ rights: 'own', items: [{ id: 'ollama', label: 'x', sizeBytes: GB }] }).items[0]; assert.equal(own.label, 'Models of Ollama'); const order = R.cleanOrder([own]); assert.match(order.list[0].note, /The program itself stays/); assert.equal(order.word, 'ollama')
+  assert.equal(R.withNames({ rights: 'all', items: [{ id: 'ollama', label: 'x' }] }).items[0].label, 'Ollama and its models')
+})
+test('the sentences of the card, without a wrong number, a hole or a long dash', () => {
+  const a = thing('a', 7 * GB, 'remove'), b = thing('b', 3 * GB, 'fine'), look = (...sizes) => U.looksSays(answer(sizes.map((n, i) => thing(`l${i}`, n, 'look'))))
+  assert.equal(U.goSays([a]), 'Nothing on the server uses it.'); assert.match(U.goSays([b]), /^It comes back/); assert.match(U.goSays([a, b]), /uses 7 GB of it\. The other 3 GB comes back/)
+  assert.match(look(GB), /^One more thing, 1 GB, needs a look from you first\. It stands/); assert.match(look(GB, GB), /^2 more things, 2 GB, need a look/); assert.match(look(null), /^One more thing needs/); assert.equal(look(), null); assert.equal(look(0), null)
+  const done = (endedAt, more) => U.lastCleaned([{ kind: 'restart', end: 'done', endedAt: DAYS(0) }, { kind: 'clean', end: 'done', endedAt, freedBytes: GB, ...more }])
+  assert.equal(done(DAYS(1 / 480)), 'Last cleaned 3 minutes ago, 1 GB got free.'); assert.equal(done(DAYS(30)), null); assert.equal(done(DAYS(0), { end: null }), null); assert.equal(done(DAYS(0), { freedBytes: 0 }), null); assert.equal(U.lastCleaned(null), null)
+  for (const t of [U.goSays([a, b]), look(GB), look(GB, null), done(DAYS(2))]) assert.doesNotMatch(t, /[\u2013\u2014]|undefined|null|NaN/)
+})
+test('every new thing has a place, a name and a sentence', () => { for (const id of ['docker-unused', 'old-node', 'old-packages', 'crash-dumps', 'old-models']) { assert.ok(R.ROW_OF[id] && R.WHAT[id], id); assert.notEqual(R.withNames({ items: [{ id, label: 'of the server' }] }).items[0].label, 'of the server') } })
+test('back from a locked screen: a silent line is opened anew, without calling the server away, one that speaks is left alone', async () => {
+  const asked = []; let time = 0, end; const said = []
+  const f = follow({
+    read: (after, { signal, onOpen, onEvent }) => { asked.push(after); onOpen(); if (asked.length === 1) onEvent({ n: 1 }); else { onEvent({ n: 2, end: 'done' }); return Promise.resolve() } return new Promise((_, no) => { end = no; signal.addEventListener('abort', () => no(Object.assign(new Error(), { code: 'AWAY' }))) }) },
+    onLine: (l) => said.push(l.n), onAway: () => said.push('away'), onEnd: () => said.push('end'), now: () => time, pause: (go, ms) => { time += ms; return setImmediate(go) }, unpause: clearImmediate,
+  })
+  await turn(); f.now(); await turn(); await turn(); assert.deepEqual(asked, [0], 'it has just spoken'); time += 60_000; f.now(); for (let i = 0; i < 6; i++) await turn()
+  assert.deepEqual(asked, [0, 1]); assert.deepEqual(said, [1, 'end']); assert.ok(end)
 })

@@ -17,8 +17,10 @@
 //   logs, whole: a server that can show them, and can end and start the script as a whole. Without these two it is an older one
 //   room: 'small' | 'none' | 'half' | … | null      how the code runner stands (stand-in-room.mjs), null: an older server that doesn't know it
 //   script: { state, since, starter }   how the script stands there, null: an older one     windows: its starter is set up     keyOver: the second key is no longer good
+//   advice and what belongs to it: stand-in-advice.mjs
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
+import { advised, advisedHome, MORE, moreDisk } from './stand-in-advice.mjs'
 import { freshScript, scriptWork, standInLogs } from './stand-in-logs.mjs'
 import { isOrder, judgeState, roomAnswer, roomEnd, roomSteps } from './stand-in-room.mjs'
 import { freshPc, freshWork, pcTitle, pcWork, restartWork } from './stand-in-work.mjs'
@@ -36,7 +38,7 @@ function fresh() {
     set: { speed: 1, away: 20_000, old: false, notLinux: false, noRoot: false, measured: true, behind: 3, playing: 2, fail: null, dies: false, lose: false, deaf: 0, github: false, full: false, live: false, hold: 4000, pc: null },
     work: freshWork(), pc: null, room: { kind: 'small', state: judgeState('small') },
     disk: {
-      pip: 3.7 * GB, npm: 0.46 * GB, apt: 0.21 * GB, journal: 3.8 * GB, oldLogs: 0.31 * GB, site: 0.14 * GB, uploads: 0.62 * GB, ollama: 7.4 * GB, snaps: 2.3 * GB,
+      pip: 3.7 * GB, npm: 0.46 * GB, apt: 0.21 * GB, journal: 3.8 * GB, oldLogs: 0.31 * GB, site: 0.14 * GB, uploads: 0.62 * GB, ollama: 7.4 * GB, snaps: 2.3 * GB, ...moreDisk(),
     },
     home: [
       { key: 'h1', name: 'sid-be-backup-before-the-big-move.tar.gz', sizeBytes: 1.6 * GB, changedAt: ago(60 * 24 * 190), folder: false, can: true, why: null },
@@ -44,7 +46,7 @@ function fresh() {
       { key: 'h3', name: 'models', sizeBytes: 0.38 * GB, changedAt: ago(60 * 24 * 9), folder: true, can: false, why: 'A process is using it.' },
       { key: 'h4', name: 'notes und Bilder (2025).zip', sizeBytes: 96 * MB, changedAt: ago(60 * 24 * 400), folder: false, can: true, why: null },
     ],
-    trash: [], jobs: [], sizes: null, measure: { startedAt: null, result: null }, began: Date.now() - 300 * 60_000, version: COMMIT.now, keys: new Map(), wrong: 0, n: 0, asked: [],
+    looked: new Date().toISOString(), trash: [], jobs: [], sizes: null, measure: { startedAt: null, result: null }, began: Date.now() - 300 * 60_000, version: COMMIT.now, keys: new Map(), wrong: 0, n: 0, asked: [],
   }
 }
 
@@ -87,6 +89,7 @@ export async function standIn(port = 3171) {
       g('kernels', 'system', 'System kernels', 'Stays. The running one is needed.', ['/boot', '/usr/lib/modules'], 0.8 * GB),
       g('programs', 'system', 'System and programs', 'Stays. Ubuntu and everything installed on it.', ['/usr', '/opt'], 4.6 * GB),
       g('unassigned', 'rest', 'Not assigned', 'Stays as it is: folders the site may not read.', [], 0.3 * GB),
+      ...(s.set.advice ? [g('docker', 'system', 'Docker', 'Stays. Programs in containers keep their data here.', ['/var/lib/docker', '/var/lib/containerd'], 2.2 * GB + d.docker), g('system', 'system', 'Other system folders', 'Stays. Settings and data of the system.', ['/'], 1.1 * GB), g('node', 'app', 'Node.js', 'Stays. The site runs on it.', ['~/.nvm'], 0.4 * GB)] : []),
     ].sort((a, b) => b.sizeBytes - a.sizeBytes)
     const usedBytes = groups.reduce((n, x) => n + x.sizeBytes, 0), totalBytes = 96.7 * GB
     return { measuredAt: iso(), tookMs, complete: true, totalBytes, usedBytes, freeBytes: totalBytes - usedBytes, canGoBytes: 0, groups, unreadable: [{ path: '/var/lib/docker', inside: 0 }], unreadableCount: 1 }
@@ -99,10 +102,11 @@ export async function standIn(port = 3171) {
   function steps(job) {
     if (job.kind === 'judge') return roomSteps(job, s.room, s.set)
     const fail = s.set.fail === job.kind, away = [0, null, offNet], back = s.set.away
-    const clean = { 'pip-cache': 'pip', 'npm-cache': 'npm', 'apt-cache': 'apt', 'old-logs': 'oldLogs', 'site-logs': 'site', 'join-uploads': 'uploads', ollama: 'ollama', 'old-snaps': 'snaps' }
+    const clean = { 'pip-cache': 'pip', 'npm-cache': 'npm', 'apt-cache': 'apt', 'old-logs': 'oldLogs', 'site-logs': 'site', 'join-uploads': 'uploads', ollama: 'ollama', 'old-snaps': 'snaps', ...Object.fromEntries(Object.entries(MORE).map(([id, [at]]) => [id, at])) }
     switch (job.kind) {
       case 'clean': return [[300, { step: 'start', say: 'Cleaning begins.' }], ...job.ids.flatMap((id, i) => {
         if (fail && i === job.ids.length - 1) return [[900, { step: id, say: 'It is being cleaned.' }], [900, { step: id, say: 'A program began to use it, so it stays', ok: false }]]
+        if (s.set.begins === id) return [[700, { step: id, say: 'It is looked at once more.' }], [700, () => { s.set.inUse = id; return { step: id, say: 'open-webui uses it since a moment, so it stays.', ok: false, used: true } }]]
         if (id === 'site-logs' && s.set.tight) return [[700, { step: id, say: TIGHT, ok: false }]]
         if (id === 'journal') return [[700, { step: id, say: 'It is being cleaned.' }], [1400, () => { const bytes = s.disk.journal - 200 * MB; s.disk.journal = 200 * MB; return { step: id, say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
         const what = clean[id]
@@ -139,7 +143,8 @@ export async function standIn(port = 3171) {
       if (i === all.length || (s.set.dies && i === 2)) {
         const died = i < all.length, own = kind === 'judge' && !died ? roomEnd(job, s.set) : null, bad = own ? own.end === 'failed' : died || s.set.fail === kind || lines.some((l) => l.ok === false)
         job.end = bad ? 'failed' : 'done'; job.endedAt = iso(); job.freedBytes = ['clean', 'empty-trash'].includes(kind) ? lines.reduce((n, l) => n + (l.bytes ?? 0), 0) : null
-        tell({ end: job.end, freedBytes: job.freedBytes, code: own ? own.code : died ? 'DIED' : bad ? { deploy: 'WENT_BACK', restart: 'NOT_UP' }[kind] ?? (ids.length > 1 ? 'NOT_ALL' : 'NOT_DONE') : null, say: own ? own.say : died ? 'It broke off without a word about how. What stands above was done.' : bad ? 'Not everything worked.' : 'Done.' }); return
+        const used = bad && !own && !died && lines.every((l) => l.ok !== false || l.used) && !lines.some((l) => l.bytes > 0); if (s.set.advice) s.looked = iso()
+        tell({ ...(used && { used }), end: job.end, freedBytes: job.freedBytes, code: own ? own.code : died ? 'DIED' : bad ? { deploy: 'WENT_BACK', restart: 'NOT_UP' }[kind] ?? (ids.length > 1 ? 'NOT_ALL' : 'NOT_DONE') : null, say: own ? own.say : died ? 'It broke off without a word about how. What stands above was done.' : bad ? 'Not everything worked.' : 'Done.' }); return
       }
       const [ms, line, act, real] = all[i]
       setTimeout(() => { act?.(); if (line) tell(typeof line === 'function' ? line() : line); next(i + 1) }, real ? ms : slow(ms))
@@ -166,7 +171,7 @@ export async function standIn(port = 3171) {
     if (req.method === 'OPTIONS') { res.writeHead(204, { ...open, 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] ?? '' }); return res.end() }
     let text = ''; for await (const part of req) text += part
     const body = text ? JSON.parse(text) : {}
-    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if ('room' in body) s.room = { kind: body.room, state: body.room && !['never', 'unknown'].includes(body.room) ? judgeState(body.room) : null }; if (body.pc) { s.pc = freshPc(body.pc); s.pc.script = freshScript(body.pc) } if ('watcher' in body && s.pc) s.pc.watcher = body.watcher; if ('script' in body && s.pc) s.pc.script = body.script && { ...s.pc.script, ...body.script }; if ('windows' in body) s.pc.startsWithWindows = body.windows; if (body.keyOver) s.keys.clear(); if ('pcOn' in body) s.pc.on = body.pcOn; if (body.calm) s.work.items = [], s.work.waiting = [], s.work.requests = { open: 0, slowest: [] }; if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
+    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if (body.advice) { s.measure.result = picture(); s.measure.result.measuredAt = ago(26) } if (body.looks || body.notSeen) { s.looked = null; if (body.looks > 0 && body.looks !== true) { const mine = s; setTimeout(() => { mine.looked = iso() }, body.looks) } } if ('room' in body) s.room = { kind: body.room, state: body.room && !['never', 'unknown'].includes(body.room) ? judgeState(body.room) : null }; if (body.pc) { s.pc = freshPc(body.pc); s.pc.script = freshScript(body.pc) } if ('watcher' in body && s.pc) s.pc.watcher = body.watcher; if ('script' in body && s.pc) s.pc.script = body.script && { ...s.pc.script, ...body.script }; if ('windows' in body) s.pc.startsWithWindows = body.windows; if (body.keyOver) s.keys.clear(); if ('pcOn' in body) s.pc.on = body.pcOn; if (body.calm) s.work.items = [], s.work.waiting = [], s.work.requests = { open: 0, slowest: [] }; if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
     if (at === 'POST /__logs') { logs.change(body); return good(null) }
     if (at === 'GET /__logs') return good(logs.count())
     if (at === 'GET /__asked') return good(s.asked)
@@ -191,11 +196,12 @@ export async function standIn(port = 3171) {
     if (at.startsWith('GET') && care === '') {
       if (s.set.notLinux) return good({ supported: false, disk: null, why: 'This server runs on Windows. Cleaning, deploying and restarting work on the Linux server only.', root: false, busy: null, version: null, processes: [], playing: 0, bootsByItself: null, items: [], open: null })
       const up = new Date(s.began).toISOString()
-      return good({
+      const whole = {
         supported: true, disk: s.set.left == null ? { freeBytes: picture().freeBytes, sizeBytes: 96.7 * GB } : { freeBytes: s.set.left, sizeBytes: 96.7 * GB }, root: !s.set.noRoot, busy: s.jobs.find(holds) ?? (s.set.github ? GITHUB : null), version: s.set.nameless ? null : { ...s.version, newest: s.set.behind == null ? null : { ...(s.set.behind ? COMMIT.next : s.version), behind: s.set.behind } },
         processes: NAMES.map((name, i) => ({ name, status: s.set.stopped === name ? 'stopped' : s.set.down === name ? 'errored' : 'online', since: i === 3 ? ago(60 * 24 * 21) : up, restarts: [41, 38, 12, 3][i], memory: s.set.down === name ? 0 : [286, 143, 97, 412][i] * MB, cpu: [3.2, 0.4, 0, 0.1][i] })),
         playing: s.set.playing, bootsByItself: true, hidden: s.set.hidden ? HIDDEN : null, items: items(), open: key ? new Date(key).toISOString() : null,
-      })
+      }
+      return good(s.set.advice ? advised(whole, { set: s.set, disk: s.sizes, looked: s.looked }) : whole)
     }
     if (care === '/open') {
       if (s.wrong >= 5) return bad(429, 'TOO_MANY', 'Too many tries', { retryAfterMs: 11 * 60_000 })
@@ -205,7 +211,7 @@ export async function standIn(port = 3171) {
       return good({ key: k, until: new Date(good15).toISOString() })
     }
     if (care === '/judge') return s.room.kind === null ? bad(404, undefined, 'Not found') : good(roomAnswer(s.room, s.set, s.set.left == null ? { freeBytes: picture().freeBytes, sizeBytes: 96.7 * GB } : { freeBytes: s.set.left, sizeBytes: 96.7 * GB }, s.jobs.find(holds) ?? null))
-    if (care === '/home') return key ? good({ items: s.home, trash: s.trash }) : bad(403, 'CARE_KEY', 'The password is needed once more')
+    if (care === '/home') return key ? good({ items: s.set.advice ? advisedHome(s.home) : s.home, trash: s.trash }) : bad(403, 'CARE_KEY', 'The password is needed once more')
     if (care === '/jobs' && req.method === 'GET') return good({ jobs: s.jobs })
     if (care === '/jobs') {
       if (!key) return bad(403, 'CARE_KEY', 'The password is needed once more')
