@@ -4,7 +4,7 @@ import { num } from '../fmt.js'
 import { Axes, clamp, contour, ok, Pane, Poly, rangeOf, tag, TAU } from '../paint.js'
 import { Track } from '../ticker.js'
 
-const NONE = [], DASH = [6, 5], LEVELS = 13, NAME = { align: 'center' }
+const NONE = [], DASH = [6, 5], LEVELS = 13, NAME = { align: 'center', raw: true }
 
 /** Heights from 0 (the lowest place) to 1. What is high is pressed together, or one steep wall would hide every valley. */
 export function pressed(z) {

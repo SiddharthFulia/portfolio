@@ -97,8 +97,8 @@ export class Axes {
     let most = clamp(Math.round(this.pw / 74), 2, 9)
     do { this.tx = ticksOf(this.to[0], this.to[1], whole ? Math.min(most, Math.max(1, this.to[1] - this.to[0])) : most, whole); let sum = 0; for (const t of this.tx.text) sum = Math.max(sum, pane.wide(t, font)); if ((sum + 14) * this.tx.at.length <= this.pw) break } while (--most > 0)
     pane.g.font = pane.font(px, 500)
-    this.nameX = names.x ? short(pane.g, names.x, this.pw) : ''
-    this.nameY = names.y ? short(pane.g, names.y, w - 8) : ''
+    this.nameX = names.x ? short(pane.g, names.x, this.pw, true) : '' // the names of columns stay as they are
+    this.nameY = names.y ? short(pane.g, names.y, w - 8, true) : ''
   }
   go(k) {
     const { now: n, from: a, to: b } = this
@@ -219,8 +219,8 @@ export function head(g, x, y, angle, s) {
 }
 
 /** A label on a small ground of its own, so that it can be read over points and lines. */
-export function tag(pane, said, x, y, { align = 'left', strong = false, px = 12.5, bound = null } = {}) {
-  const text = label(said)
+export function tag(pane, said, x, y, { align = 'left', strong = false, px = 12.5, bound = null, raw = false } = {}) {
+  const text = raw ? String(said) : label(said)
   const { g, theme } = pane
   const font = pane.font(px, strong ? 600 : 500), w = pane.wide(text, font), hi = px + 8
   let l = align === 'center' ? x - w / 2 - 6 : align === 'right' ? x - w - 12 : x
