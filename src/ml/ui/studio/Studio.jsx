@@ -10,6 +10,8 @@ import { followText } from '../../../components/effects/follow-text'
 import { still } from '../../../components/redesign/motion'
 import SupportLine from '../../../components/support/Line'
 import { setOf } from '../../data/index.js'
+import { useAuto } from '../flow/auto.js'
+import { IN } from '../flow/fmt.js'
 import { useRead, useTraining } from '../run/training.js'
 import { MODELS } from '../../list.js'
 import { rowsFor } from './advice.js'
@@ -24,7 +26,7 @@ import { usePlan } from './plan.js'
 import Question, { Columns } from './Question'
 import Result, { Use } from './Result'
 import Running from './Running'
-import Sentence, { rowsText } from './Sentence'
+import Sentence, { PLACES, rowsText } from './Sentence'
 import Start from './Start'
 import Table from './Table'
 import Work, { Going } from './Work'
@@ -42,6 +44,8 @@ function useAddress() {
   return [now, put]
 }
 
+const capital = (t) => t[0].toUpperCase() + t.slice(1)
+const SOON = 20_000 // ms: a training in this browser that is over by then needs no word about its place
 const glide = (el, block = 'start') => el?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block })
 
 /** Files and copied tables anywhere on the page. */
@@ -158,8 +162,11 @@ function Strip({ children }) {
 export default function Studio() {
   const [address, putAddress] = useAddress(), wanted = address.get('run'), [held, setHeld] = useState(!!wanted)
   const plan = usePlan({ set: address.get('set'), model: address.get('model'), held }), { stage, facts, open, model, entry, slug, put, read } = plan
-  const live = useRef(null), t = useTraining(live), [state, remoteId, counted] = useRead(t, (r) => [r.state, r.remote?.id, r.flow?.rowsAll ?? null]), [job, setJob] = useState(null), [trouble, setTrouble] = useState(null), [busyOpen, setBusyOpen] = useState(!!wanted)
+  const live = useRef(null), t = useTraining(live), [state, remoteId, counted, runs] = useRead(t, (r) => [r.state, r.remote?.id, r.flow?.rowsAll ?? null, r.remote?.where ?? r.job?.where]), [job, setJob] = useState(null), [trouble, setTrouble] = useState(null), [busyOpen, setBusyOpen] = useState(!!wanted)
   const beside = useKept(t, job), compared = useMemo(() => (address.get('compare') ?? '').split(',').filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 6), [address])
+  const place = useMemo(() => (stage === 'ready' ? placeJob(plan) : null), [stage, facts, plan.source, slug, plan.params, plan.way, model, entry, plan.most, plan.plain]) // eslint-disable-line react-hooks/exhaustive-deps -- of the plan only what it reads
+  const byItself = plan.where === 'auto', auto = useAuto(byItself ? place : null)
+  const busy = state === 'running' && job?.source.kind !== 'model', where = !byItself ? plan.where : busy ? runs ?? auto.where : auto.where // a run fills the lines itself: while it trains the sentence has its place
   const panel = useRef(null), go = useRef(null), training = useRef(null), [near, setNear] = useState(true), [inside, setInside] = useState(false), [card, setCard] = useState({ can: false, word: null })
 
   /** What was trained leaves the page. A run that goes on somewhere else goes on there. */
@@ -203,13 +210,13 @@ export default function Studio() {
     if (plan.progress) return
     setTrouble(null)
     let now
-    try { now = await jobOf(plan, more) } catch (e) { if (!e.friendly) { setTrouble({ title: 'It can’t begin yet', message: 'The columns could not be turned into numbers. Choose other ones and try again.' }); return } setTrouble({ code: e.code, title: 'It can’t begin yet', message: e.message }); put({ open: 'columns' }); return }
+    try { now = await jobOf(plan, { where, auto: byItself, ...more }) } catch (e) { if (!e.friendly) { setTrouble({ title: 'It can’t begin yet', message: 'The columns could not be turned into numbers. Choose other ones and try again.' }); return } setTrouble({ code: e.code, title: 'It can’t begin yet', message: e.message }); put({ open: 'columns' }); return }
     const { start, ...rest } = now
     putAddress({ run: null, compare: null }); setHeld(false); setJob(rest); put({ open: null })
     t.start(start)
   }
   const on = {
-    ...(!job?.only && { here: () => { put({ where: 'browser' }); train({ where: 'browser' }) }, server: () => { put({ where: 'server' }); train({ where: 'server' }) } }), retry: () => train(),
+    ...(!job?.only && { here: () => { put({ where: 'browser' }); train({ where: 'browser', auto: false }) }, server: () => { put({ where: 'server' }); train({ where: 'server', auto: false }) } }), retry: () => train(),
     fewer: (data) => { put({ most: data?.rows ?? Math.max(1, Math.floor((job?.rows ?? facts.n) / 2)) }); setAgain((k) => k + 1) }, settings: () => put({ open: 'model' }), anew: () => train(),
   }
   const [again, setAgain] = useState(0), latest = useRef(train)
@@ -224,8 +231,8 @@ export default function Studio() {
   }, [counted, job]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (job && jumped.current !== job) { jumped.current = job; if (job.table || job.only) glide(training.current); else window.scrollTo({ top: 0 }) } }, [job])
   const alone = job && stage === 'empty'
-  const busy = state === 'running' && job?.source.kind !== 'model', reads = stage === 'ready' ? plan.progress : null // the table is there, the rest of its rows is not
-  const can = stage === 'ready' && !reads && model && (!facts.only || card.can) && facts.used.length > 0 && (!facts.asks || facts.answer)
+  const reads = stage === 'ready' ? plan.progress : null // the table is there, the rest of its rows is not
+  const can = stage === 'ready' && !reads && model && (!facts.only || card.can) && (!byItself || auto.can) && facts.used.length > 0 && (!facts.asks || facts.answer)
 
   const before = useRef(stage)
   // a part that is opened by hand comes into view when it would begin below the fold
@@ -251,8 +258,10 @@ export default function Studio() {
 
   const button = (variant) => (busy
     ? <Button size="large" icon={<Square size={16} />} className="mlst-go" onClick={() => t.stop()}>Stop</Button>
-    : <Button variant={variant ?? 'primary'} size="large" icon={reads ? null : <Play size={17} />} className="mlst-go" disabled={!can} data-train={variant ? undefined : ''} onClick={() => train()}>{reads ? `Reading, ${Math.floor(100 * Math.min(1, reads.read / (reads.bytes || 1)))}%` : job ? 'Train again' : 'Train'}</Button>)
-  const foot = <>{facts?.only && card.word && <p className="ml-small">{entry?.title} {card.word}.</p>}{button(near ? 'secondary' : 'primary')}</>
+    : <Button variant={variant ?? 'primary'} size="large" icon={reads ? null : <Play size={17} />} className="mlst-go" disabled={!can} aria-describedby={tells ? 'mlst-goes' : undefined} data-train={variant ? undefined : ''} onClick={() => train()}>{reads ? `Reading, ${Math.floor(100 * Math.min(1, reads.read / (reads.bytes || 1)))}%` : job ? 'Train again' : 'Train'}</Button>)
+  // a small table stays here and is done at once: nothing to say then
+  const tells = byItself && !busy && auto.say && open !== 'where' && (where !== 'browser' || !auto.can || auto.ms > SOON), goes = byItself && !busy && where !== 'browser' ? auto.note : null
+  const foot = <>{facts?.only && card.word && <p className="ml-small">{entry?.title} {card.word}.</p>}{goes && open !== 'where' && <p className="ml-small">{capital(IN[where])}. {goes}</p>}{button(near ? 'secondary' : 'primary')}</>
   const says = trouble && <Soon high={0}><Trouble of={trouble} on={{ ...on, here: undefined, server: undefined, retry: undefined, anew: undefined }} quiet /></Soon>
 
   return (
@@ -261,12 +270,13 @@ export default function Studio() {
         <>
           <header className="mlst-plan">
             <h1 className="sr-only">Train on your own data</h1>
-            <Sentence plan={plan} />
+            <Sentence plan={plan} where={where} />
             <div ref={go} className="mlst-go-box">{button()}{plan.most && facts.n > plan.most && <p className="ml-small">It takes {many(plan.most)} of the rows. <Button variant="bare" className="ml-link" onClick={() => put({ most: null })}>Take all again</Button></p>}</div>
           </header>
           {plan.unfit && <p className="mlst-unfit" role="status"><b>{plan.unfit.title}</b> is not used here. {plan.unfit.why}</p>}
           {says}
-          {facts.only && <CardState set={facts.only} job={placeJob(plan)} onCan={setCard} onDigits={(id) => { clear(); plan.take(id) }} onFit={(rows) => put({ most: rows })} steady={open === 'model'} />}
+          {tells && <p id="mlst-goes" className="mlst-goes">{auto.say} {goes}{auto.fit && <> <Button variant="bare" className="ml-link" onClick={() => put({ most: auto.fit.rows })}>Take {many(auto.fit.rows)} rows</Button></>}</p>}
+          {facts.only && <CardState set={facts.only} job={place} onCan={setCard} onDigits={(id) => { clear(); plan.take(id) }} onFit={(rows) => put({ most: rows })} steady={open === 'model'} />}
           {open === 'data' && facts.only && <Sheet plan={plan} name="data" title="The pictures" box={panel} aside={<p className="ml-small">{sizeText(setOf(facts.only))}</p>} foot={foot}><Pictures of={setOf(facts.only)} onLeave={leave} /></Sheet>}
           {open === 'data' && !facts.only && <DataPart plan={plan} onLeave={leave} box={panel} foot={foot} />}
           {open && open !== 'data' && (
@@ -274,7 +284,7 @@ export default function Studio() {
               {open === 'question' && <Question plan={plan} />}
               {open === 'columns' && <Columns plan={plan} />}
               {open === 'model' && <Models plan={plan} />}
-              {open === 'where' && <Soon><Where job={placeJob(plan)} value={plan.where} onChange={(where) => put({ where })} onFit={({ rows, where }) => put({ most: rows, where })} /></Soon>}
+              {open === 'where' && <Soon><Where job={place} value={plan.where} onChange={(where) => put({ where })} onFit={({ rows, where }) => put({ most: rows, where })} /></Soon>}
             </Sheet>
           )}
         </>
@@ -303,7 +313,7 @@ export default function Studio() {
       </div>
 
       {stage === 'ready' && !near && inside && !busy && (
-        <Strip><p><b>{entry?.title ?? 'No model yet'}</b> {(facts.only && card.word) || `on ${plural(facts.large ? facts.rows : facts.n, 'row')}`}</p>{button('primary')}</Strip>
+        <Strip><p><b>{entry?.title ?? 'No model yet'}</b> {(facts.only && card.word) || `on ${plural(facts.large ? facts.rows : facts.n, 'row')}${goes && !place.from?.set ? `, sent to ${PLACES[where]}` : ''}`}</p>{button('primary')}</Strip>
       )}
       {dragging && stage === 'ready' && <div className="mlst-over" aria-hidden><p className="text-h2">Let go to read it</p></div>}
     </div>

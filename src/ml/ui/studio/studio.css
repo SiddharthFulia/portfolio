@@ -281,7 +281,8 @@
 .mlst-lost { padding: 20px 0; }
 .mlst-row > .mlst-wide { flex: 1 0 100%; order: 9; }
 .mlst-credit { margin-top: 12px; }
-.mlst-unfit { margin-top: 16px; max-width: 76ch; color: rgb(var(--ink-2-c)); }
+.mlst-unfit, .mlst-goes { margin-top: 16px; max-width: 76ch; color: rgb(var(--ink-2-c)); }
+.mlst-goes { text-wrap: pretty; }
 .mlst-unfit b { color: rgb(var(--ink-1-c)); font-weight: 600; }
 .mlst-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; margin-top: 16px; max-width: 76ch; color: rgb(var(--ink-2-c)); }
 .mlst-card > p { grid-area: 1 / 2; }

@@ -16,7 +16,7 @@ const MODELS = LIST.filter((m) => m.title)
 const EMPTY = {
   stage: 'empty', source: null, progress: null, trouble: null, table: null, guess: null,
   task: 'classification', target: null, off: new Set(), missing: 'median', encode: 'one-hot', scale: 'none',
-  slug: null, chosen: false, way: null, settings: null, where: 'browser', open: null, seed: 1, most: null, show: [null, null], touched: false,
+  slug: null, chosen: false, way: null, settings: null, where: 'auto', open: null, seed: 1, most: null, show: [null, null], touched: false,
 }
 const step = (s, now) => (typeof now === 'function' ? { ...s, ...now(s) } : { ...s, ...now })
 

@@ -1,7 +1,7 @@
 // Between the plan and the training: what a run is started with, what the page has to know about it afterwards, and the way
 // back to a run that was started on another day.
 //
-//   jobOf(plan, { where })         → { start, … }      start goes to t.start(), the rest is for the page
+//   jobOf(plan, { where, auto })   → { start, … }      start goes to t.start(), the rest is for the page. auto: the place was not picked by hand
 //   jobAgain(t, id, flow)          → the same for a run that t.open() has found, and the plan it was made with
 //   jobOfFile(saved)               → the same for a model that was downloaded, with a `run` that answers
 import { wakeModel } from '../../core/client.js'
@@ -35,11 +35,11 @@ async function jobOnCard(plan) {
   return { start: { ...base, data: null, from: { set: source.id, rows } }, ...base, only: source.id, model, page, entry, table: null, source, data: null, show: [0, 1], full: null, fields: null, notes: [], task: facts.task, rows, d: facts.d, large: null, names: null }
 }
 
-export async function jobOf(plan, { where = plan.where } = {}) {
+export async function jobOf(plan, { where, auto = false }) {
   if (plan.facts.only) return jobOnCard(plan)
   const { slug, entry, model, source, table, facts, params, way, seed } = plan, got = plan.numbers(), { page } = await loadModel(slug)
   const set = source.data, same = plan.plain && got.data.n === set.n && got.data.d === set.d && numbersOnly(set)
-  const name = `${source.name}, ${entry.title}`.slice(0, 80), base = { slug, params, way, seed, where, name }, streams = facts.large && entry.stream
+  const name = `${source.name}, ${entry.title}`.slice(0, 80), base = { slug, params, way, seed, where, auto, name }, streams = facts.large && entry.stream
   const all = same ? set : set?.picture && got.data.d === set.d ? { ...got.data, picture: set.picture, shape: set.shape } : got.data
   const data = streams ? null : sampleOf(all, Math.min(rowsFor(entry, all.n), plan.most ?? Infinity), seed), pair = pairOf(plan.show, data ?? all), wish = wishOf(got.recipe)
   const start = streams
@@ -59,11 +59,11 @@ export function keepForm(id, { task, full, fields, name, rows, large }) {
 }
 
 export async function jobAgain(t, id, { openDataset }) {
-  const { slug, params, way, seed, where, name, of } = t.job, entry = entryOf(slug), loaded = await loadModel(slug), form = forms()[id] ?? null
+  const { slug, params, way, seed, where, auto, name, of } = t.job, entry = entryOf(slug), loaded = await loadModel(slug), form = forms()[id] ?? null
   if (!entry || !loaded) throw fail('This run can’t be shown', 'Its model is not here any more.')
   let plan = null, table = null, full = form?.recipe ?? null, data = null, rows = of?.rows ?? form?.rows ?? null
   const task = form?.task ?? (entry.needs?.y === 'either' ? (of?.classes ? 'classification' : 'regression') : entry.task === 'pictures' ? 'classification' : entry.task)
-  const set = of?.kind === 'set' ? setOf(of.id) : null, chosen = { slug, chosen: 'run', way, settings: { slug, values: params }, where: where ?? 'browser', seed: seed ?? 1, open: null }
+  const set = of?.kind === 'set' ? setOf(of.id) : null, chosen = { slug, chosen: 'run', way, settings: { slug, values: params }, where: auto ? 'auto' : where ?? 'browser', seed: seed ?? 1, open: null }
   try {
     if (set?.only) plan = { kind: 'sample', id: of.id, name: set.title, only: set.only, chosen }
     else if (set) {

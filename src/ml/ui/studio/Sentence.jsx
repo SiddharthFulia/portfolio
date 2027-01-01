@@ -18,8 +18,9 @@ function Part({ id, tone, plan, children, title }) {
   )
 }
 
-export default function Sentence({ plan }) {
-  const { source, facts, task, entry, where } = plan, { answer, used, asks } = facts
+/** `where`: the place it is, or would be when nobody picks one. */
+export default function Sentence({ plan, where }) {
+  const { source, facts, task, entry } = plan, { answer, used, asks } = facts
   const question = <Part id="question" tone="main" plan={plan} title={answer?.name}>{asks ? short(answer?.name ?? 'a column') : { clustering: 'find groups', anomaly: 'find unusual rows', reduction: 'make fewer columns' }[task]}</Part>
   return (
     <p className="mlst-sentence">
