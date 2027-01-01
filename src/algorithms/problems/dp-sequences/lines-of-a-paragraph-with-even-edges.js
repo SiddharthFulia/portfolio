@@ -1,5 +1,7 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'
+// Words of these lengths, again and again: with width 10 the cheapest way has more lines than needed.
+const ORDER = [5, 4, 2, 7, 1, 2, 7, 2]
 const sizeOf = (line) => line.join(' ').length
 const inQuotes = (line) => `“${line.join(' ')}”`
 const places = (n) => (n === 1 ? '1 place' : `${n} places`)
@@ -71,10 +73,13 @@ export default {
     { name: 'Pay early, save later', in: { words: ['may', 'i', 'go', 'home'], width: 6 }, breaks: 'Filling the first line as far as it goes. “may i” is nearly full, and then “go” is left alone with 4 free places.', catches: ['Fills each line as far as it can'] },
     { name: 'A short last line', in: { words: ['so', 'am', 'i'], width: 5 }, breaks: 'Filling the lines from the last one backwards. “am i” fits, but then “so” stands alone with 3 free places.', catches: ['Fills the lines from the last one backwards'] },
     { name: 'Two narrow gaps or one wide', in: { words: ['to', 'be', 'or', 'not', 'here'], width: 7 }, breaks: 'Adding up the free places themselves. Only their squares make a wide gap dearer than two narrow ones.', catches: ['Adds up the free places without squares'] },
+    { name: 'One line more costs less', in: { words: ['please', 'do', 'not', 'worry', 'i', 'am', 'never', 'ill'], width: 9 }, want: () => 23, breaks: 'Looking for the fewest lines first. Four lines cost 25. Five lines with “please”, “do not”, “worry i”, “am never” and “ill” cost only 23.', catches: ['Takes the fewest lines first'] },
     { name: 'One letter in a line', in: { words: ['a', 'b', 'c', 'd'], width: 1 }, breaks: 'Expecting at least two places in a line. Each letter fills its line here, and the cost is 0.' },
+    { name: 'Sixteen words, one line more', make: (r) => ({ words: [...ORDER, ...ORDER].map((length) => r.word(length, LETTERS)), width: 10 }), want: () => 49, breaks: 'The same slip with more words. With the fewest lines the cost is 72, and with one line more it is 49.', catches: ['Takes the fewest lines first'] },
     { name: 'Most words, one letter each', size: 5000, make: (r, n) => ({ words: Array(n).fill('a'), width: 100 }), want: ({ words }) => Math.ceil(words.length / 50) - 1, breaks: 'Trying every way to break. 50 letters with their spaces take 99 places, so each line but the last has 1 free, and there are 100 lines.', catches: ['every-line', 'Forgets the spaces'] },
     { name: 'Most words, each in its own line', size: 5000, make: (r, n) => ({ words: Array.from({ length: n }, () => r.word(51, LETTERS)), width: 100 }), want: ({ words }) => (words.length - 1) * 2401, breaks: 'A function that calls itself once for each line. There are 5,000 lines of one word with 49 free places, and Python stops after 1,000 calls.', catches: ['every-line: python', 'Charges the last line as well'] },
     { name: 'Most words, by chance', size: 5000, make: 'random', breaks: 'Filling each line as far as it goes, and trying all ways. The free places differ from line to line, and small savings add up.', catches: ['every-line', 'Fills each line as far as it can', 'Fills the lines from the last one backwards'] },
+    { name: 'Most words, where more lines cost less', size: 5000, make: (r, n) => ({ words: Array.from({ length: n }, (_, i) => r.word(ORDER[i % ORDER.length], LETTERS)), width: 10 }), breaks: 'Comparing the number of lines before the cost. Over the whole text the fewest lines cost more than twice as much as the best ones.', catches: ['every-line', 'Takes the fewest lines first'] },
     { name: 'Most words, short and long in turn', size: 5000, make: (r, n) => ({ words: Array.from({ length: n }, (_, i) => r.word(i % 3 ? r.int(1, 4) : r.int(30, 60), LETTERS)), width: 100 }), breaks: 'Giving the long words what is left. A line that is not quite full often makes room for the next long word.', catches: ['every-line', 'Fills each line as far as it can'] },
   ],
   random: (r, n = null) => {
@@ -522,6 +527,26 @@ function leastCost(words, width) {
 `,
     },
     {
+      name: 'Takes the fewest lines first',
+      js: `
+function leastCost(words, width) {
+  const n = words.length, best = [[0, 0]];
+  for (let end = 1; end <= n; end++) {
+    let used = -1;
+    best[end] = [Infinity, Infinity];
+    for (let begin = end - 1; begin >= 0; begin--) {
+      used += 1 + words[begin].length;
+      if (used > width) break;
+      const free = end === n ? 0 : width - used;
+      const lines = best[begin][0] + 1, cost = best[begin][1] + free * free;
+      if (lines < best[end][0] || (lines === best[end][0] && cost < best[end][1])) best[end] = [lines, cost];
+    }
+  }
+  return best[n][1];
+}
+`,
+    },
+    {
       name: 'Fills the lines from the last one backwards',
       js: `
 function leastCost(words, width) {
@@ -549,7 +574,7 @@ function leastCost(words, width) {
   questions: [
     { q: 'How do I get the lines themselves?', a: 'Write down for each number of words which beginning of the newest line gave the least. At the end, go back from the whole text: the last line begins there, the line before it ends right in front, and so on.' },
     { q: 'Why are the free places squared?', a: 'So that the gaps get spread out. Two lines with 3 free places cost 18, one full line and one with 6 cost 36, although the sum of the gaps is the same.' },
-    { q: 'When is it enough to fill each line?', a: 'When only the number of lines counts. Filling each line never needs more lines than any other way. With squares it can fail, as the first sample shows.' },
+    { q: 'When is it enough to fill each line?', a: 'When only the number of lines counts. Filling each line never needs more lines than any other way. With squares it can fail, as the first sample shows. Sometimes even one line more costs less, because it takes the place of one wide gap with several narrow ones.' },
     { q: 'Do real programs break lines like this?', a: 'Some do. TeX, used for printing books, looks at a whole paragraph and picks the breaks with the lowest total cost. Most browsers fill line by line, because that is quicker and the text may still change.' },
   ],
   related: ['can-a-text-be-cut-into-words', 'cut-into-the-fewest-palindromes', 'cheapest-tickets-for-travel-days', 'cut-a-row-into-pieces-pay-the-largest-of-each'],
