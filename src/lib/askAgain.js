@@ -6,10 +6,12 @@ export const WAITS = [700, 1500]  // ms before the second and the third time
 const QUICK = 3000                // what took longer to fail wasn't a server that is away for a moment
 const AWAY = [502, 503, 504]      // the web server in front says so while nobody is behind it
 
-/** Did our own server say it? Then it is there, and it means what it says. */
+/** Did our own server say it? Then it is there, and it means what it says. Only RESTARTED are the last words of one
+    that goes this very moment, to whoever still waited for an answer. */
 async function inOwnWords(res) {
-  if (res.headers.get('Retry-After')) return true
-  try { const b = await res.clone().json(); return !!(b?.message || b?.code || b?.error || b?.retryAfterMs) } catch { return false }
+  const body = await res.clone().json().catch(() => null)
+  if (body?.code === 'RESTARTED') return false
+  return !!(res.headers.get('Retry-After') || body?.message || body?.code || body?.error || body?.retryAfterMs)
 }
 
 const ended = (signal) => signal.reason ?? new DOMException('The call was ended', 'AbortError')

@@ -58,6 +58,14 @@ test('what the server says itself stays what it is', async (t) => {
   const { error } = await timed(t, () => json(503, { message: 'The line is full right now.' }), () => get('/list')); assert.equal(error.message, 'The line is full right now.')
 })
 
+test('a server that goes while it answers: RESTARTED is asked again, and only that', async (t) => {
+  const last = () => json(503, { status: false, code: 'RESTARTED', message: 'The server had to restart before this was finished. Please send it once more.', data: null, retryAfterMs: 15_000 }, { 'Retry-After': '15' })
+  const { asked, data } = await timed(t, goneFor(600, last), () => get('/list')); assert.equal(data?.data, 'here'); near(asked, 0, 700)
+  const gone = await timed(t, last, () => get('/list')); near(gone.asked, 0, 700, 2200); assert.match(gone.error.message, /^The server had to restart/)
+  for (const code of ['RESTARTING', 'BUSY', 'NOT_AVAILABLE']) assert.equal((await timed(t, () => json(503, { code, message: 'Not now.', retryAfterMs: 60_000 }), () => get('/list'))).asked.length, 1, code)
+  for (const send of [() => post('/job', { a: 1 }), () => patch('/job', { a: 1 }), () => del('/job')]) assert.equal((await timed(t, last, send)).asked.length, 1, 'what is sent goes out once')
+})
+
 test('a slow failure, a time limit, no connection, a page that was left: once', async (t) => {
   const wait = (ms) => new Promise((go) => setTimeout(go, ms))
   assert.equal((await timed(t, async () => { await wait(3100); return gateway(504)() }, () => get('/list'))).asked.length, 1, 'it took too long')
