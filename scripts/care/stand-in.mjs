@@ -13,9 +13,12 @@
 //   and begin nothing), lateNo 4000 (a closed vault is said only after so long), nameless (its version isn't known), hidden (it has looked at what the measurement can't see), github (a deploy of GitHub is at work), full (too many are listening), left 1900000000 (so many bytes are free), cut (the next look at the home folder ends as a 504), fails (it ends as a failure with status 200), slowly 20000 (so long it looks before it says how things are or what lies in the home folder),
 //   stopped 'sid-be-editor' (its owner has stopped it, so a restart of everything leaves it alone),
 //   live (it also knows what is at work and two kinds of restart), calm (nothing is at work), hold 4000 (so long the last thing takes to finish),
-//   pc: 'on' | 'manual' | 'starter' | 'off' | 'never' (stand-in-work.mjs)
+//   pc: 'on' | 'manual' | 'starter' | 'off' | 'never' (stand-in-work.mjs), and with POST /__logs { ... } what its logs do (stand-in-logs.mjs),
+//   logs, whole: a server that can show them, and can end and start the script as a whole. Without these two it is an older one
+//   script: { state, since, starter }   how the script stands there, null: an older one     windows: its starter is set up     keyOver: the second key is no longer good
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
+import { freshScript, scriptWork, standInLogs } from './stand-in-logs.mjs'
 import { freshPc, freshWork, pcTitle, pcWork, restartWork } from './stand-in-work.mjs'
 
 const MB = 1024 ** 2, GB = 1024 ** 3, said = (n) => (n < 1000 * MB ? `${Math.round(n / MB)} MB` : `${(n / GB).toFixed(1)} GB`), ago = (min) => new Date(Date.now() - min * 60_000).toISOString(), iso = () => new Date().toISOString()
@@ -45,6 +48,7 @@ function fresh() {
 
 export async function standIn(port = 3171) {
   let s = fresh()
+  const logs = standInLogs({ programs: () => s.pc?.programs.map((p) => p.name) ?? [] })
   const sockets = new Set(), slow = (ms) => ms / s.set.speed
   const remember = () => { s.sizes = { ...s.disk } } // the real server knows sizes only from its last measurement
   const measure = (ms) => { if (s.measure.startedAt) return; s.measure.startedAt = iso(); const begun = Date.now(), mine = s; setTimeout(() => { if (mine !== s) return; s.measure = { startedAt: null, result: picture(Date.now() - begun) }; remember() }, ms) }
@@ -118,7 +122,7 @@ export async function standIn(port = 3171) {
       default: return [[800, { step: 'empty', say: 'Deleting what lies in the trash' }], [1500, () => { const bytes = s.trash.reduce((n, f) => n + f.sizeBytes, 0); s.trash = []; return { step: 'empty', say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
     }
   }
-  const LONG = { restart: restartWork, deploy: restartWork, pc: pcWork }
+  const onPc = ({ tell, ...x }) => (x.job.ids[0] === 'script' ? scriptWork : pcWork)({ ...x, logs, tell: (l) => { tell(l); if (l.step === 'item') logs.say(l.id, l.say) } }), LONG = { restart: restartWork, deploy: restartWork, pc: onPc }
   function start(kind, ids, more = {}) {
     const job = { id: `${Date.now().toString(36)}${(s.n += 1)}-${kind}`, kind, ids, ...more, startedAt: iso(), endedAt: null, end: null, freedBytes: null, say: '' }, lines = [], mine = s, long = kind === 'pc' || (['restart', 'deploy'].includes(kind) && s.set.live && s.set.fail !== kind)
     // A deploy goes by its list until its programs are restarted.
@@ -140,8 +144,8 @@ export async function standIn(port = 3171) {
     s.jobs.unshift(job); s.jobs.length = Math.min(50, s.jobs.length)
     if (long) {
       // These don't go by a list: what they write depends on what is at work and on what is pressed meanwhile.
-      const finish = ({ end, code, say }) => { if (job.end || mine !== s) return; Object.assign(job, { end, code, endedAt: iso(), over: true }); for (const p of s.pc?.programs ?? []) if (p.job === job.id) p.job = null; tell({ end, freedBytes: null, code, say }) }
-      for (const key of ['forced', 'over', 'finish', 'sad']) Object.defineProperty(job, key, { value: key === 'finish' ? finish : key === 'sad' ? s.set.sad : false, writable: true })
+      const finish = ({ end, code, say }) => { if (job.end || mine !== s) return; Object.assign(job, { end, code, endedAt: iso(), over: true }); for (const p of [...(s.pc?.programs ?? []), s.pc?.script]) if (p?.job === job.id) p.job = null; tell({ end, freedBytes: null, code, say }) }
+      for (const key of ['forced', 'over', 'finish', 'sad', 'noStarter']) Object.defineProperty(job, key, { value: key === 'finish' ? finish : key === 'sad' ? s.set.sad : key === 'noStarter' ? s.set.noStarter : false, writable: true })
       if (kind !== 'deploy') tell({ step: 'start', say: kind === 'pc' ? pcTitle({ ...job, program: ids[0] }) : `${ids[0] === 'all' ? 'The server' : ids[0]} is restarted${job.mode === 'force' ? ' by force' : ''}.` })
       goOn = () => LONG[kind]({ job, work: s.work, pc: s.pc, tell: (l) => mine === s && !job.end && tell(l), slow, offNet, away: s.set.away, hold: s.set.hold, stopped: s.set.stopped, alive: () => mine === s })
         .then((said) => { if (job.over) return; if (kind === 'deploy') { s.version = COMMIT.next; s.began = Date.now(); s.set.behind = 0 } finish(said ?? { end: 'done', code: null, say: kind === 'deploy' ? `The newest version runs: ${COMMIT.next.title}` : ids[0] === 'all' ? `Everything runs again.${s.set.stopped ? ` Still stopped, as before: ${s.set.stopped}.` : ''}` : `${ids[0]} runs again.` }) })
@@ -159,7 +163,9 @@ export async function standIn(port = 3171) {
     if (req.method === 'OPTIONS') { res.writeHead(204, { ...open, 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] ?? '' }); return res.end() }
     let text = ''; for await (const part of req) text += part
     const body = text ? JSON.parse(text) : {}
-    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if (body.pc) s.pc = freshPc(body.pc); if (body.calm) s.work.items = [], s.work.waiting = [], s.work.requests = { open: 0, slowest: [] }; if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
+    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if (body.pc) { s.pc = freshPc(body.pc); s.pc.script = freshScript(body.pc) } if ('script' in body && s.pc) s.pc.script = body.script && { ...s.pc.script, ...body.script }; if ('windows' in body) s.pc.startsWithWindows = body.windows; if (body.keyOver) s.keys.clear(); if ('pcOn' in body) s.pc.on = body.pcOn; if (body.calm) s.work.items = [], s.work.waiting = [], s.work.requests = { open: 0, slowest: [] }; if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
+    if (at === 'POST /__logs') { logs.change(body); return good(null) }
+    if (at === 'GET /__logs') return good(logs.count())
     if (at === 'GET /__asked') return good(s.asked)
     s.asked.push({ at, body: text && !/password/.test(text) ? body : undefined })
     if (at === 'POST /api/auth/vault-login') return body.password === 'test' ? good({ token: 'stand-in' }) : bad(401, 'WRONG', 'Wrong password')
@@ -171,6 +177,7 @@ export async function standIn(port = 3171) {
       return good({ disk: { totalBytes: p.totalBytes, usedBytes: p.usedBytes, freeBytes: p.freeBytes }, buckets: [{ id: 'sqlite', label: 'Database', path: 'data/sid.db', sizeBytes: 2.1 * GB, fileCount: 3 }], trackedBytes: 2.1 * GB, domains: [], usage })
     }
     if (at === 'POST /api/admin/disk-stats/measure') { measure(slow(6000)); return good({ supported: true, error: null, ...s.measure }) }
+    if (path === '/api/admin/pc/logs' && s.set.pc && !s.set.old && s.set.logs) return logs.answer({ url, res, head: open, bad, key: s.keys.get(req.headers['x-care-key']) > Date.now() })
     const care = path.startsWith('/api/admin/care') && path.slice('/api/admin/care'.length)
     if (care === false || s.set.old) return say(404, { status: false, message: 'Not found' })
     // Something on the way cuts the first long answer off, or the server fails after it has begun to send.
@@ -232,7 +239,7 @@ export async function standIn(port = 3171) {
     }
     if (care === '/pc') {
       if (!s.set.pc) return bad(404, undefined, 'Not found')
-      if (req.method === 'GET') return good(s.pc)
+      if (req.method === 'GET') { const { script, ...rest } = s.pc; return good({ ...rest, ...(s.set.logs && { logs: true }), ...(s.set.whole && { script }) }) }
       if (!key) return bad(403, 'CARE_KEY', 'The password is needed once more')
       if (!s.pc.on) return bad(409, 'PC_OFF', 'The PC is off or not connected, so nothing can be done there right now.')
       const names = body.program === 'all' ? s.pc.programs.map((p) => p.name) : [body.program], others = s.jobs.filter((j) => j.kind === 'pc' && !j.end && (j.ids[0] === 'all' || names.includes(j.ids[0])))
@@ -252,7 +259,7 @@ export async function standIn(port = 3171) {
   })
   server.on('connection', (c) => { sockets.add(c); c.on('close', () => sockets.delete(c)) })
   await new Promise((go, no) => { server.once('error', no); server.listen(port, '127.0.0.1', go) })
-  return { stop: () => { for (const c of sockets) c.destroy(); server.close() } }
+  return { stop: () => { logs.stop(); for (const c of sockets) c.destroy(); server.close() } }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) { const port = Number(process.argv[2] || 3171); await standIn(port); console.log(`The stand-in answers on http://localhost:${port}, the password is "test"`) }

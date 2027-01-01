@@ -66,7 +66,7 @@ export async function restartWork({ job, work, tell, slow, offNet, away, hold, a
 }
 
 /* ── The PC ── */
-const LABEL = { comfyui: 'ComfyUI', pictures: 'Pictures and videos', sound: 'Sound', downloads: 'Downloads', sentinel: 'Live video', learning: 'Machine learning', all: 'All programs' }
+const LABEL = { comfyui: 'ComfyUI', pictures: 'Pictures and videos', sound: 'Sound', downloads: 'Downloads', sentinel: 'Live video', learning: 'Machine learning', all: 'All programs', script: 'The script' }
 const VERB = { start: 'Start', stop: 'Stop', restart: 'Restart' }
 /** how: 'on', 'manual' (nobody has set up the starter), 'starter' (only that listens), 'off' (was there), 'never' */
 export function freshPc(how) {
