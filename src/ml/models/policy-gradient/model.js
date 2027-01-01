@@ -130,7 +130,9 @@ function makeAgent(arena, { params, way, rng }) {
   };
   me.run = (until) => { while (me.moves < until) me.round(); };
   me.act = act;
-  me.measure = () => {                                                // doubt of the policy on the last states, and how far the critic is off
+  me.measure = (again = false) => {                                   // doubt of the policy on the last states, and how far the critic is off
+    if (me.measured === me.rounds && !again) return;                  // no round since the last time: the same numbers
+    me.measured = me.rounds;
     const { X, n, goal } = me.batch, p = chances(b, X, n);
     let h = 0;
     for (let i = 0; i < n * k; i++) if (p[i] > 0) h -= p[i] * Math.log2(p[i]);
@@ -199,7 +201,7 @@ function* train({ data, params, way, rng, look }) {
     } : {})) return state();
   }
   const end = state();
-  me.measure();                                                        // the last numbers belong to the weights that come back
+  me.measure(true);                                                    // the last numbers belong to the weights that come back
   if (!look) { yield frame('done', {}); return end; }
   for (const f of P.watch(60, true)) if (yield frame(...f)) return end;
   const { reward, solved } = scoreOf(end, 50);                         // what comes back are the kept weights, so the last numbers are theirs too
