@@ -97,15 +97,16 @@ export const forceJob = (id) => wanted('POST', `/jobs/${encodeURIComponent(id)}/
 export const getPc = () => once('GET', '/pc')
 export const pressPc = (order) => wanted('POST', '/pc', order).then((d) => d.job)
 
-/** One connection to a stream. Ends when the server or the line ends it: whoever asked for it goes on from there. */
-async function listen(path, { signal, onOpen, onEvent }) {
+/** One connection to a stream. Ends when the server or the line ends it: whoever asked for it goes on from there.
+    `parser` makes events out of the text. The usual one gives their data, without their names. */
+async function listen(path, { signal, onOpen, onEvent, parser = createFrameParser }, base = BASE) {
   const ends = new AbortController(), end = () => ends.abort()
   let quiet = setTimeout(end, PATIENCE)
   signal.addEventListener('abort', end)
   try {
-    const res = await send(BASE + path, { signal: ends.signal }, { Accept: 'text/event-stream' })
+    const res = await send(base + path, { signal: ends.signal }, { Accept: 'text/event-stream' })
     onOpen()
-    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parse = createFrameParser()
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parse = parser()
     for (;;) {
       clearTimeout(quiet); quiet = setTimeout(end, SILENCE)
       const { value, done } = await reader.read()
@@ -118,3 +119,5 @@ async function listen(path, { signal, onOpen, onEvent }) {
 export const readJob = (id, after, how) => listen(`/jobs/${encodeURIComponent(id)}/events?after=${after}`, how)
 /** What is at work right now: the whole first, then what changes (care/workStore.js). */
 export const readWork = (how) => listen('/work/live', how)
+/** The lines the programs on the PC write, of all of them or of one, from the one after `after` on (care/pcLines.js). */
+export const readPcLogs = ({ program, after }, how) => listen(`/pc/logs?program=${encodeURIComponent(program)}${after ? `&after=${after}` : ''}`, how, `${API}/admin`)
