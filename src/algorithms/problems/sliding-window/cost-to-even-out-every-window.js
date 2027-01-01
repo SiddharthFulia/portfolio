@@ -86,7 +86,7 @@ export default {
     { name: 'Highest and lowest', in: { heights: [0, 1000000000, 0, 1000000000, 0, 1000000000], k: 6 }, breaks: 'A total in 32 bits. Three pairs need 3,000,000,000 turns.', catches: ['Keeps the total in 32 bits'] },
     { name: 'Largest size, groups of three', size: 100000, make: (r, n) => ({ heights: r.ints(n, 0, 1000000000), k: 3 }), breaks: 'Small slips that need many groups: the border between the halves moves at almost every step.', catches: ['Settles the sums only at the top of a heap', 'Goes to the platform in the middle'] },
     { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Sorting 50,000 heights again for each of the 50,001 groups.', catches: ['sort-each-group', 'Keeps the total in 32 bits'] },
-    { name: 'Largest size, rising', size: 100000, make: (r, n) => ({ heights: range(0, n).map((i) => i * 10000), k: n / 2 - 1 }), want: ({ heights, k }) => { const half = (k - 1) / 2; return Array(heights.length - k + 1).fill(half * (half + 1) * 10000) }, breaks: 'Sorting anew, and heaps full of old entries: what leaves is always the lowest one, farthest from the top.', catches: ['sort-each-group', 'Keeps the total in 32 bits'] },
+    { name: 'Largest size, rising', size: 100000, make: (r, n) => ({ heights: range(0, n).map((i) => i * 10000), k: (n >> 1) - 1 }), want: ({ heights, k }) => { const half = (k - 1) / 2; return Array(heights.length - k + 1).fill(half * (half + 1) * 10000) }, breaks: 'Sorting anew, and heaps full of old entries: what leaves is always the lowest one, farthest from the top.', catches: ['sort-each-group', 'Keeps the total in 32 bits'] },
     { name: 'Largest size, one group', size: 100000, make: (r, n) => ({ heights: r.shuffle(range(0, n).map((i) => (i % 2 ? 1000000000 : 0))), k: n }), want: ({ k }) => [(k / 2) * 1000000000], breaks: 'A total in 32 bits. This is the largest there can be: 50,000 pairs of lowest and highest.', catches: ['Keeps the total in 32 bits'] },
   ],
   random: (r, n = r.int(1, 9)) => (n > 10 ? { heights: r.ints(n, 0, 1000000000), k: n >> 1 } : { heights: r.ints(n, 0, r.pick([3, 12, 20])), k: r.int(1, n) }),
@@ -220,7 +220,7 @@ vector<long long> levelCosts(const vector<int>& heights, int k) {
           if (i >= k) {
             const old = heights[i - k]
             if (inLow[i - k]) { lowSum -= old; lowMany-- } else highSum -= old
-            at.push('leave'); says.push(`${old} leaves the ${inLow[i - k] ? 'lower' : 'upper'} sum.`)
+            at.push('leave', inLow[i - k] ? 'below' : 'above'); says.push(`${old} leaves the ${inLow[i - k] ? 'lower' : 'upper'} sum.`)
           }
           clean(low, larger, i - k)
           put(low, [h, i], larger)
@@ -259,10 +259,10 @@ def level_costs(heights, k):
     for i, h in enumerate(heights):
         if i >= k:                                   #@ leave
             if in_low[i - k]:                        #@ leave
-                low_sum -= heights[i - k]            #@ leave
-                low_many -= 1                        #@ leave
-            else:                                    #@ leave
-                high_sum -= heights[i - k]           #@ leave
+                low_sum -= heights[i - k]            #@ below
+                low_many -= 1                        #@ below
+            else:                                    #@ above
+                high_sum -= heights[i - k]           #@ above
         clean(low, i - k)                            #@ enter
         minus, place = heappushpop(low, (-h, i))     #@ enter
         in_low[i] = True                             #@ enter
@@ -300,8 +300,8 @@ function levelCosts(heights, k) {
   for (let i = 0; i < n; i++) {
     const h = heights[i];
     if (i >= k) {                                              //@ leave
-      if (inLow[i - k]) { lowSum -= heights[i - k]; lowMany--; }  //@ leave
-      else highSum -= heights[i - k];                          //@ leave
+      if (inLow[i - k]) { lowSum -= heights[i - k]; lowMany--; }  //@ leave below
+      else highSum -= heights[i - k];                          //@ above
     }
     clean(low, i - k);                                         //@ enter
     put(low, -(h * n + i));                                    //@ enter
@@ -365,8 +365,8 @@ class Solution {
     long lowSum = 0, highSum = 0;                                  //@ begin
     for (int i = 0; i < n; i++) {
       if (i >= k) {                                                //@ leave
-        if (inLow[i - k]) { lowSum -= heights[i - k]; lowMany--; } //@ leave
-        else highSum -= heights[i - k];                            //@ leave
+        if (inLow[i - k]) { lowSum -= heights[i - k]; lowMany--; } //@ leave below
+        else highSum -= heights[i - k];                            //@ above
       }
       clean(low, i - k);                                           //@ enter
       low.add(i);                                                  //@ enter
@@ -419,8 +419,8 @@ vector<long long> levelCosts(const vector<int>& heights, int k) {
   long long lowSum = 0, highSum = 0;                           //@ begin
   for (int i = 0; i < n; i++) {
     if (i >= k) {                                              //@ leave
-      if (inLow[i - k]) { lowSum -= heights[i - k]; lowMany--; }  //@ leave
-      else highSum -= heights[i - k];                          //@ leave
+      if (inLow[i - k]) { lowSum -= heights[i - k]; lowMany--; }  //@ leave below
+      else highSum -= heights[i - k];                          //@ above
     }
     clean(low, i - k);                                         //@ enter
     low.push({heights[i], i});                                 //@ enter
