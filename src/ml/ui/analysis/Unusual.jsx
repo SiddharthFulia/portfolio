@@ -42,7 +42,7 @@ export function Limit({ f, run }) {
         <div className="mla-cut-main">
           <p className="mla-key">{name ? <><span><i style={{ '--tone': 'var(--ml-warm)' }} />Really {name}</span><span><i style={{ '--tone': 'var(--ml-quiet)' }} />All others</span></> : <span><i style={{ '--tone': 'var(--ml-warm)' }} />All rows, by their {copies ? 'error' : 'score'}</span>}</p>
           <Sides up={L.up} down={L.down} tones={['warm', 'quiet']} at={at} high={170} inset={10} lit />
-          <Slider min={0} max={1} step={0.005} value={at} onChange={(t) => setMoved(L.scale.back(t))} aria-label={`${copies ? 'Error' : 'Score'} from which on a row counts as unusual`} tooltip={{ open: false }} />
+          <Slider min={0} max={1} step={0.005} value={at} onChange={(t) => setMoved(L.scale.back(t))} aria-label={`${copies ? 'Error' : 'Score'} from which on a row counts as unusual`} ariaValueTextFormatterForHandle={() => S.cutInWords(shownCut(cut), now.marked, U.n, copies)} tooltip={{ open: false }} />
           <div className="mla-cut-now"><output className="ml-num">{shownCut(cut)}</output><span>
             <Button variant="subtle" className="!min-h-[44px]" disabled={cut === L.start} onClick={() => setMoved(null)}>Back to {num(L.start)}</Button>
             {L.best !== null && <Button variant="subtle" className="!min-h-[44px]" disabled={cut === L.best} onClick={() => setMoved(L.best)}>Best balance, {shownCut(L.best)}</Button>}</span></div>

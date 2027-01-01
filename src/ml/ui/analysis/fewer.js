@@ -145,7 +145,7 @@ const further = ({ model, data, result }) => { const params = { ...result.params
 /**
  * How much of all differences each new column keeps, the greatest first: { values (shares), k: how many the model has, all: how many there can be, need: for 90 %,
  * 0 when these don't reach it, more: training once more would tell, which takes a while }, or null. A table of few columns is worked out here; else
- * `again(params)` trains the same model with more new columns and resolves to its state: by itself where that is quick, otherwise only with `long`.
+ * `again(params)` is a walk that trains the same model with more new columns and ends with its state: by itself where that is quick, otherwise only with `long`.
  * Without the rows it is what the model has kept of itself.
  */
 export async function* keptOf(f, state, { again = null, long = false } = {}) {
@@ -157,7 +157,8 @@ export async function* keptOf(f, state, { again = null, long = false } = {}) {
   const { params, ops } = further(f)
   if (!again || result.stream || own.need || state.k >= Math.min(params.k, all ?? Infinity)) return own
   if (ops > CHEAP && !long) return { ...own, more: true }
-  const next = await again(params)
+  let next = null
+  try { next = yield* again(params) } catch (e) { if (long) throw e; return { ...own, more: true } }
   return next?.total > 0 && next.k > state.k ? tell(Array.from(next.variance).sort((a, b) => b - a), next.total) : own
 }
 

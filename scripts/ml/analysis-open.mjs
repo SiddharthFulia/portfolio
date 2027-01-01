@@ -2,10 +2,12 @@
 // (ref/analysis-open.json) and against the run itself, every sentence at every edge, and that nothing changes for a model with an answer.
 // Run by test-analysis.mjs; `node scripts/ml/test-analysis.mjs open` alone.
 import { readFileSync } from 'node:fs'
+import { quit } from '../../src/ml/core/client.js'
 import { runModel } from '../../src/ml/core/run.js'
+import { serve } from '../../src/ml/core/worker.js'
 import { curveWords, curvesOf, factsOf, pointsOf } from '../../src/ml/ui/analysis/facts.js'
 import * as F from '../../src/ml/ui/analysis/fewer.js'
-import { limitNote, openOf, strangersOf } from '../../src/ml/ui/analysis/open.js'
+import { limitNote, openOf, strangersOf, walks } from '../../src/ml/ui/analysis/open.js'
 import { partOf } from '../../src/ml/ui/analysis/report.js'
 import * as S from '../../src/ml/ui/analysis/say.js'
 
@@ -203,6 +205,25 @@ export default ({ A, is, yes, same, loadSet, makeRng }) => {
       yes('of 30 classes those the sentence names are told apart', few.classes.includes('Kind 29') && few.classes.includes('Kind 30') && few.classes.length === 11 && few.none === '19 others'); yes('without them the most frequent ones are', !plain.classes.includes('Kind 29'))
       is('and its rows carry that mark', v.every((c, i) => c < 28 || few.classes[few.c[i]] === kinds[c]), true)
       is('the sentence names the same two', S.onMap({ share: 0.6, chance: 0.3, each: [{ c: 0, n: 9, share: 0.9, with: 1 }, { c: 1, n: 9, share: 0.4, with: 2 }, { c: 2, n: 9, share: 0.5, with: 1 }] }, { name: 'k', classes: ['Adelie', 'Chinstrap', 'Gentoo'] }).includes('Most mixed is Chinstrap, with Gentoo.'), true); is('by number', S.mostMixed({ each: [{ c: 0, share: 0.9, with: 1 }, { c: 1, share: 0.4, with: 2 }, { c: 2, share: 0.5, with: 1 }] }).join(), '1,2')
+    },
+    'open: training once more can be stopped and begun again': async () => {
+      // the worker of the page, in this process: what the walk starts, hears and ends is the real thing
+      const heard = []
+      class Here { constructor() { this.port = { postMessage: (data) => setImmediate(() => this.onmessage?.({ data: structuredClone(data) })) }; serve(this.port, modelOf) } postMessage(m) { heard.push(m.type); const data = structuredClone(m); setImmediate(() => this.port.onmessage({ data })) } terminate() {} }
+      const before = globalThis.Worker; globalThis.Worker = Here
+      try {
+        const data = await loadSet('digits'), { f, run, state } = await open('kernel-pca', data, 'reduction', { params: { k: 2 } }), first = await walk(walks.keeps(f, run)); yes('it offers to find out how many it takes', first.more === true && first.need === 0)
+        for (const after of [1, 4]) { let steps = 0; const begun = heard.length, none = await A.drive(walks.keeps(f, run, true), { onStep: () => { steps++ }, stop: () => steps >= after }); is(`stopped after ${after}: nothing is given`, none, null); is(`stopped after ${after}: the training is ended`, heard.slice(begun).join(), 'start,drop') }
+        is('the numbers from before still stand', await walk(walks.keeps(f, run)), first)
+        const told = [], all = await A.drive(walks.keeps(f, run, true), { onStep: (now) => told.push(now) })
+        yes(`begun again it goes to the end: ${all.values.length} columns, for 90% ${all.need}`, all.values.length > first.values.length && !all.more && (all.need > 0 || all.values.length === f.model.params.find((p) => p.id === 'k').max)); good(S.keeps(all), 'kernel PCA on digits, longer'); same('and begins with the same shares', Array.from(all.values.slice(0, 2)), Array.from(first.values), 1e-6)
+        yes(`on the way it says how far it is: ${told.map((t) => `${t.done}/${t.of}`).slice(0, 6)}`, told.every((t, i) => t.done >= 0 && t.done <= t.of && (!i || t.done >= told[i - 1].done)) && (told.length < 5 || told.some((t) => t.done > 0)))
+        globalThis.Worker = class { constructor() { this.port = {}; } postMessage(m) { if (m.type === 'start') setImmediate(() => this.onmessage({ data: { type: 'error', id: m.id, message: 'No room' } })) } terminate() {} }; quit()
+        const other = await open('kernel-pca', data, 'reduction', { params: { k: 2 } })
+        await walk(walks.keeps(other.f, other.run, true)).then(() => yes('a training that fails says so', false), (e) => is('a training that fails says so', e.message, 'No room'))
+        const short = await walk(F.keptOf({ ...f, model: { ...f.model, cost: () => ({ ops: 1 }) } }, state, { again: async function* () { throw new Error('No room') } })); yes('where nobody asked for it, the button is offered instead', short.more === true && short.values.length === first.values.length)
+      } finally { quit(); globalThis.Worker = before }
+      is('the slider says the score and how many rows', [S.cutInWords('0.577', 15, 300), S.cutInWords('0.752', 0, 300), S.cutInWords('1.2', 1, 1, true)].join(' | '), 'score 0.577, 15 of 300 rows marked | score 0.752, no row of 300 marked | error 1.2, 1 of 1 row marked')
     },
     'open: the report takes them along': async () => {
       const names = { pca: ['The rows in the new columns', 'How much the new columns keep', 'What the new columns are made of'], 'kernel-pca': ['The rows in the new columns', 'How much the new columns keep', 'What the new columns are made of'], 'independent-components': ['The rows in the new columns', 'Which columns a signal is in'], 't-sne': ['The rows in the new columns', 'Do neighbours stay neighbours?'], umap: ['The rows in the new columns', 'Do neighbours stay neighbours?'], 'self-organising-map': ['The rows in the new columns', 'Do neighbours stay neighbours?'], autoencoder: ['The rows in the new columns', 'What the new columns are made of'] }

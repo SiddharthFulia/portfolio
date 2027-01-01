@@ -16,14 +16,21 @@ async function* once(f, run, name, make) {
   return own.get(name)
 }
 const places = (f, run) => once(f, run, 'places', (state) => F.placesOf(f, state))
+/** Trains the same model beside the page with other settings: says how far it is, { done, of }, and gives its state. When the walk is ended early, so is the training. */
+async function* trained(f, run, params) {
+  const { slug, way, seed } = run.job ?? f.result
+  let now = { done: 0, of: 1 }
+  const r = startRun(slug, { data: f.data, params, way, seed, look: false }, { onFrames: (list) => { const e = list.at(-1); if (e?.of > 0) now = { done: Math.min(e.step, e.of), of: e.of } } }), ended = r.result.then(() => true)
+  ended.catch(() => {}) // nobody may be waiting any more when it fails
+  try {
+    while (!(await Promise.race([ended, new Promise((next) => { setTimeout(next, 120, false) })]))) yield now
+    return f.model.load(await r.save())
+  } finally { r.drop() }
+}
 /** Walks for drive() of core/analysis.js, one for each chapter. */
 export const walks = {
   map: (f, run) => once(f, run, 'map', async function* () { return yield* F.paintedOf(f, yield* places(f, run)) }),
-  keeps: (f, run, long = false, live = null) => once(f, run, long ? 'keeps, longer' : 'keeps', (state) => F.keptOf(f, state, { long, again: async (params) => {
-    const { slug, way, seed } = run.job ?? f.result
-    let r = null
-    try { r = startRun(slug, { data: f.data, params, way, seed, look: false }, {}); if (live) live.stop = () => r.stop(); await r.result; return f.model.load(await r.save()) } catch { return null } finally { r?.drop() }
-  } })),
+  keeps: (f, run, long = false) => once(f, run, long ? 'keeps, longer' : 'keeps', (state) => F.keptOf(f, state, { long, again: (params) => trained(f, run, params) })),
   ties: async function* (f, run) { const P = yield* places(f, run); return { ...(yield* F.tiesOf(f.data, P)), of: P.k } },
   near: (f, run) => once(f, run, 'near', (state) => F.keptNear(f, state)),
   copies: (f, run) => once(f, run, 'copies', (state) => F.lostBy(f, state)),

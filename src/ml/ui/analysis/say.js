@@ -472,6 +472,8 @@ export function strangers(list, mid, { way, rare = null }, rowName) {
 }
 /** What a row's copy misses. list: the columns, the worst first, with pull: how far off, in the scale of the model. */
 export const missed = (list) => (!list.length || list[0].pull < 0.1 ? 'Its copy is close in every column.' : `Its copy misses ${column(list[0].name)} most, by ${num(list[0].pull, 2)} deviations.`)
+/** The line between unusual and not, for somebody who hears it: its place on the slider says nothing, the score does. cut: as it is written beside the slider. */
+export const cutInWords = (cut, marked, n, copies = false) => `${copies ? 'error' : 'score'} ${cut}, ${marked === 0 ? 'no row' : big(marked)} of ${big(n)} ${marked === 0 ? '' : `${verb(n, 'row', 'rows')} `}marked`
 /** What stands out at a limit. a: above() of fewer.js, name: the class that is known to be unusual, or null. */
 export function atLimit(a, n, name = null) {
   const first = a.marked === n ? `All ${count(n)} stand out.` : headStrays(a.marked, n), all = a.tp + a.fn

@@ -65,13 +65,15 @@ export function keepsView({ values, k }) {
   return { title: 'Share of the differences that is kept', x, whole: true, lines: [{ label: 'Together with those before', y: all, tone: 'main' }, { label: 'This one alone', y: values, tone: 'a' }, { label: '90%', y: x.map(() => 0.9), tone: 'quiet', dash: true }], range: [0, 1], at: k, axes: { x: 'New columns', y: 'Kept' } }
 }
 export function Keeps({ f, run }) {
-  const title = 'How much the new columns keep', [long, setLong] = useState(false), [live] = useState({}), w = useWork(() => walks.keeps(f, run, long, live), `${f.result.ms} ${long}`), m = w.value, view = useMemo(() => m?.values.length > 1 && keepsView(m), [m])
+  // two works: while the longer one goes on, and when it is stopped, the numbers of the first one stand
+  const title = 'How much the new columns keep', w = useWork(() => walks.keeps(f, run), f.result), long = useWork(() => walks.keeps(f, run, true), f.result, { auto: false }), m = long.value ?? w.value, view = useMemo(() => m?.values.length > 1 && keepsView(m), [m]), busy = long.state === 'working'
   if (w.state === 'failed') return <Gone title={title} w={w} />
   if (w.state === 'done' && !m) return null
   return (
     <Chapter title={title} say={m ? S.keeps(m) : 'Each new column keeps a part of what tells the rows apart, the first one the most.'} note={m && (f.slug === 'pca' ? 'The differences are the variance of all columns together. The upright line is where this model stopped.' : 'The differences are measured as the kernel sees them. The upright line is where this model stopped.')}
-      aside={m?.more && w.state !== 'working' && <Button className="mla-start !min-h-[44px]" onClick={() => setLong(true)}>Find out how many it takes</Button>}>
-      {w.state !== 'done' && <Working of={w} onStop={() => { live.stop?.(); w.stop() }}>Working out more new columns</Working>}
+      aside={m?.more && !busy && <>{long.state === 'failed' && <p className="ml-small" role="status">That could not be worked out here.</p>}<Button className="mla-start !min-h-[44px]" onClick={long.start}>{long.state === 'failed' ? 'Try again' : 'Find out how many it takes'}</Button></>}>
+      {w.state !== 'done' && <Busy w={w}>Working out what each column keeps</Busy>}
+      {busy && <Working of={long} onStop={long.stop}>Working out more new columns</Working>}
       {view && <WithNumbers name="the new columns" table={() => { let sum = 0; return { head: ['New column', 'Keeps', 'Together'], rows: m.values.slice(0, 100).map((v, i) => [`Component ${i + 1}`, S.percent(v), S.percent((sum += v))]) } }}><View id="series" view={view} head high="auto" /></WithNumbers>}
     </Chapter>
   )
