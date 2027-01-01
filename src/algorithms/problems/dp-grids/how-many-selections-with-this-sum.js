@@ -37,7 +37,7 @@ export default {
     { in: { rooms: [6, 1], time: 7 }, out: [0, 0], why: 'The only tour needs both rooms, so neither may be closed.' },
   ],
   limits: [
-    { is: '1 to 50 rooms', so: 'With 50 rooms there are 2⁵⁰ selections, more than a thousand million million. The answers can get so large that they need 64 bits.' },
+    { is: '1 to 50 rooms', so: 'With 50 rooms there are 2⁵⁰ selections, more than a million billion. The answers can get so large that they need 64 bits.' },
     { is: '1 to 100 minutes for each room' },
     { is: 'A tour of 1 to 2,500 minutes', so: 'One row with an entry for each length has at most 2,501 numbers. Building it once for all 50 rooms takes about 125,000 additions.' },
   ],
