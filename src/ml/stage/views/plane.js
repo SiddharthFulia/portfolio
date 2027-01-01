@@ -52,9 +52,11 @@ class Plane extends Pane {
     const a = this.axes, t = a.to, sx = a.pw / (t[1] - t[0]), sy = a.ph / (t[3] - t[2]), font = this.font(this.w < 420 ? 12 : 12.5, 600), taken = []
     const spots = this.marks.map((m) => [a.left + (m.x - t[0]) * sx, a.top + a.ph - (m.y - t[2]) * sy])
     for (const [x, y] of spots) taken.push([x - 13, y - 13, x + 13, y + 13])
-    this.marks.forEach((m, i) => {
+    const order = [...this.marks.keys()].sort((i, j) => (this.marks[j].tone === 'main') - (this.marks[i].tone === 'main')) // the one that is watched gets its name first
+    for (const i of order) {
+      const m = this.marks[i]
       m.side = null
-      if (!m.label) return
+      if (!m.label) continue
       const [x, y] = spots[i], w = this.wide(m.label, font) + 12, h = 21
       for (const [dx, dy] of [[17, -14], [-17 - w, -14], [17, 14], [-17 - w, 14], [-w / 2, -27], [-w / 2, 27]]) {
         const box = [x + dx, y + dy - h / 2, x + dx + w, y + dy + h / 2]
@@ -62,7 +64,7 @@ class Plane extends Pane {
         m.side = [dx, dy]; taken.push(box)
         break
       }
-    })
+    }
   }
 
   // The plot shows the field where there is one; else all points, and it follows them only when they leave it or shrink in it.
