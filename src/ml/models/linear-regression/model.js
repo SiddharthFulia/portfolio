@@ -3,7 +3,7 @@
 import { axpy, dot, eigSym, gather, gram, matVec } from '../../core/linalg.js';
 import { apply, batches, standardise } from '../../core/data.js';
 import { schedules } from '../../core/optim.js';
-import { columnsOf, fitTo, flowOf, say, someRows, surfaceOf, thin } from '../../core/fit.js';
+import { columnsOf, fitTo, flowOf, say, sayPair, someRows, surfaceOf, thin } from '../../core/fit.js';
 
 /** J = 1/(2n) Σ (b + w·x − y)² and its gradient. theta holds w and then b. rows: only these rows (a batch). */
 function lossAt(X, y, n, d, theta, grad, rows = null) {
@@ -147,7 +147,7 @@ function* descend({ X, y, n, d, columns, target, params, way, rng, show, look })
       const j = Math.min(show[0], d - 1);
       const frame = { phase: over ? 'done' : 'step', step: round, of: rounds, values: { loss, slope: length }, views: views(false) };
       if (over) Object.assign(frame, { say: `After ${round} rounds half the mean square error is ${say(loss)}, and the slope is ${say(length)}.`, eq: 'objective', put: { J: say(loss) } });
-      else Object.assign(frame, { say: small ? `Round ${round}: ${many} steps, each on ${Math.min(n, size)} rows. The error is now ${say(loss)}.` : `Round ${round}: the weight of ${columns[j]} goes from ${say(old[j])} to ${say(theta[j])}. The error is now ${say(loss)}.`, eq: small ? 'batch' : 'step', put: { eta: rate, w: say(theta[j]) } });
+      else Object.assign(frame, { say: small ? `Round ${round}: ${many} steps, each on ${Math.min(n, size)} rows. The error is now ${say(loss)}.` : `Round ${round}: the weight of ${columns[j]} ${sayPair(old[j], theta[j])}. The error is now ${say(loss)}.`, eq: small ? 'batch' : 'step', put: { eta: rate, w: say(theta[j]) } });
       if (yield frame) break;
     }
     if (over) break;
