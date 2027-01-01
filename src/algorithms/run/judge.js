@@ -50,7 +50,7 @@ async function answers(problem, tests, signal) {
 export const answerOf = async (problem, test, signal) => (await answers(problem, [{ ...test, input: inputOf(test) }], signal))[0].want
 
 /* ── What became of a test ── */
-const STATUS = { slow: 'slow', whole: 'slow', memory: 'memory', loud: 'loud', long: 'loud' }
+const STATUS = { slow: 'slow', cut: 'slow', whole: 'slow', memory: 'memory', loud: 'loud', long: 'loud' }
 function told(problem, t, r, limit) {
   const { input, ...about } = t
   if (!r) return { ...about, input, status: 'skipped', ms: null, memory: null, limit }
@@ -63,14 +63,22 @@ function told(problem, t, r, limit) {
   try { got = JSON.parse(text) } catch { return { ...form, status: 'error', fault: 'unread' } }
   return { ...form, got, status: t.want === undefined ? 'unknown' : isRight(problem, { out: got }, t.want, input) ? 'right' : 'wrong' }
 }
-const closed = ({ name, group, size, status, ms, memory, limit }) => ({ name, group, ...(size && { size }), status, ms, memory, limit })
+/** A hidden test says its name, how it went and what went wrong, and never its input or an answer. The same as from our server. */
+const closed = ({ name, group, size, status, ms, memory, limit, fault, text, line, changed }) => ({ name, group, ...(size && { size }), status, ms, memory, limit, ...(fault && { fault }), ...(fault && text && { text }), ...(line && { line }), ...(changed && { changed }) })
 
 const VERDICT = { wrong: 'wrong', slow: 'time', memory: 'memory', error: 'error', loud: 'output' }
 function verdictOf(tests, { fault, stopped }) {
   if (stopped) return 'stopped'
-  if (fault) return { compile: 'compile', spelling: 'compile', missing: 'compile', slow: 'time', memory: 'memory', deep: 'error', error: 'error', crash: 'error', loud: 'output' }[fault.fault] ?? null
+  if (fault) return { compile: 'compile', spelling: 'compile', missing: 'compile', slow: 'time', memory: 'memory', error: 'error', crash: 'error', loud: 'output' }[fault.fault] ?? null
   const bad = tests.find((t) => t.status in VERDICT)
   return bad ? VERDICT[bad.status] : tests.length && tests.every((t) => t.status === 'right') ? 'accepted' : 'unknown'
+}
+
+/** What went wrong before the first call, like a function that isn't there, belongs to the first test, as on our server. */
+const FIRST = /^(missing|error|slow|cut|deep|memory|loud)$/
+function atFirst({ fault, results, ...out }) {
+  if (!FIRST.test(fault?.fault)) return { ...out, results, fault }
+  return { ...out, results: [{ ms: null, ...fault }, ...results.slice(1)] }
 }
 
 /* ── The ways a press can go ── */
@@ -101,7 +109,7 @@ export async function judge({ lang, version, problem, code, kind = 'run', own = 
     const { runHere } = await here(), list = await answers(problem, tests.map((t) => ({ ...t, input: inputOf(t) })), signal)
     const may = limitsHere(problem, lang, tests.some((t) => t.group === 'hidden'))
     if (signal?.aborted) return stopped()
-    const out = await runHere({ lang, problem, code, inputs: list.map((t) => t.input), signal, limit: may.time, onLoad, onTest: (i, r) => onTest?.(i, shown(told(problem, list[i], r, may.time)), list.length) })
+    const out = atFirst(await runHere({ lang, problem, code, inputs: list.map((t) => t.input), signal, limit: may.time, submit: kind === 'submit' && !only, onLoad, onTest: (i, r) => onTest?.(i, shown(told(problem, list[i], r, may.time)), list.length) }))
     return whole({ tests: out.fault ? [] : list.map((t, i) => told(problem, t, out.results[i], may.time)), fault: out.fault, stopped: !!out.stopped, printed: out.fault?.printed, where: 'here', limits: may, ...more })
   }
   const byService = async (more) => {

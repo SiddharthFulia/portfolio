@@ -62,7 +62,7 @@ const HARD = { js: 100, python: 900 }, OURS = 15000, FINE = 1500, LINE = 500
 const most = (limit) => limit + Math.min(limit / 2, 1000)
 
 /** One worker, from the test `from` on. → { next: where another one goes on, late: the test at which it was taken away } or what ends it all */
-async function stretch({ lang, problem, code, inputs, from, limit, fine, careful, results, hear, onLoad, signal }) {
+async function stretch({ lang, problem, code, inputs, from, limit, fine, careful, submit, results, hear, onLoad, signal }) {
   let box
   try { box = lang === 'python' ? await python(onLoad) : await place(jsWorker).ready } catch (e) { if (lang === 'python') dropPython(); return { fault: { fault: 'unready', text: e?.message } } }
   if (signal?.aborted) { if (lang !== 'python') box.end(); return { stopped: true } }
@@ -83,7 +83,7 @@ async function stretch({ lang, problem, code, inputs, from, limit, fine, careful
     const stop = () => finish({ stopped: true }, true)
     const watch = (ms, then) => { clearTimeout(timer); timer = setTimeout(then, ms) }
     const tell = (i, result) => { results[i] = result; hear?.(i, result) }
-    const late = () => { if (at >= from) tell(at, { fault: 'slow', ms: before ?? performance.now() - began }); finish({ late: at }, true) }
+    const late = () => { if (at >= from) tell(at, { fault: before ? 'slow' : 'cut', ms: before ?? performance.now() - began }); finish({ late: at }, true) }
     // It had its answer, and only the better number was missing.
     const enough = () => { tell(held.i, held.result); finish({ next: held.i + 1 }, true) }
     signal?.addEventListener('abort', stop)
@@ -99,16 +99,16 @@ async function stretch({ lang, problem, code, inputs, from, limit, fine, careful
       } else if (kind === 'end') finish({})
     }
     watch(OURS, late)
-    box.tell({ token, ...jobs[lang](problem, code, inputs.slice(from), { limit, most: most(limit), fine, careful }) })
+    box.tell({ token, ...jobs[lang](problem, code, inputs.slice(from), { limit, most: most(limit), fine, careful, submit }) })
   })
 }
 
-export async function runHere({ lang, problem, code, inputs, onTest, onLoad, signal, limit = limitsOf(problem, lang).time, fine = true }) {
+export async function runHere({ lang, problem, code, inputs, onTest, onLoad, signal, limit = limitsOf(problem, lang).time, fine = true, submit = false }) {
   const results = Array(inputs.length).fill(null)
   if (code.length > LIMITS.code) return { results, fault: { fault: 'large' } }
   const whole = new AbortController(), stop = () => whole.abort(), all = setTimeout(stop, LIMITS.whole)
   signal?.addEventListener('abort', stop)
-  const run = { lang, problem, code, inputs, limit, results, hear: onTest, onLoad, signal: whole.signal }
+  const run = { lang, problem, code, inputs, limit, submit, results, hear: onTest, onLoad, signal: whole.signal }
   try {
     let out = {}
     for (let from = 0, first = fine; from < inputs.length; first = false) {
@@ -122,11 +122,11 @@ export async function runHere({ lang, problem, code, inputs, onTest, onLoad, sig
       onTest?.(at, results[at])
       return { results }
     }
-    if (out.late === undefined || lang !== 'js') return { results, ...(out.late === -1 && { fault: { fault: 'slow' } }), ...(out.fault && { fault: out.fault }), ...(out.stopped && { stopped: true }) }
+    if (out.late === undefined || lang !== 'js') return { results, ...(out.late === -1 && { fault: { fault: 'cut' } }), ...(out.fault && { fault: out.fault }), ...(out.stopped && { stopped: true }) }
     // The page had to end it, so nobody knows where it was. Once more, with a look at the clock in every loop.
     const { late } = out, again = [], { fault } = await stretch({ ...run, inputs: [inputs[Math.max(0, late)]], from: 0, limit: LINE, careful: true, results: again, hear: null })
     const line = late < 0 ? fault?.line : again[0]?.fault === 'slow' ? again[0].line : undefined
-    if (late < 0) return { results, fault: { fault: 'slow', line } }
+    if (late < 0) return { results, fault: { fault: 'cut', line } }
     results[late] = { ...results[late], line }
     return { results }
   } finally { clearTimeout(all); signal?.removeEventListener('abort', stop) }

@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { build } from 'esbuild'
 import { FIXTURES } from './algorithms/fixtures.mjs'
+import { VALUES } from './algorithms/judged-cases.mjs'
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright')
 const raw = { name: 'raw', setup(b) {
@@ -48,7 +49,7 @@ const run = (lang, code, { stopAfter, task, one, all } = {}) => page.evaluate(as
   if (stopAfter) setTimeout(() => stop.abort(), stopAfter)
   const out = await judge({ lang, problem, code, signal: stop.signal, ...(all ? { kind: 'submit' } : { only: one ? ['Sample 1'] : ['Sample 1', 'Sample 2'] }) })
   const first = out.fault ?? out.tests.find((t) => t.fault) ?? {}
-  return { changed: out.tests.map((t) => t.changed ?? '-').join(' '), status: out.tests.map((t) => t.status).join(' '), passed: out.verdict === 'accepted', verdict: out.verdict, times: out.tests.map((t) => t.ms), stopped: !!out.stopped, said: first.fault ? faultSaid(first, lang) : '', printed: (out.tests[0]?.printed ?? '').trim(), ms: Math.round(performance.now() - t), gap: Math.round(gap), frames: document.querySelectorAll('iframe').length }
+  return { changed: out.tests.map((t) => t.changed ?? '-').join(' '), status: out.tests.map((t) => t.status).join(' '), passed: out.verdict === 'accepted', verdict: out.verdict, times: out.tests.map((t) => t.ms), stopped: !!out.stopped, told: out.tests.some((t) => t.group === 'hidden' && ('input' in t || 'got' in t || 'want' in t)), said: first.fault ? faultSaid(first, lang) : '', printed: (out.tests[0]?.printed ?? '').trim(), ms: Math.round(performance.now() - t), gap: Math.round(gap), frames: document.querySelectorAll('iframe').length }
 }, [lang, code, stopAfter, task, one, all])
 const workers = () => page.workers().length
 
@@ -95,6 +96,7 @@ await expect('js', 'one typed array of 1.2 GB', 'function findPair() {\n  const 
 await expect('js', 'buffers of 1.4 GB', 'function findPair() { const a = []; for (let i = 0; i < 14; i++) a.push(new ArrayBuffer(1e8)); return [2, 5] }', has('needed more memory'))
 await expect('js', 'copies of 1.4 GB', 'function findPair() { const a = [new Uint8Array(1e8)]; for (let i = 0; i < 13; i++) a.push(a[0].slice()); return [2, 5] }', has('needed more memory'))
 await expect('js', 'typed arrays of 0.9 GB', `function findPair() { const a = []; for (let i = 0; i < 9; i++) a.push(new Uint8Array(1e8)); return [2, 5] }`, (r) => r.passed, { one: true })
+await expect('js', 'values are printed as on our server', `${VALUES.code}\nfunction findPair() { showAll(); return [2, 5] }`, (r) => r.passed && r.printed === VALUES.text, { one: true })
 await expect('js', 'typed arrays as ever', `function findPair(nums, target) {
   class Row extends Int32Array { sum() { let s = 0; for (const x of this) s += x; return s } }
   const a = new Int32Array([1, 2, 3]), b = Int32Array.from({ length: 4 }, (_, i) => i * 2), c = new Uint8Array(new ArrayBuffer(8), 2, 3), d = new Float64Array(), r = new Row(3).fill(2), e = Int32Array.of(4, 5)
@@ -108,6 +110,11 @@ await expect('js', 'typed arrays as ever', `function findPair(nums, target) {
 await expect('js', 'a list of numbers for ever', 'function findPair() { const a = []; for (;;) a.push(1) }', (r) => /longer|memory/.test(r.said))
 await expect('js', 'a text that doubles', 'function findPair() { let s = "ab"; for (;;) s += s }', has('more memory than it may have'))
 await expect('js', 'endless printing', 'function findPair() { for (;;) console.log("hello") }', has('printed or returned too much'))
+// As on our server: a Submit ends with the first test that prints too much, a Run goes on.
+const loudOnce = (r) => /^loud( skipped)+$/.test(r.status) && r.verdict === 'output'
+await expect('js', 'endless printing in a Submit', 'function findPair() { for (;;) console.log("hello") }', loudOnce, { all: true })
+// The samples are right, and the hidden ones say what went wrong, without an input or an answer.
+await expect('js', 'a hidden test says what went wrong', 'function findPair(nums, target) { if (nums.length > 50) throw new Error("large"); const at = new Map(); for (let i = 0; i < nums.length; i++) { if (at.has(target - nums[i])) return [at.get(target - nums[i]), i]; at.set(nums[i], i) } return [] }', (r) => r.said === 'Error: large in line 1' && !r.told && r.verdict === 'error', { all: true })
 await expect('js', 'printing a megabyte', 'function findPair() { console.log("x".repeat(1e8)) }', has('printed or returned too much'))
 await expect('js', 'an answer of megabytes', 'function findPair() { return "x".repeat(1e7) }', has('printed or returned too much'))
 await expect('js', 'an answer that never ends', 'function findPair() { return { toJSON() { for (;;) {} } } }', has('longer'))
@@ -115,7 +122,7 @@ await expect('js', 'a circle as the answer', 'function findPair() { const a = []
 await expect('js', 'a mistake in the spelling', 'function findPair(a, b) {\n  const x = 1\n  return [x, )\n}', has('cannot be read in line 3'))
 await expect('js', 'an error with its line', 'function findPair(a, b) {\n  const x = null\n  return x.length\n}', has('in line 3'))
 await expect('js', 'HTML in an error', 'function findPair() { throw new Error("<img src=x onerror=alert(1)>") }', has('<img src=x'))
-await expect('js', 'no function', 'const x = 1', has('not there'))
+await expect('js', 'no function', 'const x = 1', (r) => has('not there')(r) && r.verdict === 'error' && r.status === 'error skipped')
 await expect('js', 'HTML out of the frame', '</script><script>parent.postMessage("out", "*")</script>', has('cannot be read'))
 await expect('js', 'ways out', tryAll([
   ['fetch', `fetch('${HOME}x')`], ['XMLHttpRequest', `const x = new XMLHttpRequest(); x.open('GET', '${HOME}x', false); x.send()`], ['WebSocket', "new WebSocket('wss://panel.test/')"], ['EventSource', "new EventSource('/x')"],
@@ -176,6 +183,7 @@ if (PY) {
   await expect('python', 'a list that grows for ever', py('a = []\nwhile True:\n    a.append([7] * 1000)'), has('memory')) // Python itself has 384 MB there
   await expect('python', 'after that', right.python, (r) => r.passed)
   await expect('python', 'endless printing', py('while True:\n    print("hello")'), has('printed or returned too much'))
+  await expect('python', 'endless printing in a Submit', py('while True:\n    print("hello")'), loudOnce, { all: true })
   await expect('python', 'a mistake in the spelling', 'def find_pair(nums, target)\n    return []', has('cannot be read in line 1'))
   await expect('python', 'an error with its line', py('x = []\nreturn x[3]'), has('in line 3'))
   await expect('python', 'input()', py('return input()'), has('nothing to read'))

@@ -42,7 +42,7 @@ self.onmessage = async (first) => {
   python.setInterruptBuffer(Object.defineProperty({}, 0, { get() { if (now() <= end) return 0; end = now() + 400; return 2 }, set() {} }))
 
   port.onmessage = (e) => {
-    const { token, job, count, limit, most, fine } = apply(read, e, [])
+    const { token, job, count, limit, most, fine, submit } = apply(read, e, [])
     const say = (m) => send({ token, ...m })
     const timed = (work, ms = most) => {
       end = now() + ms
@@ -67,7 +67,7 @@ self.onmessage = async (first) => {
       out.printed = (i ? '' : whole.printed ?? '') + (made.printed ?? '') + (printed ?? '')
       const short = fine && !out.fault && ms < FINE
       say({ kind: 'done', i, ms, ...out, ...(short && { more: true }) })
-      if (out.fault === 'slow' || out.dead) break
+      if (out.fault === 'slow' || out.dead || (submit && /^(memory|loud)$/.test(out.fault))) break // as on our server
       if (!short) continue
       // Too short for the clock: the same call a few times more, and the middle of them.
       // Browsers round their clock to a tenth of a millisecond, so what is shorter is timed many at once.
