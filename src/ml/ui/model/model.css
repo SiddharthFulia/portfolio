@@ -1,0 +1,278 @@
+/* The page of one model. Colours and surfaces: ../ml.css, the drawing itself: src/ml/stage. */
+.mlm { --page-top-base: calc(var(--nav-bottom) + 18px); --mlm-rail: clamp(288px, 23vw, 344px); --mlm-air: 28px; padding-bottom: 96px; }
+.mlm-room { scroll-margin-top: calc(var(--nav-bottom) + 12px); }
+
+/* ── The title, one sentence, and where to go from here ── */
+.mlm-head { display: grid; grid-template: 'title acts' auto 'about trail' auto / minmax(0, 1fr) auto; gap: 6px 32px; align-items: center; padding-bottom: 16px; }
+.mlm-head h1 { grid-area: title; line-height: 1.06; }
+.mlm-about { grid-area: about; max-width: 92ch; font-size: 1.0625rem; line-height: 1.5; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+.mlm-acts { grid-area: acts; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; }
+.mlm-acts .ant-btn { min-height: 44px; }
+.mlm-own { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px; border-radius: 12px; font-size: 1rem; font-weight: 500; transition: background-color 160ms; }
+.mlm-own:hover { background: rgb(var(--ink-1-c) / 0.06); }
+.mlm-trail { grid-area: trail; display: flex; align-items: center; justify-content: flex-end; gap: 0 20px; font-size: 0.9375rem; color: rgb(var(--ink-2-c)); white-space: nowrap; }
+.mlm-trail a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-block: -9px; transition: color 160ms; }
+.mlm-trail a:hover { color: rgb(var(--ink-1-c)); }
+
+/* ── The desk ── */
+.mlm-top { scroll-margin-top: calc(var(--nav-bottom) + 12px); }
+.mlm-desk { --high: clamp(430px, calc(100svh - var(--nav-bottom) - 18px - var(--mlm-head, 104px) - 16px), 900px); display: grid; gap: 20px var(--mlm-air); min-width: 0; }
+.mlm-desk > * { min-width: 0; }
+.mlm-stage { position: relative; min-height: 420px; }
+.ml-panel.mlm-stage:not([data-wait]) { background: none; box-shadow: none; }
+.ml-panel.mlm-stage:not([data-wait])::before { content: none; }
+.mlm-stage > .mls { transition: opacity 240ms var(--ease-out); }
+.mlm-stage[data-stale] > .mls .mls-main, .mlm-stage[data-stale] > .mls .mls-deck { opacity: 0.45; transition: opacity 240ms var(--ease-out); }
+@media (min-width: 1000px) and (min-height: 500px) {
+  .mlm-name[data-data] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mlm-desk { grid-template-columns: var(--mlm-rail) minmax(0, 1fr); align-items: start; }
+  .mlm-stage { position: sticky; top: calc(var(--nav-bottom) + 12px); height: var(--high); }
+  .mlm-controls { min-height: var(--high); }
+}
+@media (min-width: 700px) and (max-width: 999px) { .mlm-stage { height: clamp(430px, 62vw, 620px); } }
+@media (min-width: 700px) and (max-height: 499px) {
+  .mlm-stage { min-height: 0; height: max(330px, calc(100svh - var(--nav-bottom) - 20px)); scroll-margin-top: calc(var(--nav-bottom) + 10px); }
+  .mlm-short { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+@media (max-width: 999px) and (min-width: 700px) {
+  .mlm-controls { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+
+.mlm-controls { display: grid; align-content: start; gap: 16px 28px; }
+.mlm-controls > section { min-width: 0; }
+.mlm-name { margin-bottom: 8px; font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
+.mlm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 8px; max-width: 420px; }
+.mlm-tile { position: relative; aspect-ratio: 4 / 3; min-height: 44px; border-radius: 12px; background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 200ms var(--ease-out); }
+.mlm-tile canvas { width: 100%; height: 100%; opacity: 0; transition: opacity 320ms var(--ease-out); }
+.mlm-tile canvas[data-there] { opacity: 0.72; }
+.mlm-tile:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.mlm-tile:hover canvas[data-there], .mlm-tile[aria-checked='true'] canvas[data-there] { opacity: 1; }
+.mlm-tile[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--ml-main); }
+.mlm-set { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-top: 8px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.mlm-set b { font-weight: 600; color: rgb(var(--ink-1-c)); }
+.mlm-ways { display: grid; gap: 8px; }
+.mlm-ways > .ant-select { width: 100%; height: 44px; }
+.mlm-params { display: grid; gap: 12px; }
+.mlm-way-list .ant-select-item { padding-block: 10px; }
+.mlm-way-list .ant-select-item-option-content { white-space: normal; }
+.mlm-way-list :is(b, span) { display: block; }
+.mlm-way-list b { font-weight: 600; }
+.mlm-way-list span { font-size: 0.875rem; line-height: 1.45; font-weight: 400; color: rgb(var(--ink-2-c)); }
+.mlm-fold { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 44px; margin-block: -8px; font-size: 0.9375rem; font-weight: 500; color: rgb(var(--ink-2-c)); transition: color 160ms; }
+.mlm-fold:hover { color: rgb(var(--ink-1-c)); }
+.mlm-fold svg { transition: rotate 240ms var(--ease-out); }
+.mlm-fold[aria-expanded='true'] svg { rotate: 180deg; }
+.mlm-foot { position: sticky; bottom: 12px; z-index: 2; margin-top: -18px; padding-top: 18px; background: linear-gradient(transparent, rgb(var(--bg-c)) 18px); box-shadow: 0 12px 0 rgb(var(--bg-c)); }
+.mlm-controls[data-trying] > .mlm-foot { position: static; }
+.mlm-stale { position: absolute; inset: 0 0 72px; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.mlm-stale:empty { display: none; }
+.mlm-stale span { max-width: calc(100% - 32px); padding: 9px 18px; border-radius: 99px; font-size: 0.9375rem; font-weight: 500; text-align: center; background: rgb(var(--surface-2-c)); box-shadow: inset 0 0 0 1px var(--line-strong), 0 12px 32px -12px rgb(0 0 0 / 0.5); }
+.mlm-go, .mlm-short-go { display: flex; gap: 8px; }
+.mlm-go > .ant-btn:first-child { flex: 1; min-width: 0; }
+.mlm .ant-btn-lg, .mlm-sheet .ant-btn-lg { min-height: 48px; }
+.mlm-acts .ant-btn-lg.ant-btn-lg { min-height: 44px; height: 44px; font-size: 1rem; }
+.ant-btn.mlm-dice { flex: none; width: 48px; padding: 0; }
+.mlm-after { min-height: 92px; padding-top: 20px; }
+.mlm-controls > .mlm-after { min-height: 190px; padding-top: 12px; }
+
+/* ── On a phone the settings are a sheet ── */
+.mlm-short { display: grid; gap: 12px; }
+.mlm-short-go > .ant-btn { flex: 1 1 auto; }
+.mlm-sheet-room { position: fixed; inset: auto 0 0; z-index: 60; min-height: 0; background: none; overflow: visible; }
+.mlm-sheet { display: grid; align-content: start; gap: 4px; max-height: min(56svh, 480px); padding: 6px 16px calc(4px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; background: rgb(var(--surface-1-c)); box-shadow: 0 -1px 0 var(--line-strong), 0 -24px 60px -20px rgb(0 0 0 / 0.55); outline: none; animation: mlm-up 280ms var(--ease-out); }
+.mlm-sheet .mlm-foot { bottom: 0; padding-bottom: 12px; background: linear-gradient(transparent, rgb(var(--surface-1-c)) 18px); box-shadow: none; }
+.mlm-sheet-top { position: sticky; top: -6px; z-index: 3; display: flex; align-items: center; justify-content: space-between; min-height: 48px; background: rgb(var(--surface-1-c)); }
+.mlm-x { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 50%; color: rgb(var(--ink-2-c)); }
+@keyframes mlm-up { from { opacity: 0; transform: translateY(28px); } }
+@media (orientation: landscape) and (max-height: 499px) {
+  .mlm-sheet-room { inset: 0 0 0 auto; width: min(360px, 48vw); }
+  .mlm-sheet { height: 100%; max-height: none; border-radius: 24px 0 0 24px; }
+}
+
+/* ── No result ── */
+.mlm-problem { display: grid; place-content: center; justify-items: center; gap: 12px; height: 100%; min-height: 360px; padding: 28px; border-radius: var(--ml-round); background: var(--ml-panel); box-shadow: inset 0 0 0 1px var(--line); text-align: center; }
+.mlm-problem p { max-width: 46ch; }
+
+/* ── Two runs beside each other ── */
+.mlm-versus { display: grid; gap: 16px; }
+.mlm-shared { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 28px; }
+.mlm-shared .mlm-sets { flex: 0 1 var(--mlm-rail); }
+.mlm-halves { display: grid; gap: 16px; }
+@media (min-width: 700px) { .mlm-halves { grid-template-columns: 1fr 1fr; } .mlm-both { grid-column: 1 / -1; } }
+@media (min-width: 1000px) { .mlm-halves { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mlm-both { grid-column: auto; } }
+.mlm-half { display: grid; grid-template-rows: auto clamp(240px, 34svh, 440px) auto; gap: 10px; padding: 14px 16px 16px; }
+.mlm-half-top { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.mlm-half-top > .mlm-ways { flex: 1; min-width: 0; }
+.mlm-half-top > b { flex: 1; }
+.mlm-half-view { min-width: 0; min-height: 0; }
+.mlm-half-say { min-height: 4.35em; font-size: 0.9375rem; line-height: 1.45; color: rgb(var(--ink-2-c)); }
+.mlm-both { min-height: 280px; padding: 14px 16px 16px; }
+.mlm-bar { padding: 2px 14px; }
+.mlm-bar .mls-bar-box { border-top: 0; margin-inline: 0; }
+.mlm-pop { width: min(300px, 76vw); min-height: 0; padding: 8px; background: none; }
+.mlm-duel { width: 100%; max-width: 760px; border-collapse: collapse; font-size: 1rem; }
+.mlm-duel :is(th, td) { padding: 10px 16px 10px 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); }
+.mlm-duel thead th { font-weight: 600; }
+.mlm-duel tbody th { color: rgb(var(--ink-2-c)); }
+.mlm-duel [data-best] { font-weight: 600; }
+.mlm-duel td:not([data-best]) { color: rgb(var(--ink-2-c)); }
+
+/* ── Below: the list of contents, and the parts ── */
+.mlm-lower { margin-top: 64px; }
+.mlm-lower[data-wait] { min-height: 100svh; }
+.mlm-toc { display: none; }
+@media (min-width: 1000px) {
+  .mlm-lower { display: grid; grid-template-columns: var(--mlm-rail) minmax(0, 1fr); gap: var(--mlm-air); }
+  .mlm-toc { display: block; position: sticky; top: calc(var(--nav-bottom) + 28px); align-self: start; }
+}
+.mlm-toc ul { display: grid; border-left: 1px solid var(--line); }
+.mlm-toc a { display: flex; align-items: center; min-height: clamp(36px, (100svh - 130px) / 12, 44px); margin-left: -1px; padding-left: 18px; border-left: 2px solid transparent; font-size: 0.9375rem; color: rgb(var(--ink-2-c)); transition: color 200ms, border-color 200ms; }
+.mlm-toc a:hover { color: rgb(var(--ink-1-c)); }
+.mlm-toc [aria-current] { border-color: var(--ml-main); font-weight: 600; color: rgb(var(--ink-1-c)); }
+@media (pointer: coarse) { .mlm-toc a { min-height: 44px; } }
+
+.mlm-part { scroll-margin-top: calc(var(--nav-bottom) + 20px); outline: none; }
+.mlm-part + .mlm-part { margin-top: clamp(64px, 7vw, 104px); }
+.mlm-in { margin-top: 24px; }
+.mlm-part summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; cursor: pointer; list-style: none; }
+.mlm-part summary::-webkit-details-marker { display: none; }
+.mlm-part summary > svg { flex: none; color: rgb(var(--ink-2-c)); transition: rotate 240ms var(--ease-out); }
+.mlm-part[open] > summary > svg { rotate: 180deg; }
+details.mlm-part + details.mlm-part { margin-top: 0; border-top: 1px solid var(--line); }
+details.mlm-part { border-bottom: 0; }
+details.mlm-part > .mlm-in { margin-top: 4px; padding-bottom: 32px; }
+details.mlm-part summary h2 { font-size: 1.375rem; line-height: 1.25; }
+.mlm-show { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; font-size: 0.9375rem; font-weight: 500; white-space: nowrap; color: rgb(var(--ink-2-c)); transition: color 160ms; }
+.mlm-show:hover { color: rgb(var(--accent-words-c)); }
+
+/* the idea: the first paragraph is the one to remember */
+.mlm-first-words { max-width: 34em; font-size: clamp(1.1875rem, 1.1rem + 0.5vw, 1.5rem); line-height: 1.5; letter-spacing: -0.008em; text-wrap: pretty; }
+.mlm-first-words strong { font-weight: 600; }
+.mlm-idea > .ml-prose { margin-top: 1.4em; }
+.mlm-idea > .ml-small { margin-top: 1.6em; font-size: 0.9375rem; }
+.mlm-idea b { font-weight: 600; color: rgb(var(--ink-1-c)); }
+
+/* the phases: a list with its names on the left */
+.mlm-steps > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: start; padding-block: 20px; border-top: 1px solid var(--line); }
+.mlm-steps > li:last-child { border-bottom: 1px solid var(--line); }
+.mlm-steps h3 { padding-top: 2px; }
+.mlm-steps > li > div { grid-row: 2; grid-column: 1 / -1; color: rgb(var(--ink-2-c)); line-height: 1.65; }
+.mlm-steps > li > div > p:first-child { max-width: 64ch; }
+.mlm-steps .mlm-show { margin-block: -9px; }
+.mlm-uses { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 4px; font-size: 0.9375rem; }
+.mlm-uses a { display: inline-flex; align-items: center; min-height: 36px; color: rgb(var(--ink-1-c)); text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.5); text-underline-offset: 0.26em; }
+.mlm-uses a:hover { text-decoration-color: currentColor; }
+@media (pointer: coarse) { .mlm-uses a { min-height: 44px; } }
+@media (min-width: 768px) { .mlm-steps > li { grid-template-columns: 200px minmax(0, 1fr) auto; } .mlm-steps > li > div { grid-row: 1; grid-column: 2; } }
+
+/* the formulas: what it says, then the formula with its signs beside it where there is room */
+.mlm-math { display: grid; gap: 56px; }
+.mlm-math article { min-width: 0; scroll-margin-top: calc(var(--nav-bottom) + 20px); outline: none; }
+.mlm-math-top { display: flex; align-items: center; min-height: 44px; justify-content: space-between; gap: 16px; }
+.mlm-math article > p { max-width: 68ch; margin-top: 2px; line-height: 1.65; color: rgb(var(--ink-2-c)); }
+.mlm-math-body { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 14px; }
+.mlm-math-body > .mlm-formula { flex: 1 1 auto; min-width: min(100%, 420px); }
+.mlm-math-body > .mlm-signs { flex: 1 1 300px; align-self: center; }
+.mlm-formula.ml-tex[data-block] { display: grid; align-items: center; padding: 22px 24px; border-radius: 18px; background: var(--ml-well); box-shadow: inset 0 0 0 1px var(--line); }
+.mlm-formula.ml-tex .katex { font-size: clamp(1.1em, 1em + 0.35vw, 1.35em); }
+.mlm-signs { display: grid; align-content: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 7px 32px; }
+.mlm-signs > div { display: grid; grid-template-columns: minmax(40px, max-content) minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.mlm-signs dt { color: rgb(var(--ink-1-c)); }
+.mlm-signs dd { font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+
+/* the derivation: a chain of lines that grows */
+.mlm-derive ol { display: grid; gap: 22px; }
+.mlm-derive li { position: relative; display: grid; gap: 2px 40px; padding-left: 28px; }
+.mlm-derive li::before { content: ''; position: absolute; left: 0; top: 22px; width: 9px; height: 9px; border-radius: 50%; background: rgb(var(--ink-3-c)); }
+.mlm-derive li:last-child::before { background: var(--ml-main); }
+.mlm-derive li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 36px; bottom: -39px; width: 1px; background: var(--line-strong); }
+.mlm-derive li > p { max-width: 60ch; line-height: 1.55; color: rgb(var(--ink-2-c)); }
+.mlm-derive li[data-new] { animation: mlm-in 300ms var(--ease-out); }
+@keyframes mlm-in { from { opacity: 0; transform: translateY(8px); } }
+@media (min-width: 1200px) {
+  .mlm-derive li { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+  .mlm-derive li::before { top: 50%; margin-top: -4px; }
+  .mlm-derive li:not(:last-child)::after { top: calc(50% + 9px); bottom: calc(-50% - 14px); }
+}
+.mlm-derive-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 26px; }
+.mlm-derive-go > span { margin-left: 4px; }
+
+/* the differential equation beside its field */
+.mlm-flow { display: grid; gap: 28px 40px; align-items: start; }
+@media (min-width: 1200px) { .mlm-flow[data-field] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mlm-flow > .mlm-formula { grid-column: 1 / -1; } }
+.mlm-flow > * { min-width: 0; }
+.mlm-flow-say { max-width: 64ch; margin-bottom: 18px; line-height: 1.7; color: rgb(var(--ink-2-c)); }
+.mlm-field { min-width: 0; }
+.mlm-field > div { height: clamp(280px, 32vw, 400px); padding: 12px; border-radius: 18px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); }
+.mlm-field figcaption { margin-top: 10px; }
+
+/* the ways to train: their curves, then each of them */
+.mlm-way-curves { display: grid; gap: 8px; margin-top: 24px; padding: 16px 20px; }
+.mlm-way-plot { height: clamp(220px, 24vw, 300px); min-width: 0; }
+.mlm-way-curves > .ant-btn { justify-self: start; }
+.mlm-way-row { display: grid; gap: 40px 28px; margin-top: 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.mlm-way { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mlm-way h3 { display: flex; align-items: center; gap: 9px; }
+.mlm-way-view { height: 168px; border-radius: 16px; overflow: hidden; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); }
+.mlm-way p, .mlm-way dd { font-size: 0.9375rem; line-height: 1.55; color: rgb(var(--ink-2-c)); }
+.mlm-way dl { display: grid; gap: 8px; }
+.mlm-way dl > div { display: grid; grid-template-columns: 54px minmax(0, 1fr); }
+.mlm-way dt { font-size: 0.9375rem; line-height: 1.55; font-weight: 600; }
+.mlm-way > .mlm-way-here { margin-top: auto; padding-top: 4px; font-size: 0.875rem; color: rgb(var(--ink-1-c)); }
+.mlm-way > .ant-btn { align-self: start; }
+
+/* cost, fit, mistakes */
+.mlm-cost { display: grid; gap: 20px 40px; }
+@media (min-width: 640px) { .mlm-cost { grid-template-columns: repeat(3, auto); justify-content: start; gap: 20px 72px; } }
+.mlm-cost dt { font-size: 0.9375rem; color: rgb(var(--ink-2-c)); }
+.mlm-cost dd { margin-top: 2px; font-size: clamp(1.375rem, 1.2rem + 0.9vw, 2rem); font-weight: 500; line-height: 1.35; }
+.mlm-measured { margin-top: 14px; }
+.mlm-fits { display: grid; gap: 32px 56px; }
+@media (min-width: 768px) { .mlm-fits { grid-template-columns: 1fr 1fr; } }
+.mlm-fits ul { display: grid; gap: 14px; margin-top: 14px; }
+.mlm-fits li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; line-height: 1.55; color: rgb(var(--ink-2-c)); }
+.mlm-fits li > svg { margin-top: 3px; color: var(--ml-bad); }
+.mlm-fits [data-good] li > svg { color: var(--ml-good); }
+.mlm-mistakes li { padding: 16px max(0px, 100% - 72ch) 16px 0; border-top: 1px solid var(--line); line-height: 1.65; color: rgb(var(--ink-2-c)); }
+.mlm-mistakes li:first-child { padding-top: 0; border-top: 0; }
+
+/* code */
+.mlm-code { display: grid; gap: 14px; min-width: 0; }
+.mlm-code > * { min-width: 0; }
+.mlm-code-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.mlm-code-acts { display: flex; gap: 8px; }
+.mlm-code .ml-code { max-height: 560px; }
+
+/* where to go on */
+.mlm-related { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.mlm-related .ml-card { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 20px 22px; }
+.mlm-related span:not(.ml-level, .ml-level *) { font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.mlm-related .ml-level { margin-top: auto; padding-top: 6px; }
+.mlm-sources { display: grid; gap: 12px; }
+.mlm-sources li { line-height: 1.5; }
+.mlm-next { display: grid; gap: 16px; margin-top: 88px; }
+.mlm-next a { display: flex; align-items: center; gap: 16px; padding: 22px 24px; font-size: 1.125rem; font-weight: 600; }
+.mlm-next [data-after] { justify-content: flex-end; text-align: right; }
+.mlm-next small { display: block; font-size: 0.875rem; font-weight: 400; color: rgb(var(--ink-2-c)); }
+@media (min-width: 640px) { .mlm-next { grid-template-columns: 1fr 1fr; } .mlm-next [data-after] { grid-column: 2; } }
+
+/* ── No such model ── */
+.mlm-missing { display: grid; justify-items: start; gap: 24px; padding-block: 6vh; }
+.mlm-near { display: grid; gap: 16px; width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); max-width: 62rem; }
+.mlm-near .ml-card { display: grid; gap: 6px; height: 100%; padding: 20px 22px; }
+.mlm-near span { font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.mlm-missing form { display: flex; gap: 8px; width: min(100%, 460px); }
+.mlm-missing form .ant-input-affix-wrapper { min-height: 48px; }
+
+/* ── Small screens ── */
+@media (max-width: 999px) {
+  .mlm-head { grid-template: 'trail' auto 'title' auto 'about' auto 'acts' auto / minmax(0, 1fr); gap: 6px; }
+  .mlm-trail { justify-content: flex-start; flex-wrap: wrap; margin-block: -6px 2px; }
+  .mlm-trail a { margin-block: 0; }
+  .mlm-acts { justify-content: flex-start; margin-top: 6px; }
+  .mlm-own { margin-left: -4px; }
+}
+@media (max-width: 699px) { .mlm-about { font-size: 1rem; } .mlm-after + .mlm-acts { margin-top: 4px; } }
+@media (max-width: 359px) { .mlm-trail .ml-level { display: none; } }
+@media (max-width: 639px) { .mlm-formula.ml-tex[data-block] { padding: 16px 14px; } .mlm-after { padding-top: 16px; } }
+@media (prefers-reduced-motion: reduce) { .mlm-sheet, .mlm-derive li[data-new] { animation: none; } .mlm *, .mlm-sheet * { transition: none !important; } }

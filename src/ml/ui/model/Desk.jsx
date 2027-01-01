@@ -1,0 +1,122 @@
+// The first screen: what decides a run on the left, the living picture on the right.
+// The first run starts by itself. While runs are quick, a change trains anew at once;
+// a slow one waits for the button, and the page says that the picture is the old one.
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Dices, RotateCcw, SlidersHorizontal, Play } from 'lucide-react'
+import { Button } from '../../../components/ui'
+import { still } from '../../../components/redesign/motion'
+import useMedia from '../../../hooks/useMedia'
+import { Stage } from '../../stage'
+import { useRead } from '../run/training'
+import Controls from './Controls'
+import Sets, { useSet } from './Sets'
+import Sheet from './Sheet'
+import { firstSetup, otherOf, readSetup, writeSetup } from './setup'
+
+const Compare = lazy(() => import('./Compare'))
+const SCORES = Object.values(import.meta.glob('../analysis/Scores.jsx'))[0]
+const Scores = SCORES ? lazy(SCORES) : () => null
+
+const SETTLE = 260, QUICK = 1500 // ms: a slider has come to rest; a run that may start by itself
+const MANY = 6e8 // operations: what is surely not quick before anything was measured
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+/** The setup, and the address that says the same. */
+export function useSetup(loaded) {
+  const { search } = useLocation(), go = useNavigate()
+  const [setup, setSetup] = useState(() => readSetup(search, loaded)), written = useRef(search)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const next = writeSetup(setup, loaded, window.location.search)
+      if (next === window.location.search) return
+      written.current = next
+      go({ search: next, hash: window.location.hash }, { replace: true, preventScrollReset: true })
+    }, 350)
+    return () => clearTimeout(t)
+  }, [setup, loaded, go])
+  useEffect(() => { if (search !== written.current) { written.current = search; setSetup(readSetup(search, loaded)) } }, [search, loaded])
+  return [setup, setSetup]
+}
+
+/** What the drawings call the classes and the axes. */
+export const namesOf = ({ page, model }, data) => ({ ...(model.task === 'clustering' ? { class: 'Group' } : { classes: data?.classes ?? undefined }), ...page.stage.names })
+
+export function Problem({ text, onBack }) {
+  return (
+    <div className="mlm-problem" role="alert">
+      <p className="text-h3 font-semibold">This run has no result.</p>
+      <p className="ml-quiet">{text}</p>
+      <Button className="!min-h-[44px]" icon={<RotateCcw size={17} />} onClick={onBack}>Back to the start settings</Button>
+    </div>
+  )
+}
+
+export const SMALL = '(max-width: 699px), (max-height: 499px)' // the settings are a sheet
+export default function Desk({ loaded, t, box, setup, setSetup, onData, acts }) {
+  const { page, model } = loaded, { slug } = page
+  const side = useMedia('(min-width: 1000px) and (min-height: 500px)'), sheet = useMedia(SMALL), tall = useMedia('(min-width: 1000px) and (min-height: 940px)')
+  const { data, error: lost } = useSet(model.needs ? setup.set : null)
+  const ready = !model.needs || !!data
+  const [state, error, result] = useRead(t, (r) => [r.state, r.error, r.result])
+  const [asked, setAsked] = useState(null), [open, setOpen] = useState(false) // asked: the setup of the run on show
+  const speed = useRef(null)
+
+  useEffect(() => { onData(data) }, [data, onData])
+  useEffect(() => { if (result) speed.current = result.ms }, [result])
+
+  const { other, ...own } = setup, stale = asked !== null && !same(asked, own)
+  const train = useCallback((now = setup) => {
+    const { other: _, ...mine } = now
+    t.start({ slug, data, params: mine.params, way: mine.way, seed: mine.seed, show: page.stage.show })
+    setAsked(mine)
+  }, [t, slug, data, page, setup])
+
+  const quick = useMemo(() => {
+    const { ops = 0 } = model.cost({ n: data?.n ?? 0, d: data?.d ?? 0, classes: data?.classes?.length ?? 0, params: setup.params, way: setup.way, look: true })
+    return ops < MANY && (speed.current ?? 0) < QUICK
+  }, [model, data, setup, result]) // eslint-disable-line react-hooks/exhaustive-deps
+  const due = ready && !other && (asked === null || (stale && quick))
+  useEffect(() => {
+    if (!due) return undefined
+    const wait = setTimeout(() => train(), asked === null ? 0 : SETTLE)
+    return () => clearTimeout(wait)
+  }, [due, train, asked])
+
+  const change = (now, at = false) => { const next = { ...setup, ...now }; setSetup(next); if (at) train(next) }
+  const back = () => setSetup(firstSetup(loaded))
+  const names = useMemo(() => namesOf(loaded, data), [loaded, data])
+
+  if (other) return <Suspense fallback={<div className="mlm-stage" data-wait />}><Compare loaded={loaded} data={data} ready={ready} setup={setup} setSetup={setSetup} names={names} onLeave={() => { setAsked(null); setSetup({ ...setup, other: null }) }} /></Suspense>
+
+  const scores = <div className="mlm-after" aria-live="polite">{result && state !== 'running' ? <Suspense fallback={null}><Scores result={result} data={data} task={model.task} compact /></Suspense> : null}</div>
+  const controls = <Controls page={page} model={model} setup={setup} change={change} run={t} stale={stale && !quick} onTrain={() => train()} tiles={!sheet} whole={side}>{side && tall && scores}</Controls>
+  const openSheet = () => { setOpen(true); box.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }) }
+  return (
+    <>
+      <div className="mlm-desk" data-mode={side ? 'side' : sheet ? 'sheet' : 'under'}>
+        {side && controls}
+        {sheet && (
+          <div className="mlm-short">
+            {page.stage.sets?.length > 0 && model.needs && <Sets ids={page.stage.sets} value={setup.set} show={page.stage.show} onChange={(id) => change({ set: id })} />}
+            <div className="mlm-short-go">
+              <Button variant={asked === null || (stale && !quick) ? 'primary' : 'secondary'} size="large" data-train icon={<Play size={17} aria-hidden />} onClick={() => train()}>Train</Button>
+              {(model.params.length > 0 || model.ways.length > 1) && <Button size="large" icon={<SlidersHorizontal size={17} />} aria-haspopup="dialog" aria-expanded={open} onClick={openSheet}>Settings</Button>}
+              <Button size="large" className="mlm-dice" icon={<Dices size={19} />} aria-label="Train with other random numbers" onClick={() => change({ seed: setup.seed + 1 }, true)} />
+            </div>
+          </div>
+        )}
+        <div ref={box} className="ml-panel mlm-stage" data-stale={(stale && !quick) || undefined} data-wait={(!ready && !lost) || undefined}>
+          {lost || state === 'failed' ? <Problem text={lost ?? error} onBack={back} /> : <Stage fill run={t} views={page.stage.views} phases={page.phases.filter((p) => !p.ways || p.ways.includes(asked?.way ?? setup.way))} math={page.math} names={names} />}
+          <p className="mlm-stale" role="status">{stale && !quick && state !== 'running' ? <span>This is the run before your change</span> : null}</p>
+        </div>
+        {!side && !sheet && controls}
+      </div>
+      {sheet && open && <Sheet title="Settings" onClose={() => setOpen(false)}>{controls}</Sheet>}
+      {!(side && tall) && scores}
+      {sheet && <div className="mlm-acts">{acts}</div>}
+    </>
+  )
+}
+
+export const secondRun = (setup, model) => otherOf(setup, model)
