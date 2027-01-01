@@ -102,6 +102,13 @@
 .alg-tabs button:has(> code) { display: grid; flex: 0 1 auto; align-content: center; gap: 1px; height: auto; min-height: 52px; padding-block: 6px; font-size: 0.9375rem; line-height: 1.25; text-align: left; white-space: normal; }
 .alg-tabs button:has(> code) > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .alg-tabs button > code { overflow: hidden; font-size: 0.8125rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--ink-2-c)); }
+/* The window of a small laptop: the same things with less air, so that the picture has its room. */
+@media (max-height: 740px) {
+  .alg-page[data-view='desk'] { padding-bottom: 8px; }
+  .alg-tabs button { height: 44px; }
+  .alg-tabs button:has(> code) { min-height: 44px; padding-block: 3px; gap: 0; }
+  .alg-tabs button:has(> code) > span { -webkit-line-clamp: 1; }
+}
 .alg-scene { position: relative; flex: 1; min-height: 0; }
 .alg-stage[data-fill] { display: flex; flex-direction: column; height: 100%; padding-bottom: 0; border-radius: 0; background: none; box-shadow: none; }
 [data-fill] > .alg-ground { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; border-radius: 0 !important; }
@@ -123,6 +130,8 @@
 .alg-slip { position: absolute; inset: 0 0 auto; z-index: 4; max-height: 100%; padding: 18px 20px 20px; overflow-y: auto; border-bottom: 1px solid var(--line); background: rgb(var(--surface-1-c)); box-shadow: 0 18px 40px rgb(0 0 0 / 0.22); animation: alg-slip 180ms var(--ease-out); }
 /* A low pane: less air, the same things (fit.js has these numbers). */
 .alg-stage[data-fill][data-tight]:not([data-side]) { --pad: 16px; }
+[data-fill][data-tight] > .alg-below > .alg-controls { --air: 6px; min-height: 61px; }
+[data-fill][data-tight]:not([data-side]) > .alg-below > .alg-controls { margin-top: 6px; }
 [data-fill][data-tight] > .alg-ground { padding-block: 10px; }
 [data-fill][data-tight] .alg-label { margin-bottom: 4px; font-size: 0.875rem; line-height: 17px; }
 [data-fill][data-tight] .alg-views { row-gap: 12px; }

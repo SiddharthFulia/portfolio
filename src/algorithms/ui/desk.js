@@ -2,7 +2,7 @@
 // read, where the dividers stand, and whose solutions were opened. From then on the
 // hidden tests of such a problem show what is in them.
 const KEY = 'algo-desk', MOST = 1500
-export const USUAL = { split: 0.47, low: 0.46 }
+export const USUAL = { split: 0.5, low: 0.46 }
 
 const share = (x, usual) => (typeof x === 'number' && x > 0.05 && x < 0.95 ? x : usual)
 const read = () => {
