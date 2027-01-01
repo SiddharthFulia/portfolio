@@ -7,4 +7,5 @@ export default [
   { id: 'first-moves', title: 'First moves', about: 'Counting, copying and looking one move ahead.', problems: [] },
   { id: 'several-games-at-once', title: 'Several games at once', about: 'A position falls into parts, and each part is worth a pile.', problems: [] },
   { id: 'score-and-chance', title: 'Points and chance', about: 'Not only who wins, but by how much, and what luck does to it.', problems: [] },
+  { id: 'chase-find-connect', title: 'Chase, find, connect', about: 'Games on maps, and hidden things that good questions bring to light.', problems: [] },
 ]
