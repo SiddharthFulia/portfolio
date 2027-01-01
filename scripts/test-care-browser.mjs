@@ -28,7 +28,7 @@ let good = 0
 const there = new Set(), pressed = new Set(), plainly = (name) => name.replace(/\s+/g, ' ').replace(/[\d.,]+ (?:GB|MB|KB|bytes?)/g, 'so much').replace(/\d+/g, 'n').replace(/: .*/, ': …').trim()
 const keepBook = () => {
   const mine = '.hs button, .space-y-4 button, .cr-dock button, [role=dialog] button', nameOf = (b) => b.getAttribute('aria-label') || b.innerText || b.title
-  setInterval(() => window.booked([...document.querySelectorAll(mine)].filter((b) => !b.disabled && b.checkVisibility()).map(nameOf), null), 300)
+  setInterval(() => window.booked([...document.querySelectorAll(mine)].filter((b) => !b.disabled && !b.classList.contains('ant-btn-loading') && b.checkVisibility()).map(nameOf), null), 300)
   document.addEventListener('click', (e) => { const b = e.target.closest?.(mine); if (b) window.booked([], nameOf(b)) }, true)
 }
 
@@ -152,7 +152,7 @@ const PARTS = {
       await t.head('moved', 'It is in the trash'); await t.button(`Put back: ${name}`).waitFor({ timeout: 5000 }).catch(() => t.ok('it lies in the trash', false)); await t.close()
     }
     await t.button('Put back: old-portfolio').click(); await t.head('put back', 'It is back in the home folder'); await t.button('To the trash: old-portfolio').waitFor({ timeout: 5000 }).catch(() => t.ok('it lies in the home folder again', false)); await t.close()
-    await t.button('Empty the trash').click(); t.ok('only what is in the trash', await t.dialog.locator('.cr-ask-list > li').count() === 1); await t.dialog.getByLabel(/Type empty/).fill('empty'); await t.pic('empty'); await t.dialog.getByRole('button', { name: 'Free 96 MB' }).click()
+    await t.button('Empty the trash').click(); await t.dialog.waitFor(); t.ok('only what is in the trash', await t.dialog.locator('.cr-ask-list > li').count() === 1); await t.dialog.getByLabel(/Type empty/).fill('empty'); await t.pic('empty'); await t.dialog.getByRole('button', { name: 'Free 96 MB' }).click()
     await t.head('emptied', 'Done, 96 MB got free'); await t.sees('and it says so', 'The trash is empty.')
   },
   async 'without root'(t) {
@@ -161,6 +161,10 @@ const PARTS = {
     await t.button('Choose all').click(); t.ok('only what can go is chosen', /^4 chosen/.test(await t.dock.innerText()), await t.dock.innerText()); await t.same('just what can be seen'); await t.button(/^2 small ones, together 53/).click(); await t.same('with the small rows open, too')
   },
   async 'not measured'(t) { await t.page.locator('.cr-lines').waitFor(); await t.sees('a list without sizes', 'How much it frees is only known afterwards.'); t.ok('nine things', await t.page.locator('.cr-lines > li').count() === 9); await t.pic('list'); await t.button('Clean: pip cache').click(); await password(t); await t.page.keyboard.press('Enter'); await t.head('it can be cleaned all the same', /^Done/); await t.sees('and then the disk is measured', /^Measured/) },
+  async 'measured by hand'(t) {
+    await t.button('Measure the disk').click(); await t.sees('measured', /^Measured/); await t.button('Measure again').click(); await t.sees('and once more', 'Measured just now')
+    const more = t.button(/small ones, together|^One small one/); await more.click(); await t.button(/^Hide the small one/).click(); t.ok('the small ones are away again', await more.count() === 1)
+  },
   async 'nothing to clean'(t) { await t.sees('said plainly', 'Nothing to clean. What can go is gone already.'); t.ok('no buttons', await t.page.locator('.cr-lines').count() === 0) },
   async 'older server'(t) {
     await t.sees('the page as before', 'Measured 26 minutes ago'); await wait(500); t.ok('nothing new in the rows', await t.page.locator('.cr-lines, .cr-dock, .cr-home').count() === 0)
@@ -168,7 +172,7 @@ const PARTS = {
   },
   async 'not Linux'(t) { await t.sees('the sentence of the server', 'This server runs on Windows.'); await t.page.getByRole('tab', { name: 'Storage' }).click(); await t.sees('storage as before', 'can only be measured on the Linux server'); t.ok('no lower edge', await t.dock.count() === 0) },
   async 'no connection'(t) {
-    await t.sees('tab', '3'); await t.set({ offNet: true, away: 5000 }); await t.page.reload(); await t.sees('the gate waits and says so', 'This page goes on by itself as soon as it does.'); await t.pic('gate')
+    await t.sees('tab', '3'); await t.set({ offNet: true, away: 12_000 }); await t.page.reload(); await t.sees('the gate waits and says so', 'This page goes on by itself as soon as it does.'); await t.pic('gate')
     await t.sees('and opens without the password', 'changes not deployed yet')
   },
   async 'vault closed'(t) {
@@ -331,12 +335,12 @@ const way = async (t) => {
   await t.button('Restart sid-be', true).click(); await t.dialog.getByRole('radio', { name: /Force restart/ }).check(); await t.fits('both kinds'); await t.pic('restart-question'); await t.dialog.getByRole('radio', { name: /^Restart/ }).check(); await password(t); await t.page.keyboard.press('Enter'); await t.sees('it may finish', /more to finish/); await t.fits('waiting'); await t.pic('waiting'); await t.sees('away', 'It can\'t answer until it is back.'); await t.fits('away'); await t.pic('away'); await t.head('back', 'sid-be is running again'); await t.sees('and over', /^It took/)
 }
 const HOW = {
-  'clean one': { set: { speed: 1 } }, 'clean several': { set: { speed: 0.6 } }, 'GitHub deploys': { tab: 'server' }, 'too many tabs': { set: { speed: 1 } },
-  'home folder': { set: { speed: 8 } }, 'without root': { set: { noRoot: true } }, 'not measured': { set: { measured: false } }, 'nothing to clean': { set: { empty: true } }, 'older server': { set: { old: true } }, 'not Linux': { set: { notLinux: true }, tab: 'server' },
+  'clean one': { set: { speed: 1 } }, 'clean several': { set: { speed: 0.3 } }, 'GitHub deploys': { tab: 'server' }, 'too many tabs': { set: { speed: 1 } },
+  'home folder': { set: { speed: 8 } }, 'without root': { set: { noRoot: true } }, 'not measured': { set: { measured: false } }, 'measured by hand': { set: { measured: false } }, 'nothing to clean': { set: { empty: true } }, 'older server': { set: { old: true } }, 'not Linux': { set: { notLinux: true }, tab: 'server' },
   'no connection': { tab: 'server' }, 'vault closed': { tab: 'server' }, deploy: { tab: 'server', set: { away: 20_000 } }, 'deploy and reload': { tab: 'server', set: { away: 5000 } }, 'deploy that goes back': { tab: 'server', set: { fail: 'deploy' }, theme: 'light' }, 'away for too long': { tab: 'server', set: { away: 9000 } },
   'not on a full disk': { size: [320, 640] }, 'what is hidden': { size: [390, 844], theme: 'light', set: { hidden: true } }, 'a cut off answer': { set: { cut: true } }, 'a slow server': { tab: 'server', set: { slowly: 18_000 } }, 'nearly full': { tab: 'server', set: { left: 1.8 * 1024 ** 3 } }, 'at work': { tab: 'server', set: { live: true, speed: 1 } }, 'normal restart': { tab: 'server', set: { live: true, speed: 1.5, hold: 5000, away: 14_000 } }, 'force in the middle': { tab: 'server', set: { live: true, speed: 2, hold: 90_000, away: 4000 }, theme: 'light' }, 'force restart': { tab: 'server', set: { live: true, speed: 2 } }, 'another one right after': { tab: 'server', set: { live: true, speed: 2, hold: 1000, away: 1500 } }, 'a deploy waits too': { tab: 'server', set: { live: true, speed: 3, hold: 90_000, away: 3000 } }, 'too late to force': { tab: 'server', set: { live: true, speed: 2, hold: 4000, away: 1500 } }, 'nothing at work': { tab: 'server', set: { live: true, calm: true } },
   'the PC': { tab: 'server', set: { live: true, pc: 'on', speed: 1.5 } }, 'the PC is off': { tab: 'server', set: { pc: 'off' } }, 'the PC starts': { tab: 'server', set: { pc: 'starter' } }, 'opened meanwhile': { tab: 'server', set: { live: true, pc: 'on' } }, 'every program of the PC': { tab: 'server', set: { live: true, pc: 'starter', speed: 6 } }, 'each process': { tab: 'server', set: { live: true, calm: true, speed: 4, away: 1200 } }, 'the same version again': { tab: 'server', set: { behind: 0, away: 1500 } },
-  'restart one': { tab: 'server', set: { down: 'sid-be-editor' } }, 'one stays stopped': { tab: 'server', set: { stopped: 'sid-be-editor', live: true, calm: true, speed: 2, away: 1500 } }, 'not known': { tab: 'server', set: { behind: null, playing: 0 } }, 'by keys': { reducedMotion: 'reduce' },
+  'restart one': { tab: 'server', set: { down: 'sid-be-editor', speed: 0.5 } }, 'one stays stopped': { tab: 'server', set: { stopped: 'sid-be-editor', live: true, calm: true, speed: 2, away: 1500 } }, 'not known': { tab: 'server', set: { behind: null, playing: 0 } }, 'by keys': { reducedMotion: 'reduce' },
 }
 for (const [w, h, theme] of [[320, 640, 'light'], [360, 740, 'dark'], [390, 844, 'dark'], [768, 1024, 'light'], [1366, 768, 'light'], [1920, 1080, 'dark']]) { PARTS[`at ${w}`] = way; HOW[`at ${w}`] = { size: [w, h], theme, set: { live: true, pc: 'on', hold: 3000, away: 6000 } } }
 
