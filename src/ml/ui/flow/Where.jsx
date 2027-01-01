@@ -32,7 +32,7 @@ function Needs({ place: { id, need, most, can, streams } }) {
     <span className="mlf-needs">
       {need.rows !== null && <Need name="Rows" value={many(need.rows)} most={most.rows ? many(most.rows) : null} share={share('rows')} />}
       <Need name="Memory" value={need.bytes ? size(need.bytes) : 'little'} most={size(most.bytes)} share={share('bytes')} />
-      <Need name="Time" value={need.ms === null ? 'not known yet' : about(need.ms)} most={most.ms && need.ms !== null ? time(most.ms) : null} share={need.ms === null ? null : share('ms')} />
+      <Need name="Time" value={need.ms !== null ? about(need.ms) : streams ? <i>shown once it learns</i> : 'not known yet'} most={most.ms && need.ms !== null ? time(most.ms) : null} share={need.ms === null ? null : share('ms')} />
       {!can || id !== 'browser' ? null : <span className="mlf-note">{streams ? 'A file of any size works here.' : 'No line, and no limit but your patience.'}</span>}
     </span>
   )

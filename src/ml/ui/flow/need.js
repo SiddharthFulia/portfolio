@@ -4,7 +4,8 @@
 //     job      { rows, columns, classes?, params, way, file?, bytes?, from? }      bytes: of the file
 //     status   the answer of GET /api/ml/status, null while it is asked, { error } when it did not come
 //     can      false with `code` and `say`: why not. fit: { rows } that would do
-//     need     { rows, bytes, ms }      most: the same of the place, null where there is no limit
+//     need     { rows, bytes, ms }      ms: null for a file that is learned in pieces, cost() counts training with all rows in memory
+//     most: the same of the place, null where there is no limit
 //     sample   so many rows are taken from a file that is larger than the model can hold
 //     state    { tone: 'good' | 'warm' | 'bad' | 'quiet', word }     wait: { ahead, ms }
 import { about, many, rows as count, size, time } from './fmt.js'
@@ -63,7 +64,7 @@ export function placeFor(id, job, model, status, speed) {
   const passes = streams ? passesOf(model, job) : 1
   const out = {
     id, can: true, code: null, say: null, fit: null, sample, streams,
-    need: { rows: plain ? null : used, bytes: streams ? PIECE * 0.6 : cost.bytes + held(job, used), ms: cost.ops ? cost.ops / speed : null, passes },
+    need: { rows: plain ? null : used, bytes: streams ? PIECE * 0.6 : cost.bytes + held(job, used), ms: cost.ops && !streams ? cost.ops / speed : null, passes },
     most: { rows: plain || streams ? null : most, bytes: id === 'browser' ? (streams ? PIECE : HERE) : limit.bytes, ms: id === 'browser' ? null : streams ? limit.streamMs : limit.ms },
     state: { tone: 'good', word: 'Ready' }, wait: null,
   }

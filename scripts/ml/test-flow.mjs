@@ -38,7 +38,7 @@ const online = (yes) => Object.defineProperty(globalThis, 'navigator', { value: 
 online(true)
 globalThis.noFiles = () => ({})
 const { outputFiles } = await build({
-  stdin: { contents: ['api/ml.js', 'ml/ui/run/pack.js', 'ml/ui/run/remote.js', 'ml/ui/run/revive.js', 'ml/ui/flow/need.js', 'ml/ui/flow/fmt.js', 'ml/ui/flow/score.js', 'ml/ui/flow/words.js'].map((p) => `export * from ${JSON.stringify(src(p))}`).join('\n'), resolveDir: root },
+  stdin: { contents: ['api/ml.js', 'ml/ui/run/pack.js', 'ml/ui/run/remote.js', 'ml/ui/run/revive.js', 'ml/ui/flow/need.js', 'ml/ui/flow/fmt.js', 'ml/ui/flow/score.js', 'ml/ui/flow/words.js', 'ml/ui/run/speed.js'].map((p) => `export * from ${JSON.stringify(src(p))}`).join('\n'), resolveDir: root },
   bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', external: ['react', 'react-dom'],
   define: { 'import.meta.env': JSON.stringify({ VITE_BE_URL: `http://127.0.0.1:${server.address().port}` }), 'import.meta.glob': 'noFiles' },
   banner: { js: `import { createRequire as __r } from 'node:module'; const require = __r(${JSON.stringify(join(root, 'package.json'))});` },
@@ -121,6 +121,7 @@ ok('a large file as a sample', places({ rows: 5e7, file: {}, bytes: 4e9 })[0].sa
   ok('near the limit the exact count decides', day(5.9)[1].can); ok('a server that says nothing about it is asked', places(lots, on, three)[1].can); const say = (job) => day(24, job).map((p) => p.say), slow = ' On a slow line that takes long. In this browser nothing has to be sent.'
   same('a file says how much is sent, and that a slow line takes long', say().slice(1), Array(2).fill(`The file is sent there piece by piece, about 6.2 GB in 3 passes. The file itself is not kept.${slow}`)); ok('this browser sends nothing and says so', say()[0] === 'Reads the file piece by piece. It stays on this device.')
   same('one pass is not counted', say({ way: 'once', rows: 4e6 })[1], 'The file is sent there piece by piece, about 610 MB. The file itself is not kept.'); ok('the slow line is named above 2 GB, not below', !say({ rows: 4.4e6 })[1].includes(slow) && say({ rows: 4.6e6 })[1].includes(slow), [say({ rows: 4.4e6 })[1], say({ rows: 4.6e6 })[1]]); ok('the exact count corrects it', say({ rows: 11_000_000 })[1].includes('about 4.9 GB in 3'), say({ rows: 11_000_000 })[1])
+  ok('a file has no time made from the cost of training in memory', day(24).every((p) => p.can && p.need.ms === null)); ok('a table and a sample of a large file keep theirs', [places({ rows: 1000 }), places(lots, on, { ...three, stream: undefined })].every((l) => l.every((p) => p.need.ms > 0)))
   ok('passes are those of the way', there.need.passes === 3 && day(4, { way: 'once' })[1].need.passes === 1) }
 const told = (job, m) => places({ rows: 1000, ...job }, on, m).map((p) => p.say ?? ''), sends = /are sent there/, [hereOwn, thereOwn, cardOwn] = told({})
 ok('rows that go along are spoken of', /stay on this device/.test(hereOwn) && sends.test(thereOwn) && sends.test(cardOwn) && /columns/.test(thereOwn) && /name of the table/.test(thereOwn), thereOwn)
