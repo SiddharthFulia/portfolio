@@ -76,31 +76,35 @@ export function Phases({ run, phases }) {
     for (let n = 1; n <= count; n++) { const i = (at + n) % count; if (frames[i]?.phase === id) { if (run.playing) run.pause(); run.seek(i); return } }
   }, [run])
   if (list.length < 2) return null
-  return <Rail list={list} lit={lit} seen={seen} go={go} />
+  return <Rail list={list} most={Math.max(list.length, phases?.length ?? 0)} lit={lit} seen={seen} go={go} />
 }
 
 const Station = memo(({ id, title, say, on, off, bare, go }) => <Button variant="bare" data-on={on || undefined} aria-current={on ? 'step' : undefined} aria-label={bare ? title : undefined} disabled={off} onClick={() => go(id)} title={say || `To the next one: ${title}`}><i aria-hidden="true" />{!bare && <span>{title}</span>}</Button>)
 const STATION = 41, DOT = 44 // what a station needs beside its name, and the room of a dot without one
 // All phases in one line at every width: with their names where these fit, else as dots with one name behind them, or below where
 // there are many: the name of the phase that runs, or of the dot that is pointed at.
-function Rail({ list, lit, seen, go }) {
-  const box = useRef(null), all = useRef(null), [dot, setDot] = useState(0), [over, setOver] = useState(null), key = list.map((p) => p.title).join('\n')
+function Rail({ list, most, lit, seen, go }) {
+  const box = useRef(null), all = useRef(null), [dot, setDot] = useState(0), [per, setPer] = useState(0), [over, setOver] = useState(null), key = list.map((p) => p.title).join('\n')
   useLayoutEffect(() => {
     const look = () => {
       const wide = [...all.current.children].map((e) => Math.ceil(e.getBoundingClientRect().width)), room = box.current.clientWidth + 14, left = box.current.clientWidth - 20 - Math.max(...wide) // the name has 9 px on both sides
-      setDot(wide.reduce((a, b) => a + b + STATION, 0) <= room ? 0 : Math.max(1, Math.min(DOT, Math.floor(left / wide.length))))
+      const finger = innerHeight >= 560 && (innerWidth < 700 || matchMedia('(pointer: coarse)').matches), one = Math.min(DOT, Math.floor(left / wide.length))
+      setDot(wide.reduce((a, b) => a + b + STATION, 0) <= room ? 0 : one < (finger ? DOT : 32) ? 1 : one)
+      // A finger needs 44 px: dots that don't fit beside each other stand in two rows then, except on a telephone that lies.
+      const rows = finger ? Math.ceil(most / Math.max(1, Math.floor(box.current.clientWidth / DOT))) : 1
+      setPer(rows > 1 ? Math.ceil(most / rows) : 0)
     }
     look()
     const see = new ResizeObserver(look)
     see.observe(box.current); see.observe(all.current)
     return () => see.disconnect()
-  }, [key])
+  }, [key, most])
   const point = (e) => setOver(e.target.closest?.('li')?.dataset.id ?? null), named = list.find((p) => p.id === over) ?? list.find((p) => p.id === lit.at(-1))
   return (
-    <div ref={box} className="mls-phases" data-tight={!dot ? undefined : dot < 32 ? 'below' : 'beside'} style={dot >= 32 ? { '--dot': `${dot}px` } : undefined}>
+    <div ref={box} className="mls-phases" data-tight={!dot ? undefined : dot === 1 ? 'below' : 'beside'} data-rows={(dot === 1 && per) || undefined} style={dot > 1 ? { '--dot': `${dot}px` } : dot && per ? { '--per': per, '--rows': Math.ceil(most / per) } : undefined}>
       <span ref={all} className="mls-rail-all" aria-hidden="true">{list.map((p) => <span key={p.id}>{p.title}</span>)}</span>
       <ol className="mls-rail" aria-label="Phases" onPointerOver={(e) => e.pointerType === 'mouse' && point(e)} onPointerLeave={() => setOver(null)} onFocus={(e) => e.target.matches(':focus-visible') && point(e)} onBlur={() => setOver(null)}>
-        {list.map((p) => <li key={p.id} data-id={p.id}><Station id={p.id} title={p.title} say={p.say} on={lit.includes(p.id)} off={!seen.includes(p.id)} bare={dot > 0} go={go} /></li>)}
+        {list.map((p, i) => <li key={p.id} data-id={p.id} data-turn={(per > 0 && (i + 1) % per === 0) || undefined}><Station id={p.id} title={p.title} say={p.say} on={lit.includes(p.id)} off={!seen.includes(p.id)} bare={dot > 0} go={go} /></li>)}
       </ol>
       {dot > 0 && <span className="mls-phase" aria-hidden="true">{named?.title}</span>}
     </div>

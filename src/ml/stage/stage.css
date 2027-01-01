@@ -90,6 +90,10 @@
 .mls-phases[data-tight='beside'] .mls-rail { flex: none; }
 .mls-phases[data-tight='below'] { display: block; height: 66px; }
 .mls-phases[data-tight] .mls-rail li { position: relative; flex: 0 1 44px; width: var(--dot, auto); }
+.mls-phases[data-rows] { height: calc(var(--rows) * 44px + 22px); }
+.mls-phases[data-rows] .mls-rail { display: grid; grid-template-columns: repeat(var(--per), 44px); }
+.mls-phases[data-rows] .mls-rail li { width: auto; }
+.mls-phases[data-rows] .mls-rail li[data-turn]::after { content: none; }
 .mls-phases[data-tight] .mls-rail button { justify-content: center; width: 100%; padding: 0; }
 .mls-phases[data-tight] .mls-rail li:not(:last-child)::after { position: absolute; left: calc(50% + 9px); right: calc(-50% + 9px); width: auto; margin: 0; }
 .mls-phase { display: block; overflow: hidden; min-width: 0; padding: 0 9px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; font-size: 0.875rem; font-weight: 600; }
@@ -180,6 +184,7 @@
 .mls-bars:has(.mls-bar-rule) { margin-top: 20px; }
 .mls-bars[data-small] { grid-template-columns: 1fr; }
 .mls-bars[data-small] :is(.mls-bar-name, .mls-bar-value) { display: none; }
+.mls-bars[data-two] .mls-bar-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.15; overflow-wrap: break-word; }
 .mls-more { margin: 4px 0 0; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
 .mls-box[data-kind='bars'] { overflow: hidden auto; scrollbar-width: thin; }
 
