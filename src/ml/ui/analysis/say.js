@@ -35,7 +35,7 @@ export const plain = (v) => num(v)
 export const nameOfId = (id) => words(id)
 const LARGE = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']]
 /** 36,600,000 → 36.6 million; what is shorter or longer stays as num() has it. */
-const spoken = (v) => { const a = Math.abs(v), by = a >= 1e7 && a < 1e15 && LARGE.find(([e]) => a >= e); return by ? `${num(v / by[0])} ${by[1]}` : num(v) }
+export const spoken = (v) => { const a = Math.abs(v), by = a >= 1e7 && a < 1e15 && LARGE.find(([e]) => a >= e * 0.9995); return by ? `${num(v / by[0])} ${by[1]}` : num(v) }
 /** A value with its unit: 312 g */
 export const value = (v, name) => { const u = unitOf(name); return `${spoken(v)}${u ? (u === '%' ? u : ` ${u}`) : ''}` }
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -533,8 +533,8 @@ export function atLimit(a, n, name = null) {
   const found = a.tp < all ? `${big(a.tp)} of ${them} ${verb(a.tp, 'is', 'are')}` : all === 1 ? `${cap(them)} is` : `${all === 2 ? 'Both' : `All ${big(all)}`} that are ${who} are`
   return `${first} ${found} among them, and ${a.fp ? `${big(a.fp)} ${verb(a.fp, 'other', 'others')}` : 'no others'}.`
 }
-/** Under the drawing of the scores: who stands above the line and who below it. yes: how many rows are of the class, no: how many are not. */
-export const bothSides = (yes, no, name) => `${yes === 1 ? 'Above is the one row' : `Above are the ${big(yes)} rows`} that ${verb(yes, 'is', 'are')} ${named(name)}, below ${no === 1 ? 'the one other' : `the ${big(no)} others`}. The height of a bar is its share of the rows on its own side.`
+/** Under the drawing of the scores: whose bars stand up and whose hang down; "above" is said of the limit already. yes: how many rows are of the class, no: how many are not. */
+export const bothSides = (yes, no, name) => `The upper ${yes === 1 ? 'bar is the one row' : `bars are the ${big(yes)} rows`} that ${verb(yes, 'is', 'are')} ${named(name)}, the lower ${no === 1 ? 'one the other row' : `ones the ${big(no)} others`}. The height of a bar is its share of the rows on its own side.`
 /** A forest of random cuts learns nothing: each tree only steadies the scores. loss: by how much the last tree moved them. */
 export function settling({ steps, loss }) {
   const on = Array.from(steps, (s, i) => [s, loss[i]]).filter((e) => ok(e[1]) && e[1] > 0)

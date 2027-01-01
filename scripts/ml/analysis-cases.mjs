@@ -44,7 +44,7 @@ const cases = () => [
   ['one marked, it is the one', limit(1, 0, 0, 300), '1 row of 300 stands out. It is the one that is stray.'], ['one marked, one of 15', limit(1, 14, 0, 300), '1 row of 300 stands out. It is one of the 15 that are stray.'],
   ['one marked, not the one', limit(0, 1, 1, 300), '1 row of 300 stands out. It is not the one that is stray.'], ['one marked, none of 15', limit(0, 15, 1, 300), '1 row of 300 stands out. It is not one of the 15 that are stray.'],
   ['none marked', limit(0, 15, 0, 300), 'None of the 300 rows stands out.'], ['no class is known', limit(0, 0, 4, 300, null), '4 rows of 300 stand out.'],
-  ['two sides, many', S.bothSides(15, 285, 'stray'), 'Above are the 15 rows that are stray, below the 285 others. The height of a bar is its share of the rows on its own side.'], ['two sides, one and one', S.bothSides(1, 1, 'yes'), 'Above is the one row that is “yes”, below the one other. The height of a bar is its share of the rows on its own side.'],
+  ['two sides, many', S.bothSides(15, 285, 'stray'), 'The upper bars are the 15 rows that are stray, the lower ones the 285 others. The height of a bar is its share of the rows on its own side.'], ['two sides, one and one', S.bothSides(1, 1, 'yes'), 'The upper bar is the one row that is “yes”, the lower one the other row. The height of a bar is its share of the rows on its own side.'],
   // the highest scores and their ties
   ['one on top', list([0.4, 0.3, 0.9, 0.5, 0.2]), 'Row 3 is the most unusual, with a score of 0.9. 60% of all rows have 0.4 or less.'], ['two on top', list([0.9, 0.3, 0.9, 0.5, 0.2, 0.1, 0.4, 0.45]), 'Row 1 and row 3 are the most unusual, both with a score of 0.9. 63% of all rows have 0.45 or less.'],
   ['three on top', list([0.9, 0.9, 0.9, 0.5, 0.2, 0.1, 0.4, 0.3]), 'Row 1, row 2 and row 3 are the most unusual, each with a score of 0.9. 63% of all rows have 0.5 or less.'], ['four on top', list([0.9, 0.9, 0.9, 0.9, 0.5, 0.2, 0.1, 0.4, 0.3, 0.25]), '4 rows are the most unusual, each with a score of 0.9. 60% of all rows have 0.5 or less.'],
@@ -78,7 +78,7 @@ const cases = () => [
   // one row
   ['unusual, nothing', S.unusual([odd('a', 1.9)]), 'No value of this row is unusual by itself.'], ['unusual, one', S.unusual([odd('a', 3.31)]), 'Unusual here: “a”, 3.3 times the usual distance from the mean.'], ['unusual, two', S.unusual([odd('a', 3.31), odd('b', 2.6)]), 'Unusual here: “a”, 3.3 times the usual distance from the mean, and “b”, 2.6 times.'],
   ['unusual, three', S.unusual([odd('a', 3.31), odd('b', 2.6), odd('c', 2.1)]), 'Unusual here: “a”, 3.3 times the usual distance from the mean, “b”, 2.6 times, and 1 more column.'], ['unusual, four', S.unusual([odd('a', 3.31), odd('b', 2.6), odd('c', 2.1), odd('e', 2)]), 'Unusual here: “a”, 3.3 times the usual distance from the mean, “b”, 2.6 times, and 2 more columns.'],
-  ['a large number', S.value(3.66e7, 'Preis (€)'), '36.6 million €'], ['below it', S.value(366000, 'Preis (€)'), '366,000 €'], ['a large one below zero', S.value(-2.5e9, 'x'), '−2.5 billion'],
+  ['a large number', S.value(3.66e7, 'Preis (€)'), '36.6 million €'], ['below it', S.value(366000, 'Preis (€)'), '366,000 €'], ['a large one below zero', S.value(-2.5e9, 'x'), '−2.5 billion'], ['just below a billion', S.value(999999999, 'x'), '1 billion'],
 ]
 
 /** Words that no case may ever give, whatever its numbers are. */

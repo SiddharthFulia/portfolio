@@ -60,7 +60,7 @@ export default function Mistakes({ f, list, pick, onPick, line = null, off = nul
             <li key={e.i}>
               <Button variant="bare" className="mla-wrong-row" aria-expanded={beside || !open ? undefined : pick === i} aria-pressed={beside || !open ? pick === i : undefined} onClick={() => onPick(open && !beside && pick === i ? -1 : i)}>
                 <span className="mla-wrong-id">{f.rowName(e.i).replace('row', 'Row')}</span>
-                {line ? <span className="mla-wrong-say">{line(e)}</span> : f.k ? <span className="mla-wrong-say"><b>{f.classes[e.real]}</b> taken for <b>{f.classes[e.said]}</b></span> : <span className="mla-wrong-say">really <b>{num(e.real)}</b>, answered <b>{num(e.said)}</b></span>}
+                {line ? <span className="mla-wrong-say">{line(e)}</span> : f.k ? <span className="mla-wrong-say"><b>{f.classes[e.real]}</b> taken for <b>{f.classes[e.said]}</b></span> : <span className="mla-wrong-say">really <b>{S.spoken(e.real)}</b>, answered <b>{S.spoken(e.said)}</b></span>}
                 <span className="mla-wrong-off">{off ? off(e) : f.k ? (Number.isFinite(e.sure) ? `${S.percent(e.sure, 0)} sure` : '') : `off by ${S.value(e.off, f.target)}`}</span>
                 {open && <ChevronRight size={17} aria-hidden />}
               </Button>
