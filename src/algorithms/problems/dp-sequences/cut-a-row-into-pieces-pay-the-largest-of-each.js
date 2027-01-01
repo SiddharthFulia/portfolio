@@ -31,7 +31,7 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { weights: [2, 7, 1, 8, 3, 7, 5, 5], limit: 17 }, out: 20, why: 'Four rides: 2 alone, then 7, 1, 8, then 3 alone, then 7, 5, 5. They cost 2 + 8 + 3 + 7. Three rides would do, but the cheapest plan with three costs 22.' },
+    { in: { weights: [4, 8, 7, 1, 6, 4, 5], limit: 15 }, out: 19, why: 'Four rides: 4 alone, then 8 and 7, then 1 alone, then 6, 4, 5. They cost 4 + 8 + 1 + 6. Three rides would do, but the cheapest plan with three costs 20.' },
     { in: { weights: [2, 9, 4, 1], limit: 20 }, out: 9, why: 'All four weigh 16 together, so one ride is enough. It costs as much as the 9.' },
     { in: { weights: [6, 8, 3], limit: 7 }, out: -1, why: 'The crate of 8 never gets up.' },
   ],
@@ -49,10 +49,10 @@ export default {
     views: { weights: { type: 'row', label: 'weights of the crates, a frame for each ride', bars: true, index: false } },
     *steps({ weights }) {
       const draw = (say, rides = [], tone = {}) => ({ say, weights: { cells: weights, span: spans(rides), tone } })
-      yield draw('Eight crates, and a ride can carry 17. They go up from left to right.')
-      yield draw('2, 7, 1 and 8 weigh 18 together. That is too much for one ride.', [[0, 3]], { bad: range(0, 4) })
-      yield draw('Filling up each ride makes three of them. Their heaviest crates cost 7 + 8 + 7 = 22.', [[0, 2], [3, 4], [5, 7]], { pair: [1, 3, 5] })
-      yield draw('One ride more is cheaper: 2 + 8 + 3 + 7 = 20. Return 20.', [[0, 0], [1, 3], [4, 4], [5, 7]], { good: [0, 3, 4, 5] })
+      yield draw('Seven crates, and a ride can carry 15. They go up from left to right.')
+      yield draw('4, 8 and 7 weigh 19 together. That is too much for one ride.', [[0, 2]], { bad: range(0, 3) })
+      yield draw('Filling up each ride makes three of them. Their heaviest crates cost 8 + 7 + 5 = 20.', [[0, 1], [2, 4], [5, 6]], { pair: [1, 2, 6] })
+      yield draw('One ride more is cheaper: 4 + 8 + 1 + 6 = 19. Return 19.', [[0, 0], [1, 2], [3, 3], [4, 6]], { good: [0, 1, 3, 4] })
     },
   },
   hidden: [
