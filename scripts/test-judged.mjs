@@ -44,8 +44,9 @@ for (const lang of here) for (const version of [undefined, ...versions(lang)]) {
   // What a program holds for a few milliseconds only may be seen a little too small.
   if (ROOM) MEMORY.sizes.forEach((mb) => put({ key: `memory-${mb}`, p: MEMORY.p, code: MEMORY.code[lang], inputs: [{ mb }], want: (r) => (mb > 256 ? (r.fault === 'memory' ? null : 'should be too much memory') : r.out !== mb ? 'should fit' : r.memory < mb * 0.95 - 5 || r.memory > mb * 1.25 + 4 ? `should need about ${mb} MB` : null) }))
   // A busy computer may hold a program up. In the room the processor's time says so, and is asked as well:
-  // a program that looks at the clock for 40 ms had the processor for 37 of them, and that is what counts.
-  put({ key: 'clock', p: CLOCK.p, code: CLOCK.code[lang], inputs: CLOCK.times.map((ms) => ({ ms })), want: (r, i) => (r.out === CLOCK.times[i] && r.ms > CLOCK.times[i] * (ROOM ? 0.9 : 0.97) - 1 && r.ms < CLOCK.times[i] * 1.03 + (ROOM ? 5 : 40) ? null : `should take ${CLOCK.times[i]} ms`) })
+  // a program that looks at the clock for 40 ms had the processor for 33 to 40 of them, and that is what counts.
+  // It is some milliseconds however long a call takes, so 150 ms and a whole second are as exact as they should be.
+  put({ key: 'clock', p: CLOCK.p, code: CLOCK.code[lang], inputs: CLOCK.times.map((ms) => ({ ms })), want: (r, i) => (r.out === CLOCK.times[i] && r.ms > CLOCK.times[i] * 0.97 - (ROOM ? 8 : 1) && r.ms < CLOCK.times[i] * 1.03 + (ROOM ? 5 : 40) ? null : `should take ${CLOCK.times[i]} ms`) })
   // In the room what was printed before the end is there too, also when the time ran out.
   put({ key: 'faults', p: FAULTS.p, code: FAULTS.code[lang], inputs: FAULTS.inputs, ms: 1500, want: (r, i) => (!FAULTS.wants[i](r, (r) => !ROOM || /caf\u00e9/.test(r.printed)) ? `kind ${i} is told wrongly` : i === 1 && FAULTS.line[lang] && r.line !== FAULTS.line[lang] ? `the mistake is in line ${FAULTS.line[lang]}` : i === 1 && lang === 'csharp' && (r.line || !/BreakIt/.test(r.text)) ? 'should name the method' : null) })
   put({ key: 'prints', p: PRINTS.p, code: PRINTS.code[lang], inputs: PRINTS.sizes.map((n) => ({ n })), want: (r, i) => (r.out !== PRINTS.sizes[i] ? 'does not come to its end' : r.printed?.replace(/\r/g, '') !== PRINTS.text(r.out) ? `${PRINTS.sizes[i]} lines do not arrive as they were printed` : null) })
