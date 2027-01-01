@@ -34,8 +34,8 @@ export default {
   },
   examples: [
     { in: { first: 'coconuts', second: 'scions' }, out: 4, why: 'c, o, n and s can stay. The first s of the second string has to go, and so has the i.' },
-    { in: { first: 'abcde', second: 'eabcd' }, out: 4, why: 'Only the e is in the wrong place. Take it off both strings.' },
-    { in: { first: 'red', second: 'sky' }, out: 0, why: 'No colour is on both strings, so nothing can stay.' },
+    { in: { first: 'stable', second: 'tables' }, out: 5, why: 'Only the s is in the wrong place. Take it off both strings.' },
+    { in: { first: 'green', second: 'sky' }, out: 0, why: 'No colour is on both strings, so nothing can stay.' },
   ],
   limits: [
     { is: '0 to 50,000 beads on each string', so: 'The usual table has 2,500 million cells, which is too much for a second. Several cells have to be worked out in one step.' },
@@ -88,7 +88,7 @@ export default {
       *steps({ first, second }) {
         const m = first.length, rows = [Array(m + 1).fill(0), ...[...second].map(() => Array(m + 1).fill(''))]
         const draw = (at, say, tone = {}) => ({ at, say, table: { rows, top: ['', ...first], left: ['', ...second], tone } })
-        yield draw('begin', 'Row 0: without beads of the second string no chain is possible.', { kept: rows[0].map((_, j) => [0, j]) })
+        yield draw('begin', 'Row 0: without beads of the second string no chain is possible. Places are counted from 0.', { kept: rows[0].map((_, j) => [0, j]) })
         for (let i = 1; i <= second.length; i++) {
           rows[i] = rowAfter(rows[i - 1], first, second[i - 1])
           const hits = upTo(m).filter((j) => first[j] === second[i - 1])
@@ -190,7 +190,7 @@ int longestEqualChain(string first, string second) {
       *steps({ first, second }) {
         const ends = []
         const draw = (at, say, vars = {}, mine = {}, tone = {}) => ({ at, say, vars, first: { cells: first, tone: mine }, ends: { cells: ends, tone } })
-        yield draw('begin', 'For each colour the places on the first string are known. No chain has been found yet.')
+        yield draw('begin', 'For each colour the places on the first string are known, counted from 0. No chain has been found yet.')
         for (const bead of second) {
           const at = upTo(first.length).filter((j) => first[j] === bead).reverse()
           if (!at.length) yield draw('bead', `Bead ${bead}: this colour is not on the first string.`, { bead })
@@ -317,7 +317,7 @@ int longestEqualChain(string first, string second) {
         const m = first.length
         let row = Array(m + 1).fill(0), count = 0
         const draw = (at, say, vars = {}, mine = {}, tone = {}) => ({ at, say, vars, first: { cells: first, tone: mine }, lamps: { cells: lampsOf(row), tone }, row: { cells: row.slice(1), tone: { kept: stepsIn(row) } } })
-        yield draw('begin', m ? 'All lamps are lit: without a bead of the second string the row stays at 0.' : 'The first string is bare, so there is not a single lamp.', { dark: 0 })
+        yield draw('begin', m ? 'All lamps are lit: without a bead of the second string the row stays at 0. Places are counted from 0.' : 'The first string is bare, so there is not a single lamp.', { dark: 0 })
         for (const bead of second) {
           const match = upTo(m).filter((j) => first[j] === bead), old = stepsIn(row), lit = match.filter((j) => !old.includes(j))
           yield draw('marks', !match.length ? `Bead ${bead}: no column has this colour.` : lit.length ? `Bead ${bead}: its colour is at ${places(match)}. ${lit.length < match.length ? `Of these only ${spoken(lit)} ${lit.length > 1 ? 'are' : 'is'} lit.` : 'Mark the lamps there.'}` : `Bead ${bead}: its colour is at ${places(match)}, where the lamp is dark already.`, { bead, dark: count }, { now: match }, { now: lit, kept: old })
