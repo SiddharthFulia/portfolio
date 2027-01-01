@@ -16,7 +16,7 @@ export default {
   about: 'Every friend rings with a sign of their own. Let the bell sound only if this sign has not sounded for a while.',
 
   task: [
-    'In a shared flat every friend has an own sign for the doorbell, such as `long` or `shortshort`. Some children have found out, and now the bell rings all day. You build the class `Doorbell(quiet)` that swallows the repeats.',
+    'In a shared flat every friend has a sign of their own for the doorbell, such as `long` or `shortshort`. Some children have found out, and now the bell rings all day. You build the class `Doorbell(quiet)` that swallows the repeats.',
     '`press(time, sign)` says that somebody presses this sign at second `time`. The bell sounds and the answer is `true`, unless the same sign has sounded less than `quiet` seconds ago. Then nothing is heard and the answer is `false`.',
     'Only a press that was heard begins a new quiet time, and each sign has its own. The times never go back, they stay equal or rise.',
   ],
