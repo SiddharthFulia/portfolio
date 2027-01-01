@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Input, Button } from 'antd'
-import { LockOutlined } from '@ant-design/icons'
+import { Input } from 'antd'
+import { Button } from './ui'
+import { VaultLock } from './VaultModal'
 
 // Server-side-auth gate. The token is a JWT from /api/auth/vault-login;
 // we attach it as Authorization: Bearer on protected requests via
@@ -58,49 +59,24 @@ export function VaultLoginPanel({ label = 'Unlock vault', subtitle, onUnlocked }
   }
 
   return (
-    <div className="relative p-6 sm:p-7 rounded-2xl border border-cyan-500/30 bg-gradient-to-b from-gray-900/95 to-gray-950/95 shadow-[0_30px_70px_-20px_rgba(34,211,238,0.35)] overflow-hidden">
-      {/* Soft animated halo behind the lock — pure cosmetic */}
-      <div aria-hidden className="absolute -top-16 left-1/2 -translate-x-1/2 w-44 h-44 rounded-full bg-gradient-to-br from-cyan-500/20 via-fuchsia-500/15 to-amber-500/15 blur-3xl pointer-events-none" />
-      <div className="relative">
-        <div className="text-center mb-5">
-          <div className="relative inline-flex w-14 h-14 items-center justify-center mb-3">
-            <span aria-hidden className="absolute inset-0 rounded-full bg-gradient-to-br from-cyan-400 via-fuchsia-400 to-amber-400 opacity-90" />
-            <span aria-hidden className="absolute inset-[2px] rounded-full bg-bg" />
-            <LockOutlined className="relative text-xl bg-gradient-to-br from-cyan-300 via-fuchsia-300 to-amber-300 bg-clip-text text-transparent" />
-          </div>
-          <h2 className="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-amber-300 bg-clip-text text-transparent">
-            {label}
-          </h2>
-          <p className="text-[11px] text-ink-3 mt-1.5 leading-relaxed max-w-[34ch] mx-auto">
-            {subtitle ?? 'Bypasses the NSFW filter · routes outputs to the private Vault library'}
-          </p>
-        </div>
-        <Input.Password
-          size="large"
-          placeholder="Access phrase"
-          value={attempt}
-          onChange={(e) => { setAttempt(e.target.value); if (error) setError('') }}
-          onPressEnter={submit}
-          status={error ? 'error' : ''}
-          disabled={submitting}
-          autoFocus
-        />
-        {error && (
-          <p role="alert" className="mo-nudge text-rose-400 text-xs mt-2 text-center font-medium">
-            {error}
-          </p>
-        )}
-        <Button type="primary" size="large" block onClick={submit}
-          disabled={!attempt || submitting} loading={submitting}
-          className="mt-3 bg-gradient-to-r from-cyan-500 to-fuchsia-500 border-0 hover:opacity-90 font-semibold">
-          {submitting ? 'Verifying…' : 'Unlock'}
-        </Button>
-        <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-ink-3">
-          <span aria-hidden className="w-1 h-1 rounded-full bg-gray-700" />
-          <span>Stays unlocked on this device for 30 days</span>
-          <span aria-hidden className="w-1 h-1 rounded-full bg-gray-700" />
-        </div>
-      </div>
+    <div className="rounded-[26px] border border-line bg-surface-1 px-6 pb-6 pt-8 text-center shadow-[0_44px_80px_-50px_rgb(0_0_0/0.4)] sm:px-8 sm:pb-8">
+      <VaultLock />
+      <h2 className="text-xl font-semibold text-ink-1">{label}</h2>
+      <p className="mx-auto mt-1.5 max-w-[34ch] text-sm leading-relaxed text-ink-2">{subtitle ?? 'The word filter is off in here, and only you see what you make.'}</p>
+      <Input.Password
+        size="large"
+        className="mt-6 min-h-12 text-left"
+        placeholder="Access phrase"
+        value={attempt}
+        onChange={(e) => { setAttempt(e.target.value); if (error) setError('') }}
+        onPressEnter={submit}
+        status={error ? 'error' : ''}
+        disabled={submitting}
+        autoFocus
+      />
+      {error && <p role="alert" className="mo-nudge mt-2 text-sm text-rose-brand">{error}</p>}
+      <Button variant="accent" size="large" block className="mt-3 !min-h-12 !font-semibold" onClick={submit} disabled={!attempt} loading={submitting}>Unlock</Button>
+      <p className="mt-4 text-xs text-ink-3">It stays open here for 30 days.</p>
     </div>
   )
 }
@@ -130,14 +106,14 @@ export default function VaultGate({ children, label = 'AI Studio', subtitle }) {
   if (state === 'checking') {
     return (
       <div className="min-h-screen bg-bg flex flex-col items-center justify-center gap-5 px-6 text-center">
-        <div aria-hidden className="w-10 h-10 rounded-full border-2 border-cyan-500/30 border-t-cyan-400 animate-spin motion-reduce:animate-none" />
+        <div aria-hidden className="w-10 h-10 rounded-full border-2 border-line-strong border-t-accent animate-spin motion-reduce:animate-none" />
         <p role="status" className="min-h-[3em] max-w-[40ch] text-sm text-ink-2">{silent ? 'The server doesn\'t answer right now. This page goes on by itself as soon as it does.' : ''}</p>
       </div>
     )
   }
   if (state === 'open') return children
   return (
-    <div className="min-h-screen bg-bg text-gray-100 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-bg text-ink-1 flex items-center justify-center px-4">
       <div className="max-w-md w-full">
         <VaultLoginPanel label={label} subtitle={subtitle} onUnlocked={() => setState('open')} />
       </div>
