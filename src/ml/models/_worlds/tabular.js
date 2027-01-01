@@ -166,18 +166,21 @@ export function* trainTable({ data, params, way, rng, look }, { rule, worlds, ot
     }
     if (show || waiting) early = gap();
     if (stop || !show || k === episodes) continue;
-    const what = r.over ? (world.kinds[when.land] === 'goal' ? `reached the goal after ${r.steps} moves` : `ended in a hole after ${r.steps} moves`) : `was cut after ${r.steps} moves`;
-    if (yield { phase: 'episode', step: k, of: episodes, say: `Episode ${k} ${what}${r.falls ? `, fell ${r.falls === 1 ? 'once' : `${r.falls} times`},` : ''} and paid ${say(r.reward, 4)}. The start is now worth ${say(greatestOf(Q, g.start))}.`, eq: 'return', put: { G: say(r.reward, 4), T: r.steps }, values: { loss: gap(), reward: mean }, views: paint.after(k, mean, trailOf) }) stop = true;
+    const what = r.over ? (world.kinds[when.land] === 'goal' ? `reached the goal after ${times(r.steps, 'move')}` : `ended in a hole after ${times(r.steps, 'move')}`) : `was cut after ${times(r.steps, 'move')}`;
+    if (yield { phase: 'episode', step: k, of: episodes, say: `Episode ${k} ${what}${r.falls ? `, fell ${r.falls === 1 ? 'once' : r.falls === 2 ? 'twice' : `${r.falls} times`},` : ''} and paid ${say(r.reward, 4)}. The start is now worth ${little(worthIn(Q, g.start))}.`, eq: 'return', put: { R: say(r.reward, 4), T: r.steps }, values: { loss: gap(), reward: mean }, views: paint.after(k, mean, trailOf) }) stop = true;
   }
-  const sure = !g.count.some((c) => c > 1), tries = params.explore, loose = (T) => worthOf(g, chancesOf(g, T, tries)).reward, route = routeOf(g, Q), worth = worthOf(g, chancesOf(g, Q, 0)), ideal = worthOf(g, chancesOf(g, exactValues(g, gamma, 0).Q, 0));
-    const text = sure
-    ? !route.ended ? 'The best moves do not lead to the goal yet. More episodes or more random moves help.' : tries
-      ? `The learned way takes ${route.steps} moves. With ${say(100 * tries)} % random moves a run pays ${say(loose(Q), 4)} on average, on the way of ${other} ${say(loose(paint.rivalQ), 4)}.`
-      : `The learned way takes ${route.steps} moves and pays ${say(worth.reward, 4)}. The best there is pays ${say(ideal.reward, 4)}.`
-    : `Without random moves the walker reaches the goal in ${say(100 * worth.goal)} of 100 runs. The best behaviour there is: ${say(100 * ideal.goal)}.`;
-  yield { phase: 'done', step: stop ? done : episodes, of: episodes, say: text, eq: 'bellman', put: { 'V(s)': say(greatestOf(Q, g.start)) }, values: { loss: gap(), reward: mean }, views: paint.after(done, mean, sure ? route.cells : trailOf, true) };
+  const sure = !g.count.some((c) => c > 1), tries = params.explore, loose = (T) => worthOf(g, chancesOf(g, T, tries)).reward, route = routeOf(g, Q), worth = worthOf(g, chancesOf(g, Q, 0)), ideal = worthOf(g, chancesOf(g, exact.Q, 0));
+  const text = sure
+    ? !route.ended ? routeOf(g, exact.Q).ended ? `The best moves do not lead to the goal yet. More episodes${params.fall ? '' : ' or a rate that falls'} help.`
+      : `With these settings even the exact table does not lead to the goal. ${gamma < 1 ? 'A greater discount helps.' : last ? 'Fewer random moves help.' : 'A hole costs less than the long way.'}`
+      : tries ? `The learned way takes ${times(route.steps, 'move')}. With ${say(100 * tries)} % random moves a run pays ${say(loose(Q), 4)} on average, on the way of ${other} ${say(loose(paint.rivalQ), 4)}.`
+      : `The learned way takes ${times(route.steps, 'move')} and pays ${say(worth.reward, 4)}. The way of the exact table pays ${say(ideal.reward, 4)}.`
+    : `Without random moves the walker reaches the goal in ${say(100 * worth.goal)} of 100 runs. With the exact table it would be ${say(100 * ideal.goal)}.`;
+  yield { phase: 'done', step: stop ? done : episodes, of: episodes, say: text, eq: 'bellman', put: { 'V(s)': say(worthIn(Q, g.start)) }, values: { loss: gap(), reward: mean }, views: paint.after(done, mean, sure ? route.cells : trailOf, true) };
   return state();
 }
+
+const times = (n, what) => `${n === 1 ? '1' : say(n, 4)} ${what}${n === 1 ? '' : 's'}`, little = (v) => (v && Math.abs(v) < 1e-3 ? 'hardly more than 0' : say(v));
 
 function painter(g, { gamma, rule, way, params, exact, seen, worthIn, me, rival, other }) {
   const { world, w, h, n } = g, { Q } = me, kinds = world.kinds, plain = (T) => Float32Array.from({ length: n }, (_, s) => (g.count[s * 4] ? greatestOf(T, s) : 0));
@@ -240,26 +243,28 @@ function painter(g, { gamma, rule, way, params, exact, seen, worthIn, me, rival,
     },
     /** One move in slow motion: choose, move, learn. */
     * moment(o, k) {
-      const four = [0, 1, 2, 3].map((a) => o.Q[o.s * 4 + a]), best = Math.max(...four), tries = four[o.a] < best, same = four.every((v) => v === four[0]), kind = kinds[o.land], from = place(o.s);
+      const four = [0, 1, 2, 3].map((a) => o.Q[o.s * 4 + a]), best = Math.max(...four), tries = four[o.a] < best, ties = four.filter((v) => v === best).length, kind = kinds[o.land], from = place(o.s);
+      const drawn = rule === 'next' && way !== 'expected' && o.number > 1, slip = g.count[o.s * 4 + o.a] > 1 && o.land !== g.land[(o.s * 4 + o.a) * 3], blown = kinds[o.s] === 'wind' || kinds[o.s] === 'gale', stays = o.land === o.s, pays = `It pays ${say(o.pay)}.`;
       const trail = o.land !== o.next ? [g.xy(o.s), g.xy(o.land), g.xy(o.next)] : [g.xy(o.s), g.xy(o.land)];
       if (!o.special) yield {
-        phase: 'choose', eq: 'policy', put: { '\\varepsilon': say(o.epsilon) }, say: same ? `At ${from} all four moves are worth the same. Chance takes ${MOVE_NAMES[o.a]}.` : tries ? `At ${from} the walker tries ${MOVE_NAMES[o.a]}, worth ${say(four[o.a])}, though another move is worth ${say(best)}.` : `At ${from} the walker takes the best move it knows: ${MOVE_NAMES[o.a]}, worth ${say(four[o.a])}.`,
+        phase: 'choose', eq: 'policy', put: { '\\varepsilon': say(o.epsilon) }, say: drawn ? `At ${from} the walker makes the move that it drew before the last correction: ${MOVE_NAMES[o.a]}, now worth ${say(four[o.a])}.` : ties === 4 ? `At ${from} all four moves are worth the same. Chance takes ${MOVE_NAMES[o.a]}.` : ties > 1 && !tries ? `At ${from} ${ties === 2 ? 'two' : 'three'} moves share the best worth, ${say(best)}. Chance takes ${MOVE_NAMES[o.a]}.` : tries ? `At ${from} the walker tries ${MOVE_NAMES[o.a]}, worth ${say(four[o.a])}, though another move is worth ${say(best)}.` : `At ${from} the walker takes the best move it knows: ${MOVE_NAMES[o.a]}, worth ${say(four[o.a])}.`,
         views: { cells: { values: plain(o.Q), arrows: arrows(o.Q), agent: g.xy(o.s), trail: [g.xy(o.s)] }, bars: bars(o.Q, o.s, o.a) },
       };
       yield {
         phase: 'move', eq: 'move', put: { r: o.pay }, views: { cells: { values: plain(o.Q), arrows: arrows(o.Q), agent: g.xy(o.next), trail }, bars: bars(o.Q, o.s, o.a) },
-        say: kind === 'cliff' ? `Episode ${k}: one move ${MOVE_NAMES[o.a]}, and down the cliff. That pays ${say(o.pay)}, and the walker is back at the start.` : kind === 'goal' ? `Episode ${k}, move ${o.number}: the goal! This move pays ${say(o.pay)} and the episode is over.` : kind === 'hole' ? `Move ${o.number} ends in a hole. It pays ${say(o.pay)}, and the episode is over.` : o.land === o.s ? `The way ${MOVE_NAMES[o.a]} is blocked. The move pays ${say(o.pay)} all the same.` : `One move ${MOVE_NAMES[o.a]} to ${place(o.land)}. It pays ${say(o.pay)}.`,
+        say: kind === 'cliff' ? `Episode ${k}: ${slip ? 'the walker slips' : `one move ${MOVE_NAMES[o.a]}`}, and down the cliff. That pays ${say(o.pay)}, and the walker is back at the start.` : kind === 'goal' ? `Episode ${k}, move ${o.number}: the goal! This move pays ${say(o.pay)} and the episode is over.` : kind === 'hole' ? `Move ${o.number} ends in a hole. It pays ${say(o.pay)}, and the episode is over.` : slip ? `The walker wants to go ${MOVE_NAMES[o.a]}, but slips ${stays ? 'and stays where it is' : `to ${place(o.land)}`}. ${pays}`
+          : blown ? `One move ${MOVE_NAMES[o.a]}, and with the wind the walker ${stays ? 'stays where it is' : `comes to ${place(o.land)}`}. ${pays}` : stays ? `The way ${MOVE_NAMES[o.a]} is blocked. The move pays ${say(o.pay)} all the same.` : `One move ${MOVE_NAMES[o.a]} to ${place(o.land)}. ${pays}`,
       };
       const eq = way === 'one' ? 'update' : way, rate = say(rateOf(params, 1)), number = (v) => say(v, 4);
-      if (o.waits) yield { phase: 'learn', eq, put: { n: params.steps }, say: `Nothing is learned yet: the target is made of ${params.steps} rewards, and there ${o.number === 1 ? 'is 1' : `are ${o.number}`}.`, views: { cells: { values: plain(o.after), arrows: arrows(o.after) } } };
+      if (o.waits) yield { phase: 'learn', eq, put: { n: params.steps }, say: `Nothing is learned yet: the target is made of ${params.steps} rewards, and there ${o.number === 1 ? 'is' : 'are'} only ${o.number} so far.`, views: { cells: { values: plain(o.after), arrows: arrows(o.after) } } };
       else {
-        const next = o.end ? 'The episode is over' : way === 'steps' ? `${Math.min(params.steps, o.number)} rewards and the value after them are added up` : way === 'expected' ? `The mean of all next moves is ${number(o.value)}`
+        const next = o.end ? 'The episode is over' : way === 'steps' ? `${times(Math.min(params.steps, o.number), 'reward')} and the value after ${Math.min(params.steps, o.number) === 1 ? 'it' : 'them'} are added up` : way === 'expected' ? `The mean of all next moves is ${number(o.value)}`
           : way === 'double' ? `The other table says ${number(o.value)} for the next cell` : rule === 'next' ? `The next move will be ${MOVE_NAMES[o.a2]}, worth ${number(o.value)}` : `The best next move is worth ${number(o.value)}`;
         const moved = way === 'traces' ? `The error goes to ${o.reach === 1 ? '1 pair' : `${o.reach} pairs`} with a trace` : `${way === 'double' ? 'The mean of both tables' : 'The entry'} ${sayPair(o.old, o.now, { show: (v, d) => say(v, d + 1) })}${way === 'replay' ? `, then ${params.replays === 1 ? '1 old move is' : `${params.replays} old moves are`} learned again` : ''}`;
         yield {
           phase: 'learn', eq, say: `${next}, so the target is ${number(o.target)}. ${moved}.`,
           put: {
-            ...(params.fall && o.number > 1 ? {} : { '\\alpha': rate }), 'Q(s,a)': number(o.old), ...(way === 'steps' ? { n: params.steps, G: number(o.target) } : { r: o.pay, '\\gamma': params.discount }), ...(way === 'traces' ? { '\\lambda': params.lambda } : {}),
+            ...(params.fall && o.number > 1 ? {} : { '\\alpha': rate }), [way === 'steps' ? 'Q(s_0,a_0)' : 'Q(s,a)']: number(o.old), ...(way === 'steps' ? { n: params.steps, G: number(o.target) } : { r: o.pay, '\\gamma': params.discount }), ...(way === 'traces' ? { '\\lambda': params.lambda } : {}),
             ...(way === 'one' || way === 'traces' || way === 'replay' ? { [rule === 'next' ? "Q(s',a')" : "\\max_{a'} Q(s',a')"]: number(o.value) } : {}),
           },
           views: { cells: { values: plain(o.after), arrows: arrows(o.after) }, bars: bars(o.after, Math.floor(o.q / 4), o.q % 4) },

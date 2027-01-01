@@ -32,7 +32,7 @@ export const GRIDS = [
     '............',
     '............',
     'SCCCCCCCCCCG'], {}),
-  grid('windy', 'The windy field', 'In seven of the ten columns the wind blows the walker 1 or 2 cells up with every move. The goal is hard to hit.', [
+  grid('windy', 'The windy field', 'In six of the ten columns the wind blows the walker 1 or 2 cells up with every move. The goal is hard to hit.', [
     '...^^^AA^.',
     '...^^^AA^.',
     '...^^^AA^.',

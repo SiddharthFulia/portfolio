@@ -125,7 +125,7 @@ function painter(world, { way, params, mine, many, others, means, top, coin }) {
       if (random) return { ...frame, put: { '\\varepsilon': unit(exploring(params, t)) }, say: `Pull ${t} is one of the random ones: chance takes ${name(a)}.` };
       if (way === 'thompson') return { ...frame, put: { '\\theta_a': unit(scores[a]) }, say: `One value is drawn from the belief about each machine. ${name(a)} has the greatest, ${unit(scores[a])}.` };
       if (!n) return { ...frame, say: `${name(a)} has not been tried yet, so it comes first. ${mine.N.filter((v) => !v).length === 1 ? 'It is the last one.' : `${mine.N.filter((v) => !v).length} machines are untried.`}` };
-      if (way === 'ucb') return { ...frame, put: { '\\hat\\mu_a': unit(mean(a)), N_a: n, t }, say: `${name(a)} could be worth up to ${unit(scores[a])}, more than any other. Its mean so far is ${unit(mean(a))}.` };
+      if (way === 'ucb') { const ties = scores.filter((v) => v === scores[a]).length; return { ...frame, put: { '\\hat\\mu_a': unit(mean(a)), N_a: n, t }, say: ties > 1 ? `${ties} machines share the greatest bound, ${unit(scores[a])}. Chance takes ${name(a)}.` : `${name(a)} has the greatest bound, ${unit(scores[a])}: its mean ${unit(mean(a))} and a bonus of ${unit(scores[a] - mean(a))}.` }; }
       const same = label.filter((_, b) => mean(b) === mean(a)).length;
       return { ...frame, put: { '\\hat\\mu_a': unit(mean(a)) }, say: same > 1 ? `${same} machines share the best mean, ${unit(mean(a))}. Chance takes ${name(a)}.` : `${name(a)} has the best mean so far, ${unit(mean(a))}, so it is pulled.` };
     },
@@ -134,14 +134,14 @@ function painter(world, { way, params, mine, many, others, means, top, coin }) {
     many(t, from, was) {
       step();
       const greatest = Math.max(...mine.N), most = mine.N.indexOf(greatest), grown = many.mean() - was, left = mine.N.filter((v) => !v).length;
-      if (left && way !== 'thompson') return { eq: 'regret', put: { T: t, 'R_T': unit(many.mean()) }, say: `Pull ${t}: every machine is tried once before the rule begins. ${left === 1 ? 'One is' : `${left} are`} left.`, views: all(t) };
-      const who = greatest > 1 ? `Pull ${t}: ${name(most)} got ${greatest} of them.` : left ? `Pull ${t}: no machine was pulled twice yet.` : `Pull ${t}: all machines have paid once.`;
-      return { eq: 'regret', put: { T: t, 'R_T': unit(many.mean()) }, say: `${who} ${t - from > 1 ? `Over ${params.runs} runs the last ${t - from} pulls cost ${unit(grown)} on average.` : `Over ${params.runs} runs the regret is ${unit(many.mean())} on average.`}`, views: all(t) };
+      if (left && way !== 'thompson') return { eq: 'regret', put: { T: t, 'R_T': unit(many.mean()) }, say: `Pull ${t}: ${left === 1 ? 'one machine has' : `${left} machines have`} not been tried yet. Over ${params.runs} runs the regret is ${unit(many.mean())} on average.`, views: all(t) };
+      const who = greatest > 1 ? `Pull ${t}: ${name(most)} got ${greatest} of them.` : left ? `Pull ${t}: no machine was pulled twice yet.` : `Pull ${t}: every machine was pulled once.`;
+      return { eq: 'regret', put: { T: t, 'R_T': unit(many.mean()) }, say: `${who} ${t - from > 1 ? `Over ${params.runs} runs one pull now costs ${unit(grown / (t - from))} on average.` : `Over ${params.runs} runs the regret is ${unit(many.mean())} on average.`}`, views: all(t) };
     },
     done(t) {
       step();
       const good = order.filter((a) => means[a] === top).reduce((s, a) => s + mine.N[a], 0), list = others.map((o) => `${NAMES[o.way]} ${unit(o.crowd.mean())}`).join(', ');
-      return { eq: 'regret', put: { T: t, 'R_T': unit(many.mean()) }, say: `${unit((100 * good) / t)} % of the pulls went to the best machine. Mean regret of all runs: ${unit(many.mean())}. The others: ${list}.`, views: all(t) };
+      return { eq: 'regret', put: { T: t, 'R_T': unit(many.mean()) }, say: `Here ${unit((100 * good) / t)} % of the pulls went to the best machine. Mean regret of all runs: ${unit(many.mean())}. The others: ${list}.`, views: all(t) };
     },
   };
 }
@@ -165,7 +165,7 @@ export default {
   ],
   where: ['browser'],
   cost: ({ params: { pulls, runs }, way, look }) => {
-    const each = (w) => pulls * (runs + 1) * (w === 'thompson' ? 4000 : 600);
+    const each = (w) => pulls * (runs + 1) * (w === 'thompson' ? 2000 : 600);
     return { ops: (look ? each('epsilon') + each('ucb') + each('thompson') + 2e8 : each(way)) + 1e6, bytes: 2e6 + runs * 12 * 8 * (look ? 9 : 4) + (look ? 8e6 : 0) };
   },
   grads: 'none: the mean of each machine is counted, and the choice is a comparison',
