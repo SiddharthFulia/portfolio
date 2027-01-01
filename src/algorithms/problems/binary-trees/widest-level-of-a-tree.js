@@ -104,8 +104,8 @@ export default {
   },
   hidden: [
     { name: 'One picture', in: { root: [7] }, breaks: 'Code that measures from one picture to another one. Here a single one hangs on the wall, and its rail covers 1 hook.' },
-    { name: 'Two pictures far apart', in: { root: [1, 2, 3, 4, null, null, 5] }, breaks: 'Counting the pictures of a row. The last row has only two, but they hang on its first and its last hook, and that makes 4.', catches: ['Counts the pictures of a row'] },
-    { name: 'Nothing hangs in the middle', in: { root: [1, 2, 3, 4, null, null, 5, 6, null, null, 7] }, breaks: 'Noting empty hooks only below pictures. The four hooks in the middle of the last row hang below empty ones and get lost.', catches: ['Loses the hooks below empty hooks', 'Counts the pictures of a row'] },
+    { name: 'An empty hook in between', in: { root: [6, 2, 9, null, 5, null, 3] }, breaks: 'Counting the pictures of a row. The last row has only two, but an empty hook lies between them, and that makes 3.', catches: ['Counts the pictures of a row'] },
+    { name: 'Nothing hangs in the middle', in: { root: [3, 8, 5, null, 1, null, 9, 7, null, 4] }, breaks: 'Noting empty hooks only below pictures. Three empty hooks lie between 7 and 4, and two of them hang below an empty one and get lost.', catches: ['Loses the hooks below empty hooks', 'Counts the pictures of a row'] },
     { name: 'Broad above, narrow below', in: { root: [1, 2, 3, 4, 5, 6, 7, null, null, 8] }, breaks: 'Measuring the last row only. It holds a single picture here, the row above it has four.', catches: ['Measures the last row only'] },
     { name: 'One below the other, to and fro', in: { root: [1, null, 2, 3, null, null, 4, 5] }, breaks: 'Counting all hooks of a row, 16 in the last one. Each row has one picture here, so no rail is longer than 1.', catches: ['Counts all hooks of a row'] },
     { name: 'Smallest and largest number', in: { root: [1, 1000, 1, null, 1, 1000] }, breaks: 'Taking the numbers on the pictures for places. They are 1 and 1,000 here and say nothing about the hooks.' },
@@ -457,8 +457,8 @@ function longestRail(root) {
     },
   ],
   mistakes: [
-    { title: 'Counting nodes instead of places', text: 'The size of the queue says how many nodes a level has. The gaps between them are not in the queue, so they have to come from somewhere else: from the numbers of the places.', wrong: 'Counts the pictures of a row', shows: { root: [1, 2, 3, 4, null, null, 5] } },
-    { title: 'Forgetting gaps below gaps', text: 'If you put an empty mark into the queue for a missing child, you also need two marks below that mark. Or else a whole missing branch is as wide as one missing node.', wrong: 'Loses the hooks below empty hooks', shows: { root: [1, 2, 3, 4, null, null, 5, 6, null, null, 7] } },
+    { title: 'Counting nodes instead of places', text: 'The size of the queue says how many nodes a level has. The gaps between them are not in the queue, so they have to come from somewhere else: from the numbers of the places.', wrong: 'Counts the pictures of a row', shows: { root: [6, 2, 9, null, 5, null, 3] } },
+    { title: 'Forgetting gaps below gaps', text: 'If you put an empty mark into the queue for a missing child, you also need two marks below that mark. Or else a whole missing branch is as wide as one missing node.', wrong: 'Loses the hooks below empty hooks', shows: { root: [3, 8, 5, null, 1, null, 9, 7, null, 4] } },
     { title: 'Letting the numbers grow', text: 'With `2 · h + 1` the numbers pass 32 bits after 31 steps to the right. In JavaScript they lose their last digits after 53, without any error. Python counts on, but with numbers of thousands of digits. Begin each level anew.' },
     { title: 'Believing that the lowest level is the widest', text: 'In a full tree it is. In any other one a broad level can stand above a narrow one, so compare all of them.', wrong: 'Measures the last row only', shows: { root: [1, 2, 3, 4, 5, 6, 7, null, null, 8] } },
   ],
