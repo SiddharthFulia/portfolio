@@ -1,0 +1,43 @@
+// How the training went, and whether more rows would help. The second one trains the model again on smaller parts, only when asked for.
+import { useMemo, useRef } from 'react'
+import * as A from '../../core/analysis.js'
+import { startRun } from '../../core/client.js'
+import { Button } from '../../../components/ui'
+import View from '../../stage/View.jsx'
+import { curvesOf, heldOf } from './facts.js'
+import * as S from './say.js'
+import { Chapter, Working } from './parts.jsx'
+import { useWork } from './use.js'
+
+/** The curve that is worth showing, or null: { steps, loss, held, id }. */
+export function mainCurve(run, result) {
+  const { steps, values } = curvesOf(result.curves ?? run?.frames), id = values.loss ? 'loss' : ['error', 'inertia', 'likelihood', 'reward', 'value'].find((i) => values[i]), held = id === 'loss' ? heldOf(values) : null
+  return id && values[id].filter(Number.isFinite).length > 2 ? { steps, id, loss: values[id], held: held ? values[held] : null } : null
+}
+export function Curve({ curve, settled = null }) {
+  const { steps, loss, held, id } = curve, best = held ? A.bestStep(held) : -1, end = settled ?? A.settledAt(loss), name = id === 'loss' ? 'loss' : id
+  const view = useMemo(() => ({ title: `${name.charAt(0).toUpperCase() + name.slice(1)} over the steps`, x: steps, whole: true, lines: [{ label: held ? 'Rows it learns from' : 'Loss', y: loss, tone: 'main' }, ...(held ? [{ label: 'Held-out rows', y: held, tone: 'a' }] : [])], ...(best >= 0 && best < steps.length - 1 ? { mark: [steps[best], held[best]] } : {}), axes: { x: 'Step' } }), [steps, loss, held, best, name])
+  return <Chapter title="How the training went" say={S.curves({ steps, loss, held, settled: end, best, name })}><View id="series" view={view} head high="auto" /></Chapter>
+}
+
+/** Can the same model be trained again here, on fewer rows? */
+export const canTrainAgain = (f, run) => !!(f.data?.X && f.held && f.at?.y && f.k !== 1 && f.result.rows?.train?.length >= 20 && f.task !== 'sequence' && run?.job?.slug && (run.job.where ?? 'browser') === 'browser' && f.data.n <= 20000)
+
+export function MoreRows({ f, run }) {
+  const live = useRef(null), { result, data, k } = f, train = result.rows.train, test = result.rows.test, { slug, params, way, seed } = run.job
+  const w = useWork(() => A.learningCurve({ rows: train, sizes: A.rowSteps(train.length, { from: Math.min(Math.max(10, 3 * k, 2 * data.d), Math.ceil(train.length / 4)), steps: 6 }), repeats: train.length > 2000 ? 2 : 3, seed: seed ?? 1, by: k ? data.y : null,
+    train: async ({ rows }) => {
+      const r = live.current = startRun(slug, { data, params, way, seed, look: false, rows: { train: Int32Array.from(rows), test: Int32Array.from(test) } }, {})
+      try { const out = await r.result; const id = k ? 'accuracy' : 'mae'; return out && { train: out.scores.train[id], test: out.scores.test?.[id] } } catch { return null } finally { r.drop() }
+    } }), result, { auto: false })
+  const stop = () => { live.current?.stop(); w.stop() }, points = w.value?.points ?? w.now?.points ?? [], good = points.filter((p) => Number.isFinite(p.test))
+  const view = useMemo(() => (good.length > 1 ? { title: k ? 'Accuracy' : 'Mean error', x: good.map((p) => p.size), whole: true, lines: [{ label: 'New rows', y: good.map((p) => p.test), tone: 'a' }, { label: 'Rows it learned from', y: good.map((p) => p.train), tone: 'main', dash: true }], band: { low: good.map((p) => p.test - p.testSd), high: good.map((p) => p.test + p.testSd), tone: 'a' }, axes: { x: 'Rows to learn from' } } : null), [w.value, w.now, k]) // eslint-disable-line react-hooks/exhaustive-deps
+  const acc = f.c?.accuracy, noise = k ? Math.sqrt((acc * (1 - acc)) / f.at.n) : f.r.sd / Math.sqrt(f.at.n), busy = w.state === 'working'
+  const say = w.value ? (good.length > 1 ? S.learning(good, { form: k ? 'percent' : 'number', up: k > 0, noise, score: k ? 'accuracy' : 'mean error' }) : 'The model could not learn from the smaller parts, so there is no curve.') : 'Trains the same model on a few rows, then on more and more, and measures each on the same held-out rows. The curve shows whether it was still getting better.'
+  return (
+    <Chapter title="Would more rows help?" say={say} aside={!busy && <Button className="mla-start !min-h-[44px]" onClick={w.start}>{w.value ? 'Run it again' : 'Find out'}</Button>}>
+      {busy && <Working of={w} onStop={stop}>{w.now?.of ? `Training ${w.now.done} of ${w.now.of}` : 'Training on the smallest part'}</Working>}
+      {view && <View id="series" view={view} head high="auto" />}
+    </Chapter>
+  )
+}
