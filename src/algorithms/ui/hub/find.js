@@ -5,7 +5,7 @@ import PARTS from 'virtual:algorithms/parts'
 import { TOPICS } from '../../../components/algorithms/topics'
 import { FAMILIES, SECTION_BY_ID } from '../../sections.js'
 import { sectionPath } from '../../entry.js'
-import { loadNames } from '../../data.js'
+import { loadList, loadNames } from '../../data.js'
 import { makeIndex, plain } from '../../find/engine.js'
 import { entryOf } from '../../find/entries.js'
 
@@ -54,9 +54,12 @@ function inParts(list) {
     return part && part.id !== 'more' ? { ...p, part } : p
   })
 }
-let problems
+let problems, searched
 /** Every problem with title, topic, part, level and techniques. */
-export const loadProblems = () => (problems ??= loadNames().then(inParts).catch((e) => { problems = null; throw e }))
+export const loadProblems = () => (problems ??= loadList().then(inParts).catch((e) => { problems = null; throw e }))
+/** The same with the other names, which are more to download than all the rest: only for a search. A list of its own,
+    so that no index is made from one that doesn't have them yet. */
+export const loadToSearch = () => (searched ??= Promise.all([loadProblems(), loadNames()]).then(([list, names]) => list.map((p, i) => ({ ...p, also: names[i].also }))).catch((e) => { searched = null; throw e }))
 
 // "One pass" is "one pass" inside a line, but BFS, N queens and Nim stay as they are.
 const inLine = (title) => (/^([A-Z][A-Z ]|Dijkstra|Euler|Nim)/.test(title) ? title : title[0].toLowerCase() + title.slice(1))
@@ -69,7 +72,7 @@ function indexOf(list) {
   if (!index) indexes.set(list, index = makeIndex(list.map(entryOf)))
   return index
 }
-/** { hits, near }: the nearest first. `near`: nothing has all of the words, these have all but one. */
+/** { hits, near } in a list of loadToSearch(): the nearest first. `near`: nothing has all of the words, these have all but one. */
 export const findProblems = (list, query) => indexOf(list).find(query)
 /** The other name that was typed, when the title has nothing of it: "Two Sum" for "two sum". */
 export const calledAs = (p, query) => { const typed = plain(query); return typed.length > 2 && !plain(p.title).includes(typed) && p.also ? p.also.split(', ').find((name) => plain(name).includes(typed)) ?? null : null }
@@ -82,5 +85,5 @@ export function warm() {
   warmed = true
   const grow = (index) => { const step = () => { if (!index.grow(150)) idle(step) }; idle(step) }
   idle(() => { grow(allPlaces()); grow(allLessons()) })
-  loadProblems().then((list) => grow(indexOf(list)), () => { warmed = false })
+  loadToSearch().then((list) => grow(indexOf(list)), () => { warmed = false })
 }

@@ -34,7 +34,7 @@ const optionsOf = (list) => list.map(({ id, name }) => ({ value: id, label: name
 
 /** others: how many topics and lessons the same search has found. */
 export default memo(function Library({ query = '', others = 0, onClear }) {
-  const { list, error, again } = useProblems(true), work = useWork(), go = useNavigate()
+  const { list, error, again } = useProblems(true, !!query), work = useWork(), go = useNavigate()
   const wide = useMedia('(min-width: 1024px)')
   const [params, setParams] = useSearchParams(), f = useMemo(() => read(params), [params])
   const change = (what) => setParams(() => { const now = put(new URLSearchParams(window.location.search), what); if (!now.get('q')) now.set('view', 'problems'); return now }, { replace: true, preventScrollReset: true })

@@ -1,7 +1,7 @@
 // The topics in the order of their shelves, and what one of them holds.
 import { useEffect, useMemo, useState } from 'react'
 import { BY_SECTION } from 'virtual:algorithms/counts'
-import { loadNames, loadParts } from '../../data.js'
+import { loadList, loadParts } from '../../data.js'
 import { FAMILIES, LEVELS, SECTION_BY_ID, sectionsOf } from '../../sections.js'
 import { useProgress } from '../progress'
 
@@ -42,7 +42,7 @@ export function useSolved() {
   useEffect(() => {
     if (!some || names) return undefined
     let here = true
-    const t = setTimeout(() => loadNames().then((list) => here && setNames(list), () => {}), 300)
+    const t = setTimeout(() => loadList().then((list) => here && setNames(list), () => {}), 300)
     return () => { here = false; clearTimeout(t) }
   }, [some, names])
   return useMemo(() => {

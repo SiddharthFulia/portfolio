@@ -1,16 +1,16 @@
 // The names of all problems for a page, fetched as soon as somebody wants them.
-//   const { list, error, again } = useProblems(wanted)       list: null while they come
+//   const { list, error, again } = useProblems(wanted)            list: null while they come
+//   const { list, error, again } = useProblems(wanted, true)      with their other names, to search in
 import { useEffect, useState } from 'react'
-import { loadProblems } from './hub/find.js'
 
-let here = null // what has been loaded stays, so that a view that opens later has it at once
-export function useProblems(wanted) {
-  const [state, setState] = useState({ list: here, error: false }), [turn, setTurn] = useState(0)
+const here = { lists: null, search: null } // what has been loaded stays, so that a view that opens later has it at once
+export function useProblems(wanted, toSearch = false) {
+  const [state, setState] = useState({ ...here, error: false }), [turn, setTurn] = useState(0), kind = toSearch ? 'search' : 'lists', list = state[kind]
   useEffect(() => {
-    if (!wanted || state.list) return undefined
+    if (!wanted || list) return undefined
     let on = true
-    loadProblems().then((list) => { here = list; if (on) setState({ list, error: false }) }, () => on && setState({ list: null, error: true }))
+    import('./hub/find.js').then((m) => (toSearch ? m.loadToSearch() : m.loadProblems())).then((got) => { here[kind] = got; if (on) setState({ ...here, error: false }) }, () => on && setState({ ...here, error: true }))
     return () => { on = false }
-  }, [wanted, state.list, turn])
-  return { ...state, again: () => { setState({ list: null, error: false }); setTurn(turn + 1) } }
+  }, [wanted, list, kind, toSearch, turn])
+  return { list, error: state.error && !list, again: () => { setState({ ...here, error: false }); setTurn(turn + 1) } }
 }

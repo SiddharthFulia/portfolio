@@ -11,7 +11,7 @@ import { pathOf, sectionPath } from '../entry.js'
 import { Level, Mark } from '../ui/Practice'
 import { useProgress } from '../ui/progress'
 import Sign from '../ui/hub/Sign'
-import { calledAs, findLessons, findPlaces, findProblems, homeOf, loadProblems, partPath, warm } from '../ui/hub/find.js'
+import { calledAs, findLessons, findPlaces, findProblems, homeOf, loadToSearch, partPath, warm } from '../ui/hub/find.js'
 import { many } from '../mine/words.js'
 import { plain } from './engine.js'
 import { surprise } from './surprise.js'
@@ -41,7 +41,7 @@ export default function Search({ onClose }) {
   const { solved } = progress
 
   useLayoutEffect(() => { box.current.showModal(); field.current.focus() }, [])
-  const load = () => { setFailed(false); loadProblems().then(setList, () => setFailed(true)) }
+  const load = () => { setFailed(false); loadToSearch().then(setList, () => setFailed(true)) }
   useEffect(load, [])
   // The page behind stays where it is: React listens to the wheel passively, which can't stop it.
   useEffect(() => {
