@@ -167,7 +167,7 @@ export default {
     { id: 'rounds', label: 'Steps', sign: 'T', kind: 'whole', min: 10, max: 2000, step: 10, def: 150, say: 'How many steps each of them may take.' },
     { id: 'rows', label: 'Rows for each slope', kind: 'choice', choices: [['all', 'All rows'], ['8', '8 rows'], ['1', '1 row']], def: 'all', say: 'With a few rows the slope is a little wrong each time, as in real training.' },
     { id: 'beta1', label: 'Memory of the slope', sign: '\\beta_1', kind: 'number', min: 0, max: 0.99, step: 0.01, def: 0.9, ways: ['adam', 'adamw'], say: '0.9 remembers about the last 10 slopes.' },
-    { id: 'beta2', label: 'Memory of the squares', sign: '\\beta_2', kind: 'number', min: 0.5, max: 0.9999, step: 0.0001, def: 0.999, ways: ['adam', 'adamw'], say: '0.999 remembers about the last 1000 squares.' },
+    { id: 'beta2', label: 'Memory of the squares', sign: '\\beta_2', kind: 'number', min: 0.5, max: 0.9999, step: 0.0001, def: 0.999, ways: ['adam', 'adamw'], say: '0.999 remembers about the last 1,000 squares.' },
     { id: 'rho', label: 'Memory of the squares', sign: '\\rho', kind: 'number', min: 0.5, max: 0.9999, step: 0.0001, def: 0.99, ways: ['rmsprop'], say: '0.99 remembers about the last 100 squares.' },
     { id: 'correct', label: 'Correct the averages', kind: 'switch', def: true, ways: ['adam', 'adamw'], say: 'Undoes that both averages begin at zero.' },
     { id: 'decay', label: 'Weight decay', sign: '\\lambda', kind: 'number', min: 0, max: 0.5, step: 0.01, def: 0, say: 'Pulls all weights towards zero. AdamW does it apart from the slope, the others inside it.' },
