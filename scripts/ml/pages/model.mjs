@@ -134,6 +134,10 @@ async function below(slug) {
   if (wide) console.log(`      ${name}: ${wide} formulas wider than their box at 1366`)
   const links = await page.$$eval('.mlm-related a, .mlm-trail a, .mlm-next a', (l) => l.map((a) => a.getAttribute('href')))
   say(links.every((h) => h === '/ml' || /^\/ml\?family=\w+#models$/.test(h) || MODELS.some((m) => h === `/ml/${m.slug}`)), `${name}: its links lead to pages that exist`, links.join(' '))
+  if (await page.locator('.mlm-field').count()) {
+    await page.locator('.mlm-field').scrollIntoViewIfNeeded()
+    say(await until(page, () => { const c = document.querySelector('.mlm-field canvas'); return document.querySelector('.mlm-field figcaption') && c?.width && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 30 }, null, 120000), `${name}: the differential equation has its picture`)
+  }
   if (MODELS.find((m) => m.slug === slug).ways > 1) {
     await page.locator('.mlm-way-plot').scrollIntoViewIfNeeded()
     const drawn = () => {
@@ -175,7 +179,7 @@ async function live(slug) {
     const r = await grid.boundingBox(); await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down(); await page.mouse.move(r.x + r.width / 2 + 50, r.y + r.height / 2, { steps: 4 }); await page.mouse.up()
     const go = page.getByRole('button', { name: 'Train on it' })
     if (await go.isDisabled()) { say(await page.locator('.mlm-draw-wrong').innerText() !== '', `${name}: says why it can't train on a drawing`); await page.getByRole('button', { name: 'Undo' }).click() }
-    await go.click(); say(await until(page, () => /world=\d/.test(location.search) && !document.querySelector('.mlm-draw') && document.querySelector('.mls-count b'), null, 30000), `${name}: trains on the drawn world, and the address knows it`)
+    await go.click(); say(await until(page, () => /world=\d/.test(location.search) && !document.querySelector('.mlm-draw') && document.querySelector('.mls-count b') && !document.querySelector('.mlm-stale span'), null, 30000), `${name}: trains on the drawn world, and the address knows it`)
     quiet(on, 'after the drawing'); await page.goto(page.url().split('?')[0]); await until(page, () => document.querySelector('.mlm-parts') && document.querySelector('.mls-count b'), null, 60000)
   }
   if (!(await page.locator('#try').count())) return on.close()
