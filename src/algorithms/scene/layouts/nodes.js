@@ -253,7 +253,7 @@ export const graph = {
     apart(at, 2 * r + 8 + (notes ? 12 : 0), r + 3, W - r - 3)
     const up = Math.max(r + 4 + above - Math.min(...at.map((q) => q.y)), ...states.flatMap((s) => lanes(s.at).map(([, i, lane]) => r + 24 + lane * TAG - at[i].y)))
     for (const q of at) q.y += up
-    const p = { w: W, r, at, directed, h: Math.max(...at.map((q) => q.y)) + side }
+    const p = { w: W, r, at, directed, loops: loopsOf(states, at, W, r), h: Math.max(...at.map((q) => q.y)) + side }
     if (!notes) return p
     const words = at.map(({ x, y }, i) => ({ x, y, r, half: wide(states.reduce((a, s) => { const b = word(s.notes?.[i] ?? ''); return b.length > a.length ? b : a }, ''), 12.5) / 2 }))
     const order = states.some((s) => s.at) ? ['below', 'right', 'left'] : undefined // pointers stand above
@@ -270,8 +270,8 @@ export const graph = {
       const { x, y } = p.at[a], loop = a === b
       // Several edges between the same two: there and back each on its side, the others left and right in turn.
       const apart = p.directed ? copy * 28 : Math.ceil(copy / 2) * ((copy % 2 === 1) === (a < b) ? 28 : -28)
-      const bend = loop ? -30 : (p.directed && has.has(`${b},${a}`) ? 18 : 0) + apart
-      const v = loop ? [x - p.r * 0.5, y - p.r * 0.86, x + p.r * 0.5, y - p.r * 0.86] : between(p.at[a], p.at[b], p.r, p.r + (p.directed ? 2 : 0))
+      const bend = loop ? 30 + copy * 12 : (p.directed && has.has(`${b},${a}`) ? 18 : 0) + apart
+      const v = loop ? [-0.72, 0.72].flatMap((t) => [x + Math.cos(p.loops[a] + t) * p.r, y + Math.sin(p.loops[a] + t) * p.r]) : between(p.at[a], p.at[b], p.r, p.r + (p.directed ? 2 : 0))
       const k = `${a}-${b}${copy ? `-${copy}` : ''}`
       out.push({ k: `e${k}`, t: 'edge', arrow: p.directed, tone: look, v: [...v, bend] })
       if (w !== undefined) {
@@ -294,6 +294,14 @@ export const graph = {
     for (const [name, i, lane] of lanes(s.at)) out.push({ k: `at-${name}`, t: 'tag', text: name, down: true, lane, v: [p.at[i].x, p.at[i].y - p.r - 2 - lane * TAG] })
     return out
   },
+}
+// An edge from a node to itself stands at the corner of the node that is farthest from its other edges. Above it there
+// are the pointers. It is the same corner in every step.
+function loopsOf(states, at, W, r) {
+  const ways = at.map(() => [])
+  for (const s of states) for (const [a, b] of s.edges) if (a !== b) for (const [i, k] of [[a, b], [b, a]]) ways[i].push(Math.atan2(at[k].y - at[i].y, at[k].x - at[i].x))
+  const free = (i, t) => (at[i].x + Math.cos(t) * (r + 24) > W || at[i].x + Math.cos(t) * (r + 24) < 0 ? -1 : Math.min(Math.PI, ...ways[i].map((w) => Math.abs(Math.atan2(Math.sin(w - t), Math.cos(w - t))))))
+  return at.map((_, i) => [-1, -3, 1, 3].map((n) => (n * Math.PI) / 4).reduce((a, b) => (free(i, b) > free(i, a) + 0.01 ? b : a)))
 }
 // On a narrow page nodes can come too near to each other: push those apart.
 function apart(at, least, left, right) {
