@@ -112,14 +112,20 @@ export function mergeViews(old = {}, now = {}) {
   }
   return out;
 }
-/** A number for a sentence: 3 digits that count, no long tails. */
+/**
+ * Numbers in a text as a reader wants them: −5 with a real minus, and a comma in the thousands from 10,000 on. Words with a hyphen,
+ * dates and years stay. For texts that are written by hand; say() does it by itself. Not for what a machine reads (files, code, fields).
+ */
+export const readable = (text) => String(text)
+  .replace(/(^|[^\w.)\]])-(?=\.?\d)/g, '$1−')
+  .replace(/[\d.,]*\d/g, (n) => (/^\d{5,}(\.\d+)?$/.test(n) ? n.replace(/^\d+/, (w) => w.replace(/\B(?=(\d{3})+$)/g, ',')) : n));
+/** A number for a sentence: 3 digits that count, no long tails. −0.0776 · 216,000 · 4.21·10⁻⁹. Only to be read, never to calculate with. */
 export function say(v, digits = 3) {
   if (!Number.isFinite(v)) return v > 0 ? 'infinite' : v < 0 ? 'minus infinite' : 'not a number';
   if (v === 0) return '0';
   const a = Math.abs(v);
-  if (a >= 1e6 || a < 1e-4) { const [m, e] = v.toExponential(digits - 1).split('e'); return `${Number(m)}e${Number(e)}`; }
-  if (a >= 10 ** digits) return String(Math.round(v));
-  return String(Number(v.toPrecision(digits)));
+  if (a >= 1e6 || a < 1e-4) { const [m, e] = v.toExponential(digits - 1).split('e'); return `${readable(Number(m))}·10${Array.from(String(Number(e)), (c) => (c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[c])).join('')}`; }
+  return readable(a >= 10 ** digits ? Math.round(v) : Number(v.toPrecision(digits)));
 }
 /**
  * An old and a new number for a sentence, with the verb: `The loss ${sayPair(0.5, 0.25)}.` → “The loss goes from 0.5 to 0.25.”

@@ -52,7 +52,7 @@ const title = { title: text };
 const VIEWS = {
   plane(v, at, no) {
     shape({ points: shape({ x: nums(), y: nums() }, { c: nums(), v: nums(), size: nums() }), axes }, {
-      ...title, lit: list(whole(0)),
+      ...title, none: text, lit: list(whole(0)),
       field: shape({ ...size, x0: num, x1: num, y0: num, y1: num }, { c: nums(), v: nums(), p: share }),
       marks: list(shape({ x: num, y: num }, { label: text, tone })),
       lines: list(shape({ points: dots }, { tone, dash: flag, label: text, wide: num })), box: nums(4), equal: flag,
@@ -108,7 +108,7 @@ const VIEWS = {
   },
   bars: shape({ items: list(shape({ label: text, value: num }, { tone, low: num, high: num }), { min: 1, max: 200 }) }, { ...title, limit: num, line: shape({ value: num }, { label: text }) }),
   pictures(v, at, no) {
-    shape({ ...size, count: whole(1, 400), values: nums() }, { ...title, captions: list(text), lit: list(whole(0)), cols: whole(1, 100) })(v, at, no);
+    shape({ ...size, count: whole(1, 400), values: nums() }, { ...title, captions: list(text), lit: list(whole(0)), cols: whole(1, 100), gap: num })(v, at, no);
     grid(v, at, no, v.w, v.h, v.count);
     if (isList(v.values) && !(v.values instanceof Uint8Array || v.values instanceof Uint8ClampedArray)) no(`${at}.values must be a Uint8Array (grey, 0 to 255)`);
     if (v.captions && v.captions.length !== v.count) no(`${at}.captions has ${v.captions.length} texts for ${v.count} pictures`);
@@ -122,13 +122,13 @@ const VIEWS = {
     if (Array.isArray(v.links)) for (const [a, i, b, j] of v.links) if (!v.rows?.[a]?.items?.[i] || !v.rows?.[b]?.items?.[j]) { no(`${at}.links names word ${i} of row ${a} and ${j} of row ${b}, one of them does not exist`); break; }
   },
   series(v, at, no) {
-    shape({ lines: list(shape({ label: text, y: nums() }, { tone, dash: flag, dots: flag, x: nums() }), { min: 1 }) }, { ...title, x: nums(), range, span: range, diagonal: flag, mark: nums(2), band: shape({ low: nums(), high: nums() }, { tone }), at: num, axes })(v, at, no);
+    shape({ lines: list(shape({ label: text, y: nums() }, { tone, dash: flag, dots: flag, mute: flag, x: nums() }), { min: 1 }) }, { ...title, x: nums(), rug: nums(), whole: flag, range, span: range, diagonal: flag, mark: nums(2), band: shape({ low: nums(), high: nums() }, { tone }), at: num, axes })(v, at, no);
     const n = v.x?.length;
     v.lines?.forEach?.((l, i) => { const own = l.x?.length ?? n; if (own === undefined) no(`${at} needs x, or an x in every line`); else if (l.y?.length > own) no(`${at}.lines[${i}].y has ${l.y.length} numbers, x has ${own}`); });
     if (v.band && (v.band.low?.length !== n || v.band.high?.length !== n)) no(`${at}.band must have ${n} numbers each in low and high`);
   },
   graph(v, at, no) {
-    shape({ nodes: list(shape({ id, x: num, y: num }, { label: text, tone, value: num }), { min: 1, max: 5000 }), edges: list((e, a, n) => { if (!isList(e) || e.length < 2 || e.length > 4) n(`${a} must be [a, b, weight?, tone?]`); }) }, { ...title, lit: list(id) })(v, at, no);
+    shape({ nodes: list(shape({ id, x: num, y: num }, { label: text, tone, value: num }), { min: 1, max: 5000 }), edges: list((e, a, n) => { if (!isList(e) || e.length < 2 || e.length > 4) n(`${a} must be [a, b, weight?, tone?]`); }) }, { ...title, lit: list(id), directed: flag })(v, at, no);
     links(v, at, no);
     const ids = new Set(v.nodes?.map?.((n) => n.id));
     if (Array.isArray(v.edges)) for (const [a, b] of v.edges) if (!ids.has(a) || !ids.has(b)) { no(`${at}.edges joins ${a} and ${b}, one of them does not exist`); break; }
@@ -153,7 +153,7 @@ export function checkView(key, view, at = `views.${key}`) {
 
 const BAD = /\bNaN\b|undefined|\[object |Infinity/;
 // “from 1.73 to 1.73” in a sentence. One plain word like “from round to round” is a figure of speech and may stay.
-const sameTwice = (text) => { for (const m of text.matchAll(/\bfrom (.{1,60}?) to \1(?!\w|[.,/]\d|-\d)/g)) if (!/^[a-z]+$/.test(m[1])) return m[0]; return null; };
+const sameTwice = (text) => { for (const m of text.matchAll(/\bfrom (.{1,60}?) to \1(?!\w|[.,/·]\d|[-−]\d)/g)) if (!/^[a-z]+$/.test(m[1])) return m[0]; return null; };
 /**
  * One frame. context: { look, before: the merged views so far, phases: ids of page.js, math: ids, step: that of the frame before, of }.
  * Gives { wrong, views }: what is wrong, and the merged views to pass on as `before`.

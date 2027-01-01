@@ -463,12 +463,20 @@ async function core() {
     const R = await load('src/ml/core/run.js'), m = { needs: { y: 'number', low: 0, rows: [2, 9], features: [1, 9] } }, of = (...y) => R.problemWith(m, { X: Float64Array.of(1, 2), y: Float64Array.from(y), n: 2, d: 1 });
     ok(of(0, 2) === null && of(3, -1) === 'Row 2 has the answer -1. This model takes only numbers from 0 upwards.', `needs.low: ${of(0, 2)} | ${of(3, -1)}`);
   }
+  { // fields of the stage
+    for (const [key, view] of [['plane', { points: { x: [1, 2], y: [1, 2], c: [0, -1] }, axes: { x: 'a', y: 'b' }, none: 'Noise' }], ['series', { x: [1, 2], lines: [{ label: 'a', y: [1, 2], mute: true }], rug: [1, 1.5], whole: true }], ['graph', { nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }], edges: [[1, 2]], directed: true }], ['pictures', { w: 1, h: 1, count: 2, values: new Uint8Array(2), cols: 1, gap: 0 }]]) { const w = C.checkView(key, view); ok(!w.length, `checkView ${key}: ${w[0]}`); }
+    ok(C.checkView('graph', { nodes: [{ id: 1, x: 0, y: 0 }], edges: [], directed: 'yes' }).length === 1, 'graph.directed must be yes or no');
+  }
+  { // numbers as they are read
+    for (const [v, want] of [[-0.0776, '−0.0776'], [216000, '216,000'], [-216000.4, '−216,000'], [9999, '9999'], [10000, '10,000'], [999999, '999,999'], [-4.21e-9, '−4.21·10⁻⁹'], [1.5e12, '1.5·10¹²'], [0, '0'], [-0, '0'], [2027, '2027']]) ok(F.say(v) === want, `say(${v}) is “${F.say(v)}”, not “${want}”`);
+    for (const [text, want] of [['-5 and (-0.5, -2)', '−5 and (−0.5, −2)'], ['k-means, 2027-01-01, x-1, 3-5', 'k-means, 2027-01-01, x-1, 3-5'], ['12000 rows, 216000.55, 0.123456', '12,000 rows, 216,000.55, 0.123456'], ['216,000 of 1,216,000', '216,000 of 1,216,000'], ['a=-.5', 'a=−.5']]) ok(F.readable(text) === want && F.readable(want) === want, `readable(“${text}”) is “${F.readable(text)}”`);
+  }
   { // an old and a new number in one sentence
     const told = (text) => C.checkFrame({ phase: 'a', step: 0, of: 1, values: {}, say: text }).wrong;
-    for (const [a, b, want] of [[0.5, 0.25, 'goes from 0.5 to 0.25'], [1.7301, 1.7312, 'goes from 1.73 to 1.731'], [1.73012, 1.73021, 'goes from 1.7301 to 1.7302'], [1.730001, 1.730002, 'hardly moves any more, it is 1.73'], [2, 2, 'stays at 2'], [0, 1e-7, 'goes from 0 to 1e-7'], [1234.1, 1234.3, 'goes from 1234.1 to 1234.3'], [-1, 1, 'goes from -1 to 1']]) ok(F.sayPair(a, b) === want, `sayPair(${a}, ${b}) says “${F.sayPair(a, b)}”, not “${want}”`);
+    for (const [a, b, want] of [[0.5, 0.25, 'goes from 0.5 to 0.25'], [1.7301, 1.7312, 'goes from 1.73 to 1.731'], [1.73012, 1.73021, 'goes from 1.7301 to 1.7302'], [1.730001, 1.730002, 'hardly moves any more, it is 1.73'], [2, 2, 'stays at 2'], [0, 1e-7, 'goes from 0 to 1·10⁻⁷'], [1234.1, 1234.3, 'goes from 1234.1 to 1234.3'], [-1, 1, 'goes from −1 to 1'], [216000, 216001, 'goes from 216,000 to 216,001']]) ok(F.sayPair(a, b) === want, `sayPair(${a}, ${b}) says “${F.sayPair(a, b)}”, not “${want}”`);
     for (let i = 0; i < 400; i++) { const a = r.normal() * 10 ** r.int(9) / 1e4, b = a * (1 + r.normal() * 10 ** -r.int(9)), w = told(`The loss ${F.sayPair(a, b)}.`); ok(!w.length, `check.js refuses sayPair(${a}, ${b}): ${w[0]}`); }
     for (const text of ['It goes from 1.73 to 1.73.', 'Loss from 3 % to 3 % now.', 'It falls from (1, 2) to (1, 2), slowly.', 'From here: a from 1 to 2, b from 3 to 3.']) ok(told(text).length === 1, `check.js lets “${text}” pass`);
-    for (const text of ['It goes from 1.7 to 1.73.', 'It goes from 1 to 1e-5.', 'It goes from 2 to 20.', 'It shakes from round to round.', 'It goes from 1 to 1,200.']) ok(!told(text).length, `check.js refuses “${text}”: ${told(text)[0]}`);
+    for (const text of ['It goes from 1.7 to 1.73.', 'It goes from 1 to 1e-5.', 'It goes from 1 to 1·10⁻⁵.', 'It goes from 3 to 3−5.', 'It goes from 2 to 20.', 'It shakes from round to round.', 'It goes from 1 to 1,200.']) ok(!told(text).length, `check.js refuses “${text}”: ${told(text)[0]}`);
   }
   for (const v of [0.000123456, 0.000658, 0.0123456, 1.23456789, 98.7654321, 123456.789, 7.7e-9]) ok(!C.checkFrame({ phase: 'a', step: 0, of: 1, values: {}, say: `It is ${F.say(v)}.` }).wrong.length, `check.js refuses the number ${F.say(v)} that say() makes`);
   for (const t of ['0.00012345678', '1.2345678', '0.1234567']) ok(C.checkFrame({ phase: 'a', step: 0, of: 1, values: {}, say: `It is ${t}.` }).wrong.length === 1, `check.js lets ${t} pass`);
