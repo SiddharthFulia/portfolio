@@ -75,7 +75,7 @@ export default function Pad({ model, got, data, names }) {
   const best = answer?.proba.reduce((b, p, i, all) => (p > all[b] ? i : b), 0), sure = answer && answer.proba[best]
   return (
     <section className="ml-panel mlm-box mlm-pad" aria-label="Draw a digit">
-      <div className="mlm-box-top"><h3 className="text-h3">Draw a digit</h3><p>The model answers while you draw. It sees only {data.picture[0]} × {data.picture[1]} points.</p></div>
+      <div className="mlm-box-top"><h3 className="text-h3">Draw a digit</h3><p>Draw it upright, higher than it is wide. The model answers while you draw, and sees only {data.picture[0]} × {data.picture[1]} points.</p></div>
       <div className="mlm-pad-row">
         <div>
           <canvas ref={pad} width={SIZE} height={SIZE} className="mlm-pad-ink" role="img" aria-label="Your drawing" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
