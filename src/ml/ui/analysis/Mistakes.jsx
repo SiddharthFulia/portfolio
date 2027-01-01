@@ -73,22 +73,25 @@ export function Row({ f, w }) {
   )
 }
 
-/** A list of rows to choose from, the chosen one beside it or, where it is narrow, below its line. */
+/** Is there more to show of a row than its line? Not when the table of an old run is gone and there are no probabilities. */
+const tells = ({ data, at, k }, w) => !!(at.P && k) || (!!data?.X && at.rows?.[w.i] < data.n && (data.d <= 400 || !!data.picture || !!data.texts))
+
+/** A list of rows to choose from, the chosen one beside it or, where it is narrow, below its line. With nothing more to tell a row is only marked in the picture. */
 export default function Mistakes({ f, list, pick, onPick }) {
-  const [box, w] = useWidth(), [more, setMore] = useState(false), beside = w >= 720, shown = more ? list : list.slice(0, 6)
+  const [box, w] = useWidth(), [more, setMore] = useState(false), open = list.some((e) => tells(f, e)), beside = open && w >= 720, shown = more ? list : list.slice(0, 6)
   return (
-    <div className="mla-wrong" ref={box} data-beside={beside || undefined}>
+    <div className="mla-wrong" ref={box} data-beside={beside || undefined} data-plain={!open || undefined}>
       <div>
         <ul style={{ '--id': `${Math.max(...list.map((e) => f.rowName(e.i).length))}ch` }}>
           {shown.map((e, i) => (
             <li key={e.i}>
-              <Button variant="bare" className="mla-wrong-row" aria-expanded={beside ? undefined : pick === i} aria-pressed={beside ? pick === i : undefined} onClick={() => onPick(!beside && pick === i ? -1 : i)}>
+              <Button variant="bare" className="mla-wrong-row" aria-expanded={beside || !open ? undefined : pick === i} aria-pressed={beside || !open ? pick === i : undefined} onClick={() => onPick(open && !beside && pick === i ? -1 : i)}>
                 <span className="mla-wrong-id">{f.rowName(e.i).replace('row', 'Row')}</span>
                 {f.k ? <span className="mla-wrong-say"><b>{f.classes[e.real]}</b> taken for <b>{f.classes[e.said]}</b></span> : <span className="mla-wrong-say">really <b>{num(e.real)}</b>, answered <b>{num(e.said)}</b></span>}
                 <span className="mla-wrong-off">{f.k ? (Number.isFinite(e.sure) ? `${S.percent(e.sure, 0)} sure` : '') : `off by ${S.value(e.off, f.target)}`}</span>
-                <ChevronRight size={17} aria-hidden />
+                {open && <ChevronRight size={17} aria-hidden />}
               </Button>
-              {!beside && pick === i && <Row key={e.i} f={f} w={e} />}
+              {open && !beside && pick === i && <Row key={e.i} f={f} w={e} />}
             </li>
           ))}
         </ul>
