@@ -9,7 +9,7 @@ const lowerBefore = (balances, end) => range(0, end).filter((i) => balances[i] <
 export default {
   rank: 2018,
   title: 'Count stretches with a majority',
-  also: ['count subarrays with a majority element', 'number of subarrays where an element appears more than half', 'majority in every subarray'],
+  also: ['subarrays where one value has more than half', 'number of subarrays where an element appears more than half', 'majority in every subarray'],
   level: 'very hard',
   sections: ['arrays', 'range-queries'],
   parts: { hashing: 'frequency-counting', arrays: 'all-stretches', 'range-queries': 'count-and-rank' },
@@ -91,7 +91,7 @@ export default {
       views: { shirts: { type: 'row', label: 'shirts' }, count: { type: 'map', label: 'club → shirts from this start to the end' } },
       *steps({ shirts }) {
         let sections = 0
-        yield { at: 'begin', say: 'Try each fan as the first one of a section.', vars: { sections }, shirts: { cells: shirts }, count: { pairs: [] } }
+        yield { at: 'begin', say: 'Try each fan as the first one of a section. The places count from 0.', vars: { sections }, shirts: { cells: shirts }, count: { pairs: [] } }
         for (const left of range(0, shirts.length)) {
           const count = new Map(), ends = []
           let largest = 0
@@ -191,7 +191,7 @@ long long firmSections(const vector<int>& shirts) {
         let sections = 0
         const draw = (club, balances, lowers, known, tone = {}) => ({ shirts: { cells: shirts, tone: club === null ? {} : { pair: range(0, n).filter((i) => shirts[i] === club) } }, walk: { top: range(0, n + 1), left: ['balance', 'lower'], rows: [balances.map((b, i) => (i < known ? sign(b) : '')), lowers.map((b, i) => (i < known && i ? b : ''))], tone } })
         const empty = range(0, n + 1).map(() => 0)
-        yield { at: 'begin', say: `${clubs.length === 1 ? 'There is one club' : `There are ${clubs.length} clubs: ${join(clubs)}`}. Each gets a walk over the whole line.`, vars: { sections }, ...draw(null, empty, empty, 0) }
+        yield { at: 'begin', say: `${clubs.length === 1 ? 'There is one club' : `There are ${clubs.length} clubs: ${join(clubs)}`}. Each gets a walk over the whole line. The places count from 0.`, vars: { sections }, ...draw(null, empty, empty, 0) }
         for (const [k, club] of clubs.entries()) {
           const balances = balancesOf(shirts, club), lowers = balances.map((_, i) => lowerBefore(balances, i).length)
           if (k === 0) {
@@ -329,7 +329,7 @@ long long firmSections(const vector<int>& shirts) {
         let sections = 0
         shirts.forEach((club, i) => places.set(club, [...(places.get(club) ?? []), i]))
         const draw = (club, balances, known, tone = {}, span = {}) => ({ shirts: { cells: shirts, span, tone: club === null ? {} : { pair: places.get(club) } }, walk: { top: range(0, n + 1), left: ['balance'], rows: [balances.map((b, i) => (i < known ? sign(b) : ''))], tone } })
-        yield { at: 'places', say: `Write down the places of each club: ${[...places].slice(0, 3).map(([club, own]) => `${club} at ${join(own)}`).join('; ')}${places.size > 3 ? ' …' : ''}.`, vars: { sections }, ...draw(null, balancesOf(shirts, null), 0) }
+        yield { at: 'places', say: `Write down the places of each club, counted from 0: ${[...places].slice(0, 3).map(([club, own]) => `${club} at ${join(own)}`).join('; ')}${places.size > 3 ? ' …' : ''}.`, vars: { sections }, ...draw(null, balancesOf(shirts, null), 0) }
         for (const [club, own] of places) {
           const balances = balancesOf(shirts, club)
           let low = 0, last = -1, lead = `Now club ${club}. `
