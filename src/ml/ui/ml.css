@@ -56,6 +56,16 @@
 .ml code:not(.ml-code code) { padding: 0.1em 0.35em; border-radius: 6px; background: rgb(var(--ink-1-c) / 0.08); font-family: var(--font-mono); font-size: 0.92em; }
 .ml-link { text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.6); text-underline-offset: 0.26em; transition: text-decoration-color 160ms; }
 .ml-link:hover { text-decoration-color: currentColor; }
+/* who made the data: one line, what was changed unfolds below it */
+.ml-credit { text-wrap: pretty; }
+.ml-credit b { font-weight: 600; color: rgb(var(--ink-1-c)); }
+.ml-credit-open.ml-credit-open { position: relative; display: inline; height: auto; min-height: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.6); text-underline-offset: 0.26em; }
+.ml-credit-open::after { content: ''; position: absolute; inset: -12px -6px; } /* 44 px to hit, a line of words to see */
+.ml-credit-open.ml-credit-open:hover { text-decoration-color: currentColor; }
+.ml-credit > div { max-width: 68ch; }
+.ml-credit > div > p { margin-top: 8px; }
+@media (prefers-reduced-motion: no-preference) { .ml-credit > div > p { animation: ml-credit-in 260ms cubic-bezier(0.22, 1, 0.36, 1); } }
+@keyframes ml-credit-in { from { opacity: 0; transform: translateY(-4px); } }
 .ml-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--hue); }
 /* how hard: three bars, as many lit as it is */
 .ml-level { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; line-height: 1.2; white-space: nowrap; color: rgb(var(--ink-2-c)); }
