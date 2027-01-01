@@ -21,7 +21,7 @@ const fail = (title, message) => Object.assign(new Error(message), { friendly: t
 const numbersOnly = (data) => !data.columns.some((c) => c.kind === 'class')
 
 /** What starts the same run again, as one text: to see whether the plan has moved on. */
-export const keyOf = (plan, where = plan.where) => JSON.stringify([plan.source, plan.slug, plan.params, plan.way, plan.wish, plan.most, plan.show, where], (k, v) => (k === 'data' || k === 'from' || k === 'file' ? undefined : k === 'large' && v ? [v.bytes, v.made] : v))
+export const keyOf = (plan, where = plan.where) => JSON.stringify([plan.source, plan.slug, plan.params, plan.way, plan.wish, plan.most, plan.show, where], (k, v) => (k === 'data' || k === 'from' || k === 'file' || k === 'more' ? undefined : k === 'large' && v ? [v.bytes, v.made] : v))
 
 /** The two columns of the picture: those that were chosen, else the two that tell the most. */
 function pairOf(chosen, data) {

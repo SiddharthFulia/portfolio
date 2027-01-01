@@ -78,10 +78,11 @@ function Sheet({ plan, name, title = TITLES[name], aside, box, foot, children })
 }
 
 const SEPARATORS = [[',', 'Comma'], [';', 'Semicolon'], ['\t', 'Tab'], ['|', 'Upright line'], [' ', 'Space']], DECIMALS = [['.', 'Point, 1.5'], [',', 'Comma, 1,5']], FIRST = [[true, 'Names of the columns'], [false, 'Data already']]
-/** For a file whose separator, decimal sign or first row was taken wrongly. */
+/** For a file whose separator, decimal sign or first row was taken wrongly. What a workbook says of its cells needs no choice. */
+const CHOICES = { csv: ['separator', 'decimal', 'header'], xlsx: ['header'] }
 function ReadAgain({ plan }) {
-  const { table, source } = plan, how = { separator: table.separator, decimal: table.decimal, header: table.header }
-  const Pick = ({ name, of, options }) => <label className="ml-param"><span className="ml-param-name">{name}</span><Select size="large" value={how[of]} onChange={(v) => plan.read(source.from, { name: source.name, how: { ...how, [of]: v } })} options={options.map(([value, label]) => ({ value, label }))} /></label>
+  const { table, source } = plan, has = CHOICES[table.format], how = { part: source.how?.part, ...Object.fromEntries(has.map((k) => [k, table[k]])) }
+  const Pick = ({ name, of, options }) => has.includes(of) && <label className="ml-param"><span className="ml-param-name">{name}</span><Select size="large" value={how[of]} onChange={(v) => plan.read(source.from, { name: source.name, how: { ...how, [of]: v } })} options={options.map(([value, label]) => ({ value, label }))} /></label>
   return <div className="mlst-choices"><Pick name="Between two cells stands" of="separator" options={SEPARATORS} /><Pick name="Decimal sign" of="decimal" options={DECIMALS} /><Pick name="The first row holds" of="header" options={FIRST} /></div>
 }
 
@@ -118,16 +119,17 @@ function DataPart({ plan, box, foot, onLeave }) {
           <Button className="!min-h-[44px]" data-pieces onClick={() => plan.inPieces(plan.pieces !== 'on')}>{plan.pieces === 'on' ? `Use the first ${many(table.n)} rows only` : 'Learn from all rows, in pieces'}</Button>
         </div>
       )}
+      {source.from && table.tables?.length > 1 && <label className="ml-param mlst-which"><span className="ml-param-name">Table in this file</span><Select size="large" showSearch value={table.part} onChange={(part) => plan.read(source.from, { name: source.name, how: { part } })} options={table.tables.map((t) => ({ value: t, label: t }))} /></label>}
       <Table plan={plan} />
       <div className="mlst-row">
         <p className="ml-small mlst-grow">Press the name of a column to predict it, leave it out, or have it read in another way.</p>
         <Button className="!min-h-[44px]" aria-expanded={look} onClick={() => setLook(!look)}>{look ? 'Hide the pictures' : 'Show as pictures'}</Button>
-        {source.from && table.format === 'csv' && <Button className="!min-h-[44px]" aria-expanded={other} onClick={() => setOther(!other)}>Read it differently</Button>}
+        {source.from && CHOICES[table.format] && <Button className="!min-h-[44px]" aria-expanded={other} onClick={() => setOther(!other)}>Read it differently</Button>}
         {table.whole !== false && source.kind !== 'sample' && source.kind !== 'dataset' && <Save plan={plan} />}
         <Button className="!min-h-[44px]" onClick={onLeave}>Another table</Button>
       </div>
       <Credit of={set} className="mlst-credit" />
-      {other && source.from && <ReadAgain plan={plan} />}
+      {other && source.from && CHOICES[table.format] && <ReadAgain plan={plan} />}
       {trouble && <Trouble of={{ title: 'These columns don’t work yet', message: trouble.message }} quiet />}
       {data && <Soon high={300}><Look data={data} onColumn={(j, act) => { const name = data.names[j], c = table.columns.find((x) => x.name === name) ?? table.columns.find((x) => name.startsWith(`${x.name} = `)); if (act === 'scale') plan.put({ scale: 'standard' }); else if (c) plan.use(c.at, false) }} /></Soon>}
     </Sheet>

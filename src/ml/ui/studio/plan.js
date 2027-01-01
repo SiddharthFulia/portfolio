@@ -10,7 +10,7 @@ import { advise, factsOnCard, whyNot } from './advice.js'
 import { beginningOf, nameOfLarge } from './job.js'
 import { settingsOn } from './measured.js'
 import { answerAs, choicesOf, factsOf, questionFor, questionTo } from './asks.js'
-import { changeKind, LIMITS, prepare, readTable, tableOf } from '../../data/import.js'
+import { changeKind, prepare, readTable, tableOf } from '../../data/import.js'
 
 const MODELS = LIST.filter((m) => m.title)
 const EMPTY = {
@@ -18,7 +18,7 @@ const EMPTY = {
   task: 'classification', target: null, off: new Set(), missing: 'median', encode: 'one-hot', scale: 'none',
   slug: null, chosen: false, way: null, settings: null, where: 'browser', open: null, seed: 1, most: null, show: [null, null], touched: false,
 }
-const HEAD = 4 * 1024 * 1024 // of a large file the beginning is shown
+const WHOLE = /\.(json|jsonl|ndjson|geojson)(\.gz)?$/i // these are not read in pieces yet
 const step = (s, now) => (typeof now === 'function' ? { ...s, ...now(s) } : { ...s, ...now })
 
 /** Its answer is still the answer or stays aside, every other column takes part, and none was made something else. */
@@ -26,9 +26,6 @@ function asSample({ table, data, target, off, task, asks }) {
   const own = data?.target && [...data.columns, data.target]
   return !!own && off.size === 0 && target === table.columns.at(-1).at && table.columns.every((c, i) => c.kind === own[i].kind) && (!asks || task === (data.target.kind === 'class' ? 'classification' : 'regression'))
 }
-
-/** About so many lines has a file, told from its beginning. */
-async function linesIn(file) { const part = new Uint8Array(await file.slice(0, HEAD).arrayBuffer()); let n = 0; for (const b of part) if (b === 10) n++; return n * file.size / part.length }
 
 // The question that comes with a table. A model that was chosen before it, by hand or in the address, is asked what it can answer.
 const asking = (old, table, source, set) => questionFor(old.chosen === true ? MODELS.find((m) => m.slug === old.slug) : null, table, set, { source, encode: old.encode })
@@ -42,7 +39,7 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
     const { set, ...kept } = more
     put((old) => ({ stage: 'ready', table, source, trouble: null, progress: null, show: [null, null], open: old.stage === 'ready' ? old.open : 'data', ...asking(old, table, source, set), ...kept }))
   }, [])
-  /** A file or a text. The page goes on with the first piece; the rest follows. `how`: { separator, decimal, header } set by hand. */
+  /** A file or a text. The page goes on with the first piece; the rest follows. `how`: { separator, decimal, header, part } set by hand. */
   const read = useCallback(async (from, { name, how } = {}) => {
     const mine = ++turn.current
     stop.current?.abort(); stop.current = new AbortController()
@@ -51,14 +48,9 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
     put((old) => ({ ...(same && old.stage === 'ready' ? {} : { stage: 'reading', source }), trouble: null, most: null, touched: false, progress: { read: 0, bytes: from.size ?? from.length, rows: 0 } }))
     const here = (f) => (...a) => { if (mine === turn.current) f(...a) }
     try {
-      if (from.size > LIMITS.fileBytes && !/\.(json|jsonl|ndjson|geojson)$/i.test(source.name)) { // too large to be held: its beginning is shown, and the training reads it in pieces
-        const text = await from.slice(0, HEAD).arrayBuffer(), cut = new Uint8Array(text).lastIndexOf(10) + 1
-        const table = await readTable(new Blob([text.slice(0, cut || HEAD)]), { ...how, name: source.name, signal: stop.current.signal })
-        if (mine === turn.current) arrive(Object.assign(table, { whole: false }), { ...source, large: { rows: Number((table.n * from.size / (cut || HEAD)).toPrecision(2)), bytes: from.size, about: true } })
-        return true
-      }
-      const table = await readTable(from, { ...how, name: source.name, signal: stop.current.signal, onProgress: here((progress) => put({ progress })), onPiece: here((first) => arrive(first, source, { progress: { read: 0, bytes: from.size ?? from.length, rows: first.n } })) })
-      if (source.file && table.format === 'csv' && !table.whole) source.more = { rows: Math.max(table.n, Number((await linesIn(source.file)).toPrecision(3))), bytes: source.file.size, about: true } // cut: a model that learns in pieces can have them all
+      const table = await readTable(from, { ...how, name: source.name, large: !WHOLE.test(source.name), signal: stop.current.signal, onProgress: here((progress) => put({ progress })), onPiece: here((first) => arrive(first, source, { progress: { read: 0, bytes: from.size ?? from.length, rows: first.n } })) })
+      if (table.large) source.large = table.large // too large to be held: this is its beginning, and the training reads it in pieces
+      if (source.file && table.format !== 'json' && table.more) source.more = table.more // cut: a model that learns in pieces can have them all
       if (mine === turn.current) put((old) => (old.stage === 'ready' && old.table?.columns.length === table.columns.length ? { table, progress: null, ...(old.touched ? {} : asking(old, table, source)), source } : { ...asking(old, table, source), stage: 'ready', table, source, progress: null, open: 'data' }))
       return true
     } catch (e) {

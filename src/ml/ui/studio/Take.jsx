@@ -11,7 +11,7 @@ import { Trouble } from './others'
 import { creditOf } from '../../data/index.js'
 import { cells, prepare, readTable, withColumns } from '../../data/import.js'
 
-const PART = 20000, clean = (name) => String(name).replace(/\.[a-z]{2,5}$/i, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 50) || 'table'
+const PART = 20000, clean = (name) => String(name).replace(/\.(gz|zip)$/i, '').replace(/\.[a-z]{2,7}$/i, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 50) || 'table'
 
 /** The answers for every row of a table that the recipe can use: { columns: [{ name, get(row) → text or number }], n }. */
 export async function answersFor({ run, table, recipe, task, classes, onShare }) {
@@ -69,7 +69,7 @@ export default function Take({ run, table, recipe, fields, classes, task, slug, 
         <h3 className="text-h3">Give it a second table</h3>
         <p className="ml-small">New rows with the same columns{recipe.target ? `, with or without “${recipe.target.name}”` : ''}. The model fills in its answers.</p>
         <Button icon={<FileUp size={17} />} loading={busy === 'second'} onClick={() => pick.current.click()} className="!min-h-[48px]">Choose a second file</Button>
-        <input ref={pick} type="file" hidden data-second accept=".csv,.tsv,.txt,.json,.jsonl,text/*,application/json" onChange={(e) => { const [f] = e.target.files; e.target.value = ''; if (f) open(f) }} />
+        <input ref={pick} type="file" hidden data-second accept=".csv,.tsv,.txt,.tab,.dat,.data,.json,.jsonl,.ndjson,.geojson,.gz,.zip,text/*,application/json" onChange={(e) => { const [f] = e.target.files; e.target.value = ''; if (f) open(f) }} />
       </div>
       {set && <div className="mlst-wide"><Credit of={set} /></div>}
       {trouble && <div className="mlst-wide"><Trouble of={trouble} quiet /></div>}

@@ -111,6 +111,7 @@
 .mlst-tile[role='checkbox'][aria-checked='false'] > * { opacity: 0.55; }
 @media (hover: hover) { .mlst-tile:hover, .mlst-model:hover { background: color-mix(in srgb, var(--hue) 7%, var(--ml-well)); } }
 .mlst-find { width: min(100%, 24rem) !important; }
+.mlst-which { max-width: 28rem; }
 .mlst-choices > .ml-param { align-content: start; }
 .mlst-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 20px 32px; padding-top: 18px; border-top: 1px solid var(--line); }
 .mlst-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 12px; }

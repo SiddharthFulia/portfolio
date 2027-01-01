@@ -2,6 +2,7 @@
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { crc32, deflateRawSync, gzipSync } from 'node:zlib'
 import { runModel } from '../../../src/ml/core/run.js'
 import { loadSet, sets } from '../../../src/ml/data/index.js'
 import { read as readRows } from '../../../src/ml/data/reading.js'
@@ -477,6 +478,49 @@ async function cut() {
     say(!await offer.count() && (await words()).includes(`Only the first ${first} rows are used`), `${AT}: with ${slug}, which needs all rows at once, pieces are not offered`); quiet(on, 'a table that was cut'); await on.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
+/** A zip of these texts: [[name, text]]. */
+function zipOf(files) {
+  const parts = [], list = []; let at = 0
+  for (const [name, text] of files) {
+    const raw = Buffer.from(text), data = deflateRawSync(raw), title = Buffer.from(name), head = (sign, more) => { const b = Buffer.alloc(more); b.writeUInt32LE(sign, 0); const o = more === 46 ? 6 : 4; b.writeUInt16LE(20, o); b.writeUInt16LE(8, o + 4); b.writeUInt16LE(0x5c21, o + 8); b.writeUInt32LE(crc32(raw), o + 10); b.writeUInt32LE(data.length, o + 14); b.writeUInt32LE(raw.length, o + 18); b.writeUInt16LE(title.length, o + 22); return b }
+    const own = head(0x02014b50, 46); own.writeUInt32LE(at, 42); list.push(own, title); parts.push(head(0x04034b50, 30), title, data); at += 30 + title.length + data.length
+  }
+  const end = Buffer.alloc(22), size = list.reduce((a, b) => a + b.length, 0); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(size, 12); end.writeUInt32LE(at, 16)
+  return Buffer.concat([...parts, ...list, end])
+}
+/** Packed files: read as they are, one of several tables is chosen, and one that gets large when it is unpacked is learned from in pieces. */
+async function packed() {
+  const flats = `size;price;town\n${Array.from({ length: 300 }, (_, i) => `${30 + i % 90},5;${900 + (i * 13) % 700};${['Oslo', 'Rome', 'Lima'][i % 3]}`).join('\n')}\n`, trees = `height,age,kind\n${Array.from({ length: 400 }, (_, i) => `${5 + i % 20},${10 + i % 70},${i % 20 > 9 ? 'oak' : 'fir'}`).join('\n')}\n`
+  for (const size of ['narrow', 'wide']) {
+    const on = await open(AT, { size }), { page: p } = on, words = () => p.locator('#mlst-open').innerText(), which = p.locator('.mlst-which')
+    say(/\.gz or \.zip/.test(await p.locator('.mlst-drop').innerText()) && /\.gz,\.zip/.test(await p.locator('.mlst-drop input[type=file]').getAttribute('accept')), `${AT}, ${size}: packed files are named and can be chosen`)
+    await give(p, { name: 'flats.csv.gz', mimeType: 'application/gzip', buffer: gzipSync(flats) }); await ready(p); await part(p, 'data'); const one = await words()
+    say(/300 rows/.test(one) && /size/.test(one) && !await which.count(), `${AT}, ${size}: a packed table is read as it is`, one.slice(0, 200))
+    await p.getByRole('button', { name: 'Another table' }).click(); await give(p, { name: 'both.zip', mimeType: 'application/zip', buffer: zipOf([['flats.csv', flats], ['sub/trees.csv', trees]]) }); await ready(p); await part(p, 'data'); await which.waitFor()
+    const first = await words(), other = /flats\.csv/.test(await which.innerText()) ? 'sub/trees.csv' : 'flats.csv', rows = other === 'flats.csv' ? 300 : 400
+    await look(on, 'a zip with two tables'); await shot(on, 'studio-zip')
+    await p.getByRole('button', { name: 'Read it differently' }).click(); const back = p.locator('.mlst-choices .ml-param').filter({ hasText: 'Between two cells stands' }); await back.waitFor()
+    await which.locator('.ant-select').click(); await p.locator('.ant-select-item-option').filter({ hasText: other }).last().click(); const next = await soon(words, (t) => t.includes(`${rows} rows`))
+    say(!first.includes(`${rows} rows`) && next.includes(`${rows} rows`) && (await which.innerText()).includes(other) && (await back.innerText()).includes(other === 'flats.csv' ? 'Semicolon' : 'Comma'), `${AT}, ${size}: the other table of the file is read, with the signs that stand in it`, next.slice(0, 200))
+    await says(p, other === 'flats.csv' ? /(town|price)/ : /kind/, `${AT}, ${size}: and the question fits it`)
+    await p.locator('.mlst-choices .ml-param').filter({ hasText: 'The first row holds' }).locator('.ant-select').click(); await p.locator('.ant-select-item-option').filter({ hasText: 'Data already' }).last().click()
+    say((await soon(words, (t) => t.includes(`${rows + 1} rows`))).includes(`${rows + 1} rows`), `${AT}, ${size}: read differently, it is still this table`, (await words()).slice(0, 200)); await look(on, 'another table of the zip')
+    if (size === 'wide') { const again = other === 'flats.csv' ? 'sub/trees.csv' : 'flats.csv', k = 700 - rows; await which.locator('.ant-select').click(); await p.locator('.ant-select-item-option').filter({ hasText: again }).last().click(); await soon(words, (t) => t.includes(`${k} rows`)); await ready(p); await train(p); await result(p); const learned = await p.locator('.mlst-running > header').innerText(); say(learned.includes(` on ${k} rows `), `${AT}: a model learns from it`, learned) }
+    quiet(on, 'packed files'); await on.close()
+  }
+
+  // two tables of more than 50 MB in one file: the beginning is shown, all rows of the one that was chosen are learned from
+  const n = 3_000_000, line = (i, more) => `${i % 97},${(i * 7) % 31},${(i * 3) % 11},0.${1000 + i % 9000},${(i % 97) + 2 * ((i * 7) % 31) + more}`, text = (count, more) => { const out = ['a,b,c,d,y']; for (let i = 0; i < count; i++) out.push(line(i, more)); return `${out.join('\n')}\n` }
+  const dir = mkdtempSync(join(tmpdir(), 'studio-')), file = join(dir, 'large.zip'), all = n.toLocaleString('en-US')
+  try {
+    writeFileSync(file, zipOf([['large.csv', text(3_200_000, 0)], ['second.csv', text(n, 1)]]))
+    const on = await open(AT), { page: p } = on, words = () => p.locator('#mlst-open').innerText(), which = p.locator('.mlst-which'); await give(p, file); await ready(p); await part(p, 'data')
+    const seen = await words(); say(/The first [\d,]+ of (about )?[23],[\d,]+ rows/.test(seen) && !await p.locator('[data-pieces]').count(), `${AT}: of a file that gets large unpacked the beginning is shown`, seen.slice(0, 200)); await shot(on, 'studio-zip-large')
+    await which.locator('.ant-select').click(); await p.locator('.ant-select-item-option').filter({ hasText: 'second.csv' }).last().click(); await soon(() => which.innerText(), (t) => t.includes('second.csv')); await soon(words, (t) => !/still reading/.test(t))
+    await ready(p); await train(p); await p.locator('.mlf-flow').waitFor({ timeout: 60000 }); await result(p); const head = await p.locator('.mlst-running > header').innerText(); say(head.includes(` on ${all} rows and `), `${AT}: and the model learns from all ${all} rows of the table that was chosen`, head)
+    quiet(on, 'a large packed file'); await on.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+}
 async function samples() {
   const server = standIn(), on = await open(AT, { api: server.answer }), { page: p } = on, all = () => p.getByRole('button', { name: /^All \d+ samples/ }).click(), cards = p.locator('.mlst-all .mlst-tasks .mlst-sample')
   await all(); await cards.first().waitFor(); const names = await cards.locator('b').allInnerTexts(), texts = await cards.allInnerTexts(), wrong = []
@@ -562,5 +606,5 @@ async function sizes() {
 }
 
 export default async function studio() {
-  for (const [name, test] of Object.entries({ waysIn, parts, after, silent, groups, places, ended, beside, large, cut, address, sent, rounds, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
+  for (const [name, test] of Object.entries({ waysIn, parts, after, silent, groups, places, ended, beside, large, cut, packed, address, sent, rounds, samples, links, sizes })) if (!process.env.STUDIO || process.env.STUDIO.split(',').includes(name)) await test().catch(async (e) => { say(false, `${AT}: ${name} went to its end`, e.message.split('\n').slice(0, 3).join(' ').slice(0, 300)); await shot(last, `studio-${name}-stopped`).catch(() => {}) })
 }
