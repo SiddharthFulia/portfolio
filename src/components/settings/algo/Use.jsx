@@ -85,7 +85,7 @@ export default function Use({ answer, by, onBy, onTopic, wide, head }) {
               <Bars title="Languages" rows={shares(data.byLang, langSaid)} empty="No run in these days." />
             </div>
             <div className="ha-stack">
-              <Bars title="Results" rows={shares(data.byVerdict, verdictSaid)} empty="No run in these days." />
+              <Bars title="Results" rows={shares(data.byVerdict, verdictSaid).map((r) => ({ ...r, good: r.name === verdictSaid('accepted') }))} empty="No run in these days." />
               <Bars title="Where it ran" rows={shares(data.by, bySaid)} empty="No run in these days." />
               <Bars title="What for" rows={shares(data.byKind, kindSaid)} empty="No run in these days." />
             </div>

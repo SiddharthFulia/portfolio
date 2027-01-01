@@ -1,5 +1,5 @@
 // Words with a number each, the largest first: languages, results. Nothing to press.
-//   rows  [{ name, n, more }]      more: what stands smaller beside the number
+//   rows  [{ name, n, more, good }]      more: what stands smaller beside the number. good: this is the one to wish for, in green
 import { number } from '../house/say'
 
 export default function Bars({ title, note, rows, empty = 'Nothing yet in these days.' }) {
@@ -11,7 +11,7 @@ export default function Bars({ title, note, rows, empty = 'Nothing yet in these 
       {rows.length ? (
         <ul>
           {rows.map((r) => (
-            <li key={r.name}>
+            <li key={r.name} data-good={r.good || undefined}>
               <span>{r.name}</span><b>{number(r.n)}{r.more && <small>{r.more}</small>}</b>
               <i aria-hidden className="ha-bar" style={{ '--part': r.n / most }} />
             </li>

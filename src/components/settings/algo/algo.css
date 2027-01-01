@@ -1,4 +1,6 @@
 /* Settings → Algorithms: what house.css doesn't have. */
+.ha { --ha-good: var(--cat-game); }
+[data-theme="light"] .ha { --ha-good: color-mix(in srgb, var(--cat-game) 60%, rgb(var(--ink-1-c))); } /* the plain green is too pale on white */
 .ha-small { font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
 .ha .ha-topic { min-height: 66px; }
 .ha .ha-topic .hs-who :is(b, span) { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; } /* all of it, on two lines if need be */
@@ -28,6 +30,7 @@
 .ha-bars b small { display: inline-block; min-width: 7.5ch; margin-left: 8px; font-size: 0.8125rem; font-weight: 400; text-align: right; color: rgb(var(--ink-2-c)); }
 .ha-bar { position: absolute; right: 0; bottom: 4px; left: 0; height: 3px; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.07); overflow: hidden; }
 .ha-bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--hs-bar); transform: scaleX(var(--part)); transform-origin: 0 50%; }
+.ha-bars [data-good] .ha-bar::after { background: var(--ha-good); }
 
 /* ── One question ── */
 .hs-card .ha-kind { margin-top: 4px; color: rgb(var(--ink-2-c)); }
@@ -44,7 +47,7 @@
 .ha-list > * + * { border-top: 1px solid var(--line); }
 .ha-run { display: grid; grid-template: "mark name when" auto "mark said said" auto "mark with with" auto / 18px minmax(0, 1fr) auto; gap: 2px 14px; align-items: start; min-height: 62px; padding: 12px 0; font-size: 0.875rem; line-height: 1.4; }
 .ha-mark { grid-area: mark; margin-top: 3px; font-size: 0.875rem; color: color-mix(in srgb, var(--rose) 70%, rgb(var(--ink-1-c))); }
-.ha-run[data-good] .ha-mark { color: color-mix(in srgb, var(--emerald) 70%, rgb(var(--ink-1-c))); }
+.ha-run[data-good] .ha-mark { color: var(--ha-good); }
 .ha-first { display: contents; }
 .ha-first > :first-child { grid-area: name; justify-self: start; min-width: 0; }
 .ha-first b, .ha-first button { font-size: 0.9375rem; font-weight: 500; line-height: 1.35; text-align: left; overflow-wrap: anywhere; }
