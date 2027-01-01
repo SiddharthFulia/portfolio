@@ -1,7 +1,9 @@
 // Filters, orders and pages of a set of problems: node --test scripts/test-algo-set.mjs
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { arranged, fitting, isFiltered, pageOf, put, read, toggle, topicIn, TOPICS } from '../src/algorithms/ui/set/select.js'
+import { LANGUAGES } from '../src/algorithms/code/languages.js'
 import { LEVELS, SECTIONS } from '../src/algorithms/sections.js'
 
 const P = (slug, section, level, tags = [], sections) => ({ slug, title: slug, section, level, tags, ...(sections && { sections }) })
@@ -62,4 +64,10 @@ test('pages', () => {
     assert.equal(new Set(seen).size, 2500, 'every one stands on exactly one page'); assert.equal(seen.length, 2500)
     assert.ok(performance.now() - t < 400)
   }
+})
+
+test('the line under the title names as many languages as there are', () => {
+  const said = readFileSync(new URL('../src/pages/Algorithms.jsx', import.meta.url), 'utf8').match(/solve problems in (\w+) languages, from ([^ ]+) to ([^<]+)\./)
+  const words = { eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }, names = LANGUAGES.map((l) => l.name)
+  assert.deepEqual([words[said[1]], names.includes(said[2]), names.includes(said[3])], [LANGUAGES.length, true, true])
 })
