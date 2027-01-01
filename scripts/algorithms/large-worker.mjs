@@ -16,6 +16,6 @@ for (const [i, name] of names.entries()) {
   if (/Maximum call stack/.test(r.error)) r.fault = 'deep'
   const took = performance.now() - start
   if (late) most = then
-  else if (then && took > then) most = Math.max(then, had - took)
+  else if (then && took > then) most = Math.max(then, Math.ceil(had - took))
   parentPort.postMessage({ i, ...r, late, ms: took, most })
 }
