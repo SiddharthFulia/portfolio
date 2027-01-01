@@ -290,7 +290,7 @@ function allSignals(working) {
       js: `
 function allSignals(working) {
   const found = [];
-  for (let number = working; number >= 0; number--) found.push(number);
+  for (let number = working; number >= 0 && found.length < 65536; number--) found.push(number);
   return found;
 }
 `,

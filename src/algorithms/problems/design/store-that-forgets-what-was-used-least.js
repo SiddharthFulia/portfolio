@@ -64,6 +64,7 @@ export default {
     { name: 'A search without result is no use', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 7], ['get', 2], ['put', 3, 30], ['get', 1]] } },
     { name: 'The row with one mark runs empty', in: { room: 2, calls: [['put', 1, 1], ['put', 2, 2], ['get', 1], ['get', 2], ['get', 2], ['put', 3, 3], ['get', 1], ['get', 2]] } },
     { name: 'Smallest and largest numbers', in: { room: 1, calls: [['put', 0, 1000000000], ['get', 0], ['put', 1000000000, 0], ['get', 1000000000]] } },
+    { name: 'Equal marks, the first was used last', in: { room: 3, calls: [['put', 1, 10], ['put', 2, 20], ['put', 3, 30], ['get', 3], ['get', 2], ['get', 1], ['put', 4, 40], ['get', 3], ['get', 1]] } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(5, 12)) {
