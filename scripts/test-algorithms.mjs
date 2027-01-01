@@ -107,7 +107,7 @@ function checkWrong(p, tests, bad) {
     let late = 0
     const ran = onSmall(w.js, 500), got = [], found = tests.filter((t, i) => {
       if (late === ENOUGH || (t.make && late)) return false
-      const r = t.make ? runJs(p, w.js, [t.input], { ms: 1500 })[0] : ran.get(t), slow = /timed out/.test(r.error)
+      const r = t.make ? runJs(p, w.js, [t.input], { ms: 1500, greedy: true })[0] : ran.get(t), slow = /timed out/.test(r.error)
       late += slow
       if (!t.make) got.push(r.error ?? r.out)
       return slow ? !t.make : r.error || !sameAnswer(p, r.out, wants[i], t.input)
