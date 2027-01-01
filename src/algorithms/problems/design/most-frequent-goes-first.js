@@ -61,6 +61,7 @@ export default {
     { name: 'Down to none, then beaten', in: { calls: [['add', 3], ['add', 3], ['play'], ['play'], ['add', 3], ['add', 8], ['add', 8], ['play'], ['play'], ['play']] } },
     { name: 'The old favourite comes back', in: { calls: [['add', 2], ['add', 2], ['add', 7], ['play'], ['play'], ['add', 7], ['add', 7], ['play'], ['add', 2], ['play'], ['play'], ['play']] } },
     { name: 'The largest and the smallest number', in: { calls: [['add', 1000000000], ['add', 0], ['add', 1000000000], ['play'], ['play'], ['play']] } },
+    { name: 'The box is empty', in: { calls: [['play']] } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(6, 12)) {

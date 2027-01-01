@@ -70,6 +70,7 @@ export default {
     { name: 'A seat that comes later', in: { calls: [['take'], ['leave', 2], ['take'], ['take'], ['take']] } },
     { name: 'A number far away', in: { calls: [['leave', 1000000000], ['take'], ['leave', 1000000000], ['take']] } },
     { name: 'Left, taken and left again', in: { calls: [['take'], ['take'], ['leave', 1], ['take'], ['leave', 1], ['leave', 2], ['take'], ['take'], ['take']] } },
+    { name: 'Only one guest', in: { calls: [['take']] } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(5, 12)) {

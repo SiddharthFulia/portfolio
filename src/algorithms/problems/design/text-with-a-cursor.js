@@ -76,6 +76,7 @@ export default {
     { name: 'To and fro over many letters', in: { calls: [['write', 'abcdefghij'], ['move', -10], ['move', 4], ['show'], ['move', -2], ['show'], ['move', 7], ['show'], ['move', 10], ['show']] } },
     { name: 'Not a single step', in: { calls: [['write', 'ab'], ['move', 0], ['show'], ['move', -1], ['move', 0], ['show']] } },
     { name: 'Letters behind the cursor stay', in: { calls: [['write', 'xyz'], ['move', -2], ['erase', 10], ['write', 'ab'], ['show'], ['move', 10], ['show']] } },
+    { name: 'One look at an empty text', in: { calls: [['show']] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(5, 12)) {

@@ -78,6 +78,8 @@ export default {
     { name: 'A single note is shown', in: { show: 1, calls: [['post', 1, 50], ['post', 2, 20], ['follow', 1, 2], ['newest', 1], ['post', 1, 10], ['newest', 1]] } },
     { name: 'Strangers write in between', in: { show: 2, calls: [['follow', 1, 2], ['post', 2, 11], ['post', 3, 12], ['post', 4, 13], ['post', 2, 14], ['post', 3, 15], ['newest', 1]] } },
     { name: 'Two members follow each other', in: { show: 4, calls: [['follow', 1, 2], ['follow', 2, 1], ['post', 1, 5], ['post', 2, 3], ['post', 1, 4], ['newest', 1], ['newest', 2]] } },
+    { name: 'A feed without any note', in: { show: 1, calls: [['newest', 1]] } },
+    { name: 'Highest person, highest note', in: { show: 1, calls: [['post', 100, 100000], ['newest', 100]] } },
   ],
   large: [1000, 10000],
   random(r, n = r.int(5, 13)) {

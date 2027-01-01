@@ -60,6 +60,8 @@ export default {
     { name: 'A new value after many pairs', in: { calls: [['put', 4, 1], ['put', 5, 2], ['put', 6, 3], ['put', 7, 4], ['put', 12, 5], ['put', 4, 6], ['get', 4], ['remove', 4], ['get', 4], ['get', 12]] } },
     { name: 'A missing key is removed, others stay', in: { calls: [['put', 1, 10], ['put', 65, 20], ['remove', 129], ['get', 65], ['get', 1], ['get', 129]] } },
     { name: 'The largest key and value', in: { calls: [['put', 1000000000, 1000000000], ['get', 1000000000], ['get', 999999999]] } },
+    { name: 'Key 0 is not there', in: { calls: [['get', 0]] } },
+    { name: 'Value 0 for two keys', in: { calls: [['put', 3, 0], ['put', 11, 0], ['get', 11], ['get', 3], ['get', 19]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(4, 12)) {

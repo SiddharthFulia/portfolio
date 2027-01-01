@@ -73,6 +73,7 @@ export default {
     { name: 'Snow that only touches', in: { calls: [['plough', 3, 5], ['snow', 1, 3], ['snow', 5, 8], ['isClear', 3, 5], ['isClear', 2, 5], ['isClear', 3, 6]] } },
     { name: 'A gap of one metre', in: { calls: [['plough', 0, 4], ['plough', 5, 9], ['isClear', 0, 9], ['isClear', 3, 6], ['plough', 4, 5], ['isClear', 0, 9]] } },
     { name: 'The whole road', in: { calls: [['plough', 0, 1000000000], ['snow', 500, 501], ['isClear', 0, 500], ['isClear', 501, 1000000000], ['isClear', 0, 1000000000]] } },
+    { name: 'Nothing is ploughed yet', in: { calls: [['isClear', 0, 1000000000]] } },
   ],
   large: [1000, 10000],
   random(r, n = r.int(5, 10)) {

@@ -65,6 +65,7 @@ export default {
     { name: 'The price goes back to an old one', in: { calls: [['change', 7, 1, 50], ['change', 7, 2, 60], ['change', 7, 3, 50], ['ask', 7, 2], ['ask', 7, 3], ['ask', 7, 1]] } },
     { name: 'All days from the first to the last', in: { calls: [['change', 1, 2, 5], ['change', 1, 4, 6], ['change', 1, 5, 7], ['ask', 1, 1], ['ask', 1, 2], ['ask', 1, 3], ['ask', 1, 4], ['ask', 1, 5]] } },
     { name: 'Largest numbers', in: { calls: [['change', 1000000, 1000000, 1000000], ['ask', 1000000, 999999], ['ask', 1000000, 1000000]] } },
+    { name: 'No price was ever set', in: { calls: [['ask', 1, 1]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(3, 12)) {

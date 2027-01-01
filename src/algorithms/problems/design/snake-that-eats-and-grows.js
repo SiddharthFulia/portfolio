@@ -79,6 +79,7 @@ export default {
     { name: 'Over the right edge', in: { rows: 3, cols: 2, food: [[0, 1]], calls: [['go', 'R'], ['go', 'R'], ['go', 'L']] } },
     { name: 'Over the left edge', in: { rows: 3, cols: 3, food: [[1, 0]], calls: [['go', 'D'], ['go', 'L'], ['go', 'R']] } },
     { name: 'The second food is passed too early', in: { rows: 2, cols: 4, food: [[0, 2], [0, 1], [1, 1]], calls: [['go', 'R'], ['go', 'R'], ['go', 'D'], ['go', 'L'], ['go', 'U'], ['go', 'R'], ['go', 'D'], ['go', 'L']] } },
+    { name: 'A field with a single square', in: { rows: 1, cols: 1, food: [], calls: [['go', 'R']] } },
   ],
   large: [1000, 40000],
   random(r, n = r.int(4, 12)) {

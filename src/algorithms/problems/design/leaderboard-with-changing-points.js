@@ -78,6 +78,7 @@ export default {
     { name: 'k ends inside a crowd', in: { top: 7, calls: [['change', 1, 7], ['change', 2, 4], ['change', 3, 4], ['change', 4, 4], ['change', 5, 2], ['best', 3], ['best', 4], ['best', 5]] } },
     { name: 'Every number of points once', in: { top: 7, calls: [['change', 1, 1], ['change', 2, 2], ['change', 3, 3], ['change', 4, 4], ['change', 5, 5], ['change', 6, 6], ['change', 7, 7], ['best', 1], ['best', 2], ['best', 3], ['best', 4], ['best', 6], ['best', 7]] } },
     { name: 'Largest numbers', in: { top: 10000, calls: [['change', 50000, 10000], ['change', 1, 9999], ['best', 50000], ['change', 50000, -10000], ['best', 1]] } },
+    { name: 'Nobody has climbed yet', in: { top: 1, calls: [['best', 1]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(5, 13)) {

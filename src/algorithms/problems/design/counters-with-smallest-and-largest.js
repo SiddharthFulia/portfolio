@@ -62,6 +62,7 @@ export default {
     { name: 'Down out of a full group', in: { calls: [['up', 'nut'], ['up', 'fig'], ['up', 'fig'], ['up', 'nut'], ['down', 'nut'], ['least'], ['most'], ['up', 'nut'], ['least'], ['most']] } },
     { name: 'Taken back too often', in: { calls: [['up', 'fig'], ['down', 'fig'], ['down', 'fig'], ['down', 'fig'], ['up', 'fig'], ['least']] } },
     { name: 'Equal for longest', in: { calls: [['up', 'b'], ['up', 'a'], ['up', 'c'], ['least'], ['up', 'b'], ['least'], ['up', 'c'], ['up', 'a'], ['most'], ['least']] } },
+    { name: 'Nobody has voted yet', in: { calls: [['most']] } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(5, 9)) {

@@ -65,6 +65,7 @@ export default {
     { name: 'Back past a new write', in: { calls: [['write', 1, 10], ['write', 1, 20], ['undo'], ['write', 1, 30], ['undo'], ['read', 1], ['redo'], ['read', 1]] } },
     { name: 'Redo and undo in turn', in: { calls: [['write', 6, 1], ['write', 6, 2], ['undo'], ['redo'], ['undo'], ['undo'], ['read', 6], ['redo'], ['read', 6]] } },
     { name: 'Largest numbers', in: { calls: [['write', 1000000000, 1000000000], ['write', 0, 0], ['undo'], ['read', 1000000000], ['read', 0]] } },
+    { name: 'Nothing to bring back', in: { calls: [['redo']] } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(5, 13)) {

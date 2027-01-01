@@ -68,6 +68,7 @@ export default {
     { name: 'The same ticket three times', in: { calls: [['add', 5], ['add', 5], ['add', 5], ['remove', 5], ['remove', 5]] } },
     { name: 'Two moves in a row to one place', in: { calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4], ['add', 5], ['remove', 2], ['remove', 5], ['pick', 1], ['remove', 4], ['pick', 1]] } },
     { name: 'Smallest and largest numbers', in: { calls: [['add', 0], ['add', 1000000000], ['add', 0], ['remove', 0], ['pick', 0]] } },
+    { name: 'Ticket 0 is not there', in: { calls: [['remove', 0]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(4, 12)) {

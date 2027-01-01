@@ -62,6 +62,7 @@ export default {
     { name: 'A take on empty, then a put', in: { room: 3, calls: [['take'], ['put', 7], ['front'], ['back'], ['take'], ['front']] } },
     { name: 'The number 0', in: { room: 2, calls: [['put', 0], ['front'], ['back'], ['take'], ['take']] } },
     { name: 'The largest number', in: { room: 2, calls: [['put', 1000000000], ['back'], ['take']] } },
+    { name: 'Nothing to take', in: { room: 1, calls: [['take']] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(5, 12)) {

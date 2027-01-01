@@ -59,6 +59,7 @@ export default {
     { name: 'New trail shorter than the old one', in: { start: 1, calls: [['visit', 2], ['visit', 3], ['visit', 4], ['visit', 5], ['back', 4], ['visit', 6], ['visit', 7], ['forward', 9], ['back', 1], ['forward', 9]] } },
     { name: 'Visiting the page you came from', in: { start: 3, calls: [['visit', 8], ['visit', 3], ['back', 1], ['visit', 3], ['forward', 1], ['back', 2]] } },
     { name: 'Forward without having gone back', in: { start: 100000, calls: [['forward', 1], ['visit', 1], ['forward', 1], ['back', 1]] } },
+    { name: 'Back at the very beginning', in: { start: 1, calls: [['back', 1]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(3, 12)) {

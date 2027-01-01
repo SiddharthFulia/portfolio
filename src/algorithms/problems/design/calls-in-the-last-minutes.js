@@ -71,6 +71,7 @@ export default {
     { name: 'A long pause', in: { span: 6, calls: [['ring', 1], ['ring', 2], ['ring', 4], ['recent', 50], ['ring', 50], ['recent', 53]] } },
     { name: 'Second 0', in: { span: 2, calls: [['ring', 0], ['ring', 0], ['recent', 0], ['recent', 1], ['recent', 2]] } },
     { name: 'Five minutes, late in time', in: { span: 300, calls: [['ring', 999999700], ['ring', 999999701], ['ring', 999999999], ['recent', 1000000000], ['ring', 1000000000], ['recent', 1000000000]] } },
+    { name: 'A question before the first call', in: { span: 1, calls: [['recent', 0]] } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(4, 11)) {

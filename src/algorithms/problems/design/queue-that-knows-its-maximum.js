@@ -66,6 +66,7 @@ export default {
     { name: 'Two equal ones around a lighter one', in: { calls: [['load', 9], ['load', 1], ['load', 9], ['unload'], ['heaviest'], ['unload'], ['heaviest']] } },
     { name: 'New ones while old ones leave', in: { calls: [['load', 6], ['load', 2], ['unload'], ['load', 4], ['heaviest'], ['load', 1], ['unload'], ['heaviest'], ['unload'], ['heaviest']] } },
     { name: 'Largest weights', in: { calls: [['load', 1000000000], ['load', 1], ['heaviest'], ['unload'], ['heaviest']] } },
+    { name: 'A single parcel, the lightest', in: { calls: [['load', 1]] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(4, 13)) {

@@ -73,6 +73,7 @@ export default {
     { name: 'Its own name', in: { calls: [['write', '/a/x.txt', 'one'], ['rename', '/a', 'a'], ['read', '/a/x.txt'], ['names', '/a']] } },
     { name: 'Four folders deep', in: { calls: [['write', '/a/b/c/winter/x.txt', 'snow'], ['rename', '/a/b', 'd'], ['names', '/a/d/c'], ['read', '/a/d/c/winter/x.txt'], ['names', '/a']] } },
     { name: 'In alphabetical order', in: { calls: [['write', '/c.txt', 'one'], ['write', '/b/x.txt', 'two'], ['write', '/a.txt', 'six'], ['write', '/a/x.txt', 'ten'], ['names', '/']] } },
+    { name: 'Nothing is there yet', in: { calls: [['names', '/']] } },
   ],
   large: [1000, 10000],
   random(r, n = r.int(4, 7)) {

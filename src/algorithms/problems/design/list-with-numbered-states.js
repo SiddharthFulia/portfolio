@@ -70,6 +70,7 @@ export default {
     { name: 'Off and on again', in: { lamps: 1, calls: [['set', 0, 8], ['photo'], ['set', 0, 0], ['photo'], ['set', 0, 8], ['photo'], ['look', 0, 1], ['look', 0, 2]] } },
     { name: 'Two lamps take turns', in: { lamps: 2, calls: [['set', 0, 1], ['photo'], ['set', 1, 2], ['photo'], ['set', 0, 3], ['photo'], ['look', 0, 1], ['look', 1, 0], ['look', 1, 2], ['look', 0, 2]] } },
     { name: 'Largest level on the last lamp', in: { lamps: 1000, calls: [['set', 999, 10000], ['photo'], ['look', 999, 0], ['look', 0, 0]] } },
+    { name: 'Only a photo', in: { lamps: 1, calls: [['photo']] } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(5, 13)) {

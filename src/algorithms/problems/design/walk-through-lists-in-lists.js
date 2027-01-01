@@ -31,7 +31,7 @@ export default {
     kind: 'class',
     name: 'BoxWalk',
     takes: {
-      boxes: { type: 'int[][]', label: 'What lies in each box', min: -20000, max: 1000000000, least: 1, upTo: 20000, most: 7 },
+      boxes: { type: 'int[][]', label: 'What lies in each box', min: -19999, max: 1000000000, least: 1, upTo: 20000, most: 7 },
       calls: { type: 'calls', label: 'Calls, one after the other', least: 1, upTo: 50000, most: 12 },
     },
     does: { next: { gives: 'int' }, more: { gives: 'bool' } },
@@ -89,6 +89,7 @@ export default {
     { name: 'One box in the other', in: { boxes: [[-1], [-2], [-3], [-4], [9]], calls: [['next'], ['more'], ['next']] } },
     { name: 'Asked again after the end', in: { boxes: [[2, -1], []], calls: [['next'], ['next'], ['next'], ['more'], ['more']] } },
     { name: 'Smallest and largest card', in: { boxes: [[1000000000, -1], [0]], calls: [['next'], ['more'], ['next'], ['next']] } },
+    { name: 'A single empty box', in: { boxes: [[]], calls: [['more']] } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(4, 9)) {
