@@ -45,6 +45,13 @@ async function open(api, name, { set = {}, tab = 'storage', size = [1366, 768], 
     sees: async (what, text, ms = 15_000) => { const seen = await page.getByText(text).first().waitFor({ timeout: ms }).then(() => true, () => false); t.ok(what, seen, seen ? '' : `no "${text}"`); return seen },
     head: async (what, text, ms = 20_000) => { const h = t.dock.getByRole('heading', { name: text }), seen = await h.waitFor({ timeout: ms }).then(() => true, () => false); t.ok(what, seen, seen ? '' : `the dock says "${await t.dock.innerText().catch(() => 'nothing')}"`); return seen },
     shut: async () => { await t.dialog.waitFor({ state: 'hidden', timeout: 4000 }).catch(() => t.ok('the question closes', false)) },
+    /** The number and the sum of the lower edge are those of the ticked boxes one can see, and no box is left out by "Choose all". */
+    same: async (where) => {
+      const mb = (text) => { const [, n, unit] = /([\d.]+) (GB|MB)/.exec(text) ?? []; return n ? n * (unit === 'GB' ? 1024 : 1) : 0 }
+      const rows = page.locator('.cr-item').filter({ has: page.getByRole('checkbox', { checked: true }) }), sum = (await rows.getByRole('button').allInnerTexts()).reduce((n, x) => n + mb(x), 0), edge = await t.dock.innerText(), said = mb(/Free .*$/m.exec(edge)?.[0] ?? '')
+      const ticked = await rows.count(), boxes = await page.locator('.cr-item').getByRole('checkbox').count()
+      t.ok(where, ticked === boxes && edge.startsWith(`${ticked} chosen of ${boxes} `) && Math.abs(sum - said) < 60, `${ticked} of ${boxes} boxes, ${Math.round(sum)} MB: ${edge}`)
+    },
     /** Room for a finger, nothing wider than the page. */
     fits: async (where) => {
       await wait(350) // a question grows while it opens
@@ -81,7 +88,7 @@ const PARTS = {
     t.ok('the password is in no storage', !/test/.test(await t.page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))))
   },
   async 'clean several'(t) {
-    await t.sees('sizes', 'can go right now'); await t.button('Choose all').click()
+    await t.sees('sizes', 'can go right now'); await t.button('Choose all').click(); await t.same('all that is chosen can be seen')
     t.ok('the sum says that one size is missing', await t.button(/^Free 16\.\d GB or more$/).isVisible()); await t.button('Choose none').click()
     for (const name of ['All of it', 'npm cache', 'Journal of the system']) await t.page.getByRole('checkbox', { name }).check()
     await t.pic('chosen'); await t.dock.getByRole('button', { name: /^Free 11\.5 GB$/ }).click()
@@ -139,7 +146,7 @@ const PARTS = {
   async 'without root'(t) {
     await t.sees('the reason', 'This needs administrator rights'); const line = 'sudo journalctl --rotate && sudo journalctl --vacuum-size=200M'
     await t.button(`Copy: ${line}`).click(); t.ok('the line is copied', await t.page.evaluate(() => navigator.clipboard.readText()) === line); t.ok('no button for what can\'t be done', await t.button(/Free .*Journal/).count() === 0); await t.button(`Copy: ${line}`).scrollIntoViewIfNeeded(); await t.pic('commands')
-    await t.button('Choose all').click(); t.ok('only what can go is chosen', /^4 chosen/.test(await t.dock.innerText()), await t.dock.innerText())
+    await t.button('Choose all').click(); t.ok('only what can go is chosen', /^4 chosen/.test(await t.dock.innerText()), await t.dock.innerText()); await t.same('just what can be seen'); await t.button(/^2 small ones, together 53/).click(); await t.same('with the small rows open, too')
   },
   async 'not measured'(t) { await t.page.locator('.cr-lines').waitFor(); await t.sees('a list without sizes', 'How much it frees is only known afterwards.'); t.ok('nine things', await t.page.locator('.cr-lines > li').count() === 9); await t.pic('list'); await t.button('Clean: pip cache').click(); await password(t); await t.page.keyboard.press('Enter'); await t.head('it can be cleaned all the same', /^Done/); await t.sees('and then the disk is measured', /^Measured/) },
   async 'nothing to clean'(t) { await t.sees('said plainly', 'Nothing to clean. What can go is gone already.'); t.ok('no buttons', await t.page.locator('.cr-lines').count() === 0) },
@@ -194,6 +201,13 @@ const PARTS = {
     await t.sees('sizes', 'can go right now'); await t.button('See what lies there').click(); await t.page.getByLabel('Vault password').fill('test'); await t.button('Show', true).click(); await t.sees('meanwhile it is measuring', 'Measuring what lies there.'); await wait(3500); t.ok('the cut is no news', await t.page.getByText(/doesn't answer/).count() === 0); await t.sees('the second try brings the names', 'old-portfolio')
     await t.button('Hide the names').click(); await t.page.reload(); await t.set({ fails: true }); await t.button('See what lies there').click(); await t.page.getByLabel('Vault password').fill('test'); await t.button('Show', true).click(); await t.sees('a failure with status 200 is one', 'The server could not be asked just now. Try again in a minute.'); await t.button('Try again').click(); await t.sees('and the next try', 'old-portfolio')
   },
+  async 'not on a full disk'(t) {
+    await t.sees('sizes', 'can go right now'); const why = /^The disk is full, and PM2 may stop/, row = t.page.locator('.cr-lines li').filter({ hasText: 'PM2 may stop' }); await t.button('Choose all').click(); const all = Number(/^(\d+) chosen/.exec(await t.dock.innerText())[1]); await t.button('Choose none').click()
+    for (const name of ['npm cache', 'Logs of the site']) await t.page.getByRole('checkbox', { name }).check(); await t.sees('two are chosen', '2 chosen'); await t.set({ tight: true, left: 300 * 1024 ** 2 }); await t.button('Refresh').click().catch(() => {}); await t.sees('the reason stands in its row', why, 20_000); await t.sees('and it is no longer chosen', /^1 chosen/); t.ok('the button names only what goes', await t.dock.getByRole('button', { name: 'Free 471 MB', exact: true }).isVisible())
+    t.ok('no box and no button in that row', await row.locator('input, button').count() === 0); await row.scrollIntoViewIfNeeded(); await t.fits('the reason'); await t.pic('reason'); await t.button('Choose none').click(); await t.button('Choose all').click(); await t.sees('all is one less', new RegExp(`^${all - 1} chosen`)); await t.same('and just what can be seen'); await t.button('Choose none').click()
+    await t.set({ tight: false }); await t.page.getByRole('checkbox', { name: 'Logs of the site' }).waitFor({ timeout: 20_000 }).catch(() => t.ok('later it can go', false)); for (const name of ['npm cache', 'Logs of the site']) await t.page.getByRole('checkbox', { name }).check()
+    await t.dock.getByRole('button', { name: /^Free \d+ MB$/ }).click(); await password(t); await t.set({ tight: true }); await t.page.keyboard.press('Enter'); await t.head('changed while the question was open: said at the end', 'Not all of it worked, 471 MB got free'); await t.sees('the other one went', /npm cache\s*Done: 471 MB/); const bad = t.dock.locator('li[data-how=bad]'); t.ok('the reason stands with the thing', /Logs of the site[\s\S]*The disk is full, and PM2 may stop/.test(await bad.first().innerText()), await bad.first().innerText()); await t.pic('left-out'); await t.fits('the end')
+  },
   async 'nearly full'(t) {
     await t.sees('said in one line', 'Only 1.8 GB are free. Clean something before it is full: on a full disk a restart may not come back.'); await t.fits('that'); await t.pic('line'); t.ok('and nothing is locked for it', await t.button('Restart all').isEnabled()); await t.button('Go to Storage').click(); await t.sees('it leads to where it can be cleaned', 'can go right now'); await t.sees('and stands there, too', /^Only 1\.8 GB are free/)
   },
@@ -217,7 +231,7 @@ const HOW = {
   'clean one': { set: { speed: 1 } }, 'clean several': { set: { speed: 0.6 } }, 'GitHub deploys': { tab: 'server' }, 'too many tabs': { set: { speed: 1 } },
   'home folder': { set: { speed: 8 } }, 'without root': { set: { noRoot: true } }, 'not measured': { set: { measured: false } }, 'nothing to clean': { set: { empty: true } }, 'older server': { set: { old: true } }, 'not Linux': { set: { notLinux: true }, tab: 'server' },
   'no connection': { tab: 'server' }, 'vault closed': { tab: 'server' }, deploy: { tab: 'server', set: { away: 20_000 } }, 'deploy and reload': { tab: 'server', set: { away: 5000 } }, 'deploy that goes back': { tab: 'server', set: { fail: 'deploy' }, theme: 'light' }, 'away for too long': { tab: 'server', set: { away: 9000 } },
-  'a cut off answer': { set: { cut: true } }, 'a slow server': { tab: 'server', set: { slowly: 18_000 } }, 'nearly full': { tab: 'server', set: { left: 1.8 * 1024 ** 3 } },
+  'not on a full disk': { size: [320, 640] }, 'a cut off answer': { set: { cut: true } }, 'a slow server': { tab: 'server', set: { slowly: 18_000 } }, 'nearly full': { tab: 'server', set: { left: 1.8 * 1024 ** 3 } },
   'restart one': { tab: 'server', set: { down: 'sid-be-editor' } }, 'not known': { tab: 'server', set: { behind: null, playing: 0 } }, 'by keys': { reducedMotion: 'reduce' },
 }
 for (const [w, h, theme] of [[320, 640, 'light'], [390, 844, 'dark'], [768, 1024, 'light'], [1366, 768, 'light'], [1920, 1080, 'dark']]) { PARTS[`at ${w}`] = way; HOW[`at ${w}`] = { size: [w, h], theme } }

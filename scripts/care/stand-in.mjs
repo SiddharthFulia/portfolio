@@ -12,12 +12,14 @@
 //   dies (the job ends without an end), lose (the answer to a new job never arrives), deaf 9 (that many orders get no answer
 //   and begin nothing), nameless (its version isn't known), github (a deploy of GitHub is at work), full (too many are listening),
 //   left 1900000000 (so many bytes are free), slowly 20000 (so long it looks before it says how things are or what lies in the home folder),
+//   tight (the logs of the site can't go, because the disk is full),
 //   cut (the next look at the home folder ends as a 504), fails (it ends as a failure with status 200)
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 
 const MB = 1024 ** 2, GB = 1024 ** 3, said = (n) => (n < 1000 * MB ? `${Math.round(n / MB)} MB` : `${(n / GB).toFixed(1)} GB`), ago = (min) => new Date(Date.now() - min * 60_000).toISOString(), iso = () => new Date().toISOString()
 const GITHUB = { id: null, kind: 'deploy', ids: [], startedAt: null, endedAt: null, end: null, freedBytes: null, code: null, say: 'GitHub is bringing a new version to the server right now.' }
+const TIGHT = 'The disk is full, and PM2 may stop when its logs are emptied on a full disk. Clean something else first, then these can go.'
 const COMMIT = { now: { id: 'f10f20513c9a77b2e6d4411a0c1e5b7d9f3a2c84', title: 'Machine learning: a run says whether its time or its memory ended it early', at: ago(300) }, next: { id: '5a91cd07be24f8813d6f0e92ab47c35d10e8f6b9', title: 'Settings: the server can be cleaned, deployed and restarted from there', at: ago(12) } }
 
 function fresh() {
@@ -49,7 +51,7 @@ export async function standIn(port = 3171) {
       item('pip-cache', 'Cache of pip', d.pip), item('npm-cache', 'Cache of npm', d.npm), item('apt-cache', 'Downloaded packages of Ubuntu', d.apt, true, 'sudo apt-get clean'),
       item('journal', 'Journal of the system, down to 200 MB', Math.max(0, d.journal - 200 * MB), true, 'sudo journalctl --rotate && sudo journalctl --vacuum-size=200M'),
       item('old-logs', 'Old logs of the system', d.oldLogs, true, 'sudo find /var/log -type f \\( -name "*.gz" -o -name "*.[0-9]" \\) -delete'),
-      item('site-logs', 'Logs of the site', d.site),
+      { ...item('site-logs', 'Logs of the site', d.site), ...(s.set.tight && { can: false, why: TIGHT }) },
       { ...item('join-uploads', 'Videos uploaded for joining, older than a day', d.uploads), ...(s.set.playing === 9 && { can: false, why: 'A joining is at work.' }) },
       item('ollama', 'Ollama and its models', d.ollama, true, 'bash ~/sid-be/scripts/care.sh clean ollama'), { ...item('old-snaps', 'Old versions of snap packages', d.snaps && null, true, 'bash ~/sid-be/scripts/care.sh clean old-snaps'), ...(d.snaps ? {} : { sizeBytes: 0 }) },
     ]
@@ -64,6 +66,7 @@ export async function standIn(port = 3171) {
       g('app', 'app', 'The app and its packages', 'Stays. The site runs from it.', ['~/sid-be/node_modules', '~/sid-be'], 0.9 * GB),
       g('python', 'app', 'Python and its packages', 'Stays. Face, object and text recognition run on it.', ['~/sid-be/python/venv', '~/.local/lib'], 3.3 * GB),
       g('models', 'app', 'Downloaded models', 'Stays. The picture analysis would have to load them again.', ['~/.cache/huggingface', '~/.insightface'], 1.2 * GB),
+      g('temp', 'files', 'Temporary files', 'Stays while a job runs.', ['/tmp'], 12 * MB), g('ytdl', 'data', 'YouTube downloads', 'Stays.', ['data/yt-downloads'], 41 * MB),
       g('pm2-logs', 'go', 'Logs of the site', 'Can be deleted. Nothing shortens them by itself.', ['~/.pm2/logs'], d.site),
       g('system-logs', 'go', 'Logs of the system', 'Old ones can be deleted.', ['/var/log'], d.journal + d.oldLogs + 40 * MB, [{ path: '/var/log/journal', sizeBytes: d.journal }]),
       g('caches', 'go', 'Caches', 'Can be deleted. Programs fill them again when they need them.', ['~/.npm', '~/.cache/pip', '/var/cache/apt'], d.pip + d.npm + d.apt + 3 * MB, [{ path: '~/.cache/pip', sizeBytes: d.pip }, { path: '~/.npm', sizeBytes: d.npm }].filter((p) => p.sizeBytes > 50 * MB)),
@@ -88,6 +91,7 @@ export async function standIn(port = 3171) {
     switch (job.kind) {
       case 'clean': return [[300, { step: 'start', say: 'Cleaning begins.' }], ...job.ids.flatMap((id, i) => {
         if (fail && i === job.ids.length - 1) return [[900, { step: id, say: 'It is being cleaned.' }], [900, { step: id, say: 'A program began to use it, so it stays', ok: false }]]
+        if (id === 'site-logs' && s.set.tight) return [[700, { step: id, say: TIGHT, ok: false }]]
         if (id === 'journal') return [[700, { step: id, say: 'It is being cleaned.' }], [1400, () => { const bytes = s.disk.journal - 200 * MB; s.disk.journal = 200 * MB; return { step: id, say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
         const what = clean[id]
         return [[700, { step: id, say: 'It is being cleaned.' }], [1400, () => { const bytes = s.disk[what]; s.disk[what] = 0; return { step: id, say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
@@ -116,7 +120,7 @@ export async function standIn(port = 3171) {
     const next = (i) => {
       if (mine !== s) return
       if (i === all.length || (s.set.dies && i === 2)) {
-        const died = i < all.length, bad = died || s.set.fail === kind
+        const died = i < all.length, bad = died || s.set.fail === kind || lines.some((l) => l.ok === false)
         job.end = bad ? 'failed' : 'done'; job.endedAt = iso(); job.freedBytes = ['clean', 'empty-trash'].includes(kind) ? lines.reduce((n, l) => n + (l.bytes ?? 0), 0) : null
         tell({ end: job.end, freedBytes: job.freedBytes, code: died ? 'DIED' : bad ? { deploy: 'WENT_BACK', restart: 'NOT_UP' }[kind] ?? (ids.length > 1 ? 'NOT_ALL' : 'NOT_DONE') : null, say: died ? 'It broke off without a word about how. What stands above was done.' : bad ? 'Not everything worked.' : 'Done.' }); return
       }
