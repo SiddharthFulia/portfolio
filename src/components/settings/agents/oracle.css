@@ -1,0 +1,98 @@
+/* Settings → Agents: the conversation with the System Oracle. Its panel, its letters and its rows are those of the house. */
+.or-talk { display: flex; flex-direction: column; overflow: clip; }
+.or-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: calc(var(--hs-pad) - 8px) var(--hs-pad) 16px; }
+.or-top > :first-child { flex: 1 1 calc(100% - 60px); min-width: 0; }
+.or-top > .rail { order: 1; }
+@media (min-width: 768px) { .or-top > :first-child { flex: 1 1 16rem; } .or-top > .rail { order: 0; } }
+.or-top p { margin-top: 2px; font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+
+.or-thread { overflow-y: auto; overscroll-behavior: auto; min-height: clamp(300px, 44vh, 460px); max-height: clamp(360px, 62dvh, 720px); padding: 10px var(--hs-pad) 22px; border-top: 1px solid var(--line); }
+.or-thread:focus-visible { outline-offset: -3px; }
+.or-begin { display: grid; align-content: center; gap: 22px; max-width: 760px; min-height: clamp(280px, 42vh, 430px); margin-inline: auto; }
+.or-begin .hs-state-head { font-size: clamp(1.625rem, 3.4vw, 2.375rem); font-weight: 300; letter-spacing: -0.035em; }
+.or-begin li { border-top: 1px solid var(--line); }
+.or-begin button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 54px; font-size: 1rem; text-align: left; color: rgb(var(--ink-1-c)); }
+.or-begin button svg { flex: none; font-size: 0.875rem; color: rgb(var(--ink-2-c)); transition: translate 0.2s var(--ease-out), color 0.2s; }
+@media (hover: hover) { .or-begin button:hover svg { translate: 4px 0; color: var(--accent); } }
+@media (min-width: 768px) { .or-begin ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 4vw, 56px); } }
+
+.or-mine, .or-its { max-width: 860px; margin-inline: auto; }
+.or-mine { display: flex; justify-content: flex-end; padding-top: 20px; }
+.or-mine p { max-width: min(88%, 34rem); padding: 11px 18px; border-radius: 20px 20px 6px; font-size: 0.9375rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; background: rgb(var(--accent-c) / 0.13); box-shadow: inset 0 0 0 1px rgb(var(--accent-c) / 0.24); }
+.or-its { display: grid; gap: 0 16px; padding-top: 22px; }
+.or-its > .hs-letter { display: none; width: 34px; height: 34px; font-size: 20px; }
+@media (min-width: 768px) { .or-its { grid-template-columns: 34px minmax(0, 1fr); } .or-its > .hs-letter { display: grid; } }
+
+.or-words { min-width: 0; padding-top: 4px; font-size: 0.9375rem; line-height: 1.65; overflow-wrap: anywhere; }
+.or-words > * + * { margin-top: 14px; }
+.or-words :is(h1, h2, h3, h4) { margin-top: 20px; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.or-words ul { padding-left: 1.2em; list-style: disc; }
+.or-words ol { padding-left: 1.5em; list-style: decimal; }
+.or-words li + li { margin-top: 5px; }
+.or-words li::marker { color: rgb(var(--ink-2-c)); }
+.or-words strong { font-weight: 600; }
+.or-words em { color: rgb(var(--ink-2-c)); }
+.or-words a { text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.6); text-underline-offset: 3px; }
+.or-words hr { border-top: 1px solid var(--line); }
+.or-words blockquote { padding-left: 16px; border-left: 2px solid rgb(var(--accent-c) / 0.5); color: rgb(var(--ink-2-c)); }
+.or-words :not(pre) > code { padding: 0.1em 0.36em; border-radius: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 0.875em; background: rgb(var(--ink-1-c) / 0.07); }
+.or-words[data-failed] { color: color-mix(in srgb, var(--rose) 55%, rgb(var(--ink-1-c))); }
+.or-words[data-going] > :last-child:not(.or-table, .or-code, .or-thinking)::after { content: ""; display: inline-block; width: 7px; height: 1.05em; margin-left: 4px; border-radius: 2px; vertical-align: -0.17em; background: var(--accent); }
+.or-thinking { color: rgb(var(--ink-2-c)); }
+.or-about { font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
+
+.or-code { overflow: hidden; border-radius: 16px; background: rgb(var(--ink-1-c) / 0.045); box-shadow: inset 0 0 0 1px var(--line); }
+.or-code figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px 0 18px; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.or-code pre { overflow-x: auto; padding: 2px 18px 16px; font-family: ui-monospace, Consolas, monospace; font-size: 0.8125rem; line-height: 1.65; overflow-wrap: normal; scrollbar-width: thin; }
+.or-code code { font: inherit; }
+.or-code pre:focus-visible { outline-offset: -3px; }
+
+.or-table { container-type: inline-size; }
+.or-table table { width: 100%; border-collapse: collapse; }
+.or-table :is(th, td) { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+.or-table :is(th, td):last-child { padding-right: 0; }
+.or-table th { padding-block: 6px; border-bottom-color: var(--line-strong); font-size: 0.8125rem; font-weight: 400; color: rgb(var(--ink-2-c)); }
+.or-table [data-right] { text-align: right; font-variant-numeric: tabular-nums; }
+.or-table tr:last-child td { border-bottom: 0; }
+@container (max-width: 480px) {
+  .or-table [data-none] { display: none; }
+  [data-many] > table, [data-many] tbody, [data-many] tr, [data-many] td { display: block; }
+  [data-many] thead { display: none; }
+  [data-many] tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  [data-many] tr:last-child { border-bottom: 0; }
+  [data-many] td { display: flex; justify-content: space-between; gap: 20px; padding: 3px 0; border: 0; text-align: right; }
+  [data-many] td:first-child { font-weight: 500; text-align: left; }
+  [data-many] td:not(:first-child)::before { content: attr(data-name); flex: none; color: rgb(var(--ink-2-c)); }
+}
+
+.or-foot { padding: 12px calc(var(--hs-pad) - 8px) calc(var(--hs-pad) - 10px); border-top: 1px solid var(--line); }
+.or-more { max-width: 876px; margin: 0 auto 8px; }
+.or-more > div { display: flex; flex-wrap: wrap; gap: 0 2px; }
+.or-more .hs-rest { padding: 0 12px; }
+.hs .or-more .ant-btn { min-height: 44px; padding-inline: 12px; border-radius: 12px; font-size: 0.875rem; }
+.or-field { display: flex; align-items: flex-end; gap: 8px; max-width: 876px; margin-inline: auto; padding: 7px 7px 7px 10px; border-radius: 26px; background: rgb(var(--ink-1-c) / 0.045); box-shadow: inset 0 0 0 1px var(--line-strong); transition: box-shadow 0.2s; }
+.or-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.or-field .ant-input.ant-input { flex: 1; min-width: 0; padding: 9px 8px; font-size: 1rem; line-height: 1.625; background: none; outline: none; resize: none; }
+.hs .or-send.or-send { flex: none; min-width: 44px; min-height: 44px; border-radius: 22px; }
+.hs .or-send.or-send[aria-label="Ask"] { width: 44px; padding: 0; }
+
+.or-knows summary { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 12px var(--hs-pad); border-radius: inherit; cursor: pointer; list-style: none; }
+.or-knows summary::-webkit-details-marker { display: none; }
+.or-knows > details > summary b { font-size: 1.0625rem; font-weight: 600; white-space: normal; }
+.or-knows > details > summary .hs-who span { white-space: normal; font-size: 0.875rem; }
+.or-knows { overflow: clip; }
+.or-now { padding: 10px var(--hs-pad) 26px; }
+.or-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0 var(--hs-pad) 10px; font-size: 0.875rem; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
+.or-pick > :first-child { margin-right: auto; max-width: 100%; }
+.or-side { margin: 0 var(--hs-pad) 10px; }
+.or-wait { display: grid; gap: 20px; padding: 10px var(--hs-pad) var(--hs-pad); }
+.or-raw { margin-top: 6px; border-top: 1px solid var(--line); }
+.or-knows .or-raw > summary { min-height: 56px; padding: 0 var(--hs-pad); }
+.or-raw pre { max-height: 340px; overflow-y: auto; margin: 0 var(--hs-pad) var(--hs-pad); padding: 16px 18px; border-radius: 16px; font-family: ui-monospace, Consolas, monospace; font-size: 0.8125rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; color: rgb(var(--ink-2-c)); background: rgb(var(--ink-1-c) / 0.045); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .or-thinking { animation: or-wait 1.5s ease-in-out 16; }
+  .or-mine, .or-its { animation: or-in 0.3s var(--ease-out); }
+}
+@keyframes or-wait { 50% { opacity: 0.45; } }
+@keyframes or-in { from { opacity: 0; translate: 0 6px; } }
