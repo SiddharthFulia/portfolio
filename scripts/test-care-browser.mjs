@@ -107,7 +107,7 @@ const PARTS = {
     const ok = t.dialog.getByRole('button', { name: 'Free 11.5 GB' }); await password(t)
     t.ok('three things stand in the question', await t.dialog.locator('.cr-ask-list > li').count() === 3); t.ok('without the word nothing starts', await ok.isDisabled())
     await t.dialog.getByLabel(/Type ollama/).fill('olama'); t.ok('a wrong word is no word', await ok.isDisabled()); await t.dialog.getByLabel(/Type ollama/).fill(' Ollama '); await t.pic('question'); await ok.click()
-    await t.head('it runs', 'Cleaning 3 things'); await t.sees('with its steps', /Ollama and its models It is being cleaned/); await t.page.reload()
+    await t.head('it runs', 'Cleaning 3 things'); await t.sees('with its steps', /npm cache It is being cleaned/); await t.page.reload()
     await t.head('after a reload it is found again', 'Cleaning 3 things'); await t.sees('with every step from the start', 'Cleaning begins.')
     await t.head('to its end', 'Done, 11.5 GB got free'); t.ok('one line for each thing', await t.dock.locator('li[data-how=good]').count() === 4 && await t.dock.getByText('npm cache Done: 471 MB.').count() > 0)
     t.ok('the job was ordered with exactly these', JSON.stringify((await t.asked()).find((a) => a.at === 'POST /api/admin/care/jobs').body.ids.sort()) === '["journal","npm-cache","ollama"]')
@@ -307,6 +307,7 @@ const PARTS = {
       await t.button(`Start ${name}`, true).click({ timeout: 15_000 }); await is('runs again', id, 'Running'); await t.button(`Restart ${name}`, true).click({ timeout: 15_000 }); await t.dialog.getByRole('button', { name: 'Restart', exact: true }).click(); await is('says that it was restarted', id, new RegExp(`^${name} (runs|run)\\.$`))
     }
     await t.button('Stop all', true).click({ timeout: 15_000 }); await t.dialog.getByRole('button', { name: 'Stop', exact: true }).click(); await is('is stopped with the rest', 'comfyui', 'Stopped'); await t.button('Show what was done there').click(); await t.button('Hide what was done there').click(); t.ok('the list is closed', await t.page.getByRole('log', { name: 'Log of the PC' }).count() === 0)
+    const before = t.page.getByRole('region', { name: 'The last jobs' }), rows = () => before.locator('.sv-past').count(), few = await rows(); await t.button(/^Show all \d+$/).click(); const all = await rows(); await t.button('Show fewer', true).click(); t.ok('all of the last jobs, and the few again', all > few && await rows() === few, `${few}, ${all}, ${await rows()}`)
   },
   async 'each process'(t) {
     for (const name of ['sid-be-consumer', 'sid-be-editor', 'face-service', 'sid-be']) { await t.button(`Restart ${name}`, true).click({ timeout: 15_000 }); await t.dialog.waitFor(); if (await t.dialog.getByLabel('Vault password').count()) await password(t); await t.dialog.getByRole('button', { name: 'Restart', exact: true }).click(); await t.head(`${name} runs again`, `${name} is running again`); await t.dock.getByText(/^It took/).waitFor({ timeout: 15_000 }); if (name === 'sid-be-consumer') { await t.dock.getByRole('button', { name: 'Hide the steps' }).click(); t.ok('the steps are away', !await t.dock.getByRole('log').isVisible()); await t.dock.getByRole('button', { name: 'Show the steps' }).click(); t.ok('and back', await t.dock.getByRole('log').isVisible()) } await t.close() }
