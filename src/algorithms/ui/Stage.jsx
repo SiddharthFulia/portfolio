@@ -38,10 +38,9 @@ function useSpace(fill) {
       const el = box.current
       if (!el.clientWidth) return // out of sight, for example behind another tab
       const pane = fill ? el : el.closest('[data-pane]'), rule = document.createElement('i')
-      rule.style.cssText = 'position:fixed;top:0;height:100svh;visibility:hidden'
-      if (!pane) document.body.append(rule)
-      const style = getComputedStyle(el), px = (x) => parseFloat(x) || 0
-      const next = { wide: el.clientWidth, high: pane?.clientHeight ?? (rule.offsetHeight || window.innerHeight), bar: pane ? 0 : px(style.scrollMarginTop) + px(style.getPropertyValue('--dock')) }
+      rule.style.cssText = 'position:fixed;top:0;width:var(--dock,0px);height:100svh;visibility:hidden' // --dock itself reads as the text of its calc()
+      if (!pane) el.append(rule)
+      const next = { wide: el.clientWidth, high: pane?.clientHeight ?? (rule.offsetHeight || window.innerHeight) - rule.offsetWidth, bar: pane ? 0 : parseFloat(getComputedStyle(el).scrollMarginTop) || 0 }
       rule.remove()
       setSpace((old) => (old && Object.keys(next).every((k) => old[k] === next[k]) ? old : next))
     }

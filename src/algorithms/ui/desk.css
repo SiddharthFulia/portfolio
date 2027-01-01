@@ -273,7 +273,7 @@ article > .alg-slow { margin-top: 12px; }
 
 /* ── Phones and tablets: two sides ── */
 @media (max-width: 999px) {
-  .alg-page[data-view='read'] { --dock: calc(64px + env(safe-area-inset-bottom, 0px)); padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .alg-page[data-view='read'] { --dock: calc(65px + env(safe-area-inset-bottom, 0px)); padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .alg-dock { position: fixed; inset: auto 0 0; z-index: 40; display: flex; justify-content: center; padding: 7px 12px calc(7px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: rgb(var(--bg-c)); }
   .alg-dock > .alg-sides { width: min(100%, 420px); }
   .alg-dock button { flex: 1; }
