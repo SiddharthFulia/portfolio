@@ -46,7 +46,7 @@ export default {
   },
   examples: [
     { in: { sizes: [5, 8, 1, 13, 12, 3, 9, 9, 12], k: 3 }, out: 4, why: 'Take off 1, 13 and 12. What stays is 5, 8, 3, 9, 9, 12, and 5, 8, 9, 12 can be picked. The whole wall would allow no more than these 4 either.' },
-    { in: { sizes: [2, 4, 6, 8, 10], k: 2 }, out: 3, why: 'Every picture fits after the one before it, so each one that comes off is missing. The place makes no difference.' },
+    { in: { sizes: [12, 5, 3, 9, 6, 11, 14], k: 4 }, out: 3, why: 'Only three pictures stay. With the door at the left end these are 6, 11 and 14, and all of them can be picked.' },
     { in: { sizes: [7, 3], k: 1 }, out: 1, why: 'One picture stays, and one picture alone is a row.' },
   ],
   limits: [
