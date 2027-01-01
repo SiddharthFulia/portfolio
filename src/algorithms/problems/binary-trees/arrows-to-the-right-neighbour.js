@@ -135,9 +135,9 @@ export default {
         yield { at: 'begin', say: 'The first level is hut 0 alone. No cable hangs yet, so every entry is -1, drawn as a stroke.', vars: {}, huts: draw(next, { now: [0] }), row: { cells: row, tone: { now: [0] } }, next: { cells: next.map(name) } }
         while (row.length) {
           row.slice(0, -1).forEach((hut, i) => { next[hut] = row[i + 1] })
-          yield { at: 'hang', say: row.length === 1 ? `Hut ${row[0]} is alone on its level, so it gets no cable.` : `The level is ${row.join(', ')}. Each hut gets the one behind it, and the last one, ${row.at(-1)}, gets none.`, vars: {}, huts: draw(next, { now: row }, row), row: { cells: row, tone: { now: range(0, row.length) } }, next: { cells: next.map(name), tone: { now: row.slice(0, -1) } } }
+          yield { at: row.length === 1 ? 'look' : ['look', 'hang'], say: row.length === 1 ? `Hut ${row[0]} is alone on its level, so it gets no cable.` : `The level is ${row.join(', ')}. Each hut gets the one behind it, and the last one, ${row.at(-1)}, gets none.`, vars: {}, huts: draw(next, { now: row }, row), row: { cells: row, tone: { now: range(0, row.length) } }, next: { cells: next.map(name), tone: { now: row.slice(0, -1) } } }
           const below = row.flatMap((hut) => [left[hut], right[hut]]).filter((hut) => hut >= 0)
-          yield { at: 'below', say: below.length ? `${below.length === 1 ? `Only ${below[0]} lies` : `From left to right, ${below.join(', ')} lie`} below ${row.length === 1 ? 'it' : 'them'}. ${row.length === 1 || below.length === 2 * row.length ? 'That is the next level.' : 'Where no path leads down, nothing is written.'}` : `Nothing lies below ${row.length === 1 ? 'it' : 'them'}, so this was the last level.`, vars: {}, huts: draw(next, { kept: row, pair: below }), row: { cells: below, tone: { pair: range(0, below.length) } }, next: { cells: next.map(name) } }
+          yield { at: below.length ? ['seek', 'below'] : 'seek', say: below.length ? `${below.length === 1 ? `Only ${below[0]} lies` : `From left to right, ${below.join(', ')} lie`} below ${row.length === 1 ? 'it' : 'them'}. ${row.length === 1 || below.length === 2 * row.length ? 'That is the next level.' : 'Where no path leads down, nothing is written.'}` : `Nothing lies below ${row.length === 1 ? 'it' : 'them'}, so this was the last level.`, vars: {}, huts: draw(next, { kept: row, pair: below }), row: { cells: below, tone: { pair: range(0, below.length) } }, next: { cells: next.map(name) } }
           row = below
         }
         yield { at: 'end', say: 'All levels are done, and the list is complete.', vars: {}, huts: draw(next), next: { cells: next.map(name), tone: { good: range(0, next.length) } } }
@@ -151,11 +151,11 @@ def next_huts(left, right):
     while row:
         below = []
         for i, hut in enumerate(row):
-            if i + 1 < len(row):
+            if i + 1 < len(row):             #@ look
                 next_hut[hut] = row[i + 1]   #@ hang
-            if left[hut] != -1:
+            if left[hut] != -1:              #@ seek
                 below.append(left[hut])      #@ below
-            if right[hut] != -1:
+            if right[hut] != -1:             #@ seek
                 below.append(right[hut])     #@ below
         row = below
     return next_hut                          #@ end
@@ -168,9 +168,9 @@ function nextHuts(left, right) {
     const below = [];
     for (let i = 0; i < row.length; i++) {
       const hut = row[i];
-      if (i + 1 < row.length) next[hut] = row[i + 1];     //@ hang
-      if (left[hut] !== -1) below.push(left[hut]);        //@ below
-      if (right[hut] !== -1) below.push(right[hut]);      //@ below
+      if (i + 1 < row.length) next[hut] = row[i + 1];     //@ look hang
+      if (left[hut] !== -1) below.push(left[hut]);        //@ seek below
+      if (right[hut] !== -1) below.push(right[hut]);      //@ seek below
     }
     row = below;
   }
@@ -190,9 +190,9 @@ class Solution {
       List<Integer> below = new ArrayList<>();
       for (int i = 0; i < row.size(); i++) {
         int hut = row.get(i);
-        if (i + 1 < row.size()) next[hut] = row.get(i + 1); //@ hang
-        if (left[hut] != -1) below.add(left[hut]);          //@ below
-        if (right[hut] != -1) below.add(right[hut]);        //@ below
+        if (i + 1 < row.size()) next[hut] = row.get(i + 1); //@ look hang
+        if (left[hut] != -1) below.add(left[hut]);          //@ seek below
+        if (right[hut] != -1) below.add(right[hut]);        //@ seek below
       }
       row = below;
     }
@@ -211,9 +211,9 @@ vector<int> nextHuts(const vector<int>& left, const vector<int>& right) {
     vector<int> below;
     for (size_t i = 0; i < row.size(); i++) {
       int hut = row[i];
-      if (i + 1 < row.size()) next[hut] = row[i + 1];       //@ hang
-      if (left[hut] != -1) below.push_back(left[hut]);      //@ below
-      if (right[hut] != -1) below.push_back(right[hut]);    //@ below
+      if (i + 1 < row.size()) next[hut] = row[i + 1];       //@ look hang
+      if (left[hut] != -1) below.push_back(left[hut]);      //@ seek below
+      if (right[hut] != -1) below.push_back(right[hut]);    //@ seek below
     }
     row = below;
   }
@@ -372,7 +372,7 @@ vector<int> nextHuts(const vector<int>& left, const vector<int>& right) {
             }
             const way = hut === first ? (level ? `Now walk along level ${level}, from hut ${hut}.` : `Look below hut ${hut}.`) : `The cable leads on to ${hut}.`
             const text = said.length ? `${said[0][0].toUpperCase()}${said[0].slice(1)}${said[1] ? `, and ${said[1]}` : ''}.` : `Nothing lies below it${end === -1 ? '' : `, so ${end} keeps waiting`}.`
-            yield { at: ['walk', ...(seen.length && start === seen[0] && !fresh.includes(seen[0]) && said[0].endsWith('level') ? ['start'] : []), ...(fresh.length ? ['link'] : []), ...(seen.length ? ['end'] : [])], say: `${way} ${text}`, vars: { hut, start, end }, huts: draw(next, { now: [hut], pair: seen }, fresh), next: { cells: next.map(name), tone: { now: fresh } } }
+            yield { at: [...(hut === first ? ['enter'] : []), 'walk', ...(said[0]?.endsWith('level') ? ['start'] : []), ...(fresh.length ? ['link'] : []), ...(seen.length ? ['end'] : [])], say: `${way} ${text}`, vars: { hut, start, end }, huts: draw(next, { now: [hut], pair: seen }, fresh), next: { cells: next.map(name), tone: { now: fresh } } }
           }
           first = start
           level++
@@ -387,7 +387,7 @@ def next_huts(left, right):
     first = 0                                #@ begin
     while first != -1:
         start = end = -1
-        hut = first                          #@ walk
+        hut = first                          #@ enter
         while hut != -1:                     #@ walk
             for below in (left[hut], right[hut]):
                 if below == -1:
@@ -407,7 +407,7 @@ function nextHuts(left, right) {
   let first = 0;                                           //@ begin
   while (first !== -1) {
     let start = -1, end = -1;
-    for (let hut = first; hut !== -1; hut = next[hut]) {   //@ walk
+    for (let hut = first; hut !== -1; hut = next[hut]) {   //@ enter walk
       for (const below of [left[hut], right[hut]]) {
         if (below === -1) continue;
         if (end === -1) start = below;                     //@ start
@@ -430,7 +430,7 @@ class Solution {
     int first = 0;                                          //@ begin
     while (first != -1) {
       int start = -1, end = -1;
-      for (int hut = first; hut != -1; hut = next[hut]) {   //@ walk
+      for (int hut = first; hut != -1; hut = next[hut]) {   //@ enter walk
         for (int below : new int[] {left[hut], right[hut]}) {
           if (below == -1) continue;
           if (end == -1) start = below;                     //@ start
@@ -453,7 +453,7 @@ vector<int> nextHuts(const vector<int>& left, const vector<int>& right) {
   int first = 0;                                            //@ begin
   while (first != -1) {
     int start = -1, end = -1;
-    for (int hut = first; hut != -1; hut = next[hut]) {     //@ walk
+    for (int hut = first; hut != -1; hut = next[hut]) {     //@ enter walk
       for (int below : {left[hut], right[hut]}) {
         if (below == -1) continue;
         if (end == -1) start = below;                       //@ start
