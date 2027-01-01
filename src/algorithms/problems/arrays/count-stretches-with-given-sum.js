@@ -62,6 +62,8 @@ export default {
     { name: 'Target below zero', in: { nums: [-2, -1, 1, -3], target: -3 } },
     { name: 'The same stretch many times', in: { nums: [1, 1, 1, 1, 1], target: 2 } },
     { name: 'Largest numbers', in: { nums: [1000, -1000, 1000], target: 1000 } },
+    { name: 'The smallest sum there can be', in: { nums: Array(1000).fill(-1000), target: -1000000 } },
+    { name: 'The largest sum there can be', in: { nums: [0, ...Array(1000).fill(1000)], target: 1000000 } },
   ],
   large: [1000, 100000],
   random: (r, n = r.int(0, 8)) => ({ nums: r.ints(n, n > 8 ? -20 : -3, n > 8 ? 20 : 4), target: r.chance(0.35) ? 0 : r.int(-3, 6) }),

@@ -59,6 +59,7 @@ export default {
     { name: 'Exactly half', in: { nums: [1, 2, 3, 4], k: 2 } },
     { name: 'Many times around', in: { nums: [6, 0, -2], k: 98 } },
     { name: 'The largest k', in: { nums: [10, 20, 30, 40, 50, 60, 70], k: 1000000000 } },
+    { name: 'Smallest and largest number', in: { nums: [-1000000, 1000000, 0], k: 1 } },
   ],
   large: [1000, 100000],
   random: (r, n = r.int(0, 8)) => ({ nums: r.ints(n, n > 8 ? -1000 : 0, n > 8 ? 1000 : 20), k: r.int(0, n > 8 ? 3 * n : 14) }),
