@@ -49,7 +49,7 @@ function deepNet(r, n) {
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 
 export default {
-  rank: 12012,
+  rank: 12014,
   title: 'Walk around a tree',
   known: ['boundary traversal'],
   also: ['boundary of binary tree', 'outline of a tree', 'anti-clockwise boundary walk'],

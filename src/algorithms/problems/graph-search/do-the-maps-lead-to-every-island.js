@@ -8,7 +8,7 @@ const total = (maps) => maps.reduce((sum, goals) => sum + goals.length, 0)
 const backwards = (n, more) => range(0, n).map((x) => [...(x === 1 ? [] : [x ? x - 1 : n - 1]), ...Array(more).fill(x)])
 
 export default {
-  rank: 15001,
+  rank: 15002,
   title: 'Do the maps lead to every island',
   known: ['depth-first search', 'reachability'],
   also: ['keys and rooms', 'can all rooms be visited', 'reach every node from node zero'],

@@ -16,7 +16,7 @@ export default {
   also: ['discrete centrifugal jumps', 'minimum discrete jumps', 'skyscraper jumps'],
   level: 'hard',
   sections: ['dp-sequences'],
-  parts: { 'stacks-and-queues': 'next-larger', 'dp-sequences': 'jumps-and-steps' },
+  parts: { 'stacks-and-queues': 'next-larger', 'dp-sequences': 'climbing-stairs' },
   tags: ['monotonic stack', 'dynamic programming', 'breadth-first search'],
   topics: ['stacks', 'arrays'],
   about: 'A swallow wants from the first pole of a row to the last. It may fly over lower poles or below the tops of higher ones, never past both.',

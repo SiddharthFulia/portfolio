@@ -15,7 +15,7 @@ export default {
   also: ['team queue', 'group queue', 'queue of queues'],
   level: 'medium',
   sections: ['hashing'],
-  parts: { 'stacks-and-queues': 'simulate', hashing: 'hash-maps-and-caches' },
+  parts: { 'stacks-and-queues': 'simulate', hashing: 'duplicates-and-sets' },
   tags: ['queue', 'hash map', 'simulation'],
   topics: ['queues', 'hash-tables'],
   about: 'A new order in the kitchen goes right behind the last one of the same table. Which dish is cooked next?',

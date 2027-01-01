@@ -94,7 +94,7 @@ export default {
   also: ['shortest path to get all keys', 'keys and locks in a grid', 'collect all keys'],
   level: 'hard',
   sections: ['matrices', 'bits'],
-  parts: { 'graph-search': 'states-as-points', matrices: 'paths-and-distances', bits: 'bitmasks-and-subsets' },
+  parts: { 'graph-search': 'states-as-points', matrices: 'paths-and-distances', bits: 'bitmasks' },
   tags: ['breadth-first search', 'bitmask', 'matrix', 'graph'],
   topics: ['graph-traversal', 'queues', 'graphs'],
   about: 'The caretaker of a castle has lost his keys in the cellar, and some of them lie behind locked doors. How few steps until he has them all?',

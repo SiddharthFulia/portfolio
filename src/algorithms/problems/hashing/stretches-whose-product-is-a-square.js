@@ -39,7 +39,7 @@ function countWithBits(factors) {
 const pairsAmong = (k) => (k * (k - 1)) / 2
 
 export default {
-  rank: 2009,
+  rank: 2012,
   title: 'Stretches whose product is a square',
   also: ['subarrays with a perfect square product', 'number of subarrays whose product is a perfect square', 'square product segments'],
   level: 'hard',

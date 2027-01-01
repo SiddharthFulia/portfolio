@@ -12,7 +12,7 @@ export default {
   known: ['mex'],
   also: ['mex of the mex of all subarrays', 'smallest positive integer that is not a mex', 'mex of every subarray'],
   level: 'very hard',
-  sections: ['range-queries', 'hashing'],
+  sections: ['range-queries'],
   parts: { arrays: 'missing-and-repeated' },
   tags: ['segment tree', 'offline queries'],
   topics: ['arrays', 'segment-trees'],

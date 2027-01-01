@@ -35,7 +35,7 @@ export default {
   title: 'Share k hours between two shops',
   known: ['max-plus convolution', 'Minkowski sum'],
   also: ['add two concave functions', 'maximum convolution of concave arrays', 'split k between two diminishing returns', 'merge the steps of two tables'],
-  level: 'hard',
+  level: 'medium',
   sections: ['dp-advanced', 'greedy'],
   parts: { 'two-pointers': 'two-walkers', 'dp-advanced': 'dp-optimisation', greedy: 'best-first' },
   tags: ['two pointers', 'greedy', 'dynamic programming', 'binary search'],

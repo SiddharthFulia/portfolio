@@ -26,7 +26,7 @@ export default {
   examples: [
     { in: { text: 'tomorrow' }, out: 6, why: 'The whole word needs three o. “tomorr” stops before the third one, “morrow” leaves out the first one. Both have six letters.' },
     { in: { text: 'hmmmm' }, out: 3, why: 'Only two m are in the box: “hmm”.' },
-    { in: { text: 'papa' }, out: 4, why: 'Each letter occurs twice, so the whole text can be laid.' },
+    { in: { text: 'kayak' }, out: 5, why: 'No letter occurs more than twice, so the whole text can be laid.' },
   ],
   limits: [
     { is: '1 to 100,000 letters', so: 'The text has about 5 billion pieces. Counting the letters of each one is out of the question.' },

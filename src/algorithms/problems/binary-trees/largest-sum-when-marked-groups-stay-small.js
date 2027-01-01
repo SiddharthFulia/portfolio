@@ -42,7 +42,7 @@ function longOne(r, n, deep, value) {
 }
 
 export default {
-  rank: 12013,
+  rank: 12019,
   title: 'Largest sum when marked groups stay small',
   also: ['largest sum of marked nodes with limited components', 'tree knapsack with connected groups', 'colour a binary tree with small blue groups'],
   level: 'hard',

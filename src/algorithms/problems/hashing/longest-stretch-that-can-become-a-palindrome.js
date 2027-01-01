@@ -12,7 +12,7 @@ const table = (wagons, odds, known, tone = {}) => ({ top: odds.map((_, i) => i),
 const column = (wagons, i) => kindsOf(wagons).map((_, row) => [row, i])
 
 export default {
-  rank: 2008,
+  rank: 2011,
   title: 'Longest stretch that can become a palindrome',
   also: ['longest substring that can be rearranged into a palindrome', 'longest substring with at most one odd count', 'palindrome permutation of a substring'],
   level: 'hard',
