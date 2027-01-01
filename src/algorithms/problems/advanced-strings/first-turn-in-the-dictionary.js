@@ -53,19 +53,20 @@ export default {
       yield { say: 'None of the 8 turns comes before “alasalat”. Return the place where it begins, 5.', ...from(5, { good: range(0, n) }) }
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'q' } },
-    { name: 'All letters equal', in: { text: 'eeeeeee' } },
-    { name: 'The text itself is the first turn', in: { text: 'aabab' } },
-    { name: 'The last place wins', in: { text: 'bcbcba' } },
-    { name: 'Falling letters', in: { text: 'zyxwvuts' } },
-    { name: 'The end joins the front', in: { text: 'aabaa' } },
-    { name: 'Decided by the last letter', in: { text: 'abababac' } },
-    { name: 'A long common beginning', in: { text: 'nabcabcabdabcabcabe' } },
-    { name: 'A better start within what was compared', in: { text: 'nonona' } },
-    { name: 'The winner loses right away', in: { text: 'ababa' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'q' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'All letters equal', in: { text: 'eeeeeee' }, breaks: 'Code that returns the last of several equal turns.', catches: ['Stops at the end of the text and does not go round', 'Returns the last of several equal turns'] },
+    { name: 'The text itself is the first turn', in: { text: 'aabab' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'The last place wins', in: { text: 'bcbcba' }, breaks: 'Code that skips as far behind the winner as behind the loser.', catches: ['Skips as far behind the winner as behind the loser'] },
+    { name: 'Falling letters', in: { text: 'zyxwvuts' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The end joins the front', in: { text: 'aabaa' }, breaks: 'Code that stops at the end of the text and does not go round.', catches: ['Stops at the end of the text and does not go round', 'Takes the first place with the smallest letter'] },
+    { name: 'Decided by the last letter', in: { text: 'abababac' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'A long common beginning', in: { text: 'nabcabcabdabcabcabe' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'A better start within what was compared', in: { text: 'nonona' }, breaks: 'Code that skips as far behind the winner as behind the loser.', catches: ['Skips as far behind the winner as behind the loser'] },
+    { name: 'The winner loses right away', in: { text: 'ababa' }, breaks: 'Code that takes the first place with the smallest letter.', catches: ['Takes the first place with the smallest letter', 'Skips as far behind the winner as behind the loser'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that takes the first place with the smallest letter, or that skips as far behind the winner as behind the loser.', catches: ['Takes the first place with the smallest letter', 'Skips as far behind the winner as behind the loser'], near: ['every-turn: python'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare every turn with the best so far” runs out of time here.', catches: ['every-turn'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(1, 8)) {
     const big = n > 20, piece = r.word(r.int(1, big ? 60 : 3), big ? 'abcd' : 'ab'), letters = [...piece.repeat(Math.ceil(n / piece.length))].slice(0, n)
     for (let k = 0; k < (big ? 3 : r.int(0, 2)); k++) letters[r.int(0, n - 1)] = r.pick(['a', 'b', 'c'])

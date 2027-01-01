@@ -56,19 +56,20 @@ export default {
       yield draw('No piece of 4 letters has its copy right behind it. Return “tar”.', { good: [1, 2, 3] })
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'm' } },
-    { name: 'Two pieces of the same length', in: { text: 'titikoko' } },
-    { name: 'All letters equal, an odd number', in: { text: 'zzzzzzz' } },
-    { name: 'The copy ends the text', in: { text: 'mnpqtoto' } },
-    { name: 'It begins between two posts', in: { text: 'abcdefgdefghi' } },
-    { name: 'A longer one behind a shorter one', in: { text: 'aabcabcd' } },
-    { name: 'The same piece four times', in: { text: 'lalalala' } },
-    { name: 'One letter too few for a copy', in: { text: 'abcabx' } },
-    { name: 'One wrong letter in the copy', in: { text: 'abcdeabcxe' } },
-    { name: 'Three kinds of letters, nothing doubled', in: { text: 'cbacabcbabcacbacabcacbabcb' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'm' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two pieces of the same length', in: { text: 'titikoko' }, breaks: 'Code that returns the last one of several equally long pieces.', catches: ['Of equally long pieces returns the last one'] },
+    { name: 'All letters equal, an odd number', in: { text: 'zzzzzzz' }, breaks: 'Code that lets the piece and its copy share letters.', catches: ['Lets the piece and its copy share letters'] },
+    { name: 'The copy ends the text', in: { text: 'mnpqtoto' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'It begins between two posts', in: { text: 'abcdefgdefghi' }, breaks: 'Code that looks only at pieces that begin at a post.', catches: ['Looks only at pieces that begin at a post'] },
+    { name: 'A longer one behind a shorter one', in: { text: 'aabcabcd' }, breaks: 'Code that looks only at pieces that begin at a post.', catches: ['Looks only at pieces that begin at a post'] },
+    { name: 'The same piece four times', in: { text: 'lalalala' }, breaks: 'Code that lets the piece and its copy share letters.', catches: ['Lets the piece and its copy share letters'] },
+    { name: 'One letter too few for a copy', in: { text: 'abcabx' }, breaks: 'Code that lets other letters stand between the two.', catches: ['Lets other letters stand between the two'] },
+    { name: 'One wrong letter in the copy', in: { text: 'abcdeabcxe' }, breaks: 'Code that lets other letters stand between the two.', catches: ['Lets other letters stand between the two'] },
+    { name: 'Three kinds of letters, nothing doubled', in: { text: 'cbacabcbabcacbacabcacbabcb' }, breaks: 'Code that lets other letters stand between the two.', catches: ['Lets other letters stand between the two'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that looks only at pieces that begin at a post.', catches: ['Looks only at pieces that begin at a post'], near: ['text-below-itself: python'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Lay the text below itself, moved by the length” runs out of time here in Python.', catches: ['text-below-itself: python'], near: ['text-below-itself: js'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(1, 10)) {
     if (n < 12) return { text: r.word(n, r.pick(['ab', 'abc', 'abc', 'abcd'])) }
     const size = r.int(2, Math.floor(n / 3)), start = r.int(0, n - 2 * size), kinds = r.pick(['abc', 'abcdefghijklmnopqrstuvwxyz'])

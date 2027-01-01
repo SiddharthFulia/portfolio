@@ -61,19 +61,20 @@ export default {
       yield lay('At the places 1 and 3 every g meets something else. Return the places that fit: 0 and 4.', null)
     },
   },
-  cases: [
-    { name: 'It fits from the middle of a failed try', in: { piece: 'cdcdcedcdce', theme: 'cdce', k: 0 } },
-    { name: 'One note, a wrong one', in: { piece: 'c', theme: 'd', k: 0 } },
-    { name: 'As many wrong notes as the theme has', in: { piece: 'abc', theme: 'fg', k: 2 } },
-    { name: 'The theme is longer than the piece', in: { piece: 'fade', theme: 'faded', k: 5 } },
-    { name: 'Theme and piece have the same length', in: { piece: 'decade', theme: 'facade', k: 2 } },
-    { name: 'The first and the last note are wrong', in: { piece: 'gbcdg', theme: 'abcde', k: 2 } },
-    { name: 'Two wrong notes side by side', in: { piece: 'aabbaaaabcaa', theme: 'aaaaaa', k: 2 } },
-    { name: 'One note too many at the very end', in: { piece: 'abcdefabcdab', theme: 'abcdef', k: 1 } },
-    { name: 'All notes equal', in: { piece: 'eeeeeeeeee', theme: 'eeee', k: 3 } },
-    { name: 'Two long stretches', in: { piece: 'cdecdecdecdefcdecdecdecde', theme: 'cdecdecdecdecdecdecdecd', k: 5 } },
+  hidden: [
+    { name: 'It fits from the middle of a failed try', in: { piece: 'cdcdcedcdce', theme: 'cdce', k: 0 }, breaks: 'Code that goes on behind the last wrong note, not at the next place.', catches: ['Goes on behind the last wrong note, not at the next place', 'Forgets to start the count anew at each place'] },
+    { name: 'One note, a wrong one', in: { piece: 'c', theme: 'd', k: 0 }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'As many wrong notes as the theme has', in: { piece: 'abc', theme: 'fg', k: 2 }, breaks: 'Code that gives up at the k-th wrong note, not at the one behind it.', catches: ['Gives up at the k-th wrong note, not at the one behind it', 'Lets the theme stick out at the end', 'Forgets to start the count anew at each place'] },
+    { name: 'The theme is longer than the piece', in: { piece: 'fade', theme: 'faded', k: 5 }, breaks: 'Code that lets the theme stick out at the end.', catches: ['Lets the theme stick out at the end'] },
+    { name: 'Theme and piece have the same length', in: { piece: 'decade', theme: 'facade', k: 2 }, breaks: 'Code that gives up at the k-th wrong note, not at the one behind it.', catches: ['Gives up at the k-th wrong note, not at the one behind it', 'Lets the theme stick out at the end'] },
+    { name: 'The first and the last note are wrong', in: { piece: 'gbcdg', theme: 'abcde', k: 2 }, breaks: 'Code that lets the theme stick out at the end.', catches: ['Gives up at the k-th wrong note, not at the one behind it', 'Lets the theme stick out at the end'] },
+    { name: 'Two wrong notes side by side', in: { piece: 'aabbaaaabcaa', theme: 'aaaaaa', k: 2 }, breaks: 'Code that forgets to start the count anew at each place.', catches: ['Gives up at the k-th wrong note, not at the one behind it', 'Lets the theme stick out at the end', 'Forgets to start the count anew at each place'] },
+    { name: 'One note too many at the very end', in: { piece: 'abcdefabcdab', theme: 'abcdef', k: 1 }, breaks: 'Code that lets the theme stick out at the end.', catches: ['Lets the theme stick out at the end'] },
+    { name: 'All notes equal', in: { piece: 'eeeeeeeeee', theme: 'eeee', k: 3 }, breaks: 'Code that lets the theme stick out at the end.', catches: ['Lets the theme stick out at the end'] },
+    { name: 'Two long stretches', in: { piece: 'cdecdecdecdefcdecdecdecde', theme: 'cdecdecdecdecdecdecdecd', k: 5 }, breaks: 'Code that lets the theme stick out at the end.', catches: ['Lets the theme stick out at the end'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that goes on behind the last wrong note, not at the next place.', catches: ['Goes on behind the last wrong note, not at the next place', 'Lets the theme stick out at the end', 'Forgets to start the count anew at each place'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Code that forgets to start the count anew at each place.', catches: ['Gives up at the k-th wrong note, not at the one behind it', 'Lets the theme stick out at the end', 'Forgets to start the count anew at each place'], near: ['note-by-note: python'] },
   ],
-  large: [1000, 20000],
   random(r, n) {
     if (n === undefined || n < 12) {
       const size = n ?? r.int(1, 10), kinds = r.pick(['ab', 'abc', 'ga']), piece = r.word(size, kinds)

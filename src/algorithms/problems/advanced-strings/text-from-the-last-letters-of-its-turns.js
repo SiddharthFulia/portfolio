@@ -71,18 +71,19 @@ export default {
       yield { say: 'The line with the sign at its end is the text itself. Return it without the sign: “panama”.', turns: { rows: lines.map((x) => [...x]), tone: { now: column, good: range(0, n - 1).map((c) => [last.indexOf('$'), c]) } } }
     },
   },
-  cases: [
-    { name: 'One letter', in: { last: 'q$' } },
-    { name: 'Two letters', in: { last: forth('hi') } },
-    { name: 'All letters equal', in: { last: 'eeeee$' } },
-    { name: 'The same from both sides', in: { last: forth('level') } },
-    { name: 'Falling letters', in: { last: forth('zyxw') } },
-    { name: 'Rising letters', in: { last: forth('fghij') } },
-    { name: 'One piece three times', in: { last: forth('dadada') } },
-    { name: 'Two letters in turn, then a break', in: { last: forth('ababbab') } },
-    { name: 'A longer text', in: { last: forth('shesellsseashellsbytheseashore') } },
+  hidden: [
+    { name: 'One letter', in: { last: 'q$' }, breaks: 'Code that gives back the end mark together with the text.' },
+    { name: 'Two letters', in: { last: forth('hi') }, breaks: 'Code that returns the letters in the order in which they are found.', catches: ['Returns the letters in the order in which they are found'] },
+    { name: 'All letters equal', in: { last: 'eeeee$' }, breaks: 'Code that numbers equal letters from the bottom in one column.', catches: ['Numbers equal letters from the bottom in one column'] },
+    { name: 'The same from both sides', in: { last: forth('level') }, breaks: 'Code that always goes to the first line with this letter.', catches: ['Always goes to the first line with this letter', 'Numbers equal letters from the bottom in one column'] },
+    { name: 'Falling letters', in: { last: forth('zyxw') }, breaks: 'Code that returns the letters in the order in which they are found.', catches: ['Returns the letters in the order in which they are found'] },
+    { name: 'Rising letters', in: { last: forth('fghij') }, breaks: 'Code that returns the letters in the order in which they are found.', catches: ['Returns the letters in the order in which they are found'] },
+    { name: 'One piece three times', in: { last: forth('dadada') }, breaks: 'Code that returns the letters in the order in which they are found.', catches: ['Returns the letters in the order in which they are found'] },
+    { name: 'Two letters in turn, then a break', in: { last: forth('ababbab') }, breaks: 'Code that always goes to the first line with this letter, or that numbers equal letters from the bottom in one column.', catches: ['Always goes to the first line with this letter', 'Numbers equal letters from the bottom in one column', 'Returns the letters in the order in which they are found'] },
+    { name: 'A longer text', in: { last: forth('shesellsseashellsbytheseashore') }, breaks: 'Code that always goes to the first line with this letter, or that numbers equal letters from the bottom in one column.', catches: ['Always goes to the first line with this letter', 'Numbers equal letters from the bottom in one column', 'Returns the letters in the order in which they are found'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Ways that are right but too slow. “Rebuild the table, one column in each round” runs out of time here.', catches: ['rebuild-the-table', 'Always goes to the first line with this letter', 'Numbers equal letters from the bottom in one column', 'Returns the letters in the order in which they are found'], near: ['same-order-in-both-columns: js, python'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Rebuild the table, one column in each round” runs out of time here.', catches: ['rebuild-the-table', 'Numbers equal letters from the bottom in one column'] },
   ],
-  large: [200, 20000],
   random(r, n = r.int(2, 8)) {
     if (n <= 20) return { last: forth(r.word(n - 1, r.pick(['ab', 'abc', 'abcd']))) }
     const words = r.list(30, () => r.word(r.int(2, 8), 'abcdefgh'))

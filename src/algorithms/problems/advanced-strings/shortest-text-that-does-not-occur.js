@@ -85,19 +85,20 @@ export default {
       yield draw('Return “bab”. If several of this length were free, the first one in the dictionary would count.', 'bab', {}, 'good')
     },
   },
-  cases: [
-    { name: 'A log of one letter', in: { text: 'a', kinds: 2 } },
-    { name: 'The first letter never came', in: { text: 'bbb', kinds: 2 } },
-    { name: 'The last piece fills the last box', in: { text: 'aabba', kinds: 2 } },
-    { name: 'The first piece stands there only once', in: { text: 'baabb', kinds: 2 } },
-    { name: 'All texts of three letters', in: { text: 'aaababbbaa', kinds: 2 } },
-    { name: 'Only the last text is missing', in: { text: 'aaababbaa', kinds: 2 } },
-    { name: 'Seven of nine pairs', in: { text: 'abcacbaab', kinds: 3 } },
-    { name: 'All pairs of three letters', in: { text: 'aabacbbcca', kinds: 3 } },
-    { name: 'Only z is missing', in: { text: 'thequickbrownfoxjumpsoverthelayydog', kinds: 26 } },
-    { name: 'All 26 letters', in: { text: 'zyxwvutsrqponmlkjihgfedcba', kinds: 26 } },
+  hidden: [
+    { name: 'A log of one letter', in: { text: 'a', kinds: 2 }, breaks: 'Code that builds texts only from letters that stand in the log.', catches: ['Builds texts only from letters that stand in the log', 'Takes the first missing text of the dictionary, not the shortest'] },
+    { name: 'The first letter never came', in: { text: 'bbb', kinds: 2 }, breaks: 'Code that goes at once to the length where the count proves a gap.', catches: ['Builds texts only from letters that stand in the log', 'Goes at once to the length where the count proves a gap'] },
+    { name: 'The last piece fills the last box', in: { text: 'aabba', kinds: 2 }, breaks: 'Code that cuts the log into blocks instead of beginning at every place.', catches: ['Cuts the log into blocks instead of beginning at every place'] },
+    { name: 'The first piece stands there only once', in: { text: 'baabb', kinds: 2 }, breaks: 'Code that cuts the log into blocks instead of beginning at every place.', catches: ['Cuts the log into blocks instead of beginning at every place'] },
+    { name: 'All texts of three letters', in: { text: 'aaababbbaa', kinds: 2 }, breaks: 'Code that cuts the log into blocks instead of beginning at every place.', catches: ['Cuts the log into blocks instead of beginning at every place'] },
+    { name: 'Only the last text is missing', in: { text: 'aaababbaa', kinds: 2 }, breaks: 'Code that takes the first missing text of the dictionary, not the shortest.', catches: ['Takes the first missing text of the dictionary, not the shortest', 'Cuts the log into blocks instead of beginning at every place'] },
+    { name: 'Seven of nine pairs', in: { text: 'abcacbaab', kinds: 3 }, breaks: 'Code that takes the first missing text of the dictionary, not the shortest.', catches: ['Takes the first missing text of the dictionary, not the shortest', 'Cuts the log into blocks instead of beginning at every place'] },
+    { name: 'All pairs of three letters', in: { text: 'aabacbbcca', kinds: 3 }, breaks: 'Code that cuts the log into blocks instead of beginning at every place.', catches: ['Cuts the log into blocks instead of beginning at every place'] },
+    { name: 'Only z is missing', in: { text: 'thequickbrownfoxjumpsoverthelayydog', kinds: 26 }, breaks: 'Code that builds texts only from letters that stand in the log, or that goes at once to the length where the count proves a gap.', catches: ['Builds texts only from letters that stand in the log', 'Takes the first missing text of the dictionary, not the shortest', 'Goes at once to the length where the count proves a gap'] },
+    { name: 'All 26 letters', in: { text: 'zyxwvutsrqponmlkjihgfedcba', kinds: 26 }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that goes at once to the length where the count proves a gap.', catches: ['Takes the first missing text of the dictionary, not the shortest', 'Goes at once to the length where the count proves a gap', 'Cuts the log into blocks instead of beginning at every place'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Look for one text after the other” runs out of time here in some languages.', catches: ['text-by-text: cpp', 'Cuts the log into blocks instead of beginning at every place'], near: ['text-by-text: js, python'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(1, 9)) {
     const kinds = n > 9 ? r.pick([2, 3, 4, 26]) : r.pick([2, 2, 3])
     return { text: r.word(n, LETTERS.slice(0, kinds)), kinds }

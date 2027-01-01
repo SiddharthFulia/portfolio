@@ -82,19 +82,20 @@ export default {
       yield draw('“tea” ends once more at 5. Asked for are the pairs of numbers, in any order.', 4, { good: [3, 4, 5] }, 0)
     },
   },
-  cases: [
-    { name: 'One letter, found', in: { text: 'k', words: ['k'] } },
-    { name: 'No word occurs', in: { text: 'melon', words: ['nut', 'lime'] } },
-    { name: 'The word is longer than the text', in: { text: 'pea', words: ['peanut'] } },
-    { name: 'A word inside an unfinished one', in: { text: 'abce', words: ['abcd', 'bc'] } },
-    { name: 'Hidden behind two ways back', in: { text: 'xabc', words: ['abcd', 'bcx', 'c'] } },
-    { name: 'Several steps back for one letter', in: { text: 'aaaaab', words: ['aaaac', 'ab', 'b'] } },
-    { name: 'A word at the end of a long one', in: { text: 'aaaab', words: ['aaaab', 'ab'] } },
-    { name: 'One word begins with the other', in: { text: 'carpet', words: ['car', 'carpet', 'pet'] } },
-    { name: 'Again right after the end', in: { text: 'nanana', words: ['na', 'nana', 'an'] } },
-    { name: 'Words with 20 letters', in: { text: 'incomprehensibilitiesdeinstitutionalized', words: ['incomprehensibilitie', 'incomprehensibleness', 'institutional', 'on'] } },
+  hidden: [
+    { name: 'One letter, found', in: { text: 'k', words: ['k'] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'No word occurs', in: { text: 'melon', words: ['nut', 'lime'] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'The word is longer than the text', in: { text: 'pea', words: ['peanut'] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'A word inside an unfinished one', in: { text: 'abce', words: ['abcd', 'bc'] }, breaks: 'Code that gives the place where a word begins.', catches: ['Gives the place where a word begins'] },
+    { name: 'Hidden behind two ways back', in: { text: 'xabc', words: ['abcd', 'bcx', 'c'] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Several steps back for one letter', in: { text: 'aaaaab', words: ['aaaac', 'ab', 'b'] }, breaks: 'Code that notes only the longest word that ends at a place.', catches: ['Notes only the longest word that ends at a place', 'Gives the place where a word begins'] },
+    { name: 'A word at the end of a long one', in: { text: 'aaaab', words: ['aaaab', 'ab'] }, breaks: 'Code that notes only the longest word that ends at a place, or that gives the place where a word begins.', catches: ['Notes only the longest word that ends at a place', 'Gives the place where a word begins'] },
+    { name: 'One word begins with the other', in: { text: 'carpet', words: ['car', 'carpet', 'pet'] }, breaks: 'Code that notes only the longest word that ends at a place, or that gives the place where a word begins.', catches: ['Notes only the longest word that ends at a place', 'Gives the place where a word begins'] },
+    { name: 'Again right after the end', in: { text: 'nanana', words: ['na', 'nana', 'an'] }, breaks: 'Code that goes on behind a hit and misses overlaps.', catches: ['Notes only the longest word that ends at a place', 'Goes back to the root whenever a letter does not fit', 'Gives the place where a word begins', 'Goes on behind a hit and misses overlaps'] },
+    { name: 'Words with 20 letters', in: { text: 'incomprehensibilitiesdeinstitutionalized', words: ['incomprehensibilitie', 'incomprehensibleness', 'institutional', 'on'] }, breaks: 'Code that gives the place where a word begins.', catches: ['Gives the place where a word begins'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that goes back to the root whenever a letter does not fit.', catches: ['Goes back to the root whenever a letter does not fit', 'Gives the place where a word begins'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that goes back to the root whenever a letter does not fit, or that notes only the longest word that ends at a place.', catches: ['Notes only the longest word that ends at a place', 'Goes back to the root whenever a letter does not fit', 'Gives the place where a word begins'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(2, 9)) {
     const big = n > 9, letters = big ? 'abcd' : r.pick(['ab', 'abc']), text = r.word(n, letters)
     const word = () => { const long = big ? r.int(8, 20) : r.int(1, Math.min(4, n)); if (!r.chance(0.6)) return r.word(long, letters); const at = r.int(0, n - long); return text.slice(at, at + long) }

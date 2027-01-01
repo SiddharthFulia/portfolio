@@ -74,19 +74,20 @@ export default {
       yield draw('Two colours and 4 stripes make 16 ribbons, and 4 of them show the mark. Asked for is the number of all others: 12.', 'rrrr', { good: [0, 1, 2, 3] }, 0)
     },
   },
-  cases: [
-    { name: 'One stripe, one ribbon left', in: { stripes: 1, colours: 'rb', mark: 'r' } },
-    { name: 'A single stripe is the mark', in: { stripes: 4, colours: 'rbg', mark: 'b' } },
-    { name: 'Only one colour', in: { stripes: 5, colours: 'r', mark: 'rr' } },
-    { name: 'One colour, mark longer than the ribbon', in: { stripes: 3, colours: 'r', mark: 'rrrr' } },
-    { name: 'The mark is the whole ribbon', in: { stripes: 4, colours: 'rb', mark: 'rrbb' } },
-    { name: 'A mark with 20 stripes', in: { stripes: 5, colours: 'rb', mark: 'rbrbrbrbrbrbrbrbrbrb' } },
-    { name: 'The mark overlaps itself', in: { stripes: 6, colours: 'rb', mark: 'rbrb' } },
-    { name: 'A wrong stripe that still helps', in: { stripes: 6, colours: 'rb', mark: 'rrbr' } },
-    { name: 'All 26 colours', in: { stripes: 2, colours: 'abcdefghijklmnopqrstuvwxyz', mark: 'zz' } },
-    { name: 'More than five digits', in: { stripes: 17, colours: 'rb', mark: 'rbrrbrrbr' } },
+  hidden: [
+    { name: 'One stripe, one ribbon left', in: { stripes: 1, colours: 'rb', mark: 'r' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'A single stripe is the mark', in: { stripes: 4, colours: 'rbg', mark: 'b' }, breaks: 'Code that subtracts each place of the mark, also when it is there twice.', catches: ['Subtracts each place of the mark, also when it is there twice', 'Forbids the mark only at the end of the ribbon'] },
+    { name: 'Only one colour', in: { stripes: 5, colours: 'r', mark: 'rr' }, breaks: 'Code that subtracts each place of the mark, also when it is there twice.', catches: ['Subtracts each place of the mark, also when it is there twice'] },
+    { name: 'One colour, mark longer than the ribbon', in: { stripes: 3, colours: 'r', mark: 'rrrr' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'The mark is the whole ribbon', in: { stripes: 4, colours: 'rb', mark: 'rrbb' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A mark with 20 stripes', in: { stripes: 5, colours: 'rb', mark: 'rbrbrbrbrbrbrbrbrbrb' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'The mark overlaps itself', in: { stripes: 6, colours: 'rb', mark: 'rbrb' }, breaks: 'Code that goes back to 0 after every stripe that does not fit.', catches: ['Subtracts each place of the mark, also when it is there twice', 'Goes back to 0 after every stripe that does not fit', 'Forbids the mark only at the end of the ribbon'] },
+    { name: 'A wrong stripe that still helps', in: { stripes: 6, colours: 'rb', mark: 'rrbr' }, breaks: 'Code that forbids the mark only at the end of the ribbon.', catches: ['Goes back to 0 after every stripe that does not fit', 'Forbids the mark only at the end of the ribbon'] },
+    { name: 'All 26 colours', in: { stripes: 2, colours: 'abcdefghijklmnopqrstuvwxyz', mark: 'zz' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'More than five digits', in: { stripes: 17, colours: 'rb', mark: 'rbrrbrrbr' }, breaks: 'Code that gives the whole number and not its last five digits.', catches: ['Subtracts each place of the mark, also when it is there twice', 'Goes back to 0 after every stripe that does not fit', 'Forbids the mark only at the end of the ribbon', 'Gives the whole number and not its last five digits'] },
+    { name: 'Random, size 5,000', size: 5000, make: 'random', breaks: 'Ways that are right but too slow. “Weave every ribbon and look at it” runs out of time here.', catches: ['weave-them-all', 'Subtracts each place of the mark, also when it is there twice', 'Goes back to 0 after every stripe that does not fit', 'Forbids the mark only at the end of the ribbon', 'Gives the whole number and not its last five digits'] },
+    { name: 'Hardest, size 5,000', size: 5000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Weave every ribbon and look at it” runs out of time here.', catches: ['weave-them-all', 'Subtracts each place of the mark, also when it is there twice', 'Forbids the mark only at the end of the ribbon'] },
   ],
-  large: [300, 5000],
   random(r, n = r.int(1, 6)) {
     const big = n > 6, a = big ? r.int(2, 4) : r.int(1, 3), colours = r.shuffle([...'rbgy']).slice(0, a).join('')
     const long = big ? r.int(2, [0, 0, 9, 6, 4][a]) : r.int(1, 4), piece = r.word(r.int(1, long), colours)

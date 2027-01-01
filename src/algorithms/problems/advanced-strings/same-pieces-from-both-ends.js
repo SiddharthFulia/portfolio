@@ -48,18 +48,19 @@ export default {
       yield { say: 'More than five pieces are not possible. Return 5.', text: { cells: text, tone: { good: range(0, n) } }, piece: { cells: numbers([2, 4]) } }
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'q' } },
-    { name: 'Nothing fits', in: { text: 'garden' } },
-    { name: 'All letters equal, odd', in: { text: 'eeeee' } },
-    { name: 'All letters equal, even', in: { text: 'zzzzzz' } },
-    { name: 'The same backwards', in: { text: 'level' } },
-    { name: 'A longer pair can be cut into three', in: { text: 'onionsonion' } },
-    { name: 'The two pieces would overlap', in: { text: 'ababa' } },
-    { name: 'Only the first and last letter agree', in: { text: 'stress' } },
-    { name: 'Pieces of several lengths', in: { text: 'thedogandacatadogandthe' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'q' }, breaks: 'Code that counts the piece in the middle as a pair.', catches: ['Counts the piece in the middle as a pair'] },
+    { name: 'Nothing fits', in: { text: 'garden' }, breaks: 'Code that counts the piece in the middle as a pair.', catches: ['Counts the piece in the middle as a pair'] },
+    { name: 'All letters equal, odd', in: { text: 'eeeee' }, breaks: 'Code that takes the longest pair first.', catches: ['Takes the longest pair first', 'Forgets the piece in the middle', 'Counts the piece in the middle as a pair'] },
+    { name: 'All letters equal, even', in: { text: 'zzzzzz' }, breaks: 'Code that takes the longest pair first.', catches: ['Takes the longest pair first'] },
+    { name: 'The same backwards', in: { text: 'level' }, breaks: 'Code that forgets the piece in the middle.', catches: ['Forgets the piece in the middle', 'Counts the piece in the middle as a pair'] },
+    { name: 'A longer pair can be cut into three', in: { text: 'onionsonion' }, breaks: 'Code that reads the piece at the end backwards.', catches: ['Takes the longest pair first', 'Forgets the piece in the middle', 'Reads the piece at the end backwards', 'Counts the piece in the middle as a pair'] },
+    { name: 'The two pieces would overlap', in: { text: 'ababa' }, breaks: 'Code that forgets the piece in the middle, or that counts the piece in the middle as a pair.', catches: ['Forgets the piece in the middle', 'Counts the piece in the middle as a pair'] },
+    { name: 'Only the first and last letter agree', in: { text: 'stress' }, breaks: 'Code that forgets the piece in the middle, or that counts the piece in the middle as a pair.', catches: ['Forgets the piece in the middle', 'Counts the piece in the middle as a pair'] },
+    { name: 'Pieces of several lengths', in: { text: 'thedogandacatadogandthe' }, breaks: 'Code that reads the piece at the end backwards, or that takes the longest pair first.', catches: ['Takes the longest pair first', 'Forgets the piece in the middle', 'Reads the piece at the end backwards', 'Counts the piece in the middle as a pair'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Try every pair, from the middle outwards” runs out of time here.', catches: ['try-every-pair', 'Takes the longest pair first', 'Forgets the piece in the middle', 'Reads the piece at the end backwards', 'Counts the piece in the middle as a pair'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every pair, from the middle outwards” runs out of time here.', catches: ['try-every-pair', 'Counts the piece in the middle as a pair'] },
   ],
-  large: [200, 50000],
   random(r, n = r.int(1, 9)) {
     const small = n <= 20, letters = small ? 'ab' : r.pick(['ab', 'abc', 'abcdefgh']), pieces = []
     let used = 0

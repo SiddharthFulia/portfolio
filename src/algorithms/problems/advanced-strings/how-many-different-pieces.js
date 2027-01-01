@@ -59,18 +59,19 @@ export default {
       yield { say: 'Single letters and the whole text count as well. Asked for is only the number: 21.', text: { cells: text, tone: { good: range(0, 7) } }, box: { cells: ['rba', 'bar', 'a', 'b', 'r', 'barbara', '15 more'], tone: { good: ['a', 'b', 'r', 'barbara'] } } }
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'q' } },
-    { name: 'Two equal letters', in: { text: 'oo' } },
-    { name: 'All letters different', in: { text: 'mirage' } },
-    { name: 'A word twice', in: { text: 'cancan' } },
-    { name: 'Two letters in turn', in: { text: 'hahaha' } },
-    { name: 'The same piece far apart', in: { text: 'plumxyzplum' } },
-    { name: 'A piece three times', in: { text: 'tatatar' } },
-    { name: 'The first line is shared by all others', in: { text: 'eeeeee' } },
-    { name: 'All pieces twice but the longest', in: { text: 'abcabdabcabe' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'q' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two equal letters', in: { text: 'oo' }, breaks: 'Code that counts only pieces that stand at a single place.', catches: ['Counts a piece at every place where it stands', 'Counts only pieces that stand at a single place'] },
+    { name: 'All letters different', in: { text: 'mirage' }, breaks: 'Code that allows letters to be left out in between.', catches: ['Allows letters to be left out in between'] },
+    { name: 'A word twice', in: { text: 'cancan' }, breaks: 'Code that compares each ending only with the one a letter shorter.', catches: ['Counts a piece at every place where it stands', 'Compares each ending only with the one a letter shorter', 'Counts only pieces that stand at a single place', 'Allows letters to be left out in between'] },
+    { name: 'Two letters in turn', in: { text: 'hahaha' }, breaks: 'Code that counts a piece at every place where it stands.', catches: ['Counts a piece at every place where it stands', 'Compares each ending only with the one a letter shorter', 'Counts only pieces that stand at a single place', 'Allows letters to be left out in between'] },
+    { name: 'The same piece far apart', in: { text: 'plumxyzplum' }, breaks: 'Code that compares each ending only with the one a letter shorter, or that allows letters to be left out in between.', catches: ['Counts a piece at every place where it stands', 'Compares each ending only with the one a letter shorter', 'Counts only pieces that stand at a single place', 'Allows letters to be left out in between'] },
+    { name: 'A piece three times', in: { text: 'tatatar' }, breaks: 'Code that counts only pieces that stand at a single place, or that counts a piece at every place where it stands.', catches: ['Counts a piece at every place where it stands', 'Compares each ending only with the one a letter shorter', 'Counts only pieces that stand at a single place', 'Allows letters to be left out in between'] },
+    { name: 'The first line is shared by all others', in: { text: 'eeeeee' }, breaks: 'Code that counts only pieces that stand at a single place, or that counts a piece at every place where it stands.', catches: ['Counts a piece at every place where it stands', 'Counts only pieces that stand at a single place'] },
+    { name: 'All pieces twice but the longest', in: { text: 'abcabdabcabe' }, breaks: 'Code that compares each ending only with the one a letter shorter, or that allows letters to be left out in between.', catches: ['Counts a piece at every place where it stands', 'Compares each ending only with the one a letter shorter', 'Counts only pieces that stand at a single place', 'Allows letters to be left out in between'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Ways that are right but too slow. “Collect the pieces of each length in a set” and “Which beginnings does each ending bring” run out of time here in some languages.', catches: ['length-by-length', 'new-beginnings: python', 'Counts a piece at every place where it stands', 'Compares each ending only with the one a letter shorter', 'Allows letters to be left out in between'], near: ['new-beginnings: js'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: '“Collect the pieces of each length in a set” and “Which beginnings does each ending bring” run out of time here in some languages.', catches: ['length-by-length', 'new-beginnings: python', 'Counts a piece at every place where it stands'], near: ['new-beginnings: js'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(1, 7)) {
     const piece = r.word(r.int(1, n > 20 ? 200 : 3), n > 20 ? 'abcde' : 'abc')
     let text = ''

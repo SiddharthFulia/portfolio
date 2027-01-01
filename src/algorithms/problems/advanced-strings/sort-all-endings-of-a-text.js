@@ -55,18 +55,19 @@ export default {
       yield { say: 'Asked for are not the endings but the places where they start, in this order: 5, 1, 3, 0, 2, 4.', text: { cells: text, tone: {} }, sorted: grid(order, {}) }
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'q' } },
-    { name: 'Two letters in order', in: { text: 'no' } },
-    { name: 'All letters equal', in: { text: 'aaaaaaa' } },
-    { name: 'All letters different, falling', in: { text: 'zigfed' } },
-    { name: 'A piece again and again', in: { text: 'abababa' } },
-    { name: 'The first two letters are not enough', in: { text: 'tatatar' } },
-    { name: 'Equal for five letters', in: { text: 'seasideseasick' } },
-    { name: 'The longest one comes first', in: { text: 'aaaab' } },
-    { name: 'The last letter is the smallest', in: { text: 'bbbba' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'q' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two letters in order', in: { text: 'no' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'All letters equal', in: { text: 'aaaaaaa' }, breaks: 'Code that goes on reading at the start when the text is over.', catches: ['Puts the longer ending first when one begins with the other', 'Compares only the first two letters', 'Goes on reading at the start when the text is over'] },
+    { name: 'All letters different, falling', in: { text: 'zigfed' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A piece again and again', in: { text: 'abababa' }, breaks: 'Code that returns the rank of each place instead of the order.', catches: ['Puts the longer ending first when one begins with the other', 'Compares only the first two letters', 'Returns the rank of each place instead of the order'] },
+    { name: 'The first two letters are not enough', in: { text: 'tatatar' }, breaks: 'Code that compares only the first two letters.', catches: ['Compares only the first two letters', 'Returns the rank of each place instead of the order'] },
+    { name: 'Equal for five letters', in: { text: 'seasideseasick' }, breaks: 'Code that returns the rank of each place instead of the order, or that compares only the first two letters.', catches: ['Compares only the first two letters', 'Returns the rank of each place instead of the order'] },
+    { name: 'The longest one comes first', in: { text: 'aaaab' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The last letter is the smallest', in: { text: 'bbbba' }, breaks: 'Code that compares only the first two letters.', catches: ['Compares only the first two letters'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that puts the longer ending first when one begins with the other.', catches: ['Puts the longer ending first when one begins with the other', 'Compares only the first two letters', 'Returns the rank of each place instead of the order'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Sort by comparing letter by letter” runs out of time here in some languages.', catches: ['compare-the-endings: python, cpp', 'Puts the longer ending first when one begins with the other', 'Compares only the first two letters', 'Goes on reading at the start when the text is over'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(1, 7)) {
     const piece = r.word(r.int(1, n > 20 ? 30 : 3), n > 20 ? 'abcd' : 'abc')
     let text = ''

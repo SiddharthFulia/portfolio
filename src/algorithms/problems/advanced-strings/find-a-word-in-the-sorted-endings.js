@@ -87,18 +87,19 @@ export default {
       yield draw('Return the counts in the order of the words: 2, 3, 0.', {}, [2, 3, 0])
     },
   },
-  cases: [
-    { name: 'One letter', in: withOrder('q', ['q', 'p', 'r', 'qq']) },
-    { name: 'The word is the whole text', in: withOrder('violet', ['violet', 'violets', 'let']) },
-    { name: 'All letters equal', in: withOrder('aaaaaaaa', ['a', 'aaa', 'aaaaaaaa', 'aaaaaaaaa']) },
-    { name: 'Before the first line, behind the last', in: withOrder('kimono', ['a', 'z', 'oo', 'in']) },
-    { name: 'The block goes down to the last line', in: withOrder('zigzag', ['z', 'zig', 'zag', 'g']) },
-    { name: 'The block starts at the first line', in: withOrder('abacab', ['a', 'ab', 'aba']) },
-    { name: 'The text is over too early', in: withOrder('catcat', ['catcatc', 'tcat', 'atc', 'cats']) },
-    { name: 'A word twice as long as the text', in: withOrder('no', ['nono', 'on', 'o']) },
-    { name: 'A single word', in: { text: 'banana', order: [5, 3, 1, 0, 4, 2], words: ['ana'] } },
+  hidden: [
+    { name: 'One letter', in: withOrder('q', ['q', 'p', 'r', 'qq']), breaks: 'Code that takes a line that is over too early for a hit.', catches: ['Takes a line that is over too early for a hit'] },
+    { name: 'The word is the whole text', in: withOrder('violet', ['violet', 'violets', 'let']), breaks: 'Code that takes a line that is over too early for a hit.', catches: ['Takes a line that is over too early for a hit'] },
+    { name: 'All letters equal', in: withOrder('aaaaaaaa', ['a', 'aaa', 'aaaaaaaa', 'aaaaaaaaa']), breaks: 'Code that goes on behind a hit, so overlapping places are lost.', catches: ['Goes on behind a hit, so overlapping places are lost', 'Compares whole lines with the word, not their heads', 'Hits some line of the block and counts only downwards from it', 'Takes a line that is over too early for a hit'] },
+    { name: 'Before the first line, behind the last', in: withOrder('kimono', ['a', 'z', 'oo', 'in']), breaks: 'Code that takes a line that is over too early for a hit.', catches: ['Takes a line that is over too early for a hit'] },
+    { name: 'The block goes down to the last line', in: withOrder('zigzag', ['z', 'zig', 'zag', 'g']), breaks: 'Code that hits some line of the block and counts only downwards from it.', catches: ['Compares whole lines with the word, not their heads', 'Hits some line of the block and counts only downwards from it'] },
+    { name: 'The block starts at the first line', in: withOrder('abacab', ['a', 'ab', 'aba']), breaks: 'Code that compares whole lines with the word, not their heads.', catches: ['Compares whole lines with the word, not their heads', 'Hits some line of the block and counts only downwards from it', 'Takes a line that is over too early for a hit'] },
+    { name: 'The text is over too early', in: withOrder('catcat', ['catcatc', 'tcat', 'atc', 'cats']), breaks: 'Code that compares whole lines with the word, not their heads.', catches: ['Compares whole lines with the word, not their heads', 'Takes a line that is over too early for a hit'] },
+    { name: 'A word twice as long as the text', in: withOrder('no', ['nono', 'on', 'o']), breaks: 'Code that takes a line that is over too early for a hit.', catches: ['Takes a line that is over too early for a hit'] },
+    { name: 'A single word', in: { text: 'banana', order: [5, 3, 1, 0, 4, 2], words: ['ana'] }, breaks: 'Code that only counts places where the word does not overlap with itself: that would be 1 and not 2.', catches: ['Goes on behind a hit, so overlapping places are lost', 'Compares whole lines with the word, not their heads', 'Hits some line of the block and counts only downwards from it', 'Takes a line that is over too early for a hit'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that goes on behind a hit, so overlapping places are lost.', catches: ['Goes on behind a hit, so overlapping places are lost', 'Compares whole lines with the word, not their heads', 'Hits some line of the block and counts only downwards from it', 'Takes a line that is over too early for a hit'], near: ['every-place: python'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every word at every place” runs out of time here in some languages.', catches: ['every-place: js, python', 'Goes on behind a hit, so overlapping places are lost', 'Compares whole lines with the word, not their heads', 'Hits some line of the block and counts only downwards from it'], near: ['every-place: java, cpp'] },
   ],
-  large: [1000, 50000],
   random(r, n) {
     const big = n > 20, length = n ?? r.int(1, 8)
     const piece = r.word(r.int(1, big ? 40 : 4), big ? 'abc' : 'ab')

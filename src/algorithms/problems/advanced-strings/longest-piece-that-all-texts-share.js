@@ -59,18 +59,19 @@ export default {
       yield { say: 'So the answer is the piece “ea”. Of equally long ones it would be the first in the dictionary.', texts: written(texts, { good: [[0, 1], [0, 2], [1, 0], [1, 1], [2, 1], [2, 2]] }) }
     },
   },
-  cases: [
-    { name: 'One letter each, equal', in: { texts: ['o', 'o'] } },
-    { name: 'One text begins the other', in: { texts: ['aa', 'aab'] } },
-    { name: 'Four letters, four answers', in: { texts: ['poem', 'mope'] } },
-    { name: 'Several of the same length', in: { texts: ['cat', 'tac', 'act'] } },
-    { name: 'Only across the border of two texts', in: { texts: ['ab', 'cbc'] } },
-    { name: 'Another piece across the border', in: { texts: ['son', 'dandy'] } },
-    { name: 'The last text is the shortest', in: { texts: ['seasideroad', 'roadseaside', 'roadmap', 'broad'] } },
-    { name: 'The first two share something longer', in: { texts: ['flowersun', 'sunflower', 'sunny', 'thesun'] } },
-    { name: 'Ten texts', in: { texts: ['rainbow', 'train', 'drain', 'brain', 'grains', 'rain', 'raincoat', 'rainy', 'sprain', 'terrain'] } },
+  hidden: [
+    { name: 'One letter each, equal', in: { texts: ['o', 'o'] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'One text begins the other', in: { texts: ['aa', 'aab'] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Four letters, four answers', in: { texts: ['poem', 'mope'] }, breaks: 'Code that returns the first one of the first text when several pieces are equally long.', catches: ['Of equally long pieces returns the first one of the first text'] },
+    { name: 'Several of the same length', in: { texts: ['cat', 'tac', 'act'] }, breaks: 'Code that returns the first one of the first text when several pieces are equally long.', catches: ['Of equally long pieces returns the first one of the first text'] },
+    { name: 'Only across the border of two texts', in: { texts: ['ab', 'cbc'] }, breaks: 'Code that lets a piece run on into the next text.', catches: ['Lets a piece run on into the next text'] },
+    { name: 'Another piece across the border', in: { texts: ['son', 'dandy'] }, breaks: 'Code that counts lines that begin alike, not the texts they come from.', catches: ['Counts lines that begin alike, not the texts they come from', 'Lets a piece run on into the next text'] },
+    { name: 'The last text is the shortest', in: { texts: ['seasideroad', 'roadseaside', 'roadmap', 'broad'] }, breaks: 'Code that shares the first two, then the result with the third.', catches: ['Shares the first two, then the result with the third'] },
+    { name: 'The first two share something longer', in: { texts: ['flowersun', 'sunflower', 'sunny', 'thesun'] }, breaks: 'Code that shares the first two, then the result with the third.', catches: ['Shares the first two, then the result with the third'] },
+    { name: 'Ten texts', in: { texts: ['rainbow', 'train', 'drain', 'brain', 'grains', 'rain', 'raincoat', 'rainy', 'sprain', 'terrain'] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Ways that are right but too slow. “Try the pieces of the first text, longest first” runs out of time here.', catches: ['try-pieces'], near: ['how-far-in-each-text: python'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: '“Try the pieces of the first text, longest first” and “How far can each place be followed in each text” run out of time here in some languages.', catches: ['try-pieces', 'how-far-in-each-text: python', 'Counts lines that begin alike, not the texts they come from'] },
   ],
-  large: [1000, 20000],
   random(r, n) {
     if (!n) return { texts: r.list(r.int(2, 3), () => r.word(r.int(1, 4), r.pick(['ab', 'abc', 'abc']))) }
     const k = Math.min(r.int(3, 4), n), size = Math.floor(n / k), piece = r.word(Math.max(1, size >> 3), 'abc')

@@ -57,17 +57,18 @@ export default {
       yield draw('Return the slips in their order: 0h, 0a, 1a, 3h, 2h, 2. The other side can read the whole text.', 6, { kept: range(0, 10) }, {}, 'kept')
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'q' } },
-    { name: 'Two equal letters', in: { text: 'oo' } },
-    { name: 'The last piece is a long word', in: { text: 'aabaab' } },
-    { name: 'Nothing is left at the end', in: { text: 'abababa' } },
-    { name: 'A word of the list inside of the text', in: { text: 'abcbcabcab' } },
-    { name: 'Numbers with two digits', in: { text: 'abcdefghijklmjjakakb' } },
-    { name: 'A refrain', in: { text: 'tralalatralalatralala' } },
-    { name: 'All letters equal', in: { text: 'mmmmmmmmmmmmmmmmmmmmmmmm' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'q' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two equal letters', in: { text: 'oo' }, breaks: 'Code that loses the last piece when no letter follows it.', catches: ['Loses the last piece when no letter follows it', 'Numbers the words from 0, so 0 means two things'] },
+    { name: 'The last piece is a long word', in: { text: 'aabaab' }, breaks: 'Code that puts only the new letter on the list, not the word with it.', catches: ['Numbers the words from 0, so 0 means two things', 'Puts only the new letter on the list, not the word with it'] },
+    { name: 'Nothing is left at the end', in: { text: 'abababa' }, breaks: 'Code that takes the first word of the list that fits, not the longest.', catches: ['Takes the first word of the list that fits, not the longest', 'Numbers the words from 0, so 0 means two things', 'Puts only the new letter on the list, not the word with it'] },
+    { name: 'A word of the list inside of the text', in: { text: 'abcbcabcab' }, breaks: 'Code that numbers the words from 0, so 0 means two things.', catches: ['Loses the last piece when no letter follows it', 'Numbers the words from 0, so 0 means two things'] },
+    { name: 'Numbers with two digits', in: { text: 'abcdefghijklmjjakakb' }, breaks: 'Code that takes the first word of the list that fits, not the longest.', catches: ['Takes the first word of the list that fits, not the longest', 'Numbers the words from 0, so 0 means two things', 'Puts only the new letter on the list, not the word with it'] },
+    { name: 'A refrain', in: { text: 'tralalatralalatralala' }, breaks: 'Code that puts only the new letter on the list, not the word with it.', catches: ['Takes the first word of the list that fits, not the longest', 'Numbers the words from 0, so 0 means two things', 'Puts only the new letter on the list, not the word with it'] },
+    { name: 'All letters equal', in: { text: 'mmmmmmmmmmmmmmmmmmmmmmmm' }, breaks: 'Code that loses the last piece when no letter follows it.', catches: ['Takes the first word of the list that fits, not the longest', 'Loses the last piece when no letter follows it', 'Numbers the words from 0, so 0 means two things', 'Puts only the new letter on the list, not the word with it'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that numbers the words from 0, so 0 means two things.', catches: ['Takes the first word of the list that fits, not the longest', 'Loses the last piece when no letter follows it', 'Numbers the words from 0, so 0 means two things', 'Puts only the new letter on the list, not the word with it'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Go through the whole list for each slip” runs out of time here in Python.', catches: ['go-through-the-list: python', 'Takes the first word of the list that fits, not the longest', 'Loses the last piece when no letter follows it', 'Numbers the words from 0, so 0 means two things', 'Puts only the new letter on the list, not the word with it'], near: ['go-through-the-list: js, java, cpp'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(1, 10)) {
     if (n < 11) return { text: r.word(n, r.pick(['ab', 'aab', 'abc'])) }
     const phrase = r.word(r.int(5, 60), 'aeilnrst')

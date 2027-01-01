@@ -59,19 +59,20 @@ export default {
       yield draw('With it the dog looks up one entry for each sound: 1, 2, 3, 4, then 3 again, 4, 5. There it sits up.', 'cwcwcwk', { good: range(2, 7) }, { good: [[0, 0], [1, 1], [2, 0], [3, 1], [4, 0], [4, 2]] })
     },
   },
-  cases: [
-    { name: 'One sound, nothing else', in: { signal: 'c', sounds: 'c' } },
-    { name: 'One sound among others', in: { signal: 'w', sounds: 'cwk' } },
-    { name: 'The same sound again and again', in: { signal: 'cccc', sounds: 'cw' } },
-    { name: 'All sounds different', in: { signal: 'cwk', sounds: 'kwc' } },
-    { name: 'Two beginnings inside each other', in: { signal: 'ccwcck', sounds: 'ckw' } },
-    { name: 'Falling back over two rows', in: { signal: 'cwcwwk', sounds: 'cwk' } },
-    { name: 'The signal is one piece twice', in: { signal: 'cwkcwk', sounds: 'cwk' } },
-    { name: 'A sound the signal does not have', in: { signal: 'kkw', sounds: 'ckwb' } },
-    { name: 'All 26 sounds', in: { signal: 'zebrazoo', sounds: 'abcdefghijklmnopqrstuvwxyz' } },
-    { name: 'A long signal', in: { signal: 'wcwwcwcwwcwwc', sounds: 'cw' } },
+  hidden: [
+    { name: 'One sound, nothing else', in: { signal: 'c', sounds: 'c' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One sound among others', in: { signal: 'w', sounds: 'cwk' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'The same sound again and again', in: { signal: 'cccc', sounds: 'cw' }, breaks: 'Code that begins from nothing after the whole signal.', catches: ['Goes back to 0 after a wrong sound', 'Counts only the new sound itself after a wrong one', 'Begins from nothing after the whole signal'] },
+    { name: 'All sounds different', in: { signal: 'cwk', sounds: 'kwc' }, breaks: 'Code that copies the row directly above.', catches: ['Goes back to 0 after a wrong sound', 'Copies the row directly above'] },
+    { name: 'Two beginnings inside each other', in: { signal: 'ccwcck', sounds: 'ckw' }, breaks: 'Code that counts only the new sound itself after a wrong one.', catches: ['Goes back to 0 after a wrong sound', 'Counts only the new sound itself after a wrong one', 'Copies the row directly above'] },
+    { name: 'Falling back over two rows', in: { signal: 'cwcwwk', sounds: 'cwk' }, breaks: 'Code that goes back to 0 after a wrong sound.', catches: ['Goes back to 0 after a wrong sound', 'Counts only the new sound itself after a wrong one', 'Copies the row directly above'] },
+    { name: 'The signal is one piece twice', in: { signal: 'cwkcwk', sounds: 'cwk' }, breaks: 'Code that begins from nothing after the whole signal, or that copies the row directly above.', catches: ['Goes back to 0 after a wrong sound', 'Counts only the new sound itself after a wrong one', 'Begins from nothing after the whole signal', 'Copies the row directly above'] },
+    { name: 'A sound the signal does not have', in: { signal: 'kkw', sounds: 'ckwb' }, breaks: 'Code that counts only the new sound itself after a wrong one, or that goes back to 0 after a wrong sound.', catches: ['Goes back to 0 after a wrong sound', 'Counts only the new sound itself after a wrong one', 'Copies the row directly above'] },
+    { name: 'All 26 sounds', in: { signal: 'zebrazoo', sounds: 'abcdefghijklmnopqrstuvwxyz' }, breaks: 'Code that copies the row directly above, or that counts only the new sound itself after a wrong one.', catches: ['Goes back to 0 after a wrong sound', 'Counts only the new sound itself after a wrong one', 'Copies the row directly above'] },
+    { name: 'A long signal', in: { signal: 'wcwwcwcwwcwwc', sounds: 'cw' }, breaks: 'Code that begins from nothing after the whole signal, or that goes back to 0 after a wrong sound.', catches: ['Goes back to 0 after a wrong sound', 'Counts only the new sound itself after a wrong one', 'Begins from nothing after the whole signal', 'Copies the row directly above'] },
+    { name: 'Random, size 2,000', size: 2000, make: 'random', breaks: 'Ways that are right but too slow. “Try every length for each entry” runs out of time here in some languages.', catches: ['try-every-length: python, java', 'Goes back to 0 after a wrong sound', 'Counts only the new sound itself after a wrong one', 'Begins from nothing after the whole signal', 'Copies the row directly above'], near: ['try-every-length: js'] },
+    { name: 'Hardest, size 2,000', size: 2000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every length for each entry” runs out of time here in some languages.', catches: ['try-every-length: js', 'Goes back to 0 after a wrong sound', 'Counts only the new sound itself after a wrong one', 'Begins from nothing after the whole signal'] },
   ],
-  large: [200, 2000],
   random(r, n = r.int(1, 6)) {
     const all = [...'abcdefghijklmnopqrstuvwxyz'], sounds = n > 6 ? r.shuffle(all).slice(0, r.pick([2, 3, 26])) : r.shuffle(['c', 'w', 'k', 'b']).slice(0, r.int(1, 4)), used = sounds.slice(0, r.int(1, 3)).join('')
     const piece = r.word(r.int(1, n > 6 ? 30 : 3), used)

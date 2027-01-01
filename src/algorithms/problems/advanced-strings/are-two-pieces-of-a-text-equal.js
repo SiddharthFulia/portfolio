@@ -67,17 +67,18 @@ export default {
       yield draw('[4, 6, 2]: “to” and “to”, so yes. Asked for are the answers in the order of the questions.', 3, { good: [4, 5, 6, 7] })
     },
   },
-  cases: [
-    { name: 'One letter, asked against itself', in: { text: 'k', questions: [[0, 0, 1]] } },
-    { name: 'No question', in: { text: 'melon', questions: [] } },
-    { name: 'Only the last letter differs', in: { text: 'plumsplumb', questions: [[0, 5, 5], [0, 5, 4]] } },
-    { name: 'Only the first letter differs', in: { text: 'hatscats', questions: [[0, 4, 4], [1, 5, 3]] } },
-    { name: 'The same letters in another order', in: { text: 'listensilent', questions: [[0, 6, 6]] } },
-    { name: 'All letters equal', in: { text: 'aaaaaaaa', questions: [[0, 1, 7], [0, 5, 3], [2, 3, 1]] } },
-    { name: 'The second piece stands in front', in: { text: 'papaya', questions: [[2, 0, 2], [3, 1, 3], [5, 1, 1]] } },
-    { name: 'A difference in the middle', in: { text: 'abcdefgabcxefg', questions: [[0, 7, 7], [0, 7, 3], [4, 11, 3]] } },
+  hidden: [
+    { name: 'One letter, asked against itself', in: { text: 'k', questions: [[0, 0, 1]] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'No question', in: { text: 'melon', questions: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'Only the last letter differs', in: { text: 'plumsplumb', questions: [[0, 5, 5], [0, 5, 4]] }, breaks: 'Code that covers only the front of a piece with a known length.', catches: ['Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up', 'Covers only the front of a piece with a known length'] },
+    { name: 'Only the first letter differs', in: { text: 'hatscats', questions: [[0, 4, 4], [1, 5, 3]] }, breaks: 'Code that takes the third number for the place where the piece ends.', catches: ['Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up'] },
+    { name: 'The same letters in another order', in: { text: 'listensilent', questions: [[0, 6, 6]] }, breaks: 'Code that compares only which letters occur, not their order.', catches: ['Compares only which letters occur, not their order'] },
+    { name: 'All letters equal', in: { text: 'aaaaaaaa', questions: [[0, 1, 7], [0, 5, 3], [2, 3, 1]] }, breaks: 'Code that subtracts the beginning without moving it up.', catches: ['Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up'] },
+    { name: 'The second piece stands in front', in: { text: 'papaya', questions: [[2, 0, 2], [3, 1, 3], [5, 1, 1]] }, breaks: 'Code that takes the third number for the place where the piece ends, or that subtracts the beginning without moving it up.', catches: ['Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up'] },
+    { name: 'A difference in the middle', in: { text: 'abcdefgabcxefg', questions: [[0, 7, 7], [0, 7, 3], [4, 11, 3]] }, breaks: 'Code that takes the third number for the place where the piece ends, or that subtracts the beginning without moving it up.', catches: ['Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that compares only which letters occur, not their order.', catches: ['Compares only which letters occur, not their order', 'Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up', 'Covers only the front of a piece with a known length'], near: ['letter-by-letter: python'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare letter by letter” runs out of time here.', catches: ['letter-by-letter', 'Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up', 'Covers only the front of a piece with a known length'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(2, 9)) {
     const big = n > 9, period = r.int(1, big ? 40 : 4), piece = r.word(period, 'abc')
     const letters = [...piece.repeat(Math.ceil(n / period))].slice(0, n)

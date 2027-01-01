@@ -77,20 +77,21 @@ export default {
       yield draw('There are no more. Asked for is the number of places: 3.')
     },
   },
-  cases: [
-    { name: 'One stone', in: { floor: ['a'], picture: ['a'] } },
-    { name: 'One stone of another colour', in: { floor: ['a'], picture: ['b'] } },
-    { name: 'As large as the floor', in: { floor: ['abc', 'def'], picture: ['abc', 'def'] } },
-    { name: 'Higher than the floor', in: { floor: ['ab'], picture: ['ab', 'ab'] } },
-    { name: 'Wider than the floor', in: { floor: ['a', 'a'], picture: ['aa'] } },
-    { name: 'Two equal rows and another one', in: { floor: ['abab', 'abab', 'abba', 'baab'], picture: ['ab', 'ab', 'ba'] } },
-    { name: 'Only in the last corner', in: { floor: ['aaaa', 'aaaa', 'aaab'], picture: ['aa', 'ab'] } },
-    { name: 'The right colours in the wrong order', in: { floor: ['abba', 'baab'], picture: ['ab', 'ab'] } },
-    { name: 'One column of stones', in: { floor: ['a', 'b', 'a', 'b'], picture: ['a', 'b'] } },
-    { name: 'All nine colours', in: { floor: ['abcdefghi', 'bcdefghia'], picture: ['ghi', 'hia'] } },
-    { name: 'Two hits share a stone', in: { floor: ['aaaab'], picture: ['aa'] } },
+  hidden: [
+    { name: 'One stone', in: { floor: ['a'], picture: ['a'] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One stone of another colour', in: { floor: ['a'], picture: ['b'] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'As large as the floor', in: { floor: ['abc', 'def'], picture: ['abc', 'def'] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Higher than the floor', in: { floor: ['ab'], picture: ['ab', 'ab'] }, breaks: 'Code that reads below the last row of the floor. Here the picture has more rows than the floor, so it can be nowhere.' },
+    { name: 'Wider than the floor', in: { floor: ['a', 'a'], picture: ['aa'] }, breaks: 'Code that reads past the right edge of the floor. Here the picture is wider than the floor, so it can be nowhere.' },
+    { name: 'Two equal rows and another one', in: { floor: ['abab', 'abab', 'abba', 'baab'], picture: ['ab', 'ab', 'ba'] }, breaks: 'Code that adds up the colours and forgets their order.', catches: ['Finds the rows, but not at the same column', 'Leaves out the last row and the last column of places', 'Adds up the colours and forgets their order'] },
+    { name: 'Only in the last corner', in: { floor: ['aaaa', 'aaaa', 'aaab'], picture: ['aa', 'ab'] }, breaks: 'Code that leaves out the last row and the last column of places.', catches: ['Finds the rows, but not at the same column', 'Leaves out the last row and the last column of places'] },
+    { name: 'The right colours in the wrong order', in: { floor: ['abba', 'baab'], picture: ['ab', 'ab'] }, breaks: 'Code that finds the rows, but not at the same column.', catches: ['Finds the rows, but not at the same column', 'Adds up the colours and forgets their order'] },
+    { name: 'One column of stones', in: { floor: ['a', 'b', 'a', 'b'], picture: ['a', 'b'] }, breaks: 'Code that leaves out the last row and the last column of places.', catches: ['Leaves out the last row and the last column of places'] },
+    { name: 'All nine colours', in: { floor: ['abcdefghi', 'bcdefghia'], picture: ['ghi', 'hia'] }, breaks: 'Code that leaves out the last row and the last column of places.', catches: ['Leaves out the last row and the last column of places'] },
+    { name: 'Two hits share a stone', in: { floor: ['aaaab'], picture: ['aa'] }, breaks: 'Code that goes on behind the picture after each hit.', catches: ['Goes on behind the picture after each hit'] },
+    { name: 'Random, size 300', size: 300, make: 'random', breaks: 'Code that adds up the colours and forgets their order.', catches: ['Finds the rows, but not at the same column', 'Adds up the colours and forgets their order'] },
+    { name: 'Hardest, size 300', size: 300, make: 'worst', breaks: 'Code that goes on behind the picture after each hit.', catches: ['Goes on behind the picture after each hit', 'Finds the rows, but not at the same column'], near: ['lay-it-everywhere: js'] },
   ],
-  large: [60, 300],
   random(r, n) {
     const high = n ?? r.int(1, 4), wide = n ?? r.int(1, 5), letters = n ? r.pick(['ab', 'abc', 'abcdefghi']) : r.pick(['ab', 'ab', 'abc'])
     // A large floor repeats a small tile, with some wrong stones in it.

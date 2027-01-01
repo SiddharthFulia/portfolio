@@ -47,17 +47,18 @@ export default {
       yield { say: 'Read the last column downwards: “rr$uumm”. The two r, the two u and the two m stand side by side.', turns: grid(order, { good: range(0, n).map((r) => [r, n - 1]) }) }
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'q' } },
-    { name: 'Two letters', in: { text: 'ba' } },
-    { name: 'Falling letters', in: { text: 'zyxw' } },
-    { name: 'Rising letters', in: { text: 'fghij' } },
-    { name: 'One piece three times', in: { text: 'rarara' } },
-    { name: 'Three equal letters come together', in: { text: 'alabama' } },
-    { name: 'The front would go on well', in: { text: 'abaab' } },
-    { name: 'The same words again and again', in: { text: 'shesellsseashellssheshellsseasells' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'q' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two letters', in: { text: 'ba' }, breaks: 'Code that leaves out the turn that begins with the end mark.' },
+    { name: 'Falling letters', in: { text: 'zyxw' }, breaks: 'Code that keeps the turns in the order in which it makes them. Sorted, they stand exactly the other way round.' },
+    { name: 'Rising letters', in: { text: 'fghij' }, breaks: 'Code that sorts the end mark behind the letters. It has to come before all of them.' },
+    { name: 'One piece three times', in: { text: 'rarara' }, breaks: 'Code that sorts the turns of the text without the sign.', catches: ['Sorts the turns of the text without the sign', 'Sorts by the first letter of each turn only', 'Puts the longer one first if one ending begins the other'] },
+    { name: 'Three equal letters come together', in: { text: 'alabama' }, breaks: 'Code that sorts by the first letter of each turn only.', catches: ['Sorts by the first letter of each turn only', 'Puts the longer one first if one ending begins the other'] },
+    { name: 'The front would go on well', in: { text: 'abaab' }, breaks: 'Code that puts the longer one first if one ending begins the other.', catches: ['Sorts the turns of the text without the sign', 'Sorts by the first letter of each turn only', 'Puts the longer one first if one ending begins the other'] },
+    { name: 'The same words again and again', in: { text: 'shesellsseashellssheshellsseasells' }, breaks: 'Code that sorts the turns of the text without the sign, or that sorts by the first letter of each turn only.', catches: ['Sorts the turns of the text without the sign', 'Sorts by the first letter of each turn only', 'Puts the longer one first if one ending begins the other'] },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Code that puts the longer one first if one ending begins the other, or that sorts the turns of the text without the sign.', catches: ['Sorts the turns of the text without the sign', 'Sorts by the first letter of each turn only', 'Puts the longer one first if one ending begins the other'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Code that sorts by the first letter of each turn only, or that puts the longer one first if one ending begins the other.', catches: ['Sorts the turns of the text without the sign', 'Sorts by the first letter of each turn only', 'Puts the longer one first if one ending begins the other'] },
   ],
-  large: [1000, 10000],
   random(r, n = r.int(1, 7)) {
     if (n <= 20) return { text: r.word(n, r.pick(['ab', 'abc', 'abcd'])) }
     const words = r.list(30, () => r.word(r.int(2, 8), 'abcdefgh'))

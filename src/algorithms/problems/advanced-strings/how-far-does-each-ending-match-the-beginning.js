@@ -46,18 +46,19 @@ export default {
       yield { say: 'Asked for is the list with one number for each place.', text: { cells: text, tone: {} }, start: { cells: [] }, number: { cells: [10, 0, 1, 0, 3, 0, 4, 0, 1, 0], tone: { good: range(0, 10) } } }
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'k' } },
-    { name: 'Two equal letters', in: { text: 'ee' } },
-    { name: 'All letters equal', in: { text: 'aaaaaa' } },
-    { name: 'One other letter at the end', in: { text: 'aaaaab' } },
-    { name: 'The old number is too small', in: { text: 'aabaaac' } },
-    { name: 'The old number is too large', in: { text: 'abababa' } },
-    { name: 'Agreement goes on behind a difference', in: { text: 'abcabdabc' } },
-    { name: 'A stretch inside a stretch', in: { text: 'aabxaabxcaabx' } },
-    { name: 'Capital letters and a space', in: { text: 'Go go Go' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'k' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two equal letters', in: { text: 'ee' }, breaks: 'A comparison that runs past the end of the text, because no two letters ever differ.' },
+    { name: 'All letters equal', in: { text: 'aaaaaa' }, breaks: 'Code that trusts the twin beyond the end of the stretch.', catches: ['Trusts the twin beyond the end of the stretch', 'Gives the border of each beginning instead'] },
+    { name: 'One other letter at the end', in: { text: 'aaaaab' }, breaks: 'Code that gives the border of each beginning instead.', catches: ['Trusts the twin beyond the end of the stretch', 'Gives the border of each beginning instead'] },
+    { name: 'The old number is too small', in: { text: 'aabaaac' }, breaks: 'Code that takes over the number of the twin and reads no further.', catches: ['Counts equal letters behind the first difference too', 'Takes over the number of the twin and reads no further', 'Gives the border of each beginning instead'] },
+    { name: 'The old number is too large', in: { text: 'abababa' }, breaks: 'Code that trusts the twin beyond the end of the stretch, or that gives the border of each beginning instead.', catches: ['Trusts the twin beyond the end of the stretch', 'Gives the border of each beginning instead'] },
+    { name: 'Agreement goes on behind a difference', in: { text: 'abcabdabc' }, breaks: 'Code that counts equal letters behind the first difference too.', catches: ['Counts equal letters behind the first difference too', 'Gives the border of each beginning instead'] },
+    { name: 'A stretch inside a stretch', in: { text: 'aabxaabxcaabx' }, breaks: 'Code that counts equal letters behind the first difference too, or that gives the border of each beginning instead.', catches: ['Counts equal letters behind the first difference too', 'Gives the border of each beginning instead'] },
+    { name: 'Capital letters and a space', in: { text: 'Go go Go' }, breaks: 'Code that counts equal letters behind the first difference too, or that gives the border of each beginning instead.', catches: ['Counts equal letters behind the first difference too', 'Gives the border of each beginning instead'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that takes over the number of the twin and reads no further, or that trusts the twin beyond the end of the stretch.', catches: ['Takes over the number of the twin and reads no further', 'Trusts the twin beyond the end of the stretch', 'Gives the border of each beginning instead'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare from every place” runs out of time here in some languages.', catches: ['from-every-place: js, python', 'Trusts the twin beyond the end of the stretch', 'Gives the border of each beginning instead'], near: ['from-every-place: java, cpp'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(1, 10)) {
     const piece = r.word(r.int(1, n > 20 ? 12 : 4), r.pick(['ab', 'abc']))
     let text = ''

@@ -61,19 +61,20 @@ export default {
       yield { say: 'Nothing longer comes twice. Return the piece itself, “nse”.', text: { cells: text, tone: { good: both }, span: bands([2, 5], 3) } }
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'q' } },
-    { name: 'Two equal letters', in: { text: 'oo' } },
-    { name: 'Two pairs side by side', in: { text: 'ccbb' } },
-    { name: 'All letters equal', in: { text: 'aaaaaaaa' } },
-    { name: 'Overlap of a single letter', in: { text: 'entente' } },
-    { name: 'Two equally long, last in the dictionary', in: { text: 'zooxarkarzo' } },
-    { name: 'The longest one stands far back', in: { text: 'papapictureframepicture' } },
-    { name: 'The first of three places counts', in: { text: 'hotdothotxotdots' } },
-    { name: 'A short piece comes most often', in: { text: 'abcadabcaeafag' } },
-    { name: 'Two pairs that cross', in: { text: 'cbdcd' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'q' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two equal letters', in: { text: 'oo' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Two pairs side by side', in: { text: 'ccbb' }, breaks: 'Code that returns the first in the dictionary of several equally long pieces.', catches: ['Of equally long pieces returns the first in the dictionary'] },
+    { name: 'All letters equal', in: { text: 'aaaaaaaa' }, breaks: 'Code that does not let the two places overlap.', catches: ['Does not let the two places overlap', 'Returns the piece that comes most often'] },
+    { name: 'Overlap of a single letter', in: { text: 'entente' }, breaks: 'Code that returns the piece that comes most often.', catches: ['Does not let the two places overlap', 'Returns the piece that comes most often'] },
+    { name: 'Two equally long, last in the dictionary', in: { text: 'zooxarkarzo' }, breaks: 'Code that returns the first in the dictionary of several equally long pieces, or that returns the piece that comes most often.', catches: ['Of equally long pieces returns the first in the dictionary', 'Returns the piece that comes most often'] },
+    { name: 'The longest one stands far back', in: { text: 'papapictureframepicture' }, breaks: 'Code that looks only for the beginning of the text further on.', catches: ['Looks only for the beginning of the text further on', 'Returns the piece that comes most often'] },
+    { name: 'The first of three places counts', in: { text: 'hotdothotxotdots' }, breaks: 'Code that looks only for the beginning of the text further on, or that returns the piece that comes most often.', catches: ['Looks only for the beginning of the text further on', 'Returns the piece that comes most often'] },
+    { name: 'A short piece comes most often', in: { text: 'abcadabcaeafag' }, breaks: 'Code that returns the piece that comes most often.', catches: ['Returns the piece that comes most often'] },
+    { name: 'Two pairs that cross', in: { text: 'cbdcd' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Walk on from every pair of places” runs out of time here.', catches: ['every-pair-of-places', 'Looks only for the beginning of the text further on', 'Returns the piece that comes most often'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Walk on from every pair of places” runs out of time here.', catches: ['every-pair-of-places', 'Returns the piece that comes most often'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(1, 8)) {
     if (n < 20) return { text: r.word(n, r.pick(['ab', 'aabc', 'abcd', 'eilns'])) }
     const text = r.word(n, 'abcdefgh'), size = r.int(n >> 6, n >> 4), a = r.int(0, (n >> 1) - size), b = r.int(n >> 1, n - size)

@@ -56,19 +56,20 @@ export default {
       yield draw('“tt”, “uttu” and “tuttut” are left, they lie inside each other. Asked for is the number of cards: 7.', { good: range(0, 6) }, ['tut', 't', 'u', 'o', 'tt', 'uttu', 'tuttut'], { good: ['tt', 'uttu', 'tuttut'] })
     },
   },
-  cases: [
-    { name: 'One letter', in: { text: 'k' } },
-    { name: 'Two different letters', in: { text: 'no' } },
-    { name: 'Two equal letters', in: { text: 'ee' } },
-    { name: 'Equal letters outside, others inside', in: { text: 'bacaab' } },
-    { name: 'The whole text is a palindrome', in: { text: 'abccba' } },
-    { name: 'The same palindrome far apart', in: { text: 'eveandeve' } },
-    { name: 'Shorter ones at the end are not enough', in: { text: 'aabaabaaab' } },
-    { name: 'Nothing new for a long time', in: { text: 'abcabcabcabcabc' } },
-    { name: 'All letters different', in: { text: 'abcdefghijklmnopqrstuvwxyz' } },
-    { name: 'A step back over several cards', in: { text: 'xaaaaaay' } },
+  hidden: [
+    { name: 'One letter', in: { text: 'k' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two different letters', in: { text: 'no' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Two equal letters', in: { text: 'ee' }, breaks: 'Code that looks only for palindromes with a letter in the middle.', catches: ['Counts a palindrome again at each place where it stands', 'Looks only for palindromes with a letter in the middle'] },
+    { name: 'Equal letters outside, others inside', in: { text: 'bacaab' }, breaks: 'Code that never tries a beginning further left.', catches: ['Counts a palindrome again at each place where it stands', 'Looks only for palindromes with a letter in the middle', 'Never tries a beginning further left', 'Takes only the longest one around each middle'] },
+    { name: 'The whole text is a palindrome', in: { text: 'abccba' }, breaks: 'Code that takes only the longest one around each middle.', catches: ['Counts a palindrome again at each place where it stands', 'Looks only for palindromes with a letter in the middle', 'Never tries a beginning further left', 'Takes only the longest one around each middle'] },
+    { name: 'The same palindrome far apart', in: { text: 'eveandeve' }, breaks: 'Code that counts a palindrome again at each place where it stands.', catches: ['Counts a palindrome again at each place where it stands', 'Never tries a beginning further left', 'Takes only the longest one around each middle'] },
+    { name: 'Shorter ones at the end are not enough', in: { text: 'aabaabaaab' }, breaks: 'Code that never tries a beginning further left, or that takes only the longest one around each middle.', catches: ['Counts a palindrome again at each place where it stands', 'Looks only for palindromes with a letter in the middle', 'Never tries a beginning further left', 'Takes only the longest one around each middle'] },
+    { name: 'Nothing new for a long time', in: { text: 'abcabcabcabcabc' }, breaks: 'Code that counts a palindrome again at each place where it stands.', catches: ['Counts a palindrome again at each place where it stands'] },
+    { name: 'All letters different', in: { text: 'abcdefghijklmnopqrstuvwxyz' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'A step back over several cards', in: { text: 'xaaaaaay' }, breaks: 'Code that looks only for palindromes with a letter in the middle, or that counts a palindrome again at each place where it stands.', catches: ['Counts a palindrome again at each place where it stands', 'Looks only for palindromes with a letter in the middle'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Read every piece from both sides” runs out of time here.', catches: ['read-every-piece', 'Counts a palindrome again at each place where it stands', 'Looks only for palindromes with a letter in the middle', 'Never tries a beginning further left', 'Takes only the longest one around each middle'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: '“Read every piece from both sides” and “Only the longest one at the end can be new” run out of time here.', catches: ['read-every-piece', 'only-the-longest-at-the-end'] },
   ],
-  large: [300, 50000],
   random(r, n = r.int(1, 10)) {
     const letters = r.pick(n > 10 ? ['ab', 'abc', 'abcdefghijklmnopqrstuvwxyz'] : ['ab', 'abc', 'abc', 'abcd'])
     let text = ''

@@ -79,19 +79,20 @@ export default {
       yield { say: 'The first line has nothing above it and gets 0. Return the numbers line by line: 0, 1, 1, 3, 0, 2, 2.', lines: picture(text, order, [0, 1, 1, 3, 0, 2, 2], { good: range(0, 7).map((k) => [k, 7]) }) }
     },
   },
-  cases: [
-    { name: 'One letter', in: withOrder('q') },
-    { name: 'All letters different', in: withOrder('mirage') },
-    { name: 'All letters equal', in: withOrder('aaaaaaaa') },
-    { name: 'Two letters in turn', in: withOrder('nononono') },
-    { name: 'One line comes in between', in: withOrder('ananna') },
-    { name: 'The same word twice', in: withOrder('bonbon') },
-    { name: 'Equal again behind a difference', in: withOrder('pilgrimpalgrim') },
-    { name: 'A long common beginning', in: withOrder('seasideseasick') },
-    { name: 'The whole text is the first line', in: withOrder('aabab') },
-    { name: 'Two lines go on after one letter', in: { text: 'nanaan', order: [3, 4, 1, 5, 2, 0] } },
+  hidden: [
+    { name: 'One letter', in: withOrder('q'), breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'All letters different', in: withOrder('mirage'), breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'All letters equal', in: withOrder('aaaaaaaa'), breaks: 'Code that lists the numbers by place in the text, not by line.', catches: ['Lists the numbers by place in the text, not by line', 'Compares each line with the one below'] },
+    { name: 'Two letters in turn', in: withOrder('nononono'), breaks: 'Code that compares each line with the one below.', catches: ['Lists the numbers by place in the text, not by line', 'Compares each line with the one below'] },
+    { name: 'One line comes in between', in: withOrder('ananna'), breaks: 'Code that takes one letter less as the answer and does not compare on.', catches: ['Lists the numbers by place in the text, not by line', 'Compares each line with the one below', 'Takes one letter less as the answer and does not compare on'] },
+    { name: 'The same word twice', in: withOrder('bonbon'), breaks: 'Code that lists the numbers by place in the text, not by line.', catches: ['Lists the numbers by place in the text, not by line', 'Compares each line with the one below'] },
+    { name: 'Equal again behind a difference', in: withOrder('pilgrimpalgrim'), breaks: 'Code that counts equal letters behind the first difference too.', catches: ['Lists the numbers by place in the text, not by line', 'Compares each line with the one below', 'Counts equal letters behind the first difference too'] },
+    { name: 'A long common beginning', in: withOrder('seasideseasick'), breaks: 'Code that counts equal letters behind the first difference too, or that compares each line with the one below.', catches: ['Lists the numbers by place in the text, not by line', 'Compares each line with the one below', 'Counts equal letters behind the first difference too'] },
+    { name: 'The whole text is the first line', in: withOrder('aabab'), breaks: 'Code that lists the numbers by place in the text, not by line.', catches: ['Lists the numbers by place in the text, not by line', 'Compares each line with the one below'] },
+    { name: 'Two lines go on after one letter', in: { text: 'nanaan', order: [3, 4, 1, 5, 2, 0] }, breaks: 'Code that takes one letter less as the answer and does not compare on, or that compares each line with the one below.', catches: ['Lists the numbers by place in the text, not by line', 'Compares each line with the one below', 'Takes one letter less as the answer and does not compare on'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that takes one letter less as the answer and does not compare on.', catches: ['Lists the numbers by place in the text, not by line', 'Compares each line with the one below', 'Takes one letter less as the answer and does not compare on'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare each line with the one above” runs out of time here in some languages.', catches: ['line-by-line: js, python, java'], near: ['line-by-line: cpp'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(1, 8)) {
     const piece = r.word(r.int(1, n > 20 ? 40 : 4), n > 20 ? 'abcd' : 'ab')
     let text = ''
