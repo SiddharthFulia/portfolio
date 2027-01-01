@@ -66,6 +66,7 @@ export default {
     { name: 'Everybody offers the same', in: { shifts: [[0, 6], [0, 6], [0, 6]], until: 6 } },
     { name: 'More shifts after the end', in: { shifts: [[0, 5], [4, 7], [7, 9], [9, 12]], until: 6 } },
     { name: 'The largest hours', in: { shifts: [[999999, 1000000], [0, 500000], [400000, 999999], [500001, 1000000]], until: 1000000 } },
+    { name: 'The shortest line', in: { shifts: [[0, 1]], until: 1 } },
   ],
   large: [1000, 20000],
   random(r, n = null) {

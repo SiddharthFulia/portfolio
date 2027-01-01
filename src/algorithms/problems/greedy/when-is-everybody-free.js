@@ -79,6 +79,7 @@ export default {
     { name: 'Free only at the beginning', in: { busy: [[5, 7], [2, 6]], day: 7 } },
     { name: 'Free only at the end', in: { busy: [[0, 3], [2, 4]], day: 9 } },
     { name: 'The largest times', in: { busy: [[0, 999998], [999999, 1000000]], day: 1000000 } },
+    { name: 'A day that is full', in: { busy: [[0, 1]], day: 1 } },
   ],
   large: [1000, 10000],
   random(r, n = null) {

@@ -69,6 +69,7 @@ export default {
     { name: 'A single point in a gap', in: { closed: [[1, 4], [6, 8]], added: [5, 5] } },
     { name: 'The last one reaches further', in: { closed: [[0, 1], [3, 5], [7, 20]], added: [4, 8] } },
     { name: 'It begins in one and ends in a gap', in: { closed: [[1, 5], [9, 11]], added: [3, 7] } },
+    { name: 'Touches on both sides', in: { closed: [[0, 5], [999999, 1000000]], added: [5, 999999] } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(0, 6)) {
