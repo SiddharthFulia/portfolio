@@ -93,7 +93,7 @@ export const FAULTS = {
   p: { slug: 'faults', call: { name: 'breakIt', takes: { kind: int, nums: ints }, gives: 'int' }, examples: [] },
   inputs: KINDS.map(({ kind }) => ({ kind, nums: [1, 2, 3] })), wants: KINDS.map((k) => k.want),
   // The line of the mistake in kind 1, where the language can tell it. C# names the method instead.
-  line: { python: 7, js: 5, ts: 5, java: 6, kotlin: 6, go: 16, rust: 8 },
+  line: { python: 7, js: 5, ts: 5, java: 6, kotlin: 6, go: 17, rust: 8 },
   code: {
     python: 'def deeper(n):\n    return 1 + deeper(n + 1)\n\ndef break_it(kind, nums):\n    print("hello" if kind == 0 else "café")\n    if kind == 1:\n        return nums[9]\n    if kind == 2:\n        return deeper(0)\n    while kind == 3:\n        pass\n    return kind',
     js: 'const deeper = (n) => 1 + deeper(n + 1)\nfunction breakIt(kind, nums) {\n  console.log(kind === 0 ? "hello" : "café")\n  if (kind === 1)\n    return nums[9].size\n  if (kind === 2) return deeper(0)\n  while (kind === 3);\n  return kind\n}',
@@ -160,11 +160,11 @@ export const CLOCK = {
   times: [0, 40, 150],
   code: {
     python: 'import time\ndef work_for(ms):\n    t = time.perf_counter()\n    while (time.perf_counter() - t) * 1000 < ms:\n        pass\n    return ms',
-    js: 'function workFor(ms) {\n  const t = performance.now()\n  while (performance.now() - t < ms);\n  return ms\n}',
-    ts: 'function workFor(ms: number): number {\n  const t = performance.now()\n  while (performance.now() - t < ms);\n  return ms\n}',
+    js: 'function workFor(ms) {\n  const t = process.hrtime.bigint()\n  while (Number(process.hrtime.bigint() - t) < ms * 1e6);\n  return ms\n}',
+    ts: 'function workFor(ms: number): number {\n  const t = process.hrtime.bigint()\n  while (Number(process.hrtime.bigint() - t) < ms * 1e6);\n  return ms\n}',
     java: 'class Solution {\n  static int workFor(int ms) {\n    long t = System.nanoTime();\n    while (System.nanoTime() - t < ms * 1000000L);\n    return ms;\n  }\n}',
     cpp: '#include <bits/stdc++.h>\nusing namespace std;\nint workFor(int ms) {\n  auto t = chrono::steady_clock::now();\n  while (chrono::steady_clock::now() - t < chrono::milliseconds(ms));\n  return ms;\n}',
-    c: '#include <time.h>\nint workFor(int ms) {\n  clock_t t = clock();\n  while ((clock() - t) * 1000.0 / CLOCKS_PER_SEC < ms);\n  return ms;\n}',
+    c: '#include <time.h>\n#ifdef _WIN32\ndouble now(void) { return clock() * 1000.0 / CLOCKS_PER_SEC; }\n#else\ndouble now(void) { struct timespec t; timespec_get(&t, TIME_UTC); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }\n#endif\nint workFor(int ms) {\n  double t = now();\n  while (now() - t < ms);\n  return ms;\n}',
     go: 'package main\n\nimport "time"\n\nfunc workFor(ms int) int {\n\tt := time.Now()\n\tfor time.Since(t) < time.Duration(ms)*time.Millisecond {\n\t}\n\treturn ms\n}',
     rust: 'use std::time::{Duration, Instant};\n\nfn work_for(ms: i32) -> i32 {\n    let t = Instant::now();\n    while t.elapsed() < Duration::from_millis(ms as u64) {}\n    ms\n}',
     csharp: 'using System.Diagnostics;\n\nclass Solution {\n  public static int WorkFor(int ms) {\n    var t = Stopwatch.StartNew();\n    while (t.Elapsed.TotalMilliseconds < ms) { }\n    return ms;\n  }\n}',
