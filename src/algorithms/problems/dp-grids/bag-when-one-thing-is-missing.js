@@ -53,7 +53,7 @@ export default {
   limits: [
     { is: '1 to 1,000 stones of 1 to 1,000 grams, bags for 0 to 1,000 grams', so: 'One table for all stones takes a million steps. That is cheap once, but not once for each day.' },
     { is: '1 to 200,000 days', so: 'All days are known beforehand, so they may be answered in any order. Days that miss the same stone can share a table.' },
-    { is: 'Each stone has 1 to 1,000,000 points', so: 'All stones together have at most 1,000 million points, which fits in 32 bits.' },
+    { is: 'Each stone has 1 to 1,000,000 points', so: 'All stones together have at most 1 billion points, which fits in 32 bits.' },
   ],
   hints: [
     'Put all stones into one table. Can you get a single stone back out of it? For numbers of ways that works, but for best values nobody knows what would stand there without the stone. So stones may only ever go in.',
@@ -258,7 +258,7 @@ function bestBags(stones, days) {
   for (const [, limit] of days) width = Math.max(width, limit + 1);
 
   function tables(some) {
-    const rows = [new Array(width).fill(0)];                 //@ begin
+    const rows = [new Int32Array(width)];                    //@ begin
     for (const [g, points] of some) {
       const old = rows[rows.length - 1], bag = old.slice();
       for (let w = g; w < width; w++) bag[w] = Math.max(old[w], old[w - g] + points);
@@ -272,10 +272,7 @@ function bestBags(stones, days) {
   return days.map(([missing, limit]) => {                    //@ end
     const a = left[missing], b = right[stones.length - 1 - missing];
     let best = 0;
-    for (let k = 0; k <= limit; k++) {
-      const sum = a[k] + b[limit - k];                       //@ meet
-      if (sum > best) best = sum;
-    }
+    for (let k = 0; k <= limit; k++) best = Math.max(best, a[k] + b[limit - k]);   //@ meet
     return best;
   });
 }
