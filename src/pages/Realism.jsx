@@ -51,6 +51,7 @@ import { Arrive, Result, send } from "../components/redesign/motion";
 import "../styles/video-studio.css";
 import { followText } from "../components/effects/follow-text";
 import { readAnswer, unparsed } from '../lib/plainError';
+import { placeOrder } from '../api/order';
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -118,6 +119,7 @@ export default function Realism() {
   const [enriching, setEnriching]       = useState(false);
   const [heroFile, setHeroFile]         = useState(null);
   const [heroPreview, setHeroPreview]   = useState("");
+  const sentHero = useRef(null); // the picture that was uploaded last, and its address
   const heroUrlRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -234,8 +236,10 @@ export default function Realism() {
 
   // Upload the hero image first (existing /api/ai-video/upload-image
   // returns a Cloudinary URL we can hand to /generate as imageUrl).
+  // Once for each picture: an order that is sent again has to name the same address.
   const uploadHero = async () => {
     if (!heroFile) return "";
+    if (sentHero.current?.file === heroFile) return sentHero.current.url;
     const reader = new FileReader();
     const dataUrl = await new Promise((resolve, reject) => {
       reader.onload  = () => resolve(reader.result);
@@ -253,7 +257,9 @@ export default function Realism() {
     if (!res.ok) throw new Error(body?.message || "The picture could not be uploaded");
     // postUploadSourceImage returns { url, publicId, bytes, width, height, format }
     // wrapped in the standard `{ status, data }` envelope.
-    return body?.data?.url || body?.url || "";
+    const url = body?.data?.url || body?.url || "";
+    if (url) sentHero.current = { file: heroFile, url };
+    return url;
   };
 
   // `useEnriched` controls which prompt actually ships when the user
@@ -286,7 +292,7 @@ export default function Realism() {
       // Negative prompt only travels with the enriched variant — when
       // shipping raw we don't second-guess what the user wrote.
       const negativePrompt = (variant !== "raw" && enrichResult?.negative) ? enrichResult.negative : "";
-      const body = {
+      const text = JSON.stringify({
         prompt:         finalPrompt,
         negativePrompt,
         provider:       m.provider,
@@ -298,12 +304,12 @@ export default function Realism() {
         imageUrl,
         generateCaption: false,
         silentWake:     true,
-      };
-      const res = await fetch(`${BE_URL}/api/ai-video/generate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...vaultHeaders() },
-        body: JSON.stringify(body),
       });
+      const res = await placeOrder("/api/ai-video/generate", text, (key) => fetch(`${BE_URL}/api/ai-video/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...vaultHeaders(), ...key },
+        body: text,
+      }));
       const data = await readAnswer(res);
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
       const newJobId = data?.data?.jobId || data?.data?.videoId;
@@ -335,18 +341,19 @@ export default function Realism() {
     show("Done. Saving to your library…");
     let meta = {};
     try { meta = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]").find((p) => p.jobId === id) || {}; } catch {}
-    fetch(`${BE_URL}/api/realism/save-from-url`, {
+    const text = JSON.stringify({
+      url,
+      title:      meta.title || "Untitled realism render",
+      model:      meta.model || "",
+      resolution: meta.resolution || "",
+      steps:      meta.steps || null,
+      jobId:      id,
+    });
+    placeOrder("/api/realism/save-from-url", text, (key) => fetch(`${BE_URL}/api/realism/save-from-url`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...vaultHeaders() },
-      body: JSON.stringify({
-        url,
-        title:      meta.title || "Untitled realism render",
-        model:      meta.model || "",
-        resolution: meta.resolution || "",
-        steps:      meta.steps || null,
-        jobId:      id,
-      }),
-    }).then((r) => r.json()).then((body) => {
+      headers: { "Content-Type": "application/json", ...vaultHeaders(), ...key },
+      body: text,
+    })).then((r) => r.json()).then((body) => {
       if (!body?.status) return show(`Not saved to the library: ${(body?.message || "the server had a problem").replace(/\.$/, "")}. Download it to keep it.`);
       pushHistory({ ...meta, jobId: id, saved: true, ...(body.data?.vault ? { vault: true } : { videoUrl: url }) });
       show("Saved to library.");

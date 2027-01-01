@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Play, Square, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui";
+import { placeOrder, sendLoud } from "../../api/order";
 import { finished } from "../../lib/finished";
 import { noAnswer } from "../../lib/plainError";
 import { API, ServerError, fileUrl, toolbox, toolsKey } from "../work/online";
@@ -49,21 +50,12 @@ function useLeft(done) {
   return s < 8 ? ", a few seconds left" : s < 90 ? `, about ${Math.ceil(s / 10) * 10} seconds left` : `, about ${Math.ceil(s / 60)} minutes left`;
 }
 
-function send(path, file, onProgress, signal) {
-  return new Promise((ok, no) => {
-    const x = new XMLHttpRequest();
-    x.open("POST", `${API}${path}`);
-    x.setRequestHeader("X-Toolbox-Key", toolsKey());
-    x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
-    x.onload = () => {
-      let a = {};
-      try { a = JSON.parse(x.responseText); } catch { /* answered below */ }
-      if (x.status < 300 && a.data) ok(a.data); else no(new ServerError(a.message || "The server did not take the file.", a.code, x.status));
-    };
-    x.onerror = () => no(new ServerError(noAnswer(), "CUT_OFF", 0));
-    signal.addEventListener("abort", () => { x.abort(); no(new DOMException("", "AbortError")); });
-    x.send(file);
-  });
+async function send(path, file, onProgress, signal) {
+  const res = await placeOrder(`/api/toolbox${path}`, file, (key) => sendLoud({ url: `${API}${path}`, headers: { "X-Toolbox-Key": toolsKey(), ...key }, body: file, onProgress, signal }), { signal, ownKey: true })
+    .catch((e) => { throw e.name === "AbortError" ? e : new ServerError(noAnswer(), "CUT_OFF", 0); });
+  const a = await res.json().catch(() => ({}));
+  if (res.ok && a.data) return a.data;
+  throw new ServerError(a.message || "The server did not take the file.", a.code, res.status);
 }
 
 function Shrunk({ before, now }) {

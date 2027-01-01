@@ -26,6 +26,7 @@ import {
   EyeOutlined,
 } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
+import { placeOrder } from "../api/order";
 import { del, post } from "../api/request";
 import { Button } from "../components/ui";
 import VideoLightbox from "../components/aiVideo/VideoLightbox";
@@ -125,11 +126,11 @@ export default function VideoLibrary() {
       fd.append("video", f);
       const baseName = f.name.replace(/\.[^.]+$/, "").slice(0, 80);
       fd.append("title", baseName || "Imported video");
-      const res = await fetch(`${BE_URL}/api/edit/upload`, {
+      const res = await placeOrder("/api/edit/upload", f, (key) => fetch(`${BE_URL}/api/edit/upload`, {
         method:  "POST",
         body:    fd,
-        headers: { ...vaultHeaders() },
-      });
+        headers: { ...vaultHeaders(), ...key },
+      }));
       const body = await readAnswer(res);
       if (!res.ok) throw new Error(body?.message || `Import failed: ${res.status}`);
       if (!body?.data?.vault) keepOwn("edit", body?.data);
