@@ -1,15 +1,20 @@
 // A table read straight out of its bytes. Only cells that are not plain numbers ever become texts, so gigabytes go through quickly.
 // The rules for quotes, line ends and trimming are those of makeCutter in cells.js, the meaning of a cell is that of numberIn and dateIn.
 import { dateIn, isMissing, numberIn } from './cells.js'
-import { LIMITS, friendly } from './limits.js'
+import { LIMITS } from './limits.js'
 
 const QUOTE = 34, LINE = 10, BACK = 13, SPACE = 32, TAB = 9
-const strict = new TextDecoder('utf-8', { fatal: true }), old = new TextDecoder('windows-1252')
-const textIn = (part) => { try { return strict.decode(part) } catch { return old.decode(part) } }     // old exports are often not UTF-8
+const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }), old = new TextDecoder('windows-1252')
+const textIn = (part, s) => { try { return strict.decode(part) } catch { s.old = true; return old.decode(part) } }     // old exports are often not UTF-8
+
+const blank = (c) => c === SPACE || (c < 14 && c > 8)
+// "Ann,1 … "Cid",3: a quote that was never closed ends at the next one that opens, in the middle of a cell of another row
+const torn = (buf, a, q, end, s) => { for (let i = a; i < q; i++) if (buf[i] === LINE || buf[i] === BACK) return textIn(buf.subarray(q + 1, end), s).trim() !== ''; return false }
 
 // The bounds of the cells of one row after the other. scan(buf, at, end, last) gives the place after the row, -1 when the row is not
-// complete yet, -2 when nothing is left. buf needs one spare byte after `end`. Then: count, from[i], to[i], kind[i] (0 plain, 1 in
-// quotes, 2 in quotes with "" or with something behind them).
+// complete (open: so many bytes came since a quote that has no end yet), -2 when nothing is left, -3 when a quote ends in the middle of
+// a cell of another row. buf needs one spare byte after `end`. Then: count, from[i], to[i], kind[i] (0 plain, 1 in quotes, 2 in quotes
+// with "" or with something behind them). old: some cell was not written in UTF-8.
 export function makeScanner({ separator = ',', framed = false, most = LIMITS.columns * 2 } = {}) {
   const sep = separator.charCodeAt(0), loose = separator === ' '
   const stops = new Uint8Array(256)
@@ -17,10 +22,10 @@ export function makeScanner({ separator = ',', framed = false, most = LIMITS.col
   if (loose) stops[TAB] = 1
   const from = new Int32Array(most + 2), to = new Int32Array(most + 2), kind = new Uint8Array(most + 2)
   const me = {
-    from, to, kind, count: 0, open: false,
+    from, to, kind, count: 0, open: 0, old: false, text: null,
     scan(buf, start, end, last) {
       let at = start, count = 0
-      me.open = false
+      me.open = 0
       if (at >= end) return -2
       buf[end] = LINE                                              // a guard: the loops below stop here without asking
       for (;;) {
@@ -31,7 +36,7 @@ export function makeScanner({ separator = ',', framed = false, most = LIMITS.col
           let q = a
           for (;;) {
             while (q < end && buf[q] !== QUOTE) q++
-            if (q >= end) { me.open = true; if (last) throw friendly('A quote " is opened and never closed. Add the missing one, or remove the one that is too much.', 'QUOTE'); return -1 }
+            if (q >= end) { me.open = end - a + 1; return -1 }     // with `last`: a quote that is never closed
             if (q + 1 >= end && !last) return -1                   // the next bytes tell whether this quote is doubled
             if (q + 1 < end && buf[q + 1] === QUOTE) { k = 2; q += 2; continue }
             break
@@ -39,7 +44,7 @@ export function makeScanner({ separator = ',', framed = false, most = LIMITS.col
           b = q; at = q + 1
           while (stops[buf[at]] === 0) at++
           if (at > end) at = end
-          if (at > q + 1) { k = 2; b = at }
+          if (at > q + 1) { k = 2; b = at; if ((at < end || last) && torn(buf, a, q, at, me)) return -3 }
         } else {
           while (stops[buf[at]] === 0) at++
           b = at
@@ -54,21 +59,29 @@ export function makeScanner({ separator = ',', framed = false, most = LIMITS.col
           break
         }
         at++
-        if (at >= end) { if (!last) return -1; if (!loose) { if (count < most) { from[count] = at; to[count] = at; kind[count] = 0 } count++ } break }
+        if (at >= end) { if (!last) return -1; if (count < most) { from[count] = at; to[count] = at; kind[count] = 0 } count++; break }
       }
       me.count = count
       return at
     },
-    // is this row nothing but an empty line?
-    empty(buf) {
-      if (me.count > 1) return false
-      if (me.count === 0) return true
-      for (let i = from[0]; i < to[0]; i++) if (buf[i] !== SPACE && buf[i] !== TAB) return false
-      return true
+    // nothing but a line end: not even a row of the head
+    line: (buf) => me.count === 0 || (me.count === 1 && none(buf, 0)),
+    // What is this row below the head? 1 a row of data, 0 an empty line or the line under the head of a framed table (| --- | --- |),
+    // -1 cells with nothing in any of them. Takes the two empty cells outside the frame away.
+    data(buf) {
+      if (me.line(buf)) return 0
+      if (framed) {
+        if (none(buf, 0)) { from.copyWithin(0, 1, me.count); to.copyWithin(0, 1, me.count); kind.copyWithin(0, 1, me.count); me.count-- }
+        if (me.count > 1 && none(buf, me.count - 1)) me.count--
+        let i = 0
+        while (i < me.count && /^:?-+:?$/.test(cellText(buf, me, i))) i++
+        if (i === me.count) return 0
+      }
+      for (let i = 0; i < me.count; i++) if (!none(buf, i)) return 1
+      return -1
     },
-    // the cells of a framed table | a | b | start one place later
-    shift: framed ? 1 : 0,
   }
+  const none = (buf, i) => i >= most || from[i] >= to[i] || ((kind[i] === 2 || blank(buf[from[i]]) || buf[from[i]] > 127) && cellText(buf, me, i) === '')
   return me
 }
 
@@ -77,14 +90,14 @@ export function cellText(buf, s, i) {
   if (i >= s.count || i >= s.from.length) return ''
   const a = s.from[i], b = s.to[i]
   if (a >= b) return ''
-  if (s.kind[i] < 2) return textIn(buf.subarray(a, b)).trim()
+  if (s.kind[i] < 2) return textIn(buf.subarray(a, b), s).trim()
   let out = '', at = a
   for (;;) {                                                       // "" is one quote, and what follows the closing quote belongs to the cell
     let q = at
     while (q < b && buf[q] !== QUOTE) q++
-    if (q >= b) return (out + textIn(buf.subarray(at, b))).trim()
-    if (buf[q + 1] === QUOTE && q + 1 < b) { out += textIn(buf.subarray(at, q + 1)); at = q + 2; continue }
-    return (out + textIn(buf.subarray(at, q)) + textIn(buf.subarray(q + 1, b))).trim()
+    if (q >= b) return (out + textIn(buf.subarray(at, b), s)).trim()
+    if (buf[q + 1] === QUOTE && q + 1 < b) { out += textIn(buf.subarray(at, q + 1), s); at = q + 2; continue }
+    return (out + textIn(buf.subarray(at, q), s) + textIn(buf.subarray(q + 1, b), s)).trim()
   }
 }
 
@@ -168,25 +181,26 @@ function long(m, low, more, e) {
 const one = new Float64Array(1), two = new Uint32Array(one.buffer)
 const sure = (v, rest) => { one[0] = v; two[1] &= 0x7ff00000; two[0] = 0; return Math.abs(rest) < one[0] * 1.1091e-16 }      // 2^-53 and a little less
 
-// One cell as a number: NaN when it is missing or not one. s: the scanner after a row.
+// One cell as a number: NaN when it is missing or not one. s: the scanner after a row; s.text is the cell when it had to be read as a text, else null.
 export function numberCell(buf, s, i, dec, decimal) {
+  s.text = null
   if (i >= s.count) return NaN
   let a = s.from[i], b = s.to[i]
   if (s.kind[i] < 2) {
-    while (a < b && buf[a] <= SPACE) a++
-    while (b > a && buf[b - 1] <= SPACE) b--
+    while (a < b && blank(buf[a])) a++
+    while (b > a && blank(buf[b - 1])) b--
     if (a === b) return NaN
     const v = plainNumber(buf, a, b, dec)
     if (v !== undefined) return v > LIMITS.largest || v < -LIMITS.largest ? NaN : v
-    if (b - a > 400) return NaN
+    if (b - a > 400 && !onlyNumber(buf, a, b, dec)) return NaN
     if (dec === 46 && b - a < 40 && onlyNumber(buf, a, b)) { const w = numberIn(ascii(buf, a, b), decimal); return Math.abs(w) <= LIMITS.largest ? w : NaN }
   }
-  const text = cellText(buf, s, i)
+  const text = s.text = cellText(buf, s, i)
   if (isMissing(text)) return NaN
   const v = numberIn(text, decimal)
   return Math.abs(v) <= LIMITS.largest ? v : NaN
 }
-const onlyNumber = (buf, a, b) => { for (let i = a; i < b; i++) { const c = buf[i]; if (!((c >= 48 && c <= 57) || c === 46 || c === 45 || c === 43 || c === 101 || c === 69)) return false } return true }
+const onlyNumber = (buf, a, b, dec = 46) => { for (let i = a; i < b; i++) { const c = buf[i]; if (!((c >= 48 && c <= 57) || c === dec || c === 45 || c === 43 || c === 101 || c === 69)) return false } return true }
 
 // 2021-03-04, also with a time behind it (2021-03-04 05:06:07), as days since 1970 straight from the bytes. undefined: written in another way.
 export function plainDate(buf, a, b) {
@@ -221,7 +235,7 @@ function days(y, m, d) {
 
 // Words with a number each, found by their bytes: no text is made for a word that was seen before. add = false only looks.
 // index(buf, s, i) gives the place of the cell's text in `words`, -1 when it is missing, -2 when it is new and there is no room (or add is false).
-export function makeWords(most, { longest = 1000, add = true, known = null } = {}) {
+export function makeWords(most, { longest = 4 * LIMITS.nameChars, add = true, known = null } = {}) {
   const size = 1024, slots = new Int32Array(size).fill(-1), hash = [], parts = [], place = [], words = [], byText = new Map()
   const enter = (h, bytes, at) => { let k = h & (size - 1); while (slots[k] >= 0) k = (k + 1) & (size - 1); slots[k] = hash.length; hash.push(h); parts.push(bytes); place.push(at) }
   if (known) known.forEach((w, i) => { words.push(w); byText.set(w, i) })
@@ -230,11 +244,11 @@ export function makeWords(most, { longest = 1000, add = true, known = null } = {
     index(buf, s, i) {
       if (i >= s.count) return -1
       let a = s.from[i], b = s.to[i]
-      while (a < b && buf[a] <= SPACE) a++
-      while (b > a && buf[b - 1] <= SPACE) b--
+      while (a < b && blank(buf[a])) a++
+      while (b > a && blank(buf[b - 1])) b--
       if (a === b && s.kind[i] < 2) return -1
       const n = b - a
-      if (n > longest) return -2
+      if (n > longest && Number.isNaN(numberIn(cellText(buf, s, i)))) return -2
       let h = n
       for (let p = a; p < b; p++) h = Math.imul(h ^ buf[p], 16777619)
       h ^= h >>> 15
@@ -251,7 +265,7 @@ export function makeWords(most, { longest = 1000, add = true, known = null } = {
       // the first time these bytes come: what do they say?
       const text = cellText(buf, s, i)
       let at = isMissing(text) ? -1 : byText.get(text) ?? -2
-      if (at === -2 && add) { if (words.length >= most) return -2; at = words.length; words.push(text); byText.set(text, at) }
+      if (at === -2 && add) { if (words.length >= most || (text.length > LIMITS.nameChars && Number.isNaN(numberIn(text)))) return -2; at = words.length; words.push(text); byText.set(text, at) }
       if (hash.length < size / 2) enter(h, buf.slice(a, b), at)
       return at
     },
@@ -267,11 +281,4 @@ export function units(buf, a, b) {
   let n = 0
   for (let i = a; i < b; i++) { const c = buf[i]; if (c < 128 || c >= 192) n += c >= 240 ? 2 : 1 }
   return n
-}
-// What the first bytes say about the letters: { label, skip } (skip: bytes of the mark in front).
-export function lettersOf(head) {
-  if (head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) return { label: 'utf-8', skip: 3 }
-  if (head[0] === 0xff && head[1] === 0xfe) return { label: 'utf-16le', skip: 2 }
-  if (head[0] === 0xfe && head[1] === 0xff) return { label: 'utf-16be', skip: 2 }
-  return { label: 'utf-8', skip: 0 }
 }
