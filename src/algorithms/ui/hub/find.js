@@ -26,21 +26,23 @@ export const partsOf = (id) => (PARTS[id] ?? []).map(([part, title, count, own =
 export const namedParts = (id) => { const all = partsOf(id); return all.length > 1 ? all : [] }
 export const partPath = (id, part) => `${sectionPath(id)}?part=${part}`
 
-const PLACES = makeIndex(FAMILIES.flatMap((f) => f.topics).filter((id) => PARTS[id]).flatMap((id) => {
+// Made when somebody searches for the first time.
+let places, lessonsIndex
+const allPlaces = () => (places ??= makeIndex(FAMILIES.flatMap((f) => f.topics).filter((id) => PARTS[id]).flatMap((id) => {
   const s = SECTION_BY_ID[id], about = `${s.about} ${ALSO[id] ?? ''}`
   return [
     { item: { key: s.id, s }, names: [s.name, s.title], fields: [[about, 3]] },
     ...namedParts(id).filter((p) => p.id !== 'more' && p.id !== 'also').map((part) => ({ item: { key: `${s.id}/${part.id}`, s, part, name: plain(part.title) }, names: [part.title], fields: [[`${s.name} ${s.title} ${ALSO[id] ?? ''}`, 2]] })),
   ]
-}))
-const LESSONS = makeIndex(TOPICS.map((t) => ({ item: t, names: [t.title], fields: [[`${t.head} ${t.tags.join(' ')}`, 3]] })))
+})))
+const allLessons = () => (lessonsIndex ??= makeIndex(TOPICS.map((t) => ({ item: t, names: [t.title], fields: [[`${t.head} ${t.tags.join(' ')}`, 3]] }))))
 
 /** Topics and their parts. A part has to be named like the search at least in one word, or every part of a topic would come with it. */
 export function findPlaces(query) {
-  const { hits, near, meant } = PLACES.find(query)
+  const { hits, near, meant } = allPlaces().find(query)
   return near ? [] : hits.filter(({ part, name }) => !part || meant.some((w) => name.includes(w.length > 3 ? w.replace(/s$/, '') : w)))
 }
-export function findLessons(query) { const { hits, near } = LESSONS.find(query); return near ? [] : hits }
+export function findLessons(query) { const { hits, near } = allLessons().find(query); return near ? [] : hits }
 
 // The names of all problems come in the order of the parts (scripts/algorithms/plugin.mjs),
 // so the numbers of the parts say which one a problem is in (`own`: without the guests).

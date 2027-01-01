@@ -8,13 +8,14 @@ export const langSaid = (id) => LANGS[id] ?? (id ? id[0].toUpperCase() + id.slic
 export const many = (n, one, more = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`
 
 const DAY = 86_400_000
-const clock = (at) => new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+const clock = (at) => new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 const midnight = (at) => new Date(at).setHours(0, 0, 0, 0)
-/** "just now", "12 minutes ago", "today, 14:05", "yesterday, 09:30", "28 Dec, 18:40" */
-export function whenSaid(at, now = Date.now()) {
+/** "just now", "12 minutes ago", "today, 14:05", "yesterday, 9:30", "28 Dec, 18:40"; underDay: where the day is said already, "14:05" */
+export function whenSaid(at, underDay = false, now = Date.now()) {
   const ago = now - at, days = Math.round((midnight(now) - midnight(at)) / DAY)
   if (ago < 60_000) return 'just now'
   if (ago < 3_600_000) return `${many(Math.floor(ago / 60_000), 'minute')} ago`
+  if (underDay) return clock(at)
   if (days <= 0) return `today, ${clock(at)}`
   if (days === 1) return `yesterday, ${clock(at)}`
   const year = new Date(at).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }

@@ -8,7 +8,6 @@
 .alg-page a:hover { color: rgb(var(--accent-words-c)); }
 .alg-head { margin-bottom: 56px; }
 .alg-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 24px; font-size: 1rem; color: rgb(var(--ink-2-c)); }
-.alg-facts > .alg-done { width: 160px; }
 .alg-facts a, .alg-lessons a { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-strong); }
 .alg-level { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: rgb(var(--ink-1-c)); }
 .alg-stair { display: inline-block; flex: none; width: 18px; height: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--hue) var(--hue-part, 100%), rgb(var(--ink-1-c))) calc(var(--n) * 25%), rgb(var(--ink-1-c) / 0.2) 0); clip-path: path('M0 8.5h3V12H0z M5 6h3v6H5z M10 3h3v9h-3z M15 0h3v12h-3z'); }
@@ -306,12 +305,8 @@ g[data-frame='size'] > .alg-band { fill-opacity: 0.3; stroke-opacity: 1; stroke-
 @media (min-width: 900px) { .alg-why { grid-template-columns: 1fr 1fr; } }
 
 /* ── Practice sets ── */
-.alg-done { display: block; flex: 1; max-width: 220px; height: 5px; border-radius: 3px; background: linear-gradient(var(--cat-game), var(--cat-game)) 0 / calc(var(--part) * 100%) 100% no-repeat rgb(var(--ink-1-c) / 0.1); }
-.alg-found, .alg-rows, .alg-related { display: grid; gap: 10px; }
-.alg-rows:empty { height: calc(var(--n) * var(--each, 86px) - 10px); border-radius: 16px; background: rgb(var(--surface-1-c) / 0.5); }
-@media (min-width: 768px) { .alg-rows { grid-template-columns: 1fr 1fr; } }
-.alg-rows > *, .alg-related li { min-width: 0; }
-.alg-rows > * { content-visibility: auto; contain-intrinsic-size: auto 76px; }
+.alg-related { display: grid; gap: 10px; }
+.alg-related li { min-width: 0; }
 .alg-problem { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 14px; height: 100%; min-height: 60px; padding: 14px 18px; border-radius: 16px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 200ms; }
 .alg-problem:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 .alg-problem-name { line-height: 1.35; }
@@ -322,11 +317,7 @@ g[data-frame='size'] > .alg-band { fill-opacity: 0.3; stroke-opacity: 1; stroke-
 .alg-mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-1-c) / 0.4); color: #06231a; }
 .alg-mark[data-done] { background: var(--cat-game); box-shadow: none; }
 
-/* ── The hub ── */
-.alg-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 24px; }
-.alg-filters > :first-child { max-width: 100%; }
-.alg-filters .ant-select { flex: 0 1 230px; min-width: 0; height: 48px; }
-@media (max-width: 559px) { .alg-filters .ant-select { flex: 1 1 100%; } }
+
 
 /* The drawing of a section, all in its own colour. */
 .alg-picture {
