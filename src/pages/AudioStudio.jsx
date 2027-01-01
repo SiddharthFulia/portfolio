@@ -224,7 +224,7 @@ export default function AudioStudio() {
       <div className="mb-6 mt-7 flex flex-wrap items-center gap-3 sm:mb-8">
         <CategoryRail kind="tabs" label="Sound tools" options={GROUPS} value={group}
           onChange={(g) => choose(lastOf.current[g] || kindsIn(g)[0].key)} panelId="audio-panel" />
-        <WorkerPulse pill className="max-lg:order-first lg:ml-auto lg:[&_.wp]:ml-auto" />
+        <WorkerPulse source="sound" pill className="max-lg:order-first lg:ml-auto lg:[&_.wp]:ml-auto" />
       </div>
 
       <div id="audio-panel" role="tabpanel" aria-label={GROUPS.find((g) => g.key === group)?.label}>
@@ -365,7 +365,7 @@ export default function AudioStudio() {
                   <Button variant="primary" className="st-go" disabled={!!working} onClick={generate}>{working ? 'Working on it' : k.button}</Button>
                 )}
                 {!working && !(kind === 'stt' && sttProvider === 'cloud') && (
-                  <PcOff className="mt-3" ways={kind === 'stt'
+                  <PcOff source="sound" className="mt-3" ways={kind === 'stt'
                     ? [{ label: 'Let the cloud listen', go: () => setSttProvider('cloud') }]
                     : [{ label: 'Instant voice', go: () => choose('fast-tts') }, { label: 'Write down speech', go: () => { setSttProvider('cloud'); choose('stt') } }]} />
                 )}

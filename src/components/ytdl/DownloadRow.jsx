@@ -67,7 +67,7 @@ export default function DownloadRow({ job, mine, busy, onSave, onRetry, onDismis
         {live && (
           <div className="mt-1.5 text-sm text-ink-1" role="progressbar" aria-label={`Download of ${name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
             {job.status === 'processing' ? <><b className="text-lg font-semibold tabular-nums"><Roll quiet value={`${pct}%`} /></b> here</>
-              : job.worker === 'home' ? <WorkerWait inline /> : 'Waiting for a free place'}
+              : job.worker === 'home' ? <WorkerWait inline source="download" /> : 'Waiting for a free place'}
           </div>
         )}
         {failed && mine && (

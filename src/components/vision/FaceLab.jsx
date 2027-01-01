@@ -328,7 +328,7 @@ const FaceLab = () => {
                       {loading ? 'Painting' : image ? `Paint it as ${style?.label}` : 'Use this painting'}
                     </Button>
                   )}
-                  {image && !make.ok && !loading && <PcOff className="mt-3" />}
+                  {image && !make.ok && !loading && <PcOff source="picture" className="mt-3" />}
                   <p className="mt-2 text-[13px] leading-snug text-ink-3">The portrait is painted from the description, so it looks like the person but is not an exact copy.</p>
                 </div>
               </>

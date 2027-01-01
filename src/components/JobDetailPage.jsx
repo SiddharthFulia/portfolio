@@ -7,6 +7,7 @@ import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 import { Button } from './ui'
 import { Result } from './redesign/motion'
 import { JobLog, JobStage, JobStop } from './aiVideo/JobParts'
+import { WORK_OF } from '../lib/pcWork'
 import OrderLog from './order/OrderLog'
 
 // Shared detail page for any single job/asset in the studio stack. URL pattern:
@@ -28,7 +29,7 @@ import OrderLog from './order/OrderLog'
 //   backTo       — Library route to return to ("/ai/video", "/ai/video/lipsync", ...)
 //   getStatus    — async (id) => { data, error }; returns the job row
 //   renderOutput — (job) => JSX; lane-specific completed/output card
-//   workerOf?    — (job) => 'local' | 'cloud' | null; which GPU runs it (default: the 5090)
+//   workerOf?    — (job) => 'video' | 'picture' | … | 'cloud' | null; what runs it (default: my PC)
 
 // What the page says about the job, large.
 const HEADINGS = {
@@ -46,7 +47,7 @@ const FILM = new Set(['video', 'cinema', 'lipsync', 'realism'])
 export default function JobDetailPage({
   lane, title, backTo,
   getStatus, renderOutput,
-  workerOf = () => 'local',
+  workerOf = () => WORK_OF[lane] ?? 'local',
   // hideLogs — for lanes whose logs live in a separate stream (e.g.
   // Cinema, where logs are tagged by cinemaRenderId, not the project's
   // own jobId). The renderOutput callback can show its own log panel

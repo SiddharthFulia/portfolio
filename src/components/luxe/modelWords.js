@@ -30,9 +30,9 @@ const REASONS = [
 ]
 export const whyFailed = (error) => REASONS.find(([sign]) => sign.test(error || ''))?.[1] || 'The engine gave up on this one. Other words may work.'
 
-/** What a waiting model waits for. `rows` are the others that are known, `worker` from useWorkerStatus(). */
-export function waitsFor(row, rows, worker) {
-  if (worker === 'offline') return 'Starts when my PC is on'
+/** What a waiting model waits for. `rows` are the others that are known, `worker` and `pcOn` from useWorkerStatus(). */
+export function waitsFor(row, rows, worker, pcOn = false) {
+  if (worker === 'offline') return pcOn ? 'Starts when its program runs' : 'Starts when my PC is on'
   const ahead = rows.filter((r) => r.jobId !== row.jobId && (r.status === 'processing' || (r.status === 'queued' && r.createdAt < row.createdAt))).length
   return ahead ? `Waits for ${ahead === 1 ? 'one other model' : `${ahead} other models`}` : 'Next in line'
 }

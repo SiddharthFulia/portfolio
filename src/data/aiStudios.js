@@ -16,7 +16,8 @@
 //   unlisted  reachable from inside another tool (its `parent`), searchable in
 //             ⌘K and on the 404 page, but without a sub-nav entry
 //   media     slug of the captured poster in public/media/manifest.json
-//   pc        makes nothing new while my own PC is off; /ai says so on its row then
+//   pc        makes nothing new while my own PC is off or its program for this isn't running; /ai says so on
+//             its row then. The kind of work as in lib/pcWork.js, or "zsky": only while ZSky takes nothing
 //   keywords  extra search terms, including the names people used before
 
 export const AI_HOME = "/ai";
@@ -85,7 +86,7 @@ export const AI_STUDIOS = [
       {
         id: "realism",
         name: "Realism",
-        pc: true,
+        pc: "video",
         what: "Clips that look filmed",
         path: "/ai/video/realism",
         match: ["/ai/video/realism"],
@@ -108,7 +109,7 @@ export const AI_STUDIOS = [
       {
         id: "mimic",
         name: "Mimic",
-        pc: true,
+        pc: "lipsync",
         what: "Lip sync",
         path: "/ai/video/lipsync",
         match: ["/ai/video/lipsync"],
@@ -233,7 +234,7 @@ export const AI_STUDIOS = [
       {
         id: "chamber",
         name: "Chamber",
-        pc: true,
+        pc: "room",
         what: "Room designer",
         path: "/ai/3d/room",
         match: ["/ai/3d/room"],
@@ -263,7 +264,7 @@ export const AI_STUDIOS = [
       {
         id: "sentinel",
         name: "Sentinel",
-        pc: true,
+        pc: "live",
         what: "Watches live video",
         added: "2026-12-05",
         path: "/ai/vision/sentinel",

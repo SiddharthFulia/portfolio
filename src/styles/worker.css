@@ -13,7 +13,7 @@
 }
 .wp[data-status='offline'] { color: rgb(var(--ink-2-c)); }
 .wp[data-status='online'] { color: color-mix(in srgb, #10b981 55%, rgb(var(--ink-1-c))); }
-.wp-wrap { white-space: normal; }
+.wp-wrap, .wp[data-idle] { white-space: normal; }
 
 /* The canvas is larger than its box, so sparks can leave the card. */
 .wp-card { position: relative; display: block; flex: none; }

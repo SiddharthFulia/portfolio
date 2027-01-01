@@ -205,7 +205,7 @@ const ImageEdit = () => {
               <>
                 <Button variant={image ? 'primary' : 'secondary'} block icon={<EditOutlined />} onClick={onCard} className="min-h-[48px] text-base font-semibold">Edit it on my graphics card</Button>
                 <div className="mt-3 flex justify-center">
-                  <WorkerPulse className="wp-wrap" labels={{ online: 'My PC is on. What it makes is shown in the public library.', offline: 'My PC is off. It starts when it is back, and the result is shown in the public library.' }} />
+                  <WorkerPulse source="picture" className="wp-wrap" labels={{ online: 'My PC is on. What it makes is shown in the public library.', offline: 'My PC is off. It starts when it is back, and the result is shown in the public library.' }} />
                 </div>
               </>
             )}

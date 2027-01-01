@@ -186,7 +186,7 @@ function DeepfakeInner() {
             Personal-use lane. Face swap + unrestricted voice clone. Behind the
             Vault password — not exposed to public visitors.
           </p>
-          <WorkerPulse pill className="mt-4" />
+          <WorkerPulse source="face" pill className="mt-4" />
         </header>
 
         {/* Tabs */}
@@ -354,7 +354,7 @@ function DeepfakeInner() {
           ) : working ? (
             <div className="py-6 flex flex-col items-center gap-3">
               {job?.jobId ? (
-                <WorkerWait working={status === 'processing'} sign={job.progressMessage} />
+                <WorkerWait source="face" working={status === 'processing'} sign={job.progressMessage} />
               ) : (
                 <>
                   <div className="w-8 h-8 rounded-full border-2 border-accent-rose/30 border-t-accent-rose motion-safe:animate-spin" />

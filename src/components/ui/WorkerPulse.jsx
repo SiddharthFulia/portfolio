@@ -3,6 +3,7 @@
 //
 //   <WorkerPulse />                          card and "My PC is on", live
 //   <WorkerPulse pill />                     the same as a pill
+//   <WorkerPulse source="picture" />         the PC and its program for pictures (kinds: lib/pcWork.js)
 //   <WorkerPulse source="cloud" />           the rented GPU, not the PC
 //   <WorkerPulse status="offline" />         state from the caller, no polling
 //   <WorkerPanel offline="…" online="…" />   the large card with a sentence
@@ -16,10 +17,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import useWorkerStatus, { useWorkerBusy } from '../../hooks/useWorkerStatus'
 import { createSprite, spriteBox } from '../../lib/workerSprite'
 import { announceWorker } from '../../lib/workerAnnounce'
+import { IDLE, offWords } from '../../lib/pcWork'
 import '../../styles/worker.css'
 
 // Words for visitors: they don't know what a 5090 is, only that a PC can be off.
-const NAME = { local: 'My PC', sentinel: 'My PC', cloud: 'The cloud' }
+const nameOf = (source) => (source === 'cloud' ? 'The cloud' : 'My PC')
 const inside = (name) => name.replace(/^(My|The)\b/, (w) => w.toLowerCase()) // in the middle of a sentence
 const KIND = { sm: ['small', 1], md: ['large', 0.5], lg: ['large', 1] }
 
@@ -80,16 +82,16 @@ function useShown(source, given, busyProp) {
   return { ...base, busy }
 }
 
-function useAnnounce(name, status) {
-  useEffect(() => { announceWorker(name, status) }, [name, status])
+function useAnnounce(name, status, source, pcOn) {
+  useEffect(() => { announceWorker(name, status, source, pcOn) }, [name, status, source, pcOn])
 }
 
 export default function WorkerPulse({
-  source = 'local', status: given, busy: busyProp, name = NAME[source], size = 'sm', pill = false, labels, className = '',
+  source = 'local', status: given, busy: busyProp, name = nameOf(source), size = 'sm', pill = false, labels, className = '',
 }) {
-  const { status, known, busy } = useShown(source, given, busyProp)
+  const { status, known, busy, pcOn } = useShown(source, given, busyProp)
   const root = useRef(null)
-  useAnnounce(name, status)
+  useAnnounce(name, status, source, pcOn)
   const texts = {
     checking: `Checking ${inside(name)}`,
     online: `${name} is on`,
@@ -98,20 +100,22 @@ export default function WorkerPulse({
     unknown: `No answer from ${inside(name)}`,
     ...labels,
   }
+  // Rare and long: only there while it is so, otherwise every pill would keep room for it.
+  if (pcOn) texts.offline = offWords(texts.offline, pcOn)
   const onBeat = pill ? () => root.current?.animate(
     [{ boxShadow: '0 0 0 0 rgb(52 211 153 / 0.65)' }, { boxShadow: '0 0 0 9px rgb(52 211 153 / 0)' }],
     { duration: 620, easing: 'ease-out' },
   ) : undefined
 
   const box = (
-    <span ref={root} data-status={status} className={`wp ${pill ? 'wp-pill wp-fit' : className}`}>
+    <span ref={root} data-status={status} data-idle={pcOn || undefined} className={`wp ${pill ? 'wp-pill wp-fit' : className}`}>
       <Card size={size} status={status} known={known} busy={busy} onBeat={onBeat} />
       <Stack texts={texts} show={busy ? 'busy' : status} />
     </span>
   )
   if (!pill) return box
   return (
-    <span className={`wp-slot ${className}`}>
+    <span className={`wp-slot ${className}`} data-idle={pcOn || undefined}>
       <span aria-hidden className="wp-room" style={{ paddingLeft: spriteBox(...(KIND[size] || KIND.sm)).width + 30 }}>
         {Object.values(texts).map((text) => text && <span key={text}>{text}</span>)}
       </span>
@@ -125,15 +129,15 @@ export default function WorkerPulse({
  * Give one sentence per state; every state keeps the same height.
  */
 export function WorkerPanel({
-  source = 'local', status: given, busy: busyProp, name = NAME[source], size = 'lg', center = false,
+  source = 'local', status: given, busy: busyProp, name = nameOf(source), size = 'lg', center = false,
   offline, online, checking = 'One moment.', unknown = 'The server is not answering. Trying again.', working,
   className = '', children,
 }) {
-  const { status, known, busy } = useShown(source, given, busyProp)
+  const { status, known, busy, pcOn } = useShown(source, given, busyProp)
   const halo = useRef(null)
   const before = useRef(null)
   const [back, setBack] = useState(false)
-  useAnnounce(name, status)
+  useAnnounce(name, status, source, pcOn)
 
   useLayoutEffect(() => {
     if (status === 'online' && before.current === 'offline') setBack(true)
@@ -158,10 +162,10 @@ export function WorkerPanel({
           online: `${name} is on`,
           back: `${name} is back`,
           busy: `${name} is working`,
-          offline: `${name} is off`,
+          offline: pcOn ? IDLE : `${name} is off`,
           unknown: `No answer from ${inside(name)}`,
         }} />
-        <Stack className="wp-note" show={show} texts={{ checking, online, busy: working || online, offline, unknown }} />
+        <Stack className="wp-note" show={show} texts={{ checking, online, busy: working || online, offline: offWords(offline, pcOn), unknown }} />
         {children}
       </div>
     </div>
@@ -176,7 +180,7 @@ export function WorkerPanel({
 export function WorkerWait({ source = 'local', working = false, sign = '', inline = false, size = 'md', className = '', children }) {
   useWorkerBusy(working, sign, source)
   if (inline) {
-    const name = NAME[source]
+    const name = nameOf(source)
     return (
       <WorkerPulse source={source} busy={working} className={`wp-wrap ${className}`} labels={{
         online: `${name} is on. Starting soon.`,

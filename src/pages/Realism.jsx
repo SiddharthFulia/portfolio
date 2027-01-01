@@ -446,7 +446,7 @@ export default function Realism() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <WorkerPulse />
+            <WorkerPulse source="video" />
             <ButtonLink to="/ai/video/realism/library" size="large" icon={<AppstoreOutlined />}>My renders</ButtonLink>
           </div>
         </header>
@@ -463,7 +463,7 @@ export default function Realism() {
               {running && (
                 <div className="mon-over mon-dim text-center" role="status">
                   <div className="w-full max-w-md space-y-3">
-                    {jobId && <WorkerWait working={status.state === "processing"} sign={`${logs.length}${status.progressMessage}`} />}
+                    {jobId && <WorkerWait source="video" working={status.state === "processing"} sign={`${logs.length}${status.progressMessage}`} />}
                     <p className="text-[15px] leading-relaxed text-ink-1">{plainLog(status.progressMessage)}</p>
                   </div>
                 </div>
@@ -544,7 +544,7 @@ export default function Realism() {
                   <Button className="vs-go w-full" loading={submitting} onClick={() => onSubmit("raw")}>Generate as written</Button>
                 </>
               )}
-              <PcOff>The rewrite works, the film waits in line and starts when the PC is back.</PcOff>
+              <PcOff source="video">The rewrite works, the film waits in line and starts when the PC is back.</PcOff>
               <Button size="large" variant="subtle" className="w-full" onClick={reset}>Start over</Button>
             </div>
           </section>

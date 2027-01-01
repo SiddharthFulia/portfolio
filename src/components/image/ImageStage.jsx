@@ -126,7 +126,7 @@ export default function ImageStage({
                 {refused && <Button className="min-h-[44px]" onClick={() => onRetry()}>Try the cloud again</Button>}
                 {before && <Button className="min-h-[44px]" onClick={back}>Back to the photo</Button>}
               </div>
-              {refused && <PcOff className="mt-3" />}
+              {refused && <PcOff source="picture" className="mt-3" />}
             </div>
           </div>
         )}
@@ -153,7 +153,7 @@ export default function ImageStage({
         {shows === 'work' && (
           <div data-theme="dark" className="st-bar glass-surface min-h-[56px] !px-4 text-sm" aria-live="polite">
             {job && job.engine !== 'cloud'
-              ? <WorkerWait inline working={job.status === 'processing'} sign={job.logs?.length} />
+              ? <WorkerWait inline source="picture" working={job.status === 'processing'} sign={job.logs?.length} />
               : <span className="font-medium">{job?.status === 'queued' ? 'In line' : 'Sending'}</span>}
           </div>
         )}

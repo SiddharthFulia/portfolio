@@ -378,7 +378,7 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
                 </button>
               ))}
             </div>
-            {renderProvider !== 'zsky' && <PcOff className="mt-4 !text-left">The plan works, the film waits in line and starts when the PC is back.</PcOff>}
+            {renderProvider !== 'zsky' && <PcOff source="video" className="mt-4 !text-left">The plan works, the film waits in line and starts when the PC is back.</PcOff>}
             {showModePicker && (
               <Field group label="Quality" note={CINEMA_MODES.find(m => m.id === renderMode)?.blurb} className="mo-from-right mt-5">
                 <Choice label="Quality" options={CINEMA_MODES.map(m => ({ key: m.id, label: m.label }))} value={renderMode} onChange={setRenderMode} />

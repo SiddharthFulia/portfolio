@@ -1,11 +1,13 @@
 // One polite live region for the GPU worker, whatever the number of indicators
 // on the page: each real change is read out once, after it has settled.
+import { IDLE } from './pcWork'
+
 const SETTLE = 700
-const said = new Map()      // name → last state read out (or first seen)
+const said = new Map()      // name and work → last state read out (or first seen)
 const next = new Map()
 let region = null, timer = null
 
-export function announceWorker(name, status) {
+export function announceWorker(name, status, source = '', pcOn = false) {
   if (typeof document === 'undefined') return
   if (!region) {
     region = document.createElement('div')
@@ -15,15 +17,15 @@ export function announceWorker(name, status) {
     document.body.appendChild(region)
   }
   if (status !== 'online' && status !== 'offline') return
-  const key = name
-  if (!said.has(key)) { said.set(key, status); return }
-  next.set(key, status)
+  const key = `${name}|${source}`, state = pcOn ? 'idle' : status
+  if (!said.has(key)) { said.set(key, state); return }
+  next.set(key, state)
   clearTimeout(timer)
   timer = setTimeout(() => {
     const news = [...next].filter(([k, s]) => said.get(k) !== s)
     next.clear()
     if (!news.length) return
     news.forEach(([k, s]) => said.set(k, s))
-    region.textContent = news.map(([k, s]) => `${k} is ${s === 'online' ? 'on again' : 'off'}.`).join(' ')
+    region.textContent = [...new Set(news.map(([k, s]) => (s === 'idle' ? `${IDLE}.` : `${k.split('|')[0]} is ${s === 'online' ? 'on again' : 'off'}.`)))].join(' ')
   }, SETTLE)
 }

@@ -130,7 +130,7 @@ export default function SoundDeck({
             <Guessing />
             <div className="min-h-[48px] text-[15px]" aria-live="polite">
               {sending ? <span className="font-medium text-ink-1">Listening</span>
-                : job?.jobId ? <WorkerWait inline working={job.status === 'processing'} sign={job.logs?.length} />
+                : job?.jobId ? <WorkerWait inline source="sound" working={job.status === 'processing'} sign={job.logs?.length} />
                   : <span className="font-medium text-ink-1">Sending</span>}
             </div>
           </>

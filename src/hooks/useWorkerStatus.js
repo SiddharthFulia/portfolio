@@ -1,15 +1,17 @@
 // Status of the GPU worker, shared by the whole tab (lib/workerStatus.js).
 //
-//   const { status, known, busy } = useWorkerStatus()            // the 5090
+//   const { status, known, busy } = useWorkerStatus()            // is my PC on?
+//   const { status, pcOn } = useWorkerStatus('picture')          // does its program for pictures run? kinds: lib/pcWork.js
 //   const { status } = useWorkerStatus('sentinel')
 //
 // status  'checking' | 'online' | 'offline' | 'unknown' (the server did not answer)
 // known   the last real answer, kept while checking
+// pcOn    'offline', but only the program for this work is missing: a job waits all the same
 // busy    a job this page follows is running on it
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { feedFor } from '../lib/workerStatus'
 
-const NONE = { status: 'checking', known: null, busy: false }
+const NONE = { status: 'checking', known: null, busy: false, pcOn: false }
 
 export default function useWorkerStatus(source = 'local') {
   const subscribe = useCallback((fn) => (source ? feedFor(source).subscribe(fn) : () => {}), [source])

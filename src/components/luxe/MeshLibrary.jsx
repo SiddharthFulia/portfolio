@@ -141,8 +141,8 @@ export default function MeshLibrary({ onPickRow, onMake, shown = true, refreshKe
     wasShown.current = shown
   }, [shown, load])
 
-  const { status: worker } = useWorkerStatus(items.some((r) => r.status === 'queued') ? 'local' : '')
-  const waits = useMemo(() => new Map(items.filter((r) => r.status === 'queued').map((r) => [r.jobId, waitsFor(r, items, worker)])), [items, worker])
+  const { status: worker, pcOn } = useWorkerStatus(items.some((r) => r.status === 'queued') ? 'model3d' : '')
+  const waits = useMemo(() => new Map(items.filter((r) => r.status === 'queued').map((r) => [r.jobId, waitsFor(r, items, worker, pcOn)])), [items, worker, pcOn])
 
   const [openId, setOpenId] = useState('')
   const open = shown && items.find((r) => r.jobId === openId)

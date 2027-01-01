@@ -169,7 +169,7 @@ export default function LipSync() {
             <p className="max-w-[52ch] text-[17px] leading-relaxed text-ink-2">
               Give it a face and a voice. The mouth follows every word.
             </p>
-            <WorkerPulse />
+            <WorkerPulse source="lipsync" />
           </div>
         </header>
 
@@ -204,7 +204,7 @@ export default function LipSync() {
                   <div className="mon-over mon-dim text-center" role="status">
                     <div className="w-full max-w-md space-y-3">
                       {job?.jobId
-                        ? <WorkerWait working={job.status === 'processing'} sign={job.logs?.length} />
+                        ? <WorkerWait source="lipsync" working={job.status === 'processing'} sign={job.logs?.length} />
                         : <p className="text-lg font-semibold text-ink-1">Sending both files</p>}
                       {last && <p className="line-clamp-3 break-words text-[15px] leading-relaxed text-ink-1">{plainLog(last.msg)}</p>}
                     </div>
@@ -290,7 +290,7 @@ export default function LipSync() {
               <Button variant="primary" className="vs-go w-full" loading={working} onClick={generate}>
                 {working ? 'Working' : 'Make it speak'}
               </Button>
-              {!working && <PcOff />}
+              {!working && <PcOff source="lipsync" />}
               {(audioDataUrl || portraitDataUrl || job) && <Button size="large" variant="subtle" className="w-full" onClick={reset}>Start over</Button>}
             </div>
           </section>

@@ -416,7 +416,7 @@ export default function RoomDesign() {
                         {chooseFile}
                         <Button variant="primary" size="large" icon={<UploadOutlined />} onClick={() => fileInput.current.click()}>Choose a room video</Button>
                         <p className="min-w-0 flex-1 basis-48 text-[15px] leading-snug text-ink-2">Turn slowly for 10 to 30 seconds. MP4, MOV or WEBM, up to {MAX_VIDEO_MB} MB.</p>
-                        <PcOff className="w-full !text-left">Reading your room works, the new picture of it comes when the PC is back.</PcOff>
+                        <PcOff source="room" className="w-full !text-left">Reading your room works, the new picture of it comes when the PC is back.</PcOff>
                       </>
                     }>
                     <RoomSketch picked={sketch} names={NAMES} />
@@ -453,7 +453,7 @@ export default function RoomDesign() {
                       </Button>
                     )}
                     {stage === "analyzing" && <p className="px-1 text-[16px] font-medium">Reading your room. This takes about 15 seconds.</p>}
-                    {stage === "rendering" && <WorkerPulse className="wp-wrap px-1" labels={{ online: "My PC is on. Your room is being rendered.", offline: "My PC is off. The render starts when it's back." }} />}
+                    {stage === "rendering" && <WorkerPulse source="room" className="wp-wrap px-1" labels={{ online: "My PC is on. Your room is being rendered.", offline: "My PC is off. The render starts when it's back." }} />}
                     <Button variant="subtle" size="large" icon={<ReloadOutlined />} onClick={reset} className="sm:ml-auto">Start over</Button>
                   </>
                 }>

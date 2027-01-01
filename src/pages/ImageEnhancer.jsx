@@ -90,7 +90,7 @@ export default function ImageEnhancer() {
   const [error, setError] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const pollTimer = useRef(null)
-  useWorkerBusy(working && job?.engine !== 'cloud' && job?.status === 'processing', `${job?.logs?.length}${job?.progressMessage}`)
+  useWorkerBusy(working && job?.engine !== 'cloud' && job?.status === 'processing', `${job?.logs?.length}${job?.progressMessage}`, 'picture')
 
   // Another workflow brings its own settings; the shape of the picture stays.
   // A checkpoint it cannot load is let go.
@@ -315,7 +315,7 @@ export default function ImageEnhancer() {
         <div className="flex items-center gap-3 max-lg:order-first max-lg:w-full lg:ml-auto">
           {tab === 'fastgen'
             ? <WorkerPulse key="hosted" pill className="lg:[&_.wp]:ml-auto" name="hosted model" labels={HOSTED} status={hosted.status === 'known' ? (hosted.make.ok ? 'online' : 'offline') : hosted.status} />
-            : <WorkerPulse key="card" pill className="lg:[&_.wp]:ml-auto" />}
+            : <WorkerPulse key="card" source="picture" pill className="lg:[&_.wp]:ml-auto" />}
           <Button className="min-h-[44px] !px-4 max-lg:ml-auto" icon={isLoggedIn ? <UnlockOutlined /> : <LockOutlined />}
             title={isLoggedIn ? 'The vault is open' : 'Open the vault'} onClick={() => setVaultLoginOpen(true)}>
             {isLoggedIn ? 'Vault open' : 'Vault'}

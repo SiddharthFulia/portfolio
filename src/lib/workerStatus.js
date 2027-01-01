@@ -1,6 +1,7 @@
 // Is the GPU worker on? One answer per tab, shared by everything that shows it.
 //
-//   'local'     the RTX 5090 PC that takes queued jobs      GET /api/ai-video/providers
+//   'local'     the RTX 5090 PC: is it on at all?           GET /api/ai-video/providers
+//   'picture'…  does its program for that work run?         same answer, the kinds: lib/pcWork.js
 //   'cloud'     the rented GPU (role "worker" there)        same answer
 //   'zsky'      the ZSky service: does it take our key?     same answer
 //   'sentinel'  the 5090's live link for Sentinel           GET /api/sentinel/status
@@ -10,6 +11,7 @@
 import { getVideoProviders } from '../api/ai'
 import { get } from '../api/request'
 import { ENDPOINTS } from '../api/endpoints'
+import { WORK, statesOf } from './pcWork'
 
 const EVERY = 15_000        // the server calls a worker online for 30 s after its last sign of life
 const RETRY = 4_000         // first retry after a failed request
@@ -19,26 +21,26 @@ const HOLD = 350            // "checking" stays at least this long, so it never 
 const BUSY_FOR = 5 * 60_000 // a job that says nothing for this long no longer counts as a sign of life
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const CHECKING = { status: 'checking', known: null, busy: false }
+const CHECKING = { status: 'checking', known: null, busy: false, pcOn: false }
 
 function createFeed(sources, load) {
-  const raw = {}                 // source → { status, known }; known = last real answer
+  const raw = {}                 // source → { status, known, pcOn }; known = last real answer, pcOn = offline, but only its program is missing
   const shown = {}               // source → snapshot handed to React
   const jobs = {}                // source → Map(token → expiry timer)
   const listeners = new Set()
   let timer = null, loading = false, misses = 0
   let answeredAt = 0, checkingSince = Date.now(), version = 0
 
-  for (const s of sources) { raw[s] = { status: 'checking', known: null }; shown[s] = CHECKING; jobs[s] = new Map() }
+  for (const s of sources) { raw[s] = { status: 'checking', known: null, pcOn: false }; shown[s] = CHECKING; jobs[s] = new Map() }
 
   const publish = () => {
     let changed = false
     for (const s of sources) {
-      const busy = jobs[s].size > 0
+      const busy = jobs[s].size > 0 || (s === 'local' && WORK.some((k) => jobs[k]?.size))
       // A job reporting progress proves the worker is on, even if it is too busy to say so.
-      const next = busy ? { status: 'online', known: 'online', busy } : { ...raw[s], busy }
+      const next = busy ? { status: 'online', known: 'online', busy, pcOn: false } : { ...raw[s], busy }
       const was = shown[s]
-      if (was.status !== next.status || was.known !== next.known || was.busy !== next.busy) { shown[s] = next; changed = true }
+      if (was.status !== next.status || was.known !== next.known || was.busy !== next.busy || was.pcOn !== next.pcOn) { shown[s] = next; changed = true }
     }
     if (changed) listeners.forEach((fn) => fn())
   }
@@ -46,7 +48,7 @@ function createFeed(sources, load) {
   const setAll = (status) => { for (const s of sources) raw[s] = { ...raw[s], status } }
 
   const learn = (answer) => {
-    for (const s of sources) if (s in answer) raw[s] = { status: answer[s], known: answer[s] }
+    for (const s of sources) if (s in answer) { const status = answer[s] === 'idle' ? 'offline' : answer[s]; raw[s] = { status, known: status, pcOn: answer[s] === 'idle' } }
     answeredAt = Date.now()
     misses = 0
   }
@@ -123,7 +125,7 @@ function createFeed(sources, load) {
         jobs[source].delete(token)
         // It was at work a moment ago: ask again soon rather than fall back to an old "offline".
         if (alive && !jobs[source].size && raw[source].status !== 'online') {
-          raw[source] = { status: 'online', known: 'online' }
+          raw[source] = { status: 'online', known: 'online', pcOn: false }
           version++
           schedule(8_000)
         }
@@ -137,21 +139,17 @@ function createFeed(sources, load) {
   }
 }
 
-const word = (online) => (online ? 'online' : 'offline')
-
-const queue = createFeed(['local', 'cloud', 'zsky'], async () => {
+const queue = createFeed(['local', 'cloud', 'zsky', ...WORK], async () => {
   const { data } = await getVideoProviders()
-  if (!data) return null
-  return {
-    local: word(data.workers?.local?.online),
-    cloud: word(data.workers?.worker?.online ?? data.workerOnline),
-    zsky: word(data.zsky?.usable),
-  }
+  return data ? statesOf(data) : null
 })
 
 const sentinel = createFeed(['sentinel'], async () => {
   const res = await get(ENDPOINTS.SENTINEL_STATUS, {}, { timeout: 6000, once: true })
-  return { sentinel: word((res?.data ?? res)?.workerOnline) }
+  if ((res?.data ?? res)?.workerOnline) return { sentinel: 'online' }
+  // Live pictures need the open link itself. Is the PC on without it, then the words say so.
+  const { data } = await getVideoProviders()
+  return { sentinel: data?.pc?.on ? 'idle' : 'offline' }
 })
 
 export const feedFor = (source) => (source === 'sentinel' ? sentinel : queue)
@@ -159,6 +157,6 @@ export const feedFor = (source) => (source === 'sentinel' ? sentinel : queue)
 /** The live socket knows before the next poll does. */
 export const pushWorkerStatus = (source, online) => feedFor(source).push(source, online)
 
-/** Which worker runs this video job? null when none does (hosted service). */
+/** What runs this video job? null when none of my machines does (hosted service). */
 export const workerForProvider = (provider) =>
-  (provider === 'local' || provider === 'optimized' ? 'local' : provider === 'worker' ? 'cloud' : null)
+  (provider === 'local' || provider === 'optimized' ? 'video' : provider === 'worker' ? 'cloud' : null)

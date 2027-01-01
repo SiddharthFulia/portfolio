@@ -84,7 +84,7 @@ export default function RealismJob() {
   const isDone   = status === "completed" && !!videoUrl;
   const isFailed = status === "failed" || lost;
   const active   = !isDone && !isFailed;
-  const worker   = workerForProvider(row?.provider) || "local";
+  const worker   = workerForProvider(row?.provider) || "video";
   const facts = [
     ["Model", entry?.model], ["Resolution", entry?.resolution], ["Steps", entry?.steps],
     ["Started", entry?.createdAt && new Date(entry.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })],

@@ -264,7 +264,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   const [picked, setProvider]           = useQueryState('provider',   'zsky',       { allowed: ['zsky', 'local', 'optimized'] })
   // ZSky is only offered while it takes our key. Until that is known, and without it, my PC makes the video.
   const zsky = useWorkerStatus('zsky').known === 'online'
-  const pcOff = useWorkerStatus().status === 'offline'
+  const { status: pc, pcOn } = useWorkerStatus('video'), pcOff = pc === 'offline'
   const lanes = PROVIDERS.filter((p) => !p.disabled && (p.id !== 'zsky' || zsky))
   const provider = picked === 'zsky' && !zsky ? 'optimized' : picked
   const [model, setModel]               = useQueryState('model',      'ltx-video',  { allowed: LOCAL_MODELS })
@@ -605,7 +605,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   const time = provider === 'optimized' ? OPTIMIZED_MODES.find(m => m.id === optimizedMode)?.time : PROVIDERS.find(p => p.id === provider)?.time
   const hint = (
     <p role="status" className={missing ? 'font-semibold text-accent' : 'text-ink-2'}>
-      {missing || (onOwnGpu && pcOff ? `Once my PC is on, it takes ${time}.` : `Usually ready in ${time}.`)}
+      {missing || (onOwnGpu && pcOff ? `Once ${pcOn ? 'its program runs' : 'my PC is on'}, it takes ${time}.` : `Usually ready in ${time}.`)}
     </p>
   )
 
@@ -655,7 +655,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
 
           <div className="vs-part space-y-5">
             {onOwnGpu && !loading && (
-              <PcOff className="!text-left [&_.flex]:!justify-start" ways={[...(zsky ? [{ label: 'Make it with ZSky', go: () => setProvider('zsky') }] : []), { label: 'Edit your own clips', to: '/ai/video/edit' }]}>
+              <PcOff source="video" className="!text-left [&_.flex]:!justify-start" ways={[...(zsky ? [{ label: 'Make it with ZSky', go: () => setProvider('zsky') }] : []), { label: 'Edit your own clips', to: '/ai/video/edit' }]}>
                 Your video waits in line and starts when the PC is back.
               </PcOff>
             )}
@@ -915,7 +915,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
       </div>
 
       <div className="vs-panel vs-part self-start">
-        <WorkerPanel size="md"
+        <WorkerPanel source="video" size="md"
           online="It picks up a video the moment you send it."
           working="It is on a job now. A new video starts after it."
           offline={`You can still send a video. It waits in line and starts when my PC is back.${zsky ? " ZSky doesn't need it." : ''}`} />

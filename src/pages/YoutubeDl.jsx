@@ -268,7 +268,7 @@ export default function YoutubeDl() {
     [history, trackedIds]
   )
   const running = inFlightJobs.filter(j => j.worker === 'home' && j.status === 'processing')
-  useWorkerBusy(running.length > 0, running.map(j => j.progress).join())
+  useWorkerBusy(running.length > 0, running.map(j => j.progress).join(), 'download')
   // With the vault open the list has everybody's downloads. The bulk actions
   // only ever touch the ones of this browser.
   const own = isUnlocked ? history.filter(j => trackedIds.includes(j.id)) : history
@@ -316,7 +316,7 @@ export default function YoutubeDl() {
             </Button>
             {worker === 'home' && (
               <div className='mt-3 flex justify-center'>
-                <WorkerPulse className='wp-wrap wp-fit' labels={{
+                <WorkerPulse source='download' className='wp-wrap wp-fit' labels={{
                   online: 'My PC is on. It starts right away.',
                   busy: 'My PC is working. Yours is next.',
                   offline: "My PC is off. It waits and starts when it's back.",

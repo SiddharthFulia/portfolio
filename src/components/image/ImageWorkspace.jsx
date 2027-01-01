@@ -13,6 +13,7 @@ import { send } from '../redesign/motion'
 import { Bench, Choices, Dial, More, bringUp, nudge } from '../studio/Studio'
 import { Button } from '../ui'
 import useWorkerStatus from '../../hooks/useWorkerStatus'
+import { offWords } from '../../lib/pcWork'
 import ImageStage, { Made, PickPhoto } from './ImageStage'
 
 const AVOID = {
@@ -36,7 +37,7 @@ export default function ImageWorkspace({
   const stage = useRef(null)
   const [ask, setAsk] = useState(false)
   const cloud = !make && engine === 'cloud'
-  const off = useWorkerStatus().status === 'offline' && !cloud
+  const { status: pc, pcOn } = useWorkerStatus('picture'), off = pc === 'offline' && !cloud
   const faster = (make || wf.id === 'flux-kontext-edit') && instead
   const goal = make ? null : GOALS.find((g) => g.key === wf.family) || GOALS[0]
   const [started, setStarted] = useState(MADE[0])
@@ -182,7 +183,7 @@ export default function ImageWorkspace({
         {wordless && !working && <p id="image-start-note" className={`st-note mt-3 text-center ${ask ? 'st-bad' : ''}`}>Write a few words first, then it can start.</p>}
         {off && !working && (
           <div className="mo-unfold mt-3 text-center">
-            <p className="st-note">My PC is off right now, so this waits in line until it is back.{faster && ` ${faster.text}`}</p>
+            <p className="st-note">{offWords('My PC is off right now', pcOn)}, so this waits in line until {pcOn ? 'it runs again' : 'it is back'}.{faster && ` ${faster.text}`}</p>
             {faster && <Button className="mt-3 min-h-[44px] !px-5" onClick={faster.go}>{faster.label}</Button>}
           </div>
         )}
