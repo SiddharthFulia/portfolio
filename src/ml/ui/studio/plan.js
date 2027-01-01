@@ -8,6 +8,7 @@ import { loadNumbers } from '../load.js'
 import { startValues } from '../parts/Param'
 import { advise, factsOnCard, whyNot } from './advice.js'
 import { beginningOf, nameOfLarge } from './job.js'
+import { settingsOn } from './measured.js'
 import { answerAs, choicesOf, factsOf, questionFor, questionTo } from './asks.js'
 import { changeKind, LIMITS, prepare, readTable, tableOf } from '../../data/import.js'
 
@@ -113,7 +114,9 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
   }, [slug])
   const ready = model?.slug === slug ? model : null
   const entry = MODELS.find((m) => m.slug === slug) ?? null
-  const params = useMemo(() => (ready ? { ...startValues(ready.params), ...(s.settings?.slug === slug ? s.settings.values : {}) } : {}), [ready, s.settings, slug])
+  // a set that only the graphics card has is so large that the model's own settings don't suit it
+  const first = useMemo(() => (ready ? { ...startValues(ready.params), ...(facts?.only && settingsOn(facts.only, slug)?.params) } : {}), [ready, facts?.only, slug]) // eslint-disable-line react-hooks/exhaustive-deps
+  const params = useMemo(() => ({ ...first, ...(ready && s.settings?.slug === slug ? s.settings.values : {}) }), [first, ready, s.settings, slug])
   const way = ready?.ways?.some((w) => w.id === s.way) ? s.way : ready?.ways?.[0]?.id ?? null
 
   /** The numbers the training gets. Throws a friendly error. */
@@ -129,6 +132,8 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
 
   return {
     ...s, ...(facts?.only ? { task: facts.task, where: 'gpu' } : {}), facts, advice, slug, entry, model: ready, params, way, numbers, wish, put, read, take, makeLarge, bring, leave, kind,
+    /** Is a setting another one than it began with? */
+    moved: Object.keys(first).some((k) => params[k] !== first[k]),
     /** The model somebody chose, also while it can't take these data: `unfit` says why then. */
     liked: liked?.slug ?? null, unfit: why && { title: liked.title, why },
     /** Nothing was changed about a sample: the set itself can be used, and the server can make it on its own. */

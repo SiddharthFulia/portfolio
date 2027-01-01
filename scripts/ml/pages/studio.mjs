@@ -8,6 +8,7 @@ import { LIMITS } from '../../../src/ml/data/limits.js'
 import { MODELS } from '../../../src/ml/list.js'
 import { num } from '../../../src/ml/stage/fmt.js'
 import { modelsOnCard } from '../../../src/ml/ui/studio/advice.js'
+import { secondsOn, settingsOn } from '../../../src/ml/ui/studio/measured.js'
 import { endingOf } from '../../../src/ml/ui/studio/ending.js'
 import { SIZES, look, open as openPage, pressAll, quiet, say, shot } from './kit.mjs'
 import { standIn } from './server.mjs'
@@ -349,11 +350,22 @@ async function samples() {
   const only = sets.find((s) => s.only), named = []
   for (const { slug } of MODELS.filter((m) => m.title)) if ((await import(`../../../src/ml/models/${slug}/page.js`)).default.large?.gpu === only.id) named.push(slug)
   say([...modelsOnCard(only.id)].sort().join() === named.sort().join(), `${AT}: ${only.title} offers the models whose own pages name it`, `${modelsOnCard(only.id)} and ${named}`)
+  const odd = []
+  for (const slug of named) {
+    const { params, ways } = (await import(`../../../src/ml/models/${slug}/model.js`)).default, on = settingsOn(only.id, slug), all = { ...Object.fromEntries(params.map((p) => [p.id, p.def])), ...on?.params }, known = Object.entries(on?.params ?? {}).every(([id, v]) => { const p = params.find((x) => x.id === id); return p && (p.choices ? p.choices.some(([c]) => c === v) : v >= p.min && v <= p.max) })
+    const s = secondsOn(only.id, slug, all, ways?.[0]?.id); if (!on || !known || !(s > on.seconds / 2 && s < on.seconds * 2 && s < 120)) odd.push(`${slug}: ${known ? `${Math.round(s)} s said, ${on?.seconds} s measured` : 'a setting the model does not take'}`)
+  }
+  say(!odd.length, `${AT}: each of them begins with settings it takes, learns for less than two minutes, and the time said is the one measured`, odd.join(' | '))
   const at = `${AT}?set=${only.id}`, far = await open(`${at}&model=neural-network`, { api: server.answer }), q = far.page; await ready(q)
   await says(q, /Take Fashion-MNIST and predict the kind of clothes from 784 columns with Neural network on the graphics card/, `${at}&model=: the address brings the set and the model`)
   say(await q.locator('.mlst-kinds li').count() === only.classes && /Zalando/.test(await q.locator('#mlst-open .ml-credit').innerText()), `${at}: its kinds by name, and who made it`)
   say(/free now/.test(await q.locator('.mlst-card').innerText()) && await q.locator('.mlst-sentence [data-part]').count() === 2, `${at}: how the card is doing; only the set and the model can be changed`)
   await part(q, 'model'); say(await q.locator('.mlst-model').count() === named.length && !await q.getByRole('button', { name: /^All \d+ models|Find good settings/ }).count(), `${at}: only the models that the card has for pictures`)
+  const rounds = q.locator('.mlst-params .ml-param', { hasText: 'Rounds' }).first(), value = () => rounds.locator('output').innerText(), first = await value(), top = () => rounds.evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY)), stood = await top()
+  say(first === String(settingsOn(only.id, 'neural-network').params.rounds) && /takes about \d+ s/.test(await q.locator('.mlst-card').innerText()) && !await q.getByRole('button', { name: 'Set back' }).count(), `${at}: it begins with the settings for the set and says how long it takes`, `${first} rounds, ${await q.locator('.mlst-card').innerText()}`)
+  await rounds.locator('[role="slider"]').focus(); await q.keyboard.press('End'); await q.waitForTimeout(500); const long = await q.locator('.mlst-card').innerText(), stops = await q.locator('[data-train][disabled]').count(), changed = await value()
+  say(changed !== first && stops === 1 && /would take about .+ Fewer rounds/.test(long) && /Neural network would take about .+, too long/.test(await q.locator('#mlst-open > footer').innerText()), `${at}: rounds at the far right would take too long, and it says so before Train`, `${changed} rounds: ${long}`); say(await top() === stood, `${at}: the sliders stay where they are when the sentence above them changes`, `${stood} and ${await top()}`)
+  await q.locator('#mlst-open').getByRole('button', { name: 'Set back' }).first().click(); await q.waitForTimeout(300); say(await value() === first, `${at}: Set back leads to the settings for the set`, await value()); await ready(q)
   await q.locator('.mlst-model', { hasText: 'Autoencoder' }).click(); await says(q, /and make fewer columns out of 784 columns with Autoencoder/, `${at}: the question follows the model`); await q.locator('.mlst-model', { hasText: 'Neural network' }).click(); await ready(q)
   await train(q); await result(q); await q.waitForTimeout(800); const run = [...server.runs.values()].at(-1)
   say(run.where === 'gpu' && run.order.data.set === only.id && run.order.data.rows === only.rows && !run.order.data.x, `${at}: the order names the set and sends no row`, JSON.stringify(run.order.data).slice(0, 200))

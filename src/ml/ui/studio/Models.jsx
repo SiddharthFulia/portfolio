@@ -62,6 +62,7 @@ export default function Models({ plan }) {
           </header>
           {facts.large && <p className="ml-small">{entry.stream ? `It learns from all rows, ${facts.large.about ? 'about ' : ''}${many(facts.rows)} of them, piece by piece.` : `It learns from the ${many(Math.min(rows, facts.n))} rows you see. To learn from all of them, take one of the models at the top.`}</p>}
           {rows < facts.n && !facts.large && <p className="ml-small">It learns from {many(rows)} of your {many(facts.n)} rows, drawn by chance. More would take too long.</p>}
+          {facts.only && settings.length > 0 && <p className="ml-small">It begins with settings that suit {many(facts.n)} pictures. <Button variant="bare" className={`ml-link${plan.moved ? '' : ' invisible'}`} onClick={() => plan.put({ settings: null })}>Set back</Button></p>}
           {model.ways?.length > 1 && (
             <div className="mlst-ways">
               <span className="ml-param-name">Way to train</span>

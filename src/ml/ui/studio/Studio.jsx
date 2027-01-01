@@ -18,7 +18,7 @@ import { many, plural } from './facts.js'
 import { jobAgain, jobOf, jobOfFile, keepForm, keyOf, savedModel } from './job.js'
 import Credit from '../parts/Credit'
 import Models from './Models'
-import { CardState, Pictures, sizeText } from './OnCard'
+import { CardState, Pictures, sizeText } from './CardSet'
 import { flow, Look, Soon, Trouble, Where } from './others'
 import { usePlan } from './plan.js'
 import Question, { Columns } from './Question'
@@ -152,7 +152,7 @@ export default function Studio() {
   const plan = usePlan({ set: address.get('set'), model: address.get('model'), held }), { stage, facts, open, model, entry, slug, put, read } = plan
   const live = useRef(null), t = useTraining(live), [state, remoteId, counted] = useRead(t, (r) => [r.state, r.remote?.id, r.flow?.rowsAll ?? null]), [job, setJob] = useState(null), [trouble, setTrouble] = useState(null), [busyOpen, setBusyOpen] = useState(!!wanted)
   const beside = useKept(t, job), compared = useMemo(() => (address.get('compare') ?? '').split(',').filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 6), [address])
-  const panel = useRef(null), go = useRef(null), training = useRef(null), [near, setNear] = useState(true), [inside, setInside] = useState(false), [card, setCard] = useState(false)
+  const panel = useRef(null), go = useRef(null), training = useRef(null), [near, setNear] = useState(true), [inside, setInside] = useState(false), [card, setCard] = useState({ can: false, word: null })
 
   /** What was trained leaves the page. A run that goes on somewhere else goes on there. */
   const clear = useCallback(() => { if (t.state === 'running' && t.remote?.id) t.end(); else t.stop(); setJob(null); setHeld(false); setTrouble(null); putAddress({ run: null, compare: null }) }, [t, putAddress])
@@ -218,7 +218,7 @@ export default function Studio() {
   if (job?.again && model && came.current?.job !== job) came.current = { job, key } // a run found again: the plan as it came with it
   const changed = job && key !== (job.again ? came.current?.key : job.key), alone = job && stage === 'empty'
   const busy = state === 'running' && job?.source.kind !== 'model', reads = stage === 'ready' ? plan.progress : null // the table is there, the rest of its rows is not
-  const can = stage === 'ready' && !reads && model && (!facts.only || card) && facts.used.length > 0 && (!facts.asks || facts.answer)
+  const can = stage === 'ready' && !reads && model && (!facts.only || card.can) && facts.used.length > 0 && (!facts.asks || facts.answer)
 
   const before = useRef(stage)
   // a part that is opened by hand comes into view when it would begin below the fold
@@ -245,6 +245,7 @@ export default function Studio() {
   const button = (variant) => (busy
     ? <Button size="large" icon={<Square size={16} />} className="mlst-go" onClick={() => t.stop()}>Stop</Button>
     : <Button variant={variant ?? 'primary'} size="large" icon={reads ? null : <Play size={17} />} className="mlst-go" disabled={!can} data-train={variant ? undefined : ''} onClick={() => train()}>{reads ? `Reading, ${Math.floor(100 * Math.min(1, reads.read / (reads.bytes || 1)))}%` : job ? 'Train again' : 'Train'}</Button>)
+  const foot = <>{facts?.only && card.word && <p className="ml-small">{entry?.title} {card.word}.</p>}{button(near ? 'secondary' : 'primary')}</>
   const says = trouble && <Soon high={0}><Trouble of={trouble} on={{ ...on, here: undefined, server: undefined, retry: undefined, anew: undefined }} quiet /></Soon>
 
   return (
@@ -258,11 +259,11 @@ export default function Studio() {
           </header>
           {plan.unfit && <p className="mlst-unfit" role="status"><b>{plan.unfit.title}</b> is not used here. {plan.unfit.why}</p>}
           {says}
-          {facts.only && <CardState job={placeJob(plan)} onCan={setCard} onDigits={(id) => { clear(); plan.take(id) }} onFit={(rows) => put({ most: rows })} />}
-          {open === 'data' && facts.only && <Sheet plan={plan} name="data" title="The pictures" box={panel} aside={<p className="ml-small">{sizeText(setOf(facts.only))}</p>} foot={button(near ? 'secondary' : 'primary')}><Pictures of={setOf(facts.only)} onLeave={leave} /></Sheet>}
-          {open === 'data' && !facts.only && <DataPart plan={plan} onLeave={leave} box={panel} foot={button(near ? 'secondary' : 'primary')} />}
+          {facts.only && <CardState set={facts.only} job={placeJob(plan)} onCan={setCard} onDigits={(id) => { clear(); plan.take(id) }} onFit={(rows) => put({ most: rows })} steady={open === 'model'} />}
+          {open === 'data' && facts.only && <Sheet plan={plan} name="data" title="The pictures" box={panel} aside={<p className="ml-small">{sizeText(setOf(facts.only))}</p>} foot={foot}><Pictures of={setOf(facts.only)} onLeave={leave} /></Sheet>}
+          {open === 'data' && !facts.only && <DataPart plan={plan} onLeave={leave} box={panel} foot={foot} />}
           {open && open !== 'data' && (
-            <Sheet key={open} plan={plan} name={open} box={panel} foot={button(near ? 'secondary' : 'primary')}>
+            <Sheet key={open} plan={plan} name={open} box={panel} foot={foot}>
               {open === 'question' && <Question plan={plan} />}
               {open === 'columns' && <Columns plan={plan} />}
               {open === 'model' && <Models plan={plan} />}
@@ -295,7 +296,7 @@ export default function Studio() {
       </div>
 
       {stage === 'ready' && !near && inside && !busy && (
-        <Strip><p><b>{entry?.title ?? 'No model yet'}</b> on {plural(facts.large ? facts.rows : facts.n, 'row')}</p>{button('primary')}</Strip>
+        <Strip><p><b>{entry?.title ?? 'No model yet'}</b> {(facts.only && card.word) || `on ${plural(facts.large ? facts.rows : facts.n, 'row')}`}</p>{button('primary')}</Strip>
       )}
       {dragging && stage === 'ready' && <div className="mlst-over" aria-hidden><p className="text-h2">Let go to read it</p></div>}
     </div>
