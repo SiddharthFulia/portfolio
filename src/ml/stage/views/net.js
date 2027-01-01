@@ -30,11 +30,18 @@ class Net extends Pane {
     this.w0 = turned || !this.w1 ? most : this.w0 + (this.w1 - this.w0) * k; this.w1 = most
     this.fit() // the layers are new ones each time and need their places
   }
+  // The names stand in one line. Where they don't fit: in two lines, then every second one a step lower, then both.
   fit() {
-    const { w, h, layers, env } = this, n = layers.length
-    if (!w || !n) return
-    const small = env.small, g = this.g, about = w / n - 6, font = this.font(12.5, 600), two = !small && layers.some((l) => this.wide(label(l.label), font) > about && /\s/.test(l.label)) // long names go over two lines
-    const foot = small ? 4 : two ? 57 : 42, top = small ? 4 : 10, high = Math.max(20, h - foot - top), fits = clamp(Math.floor(high / (small ? 9 : 21)), 3, MOST), tall = Math.max(...layers.map((l) => Math.min(fits, l.size || 1)))
+    const { w, h, layers, env } = this
+    if (!w || !layers.length) return
+    const key = `${w} ${h} ${layers.map((l) => l.label + l.size).join('|')}`, last = env.small ? 0 : h < 170 || !layers.some((l) => /\s/.test(l.label)) ? 2 : 3
+    let way = key === this.key ? this.way : 0
+    while (this.#place(way), way < last && layers.some((l) => l.label && l.name.some((s) => !s || (s.endsWith('…') && !l.label.endsWith('…'))))) way++
+    this.key = key; this.way = way
+  }
+  #place(way) {
+    const { w, h, layers, env } = this, n = layers.length, small = env.small, g = this.g, two = way % 2 === 1, steps = way > 1
+    const foot = small ? 4 : [42, 57, 57, 87][way], top = small ? 4 : 10, high = Math.max(20, h - foot - top), fits = clamp(Math.floor(high / (small ? 9 : 21)), 3, MOST), tall = Math.max(...layers.map((l) => Math.min(fits, l.size || 1)))
     const r = this.r = clamp(Math.min(high / tall / 2.7, w / n / 5.5), 2.5, 13), side = small ? r + 3 : Math.max(r + 8, Math.min(64, w * 0.11))
     this.font1 = this.font(12.5, 600); this.font2 = this.font(12)
     const out = layers.at(-1), said = !small && Math.min(out.size, fits) <= 10 && out.size <= 10 && high / Math.max(1, out.size) > 15, right = said ? Math.max(side, r + 50) : side, room = n > 1 ? (w - side - right) / (n - 1) : w
@@ -42,7 +49,8 @@ class Net extends Pane {
       l.seen = Math.min(l.size, SHOWN, l.size > fits ? fits - 1 : fits); l.x = n > 1 ? side + i * room : w / 2
       const gap = l.gap = Math.min(high / Math.max(1, l.seen + (l.size > l.seen ? 1 : 0)), r * 3.9); l.top = top + high / 2 - ((l.seen + (l.size > l.seen ? 1 : 0) - 1) * gap) / 2
       const wide = Math.min(room, i === 0 || i === n - 1 ? (side + room / 2 < 60 ? room : Math.min(room, side * 2 + 26)) : room) - 6
-      g.font = this.font1; l.name = two ? inTwo(g, l.label, wide) : [short(g, l.label, wide)]; g.font = this.font2; const all = l.size.toLocaleString('en-US'); l.count = l.size > l.seen ? `${l.seen} of ${all}` : plural(l.size, 'unit'); if (this.wide(l.count, this.font2) > wide) l.count = all // the number alone is never cut
+      const far = steps ? Math.min(room * 2 - 8, (i ? (i === n - 1 ? right : w) : side) + room - 4) : wide // the next name in the same line is two layers away
+      g.font = this.font1; l.name = two ? inTwo(g, l.label, far) : [short(g, l.label, far)]; l.foot = steps && i % 2 === 0 ? (two ? 50 : 35) : 20; g.font = this.font2; const all = l.size.toLocaleString('en-US'); l.count = l.size > l.seen ? `${l.seen} of ${all}` : plural(l.size, 'unit'); if (this.wide(l.count, this.font2) > wide) l.count = all // the number alone is never cut
       l.values = said && l === out
     })
   }
@@ -70,7 +78,7 @@ class Net extends Pane {
       if (this.env.small) return
       const on = view.lit === i
       g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = this.font1; g.fillStyle = theme.css(on ? 'ink1' : 'ink2')
-      l.name.forEach((line, j) => { const wide = this.wide(line, this.font1) / 2; g.fillText(line, clamp(l.x, wide + 1, this.w - wide - 1), this.h - 20 - (l.name.length - 1 - j) * 15) })
+      l.name.forEach((line, j) => { const wide = this.wide(line, this.font1) / 2; g.fillText(line, clamp(l.x, wide + 1, this.w - wide - 1), this.h - l.foot - (l.name.length - 1 - j) * 15) })
       g.font = this.font2; g.fillStyle = theme.css('ink2'); g.fillText(l.count, clamp(l.x, this.wide(l.count, this.font2) / 2 + 1, this.w - this.wide(l.count, this.font2) / 2 - 1), this.h - 4)
       if (on) { g.strokeStyle = theme.css('main', 0.85); g.lineWidth = 1.75; g.beginPath(); g.roundRect(l.x - r - 6, l.top - r - 6, r * 2 + 12, (l.seen + (l.size > l.seen ? 1 : 0) - 1) * l.gap + r * 2 + 12, r + 6); g.stroke() }
     })
