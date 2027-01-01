@@ -8,12 +8,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { getTier } from '../../../lib/perfTier';
+import { whenSmooth } from '../afterPaint';
 import { mountTunnel } from './drive';
 import './hyperspace.css';
 
 // slow: somebody is writing, so the tunnel eases off and stays out of the way.
 export default function HyperspaceHero({ children, slow = false }) {
-  const stage = useRef(null), host = useRef(null), glow = useRef(null), words = useRef(null), flight = useRef(null);
+  const stage = useRef(null), host = useRef(null), glow = useRef(null), words = useRef(null), flight = useRef(null), eased = useRef(slow);
   const reduce = useReducedMotion();
   const [low, setLow] = useState(() => getTier() === 'low');
   const [noGl, setNoGl] = useState(false);
@@ -28,12 +29,18 @@ export default function HyperspaceHero({ children, slow = false }) {
 
   useEffect(() => {
     const els = { stage: stage.current, host: host.current, glow: glow.current, words: words.current };
-    flight.current = mountTunnel(els, { still, onLost: () => setNoGl(true) });
-    if (!flight.current) setNoGl(true);
-    return () => { flight.current?.stop(); flight.current = null; };
+    let gone = false;
+    const cancel = whenSmooth(async () => {
+      const made = await mountTunnel(els, { still, onLost: () => setNoGl(true), gone: () => gone });
+      if (gone) { made?.stop(); return; }
+      if (!made) { setNoGl(true); return; }
+      made.slow(eased.current);
+      flight.current = made;
+    });
+    return () => { gone = true; cancel(); flight.current?.stop(); flight.current = null; };
   }, [still]);
 
-  useEffect(() => { flight.current?.slow(slow); }, [slow, still]);
+  useEffect(() => { eased.current = slow; flight.current?.slow(slow); }, [slow, still]);
 
   return (
     <div className='hyperspace'>

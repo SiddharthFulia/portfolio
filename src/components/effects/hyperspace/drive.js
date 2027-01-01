@@ -21,13 +21,13 @@ const ease = (from, to, dt, tau) => from + (to - from) * (1 - Math.exp(-dt / tau
 
 const STILL = { travel: 2.2, stretch: 0.7, tail: 0.75, tip: 0, roll: 0, twist: 0.02, zoom: 1, steer: [0, 0] };
 
-// els: { stage, host, glow, words }. Returns { slow(on), stop() }, or null when
-// the tunnel cannot be drawn.
-export function mountTunnel({ stage, host, glow, words }, { still = false, onLost } = {}) {
+// els: { stage, host, glow, words }. Gives { slow(on), stop() }, or null when
+// the tunnel cannot be drawn, or `gone()` says that nobody waits for it.
+export async function mountTunnel({ stage, host, glow, words }, { still = false, onLost, gone } = {}) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
   const count = small ? 620 : getTier() === 'mid' ? 760 : 1150;
   let dead = false;
-  const tunnel = createTunnel(host, { count, onLost: () => { dead = true; halt(); onLost?.(); } });
+  const tunnel = await createTunnel(host, { count, gone, onLost: () => { dead = true; halt(); onLost?.(); } });
   if (!tunnel) return null;
 
   const maxDpr = still || getTier() !== 'high' ? 1.5 : 2;

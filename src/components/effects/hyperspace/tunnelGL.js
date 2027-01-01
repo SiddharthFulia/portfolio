@@ -43,7 +43,10 @@ function buildStreaks(count) {
   return data;
 }
 
-function compile(gl) {
+// Compiles in the background where the browser can. Asked for before the link,
+// or the question how far it is would wait for the compiler.
+async function compile(gl, gone) {
+  const later = gl.getExtension('KHR_parallel_shader_compile');
   const program = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
     const shader = gl.createShader(type);
@@ -53,7 +56,8 @@ function compile(gl) {
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
-  return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
+  for (let i = 0; later && i < 200 && !gone() && !gl.getProgramParameter(program, later.COMPLETION_STATUS_KHR); i++) await new Promise((done) => { setTimeout(done, 16); });
+  return !gone() && gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
 }
 
 // Tokens come as "R G B" channels or "#rrggbb".
@@ -62,12 +66,12 @@ function toRgb(value) {
   return value.split(/\s+/).slice(0, 3).map((v) => Number(v) / 255);
 }
 
-export function createTunnel(host, { count = 900, onLost } = {}) {
+export async function createTunnel(host, { count = 900, onLost, gone = () => false } = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'hyperspace-canvas';
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false });
-  const program = gl && compile(gl);
-  if (!program) return null;
+  const program = gl && await compile(gl, gone);
+  if (!program) { gl?.getExtension('WEBGL_lose_context')?.loseContext(); return null; }
   host.append(canvas);
 
   const u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(program, n)]));
