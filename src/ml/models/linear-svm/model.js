@@ -2,7 +2,7 @@
 //   J(w, b) = ½(‖w‖² + b²) + C Σ max(0, 1 − s(w·x + b)),   s = +1 or −1, the side on which a row belongs.
 // Three ways: Pegasos (a few rows a step), subgradient steps with all rows, and coordinate ascent on the dual, which ends with a proof.
 // Two classes need one border, more classes one each: this class against all others. θ holds (w, b) of every border, one after the other.
-import { standardise, take, takeRows } from '../../core/data.js';
+import { apply, spread, standardise, take, takeRows } from '../../core/data.js';
 import { pairUp, shareOf, slopeOf } from '../_svm/sure.js';
 import { columnsOf, fitTo, flowOf, say, sayPair, someRows, surfaceOf, thin } from '../../core/fit.js';
 
@@ -81,7 +81,7 @@ function floorOf({ alpha, theta }) {
 function solve(Z, y, n, d, c, k, C, rng, { tol = 1e-4, work = 3e7, rounds = 1000 } = {}) {
   const D = dualOf(Z, y, n, d, c, k, C), most = Math.min(rounds, Math.max(5, Math.floor(work / (4 * n * (d + 4)))));
   let floor = 0, price = 1e300;
-  for (let r = 0; r < most && price - floor > tol * price; r++) {
+  for (let r = 0; r < most && price - floor > tol * floor; r++) {
     sweep(D, rng.order(n), 0, n); settle(D);
     floor = floorOf(D); price = 0;
     for (let j = 0; j <= d; j++) price += 0.5 * D.theta[j] * D.theta[j];
@@ -143,7 +143,7 @@ function painter({ X, Z, y, n, d, k, columns, names, target, show, S, seen }) {
   const points = { x: Float64Array.from(rows, (r) => pos.x[r]), y: Float64Array.from(rows, (r) => (flat ? y[r] : pos.y[r])), c: Float64Array.from(rows, (r) => y[r]) };
   const box = fitTo(points, { air: 0.06 }), w = 56, h = 42;
   if (flat) { box.y0 = -0.6; box.y1 = Math.max(1, k - 1) + 0.6; }
-  const mid = k === 1 || S.on ? mean : standardise(X, n, d).mean;
+  const mid = S.on ? mean : spread(X, n, d).mean;
   const at = (row) => ({ x: X[row * d + a], y: flat ? y[row] : X[row * d + b] });
   // the bars keep one order: first the columns in which the two sides differ most, at most 16
   const pull = new Float64Array(k * (d + 1)), zero = new Float64Array(k * (d + 1)), bars = [];
@@ -306,7 +306,7 @@ function* pegasos({ Z, y, n, d, k, c1, C, params, rng, look, names, paint, views
       if (look || !now || final || (part === many - 1 && fresh(round))) { const raw = mean ? bring(theta).loss : 0; now = bring(mean ?? theta); if (mean) now.raw = raw; }
       const frame = { phase: 'step', step: t, of, values: now };
       if (look) Object.assign(frame, {
-        say: near ? `Step ${t}: the weights shrink to ${say(100 * keep)} %${inside ? ', then the push is added' : ', nothing is added'}.${cut ? ` They are cut to the length ${say(ball)}.` : ''} The price is ${say(now.loss)}.`
+        say: near ? `Step ${t}: the weights shrink to ${say(100 * keep)} %, ${!inside ? 'nothing is added' : k > 1 && m === 1 ? `then the push is added to ${inside} of ${k} borders` : 'then the push is added'}.${cut ? ` They are cut to the length ${say(ball)}.` : ''} The price${mean ? ' of the mean' : ''} is ${say(now.loss)}.`
           : `Step ${t}, round ${round}: a step has the length 1/${t} now. The price${mean ? ' of the mean' : ''} is ${say(now.loss)}.`,
         eq: near || !mean || t % 2 ? 'pegasos' : 'mean', put: near || !mean || t % 2 ? { t, n } : { t, rho: say(2 / (t + 1)) }, views: views(),
       });
@@ -397,29 +397,36 @@ function* dual({ Z, y, n, d, k, c1, C, params, rng, look, names, paint, views, b
       measure();
       if (yield { phase: 'free', step: t, of, values: now, views: views(), eq: 'gap', put: { J: say(now.loss, 4), D: say(floor, 4) }, say: !extra ? `Round ${round}: no row lies strictly between 0 and C, so none gets extra turns.` : `Round ${round}: ${free === 1 ? 'one row lies' : `${free} rows lie`} strictly between 0 and C. ${extra} extra turns for ${free === 1 ? 'it' : 'them'} alone bring the price to ${say(now.loss, 4)}.` }) return { stopped: true };
     }
-    if (cells < 2e6 || round % 5 === 0 || round === params.rounds) { measure(); work += 2 * cells; done = now.gap <= params.tol * now.loss; }
+    if (cells < 2e6 || round % 5 === 0 || round === params.rounds) { measure(); work += 2 * cells; done = now.gap <= params.tol * floor; }
     if (!look && (done || cells > 20000 || round % 50 === 0 || round === params.rounds)) { work = 0; if (yield { phase: 'round', step: t, of, values: now }) return { stopped: true }; }
   }
   const out = { step: t, values: { floor, gap: now.gap } };
   if (!look) return out;
   let none = 0, free = 0, full = 0;
   for (const D of parts) for (const v of D.alpha) if (v <= 0) none++; else if (v >= C) full++; else free++;
-  const share = (100 * now.gap) / now.loss;
-  return { ...out, eq: 'gap', put: { J: say(now.loss, 5), D: say(floor, 5) }, say: done ? `Done after ${round} rounds: at most ${say(share, 2)} % above the best price. Weights α at 0: ${none}, between: ${free}, at C: ${full}.` : `The rounds are over. The price is still up to ${say(share, 2)} % above the best one. More rounds or a smaller C help.` };
+  const share = (100 * now.gap) / floor;                   // the best price is at least the floor
+  return { ...out, eq: 'gap', put: { J: say(now.loss, 5), D: say(floor, 5) }, say: done ? `Done after ${round} ${round === 1 ? 'round' : 'rounds'}: at most ${say(share, 2)} % above the best price. Weights α at 0: ${none}, between: ${free}, at C: ${full}.` : share < 100 ? `The rounds are over. The price may still be ${say(share, 2)} % above the best one. More rounds or a smaller C help.` : `The rounds are over, and price and floor are still far apart: ${say(now.loss, 3)} and ${say(floor, 3)}. More rounds or a smaller C help.` };
 }
 
 /* ── Rows in pieces: always by Pegasos, which does not care where its rows come from. The other two ways need all rows at once ── */
+const picturesOf = (s, whole = false) => ({ plane: s.paint.plane(plain(s.avg, s, s.d, s.k, s.seen), s.avg, whole), 'bars:margins': s.paint.margins(s.avg), 'bars:weights': s.paint.bars(s.avg) });
 const stream = {
   passes: [1, 20, 2], exact: false, rows: ({ d, classes }) => [1, clip(Math.floor(1e7 / ((d + 6) * (classes > 2 ? classes : 1))), 256, 65536)],
-  begin({ d, classes, params, way, stats }) {
-    const k = classes > 2 ? classes : 1, c1 = d + 1, n = Math.max(1, stats.n), on = params.scale;
+  begin({ d, classes, params, way, stats, rows }) {
+    const k = classes > 2 ? classes : 1, c1 = d + 1, n = Math.max(1, rows), on = params.scale;
     return { d, k, c1, n, C: params.C, way, mean: on ? Float64Array.from(stats.mean) : new Float64Array(d), scale: on ? Float64Array.from(stats.scale, (v) => (v > 0 ? v : 1)) : new Float64Array(d).fill(1), seen: new Uint8Array(classes), theta: new Float64Array(k * c1), avg: new Float64Array(k * c1), t: 0, size: Math.max(8, params.size), pass: -1, kept: [], sides: [], met: 0, loss: 0, count: 0 };
+  },
+  first(s, { rows, sample, look, names, columns, target, show, params }) {
+    const loss = s.C * s.n * s.k;
+    if (look && sample?.n) { const { X, y, n } = sample, { d, k } = s, S = { X: apply(X, n, d, s), mean: s.mean, scale: s.scale, on: params.scale }; s.paint = painter({ X, Z: S.X, y, n, d, k, columns, names, target, show, S, seen: s.seen }); }
+    return { phase: 'start', values: { loss }, say: `All weights are 0. ${say(rows, 9)} rows come piece by piece${s.way === 'pegasos' ? '' : ', and Pegasos learns from them'}.`, eq: 'objective', put: { J: say(loss), C: s.C, n: s.n }, ...(s.paint ? { views: picturesOf(s, true) } : {}) };
   },
   piece(s, { X, y, n }, { pass, rng, look }) {
     if (!n) return { phase: s.way === 'dual' ? 'measure' : 'step', values: {} };
     const { d, k, c1, C, theta, avg, mean, scale, seen, size } = s, ball = Math.sqrt(s.n * C), z = new Float64Array(d), push = new Float64Array(k * c1), order = rng.order(n);
     if (pass !== s.pass) { s.pass = pass; s.kept = []; s.sides = []; s.met = 0; s.loss = 0; s.count = 0; }
     let hinge = 0, wrong = 0;
+    const before = s.t + 1;
     for (let from = 0; from < n; from += size) {
       const to = Math.min(n, from + size), m = to - from;
       s.t++; push.fill(0);
@@ -450,7 +457,7 @@ const stream = {
     for (const v of avg) size2 += v * v;
     const loss = 0.5 * size2 + C * s.n * (s.loss / s.count);
     const frame = { phase: s.way === 'dual' ? 'measure' : 'step', values: { loss, wrong: wrong / n } };
-    if (look) Object.assign(frame, { say: `${s.way === 'pegasos' ? '' : 'In pieces the rows are always learned by Pegasos. '}After ${s.t} steps ${say((100 * wrong) / n)} % of the next ${n} rows were wrong before they were learned.`, eq: 'pegasos', put: { t: s.t, n: s.n } });
+    if (look) Object.assign(frame, { say: `Steps ${before} to ${s.t}: ${say((100 * wrong) / n)} % of these ${n} rows were on the wrong side before they were learned.`, eq: 'pegasos', put: { t: s.t, n: s.n }, ...(s.paint ? { views: picturesOf(s) } : {}) });
     return frame;
   },
   end(s) {
@@ -458,7 +465,7 @@ const stream = {
     if (m) out.sure = s.k === 1 ? slopeOf(pairUp(G), s.sides, m, 2) : slopeOf(G, s.sides, m, s.k);
     return out;
   },
-  keep: (s) => ({ ...s, kept: [...s.kept], sides: [...s.sides] }),
+  keep: ({ paint, ...s }) => ({ ...s, kept: [...s.kept], sides: [...s.sides] }),
   back: (j) => ({ ...j }),
 };
 
@@ -483,9 +490,12 @@ export default {
   ],
   where: ['browser', 'server'],
   cost({ n, d, params, way, classes = 2, look }) {
-    const k = classes > 2 ? classes : 1, cell = n * (d + 6) * k, rounds = params.rounds, pictures = look ? 140 * (5 * cell + 4e4 * k + 1200 * d * k) + 3e8 : 0;
-    const walk = { dual: 9 * cell, pegasos: 6 * cell + 14 * (n / params.size) * k * (d + 4), subgradient: 3 * cell }[way ?? 'dual'];
-    return { ops: rounds * walk + pictures + 3e8 + 8 * n * d, bytes: 8 * n * d + (way === 'dual' || !way ? 21 * n * k : 8 * n) + 64 * k * d + 1.2e7 + Math.min(4e7, 24000 * d) + (look ? 1.2e7 : 0) };
+    const k = classes > 2 ? classes : 1, cell = n * (d + 6) * k, rounds = params.rounds, pictures = look ? 140 * (5 * cell + 4e4 * k + 1200 * d * k) + 6e7 : 0;
+    // the dual ends by itself. So many looks at each row it needs, measured on 42 made tables and above nearly all of them; raw columns may need every round
+    const looks = (most) => (params.scale ? Math.min(most, (12 + 7 * d * params.C ** 0.85) * Math.max(1, 1e-3 / (params.tol || 1e-3)) ** 0.3) : most), dual = (rows, most) => 2.2 * rows * looks(most) * (d + 10);
+    const walk = { dual: () => k * dual(n, 4 * rounds), pegasos: () => rounds * (6 * cell + 14 * (n / params.size) * k * (d + 4)) + k * Math.min(6e7, dual(n, 4000)), subgradient: () => rounds * 3 * cell + k * Math.min(6e7, dual(n, 4000)) }[way ?? 'dual']();
+    const sure = n > 50 * (d + 1) ? 0 : Math.min(2.2e8, 2 * k * dual(Math.min(n, 2000), 400));      // borders from two thirds of the rows, three times
+    return { ops: walk + sure + pictures + 4e7 + 8 * n * d, bytes: 8 * n * d + (way === 'dual' || !way ? 21 * n * k : 8 * n) + 64 * k * d + 1.2e7 + Math.min(4e7, 24000 * d) + (look ? 1.2e7 : 0) };
   },
   grads: ({ X, y, n, d, classes, rng }) => {
     const k = classes > 2 ? classes : 1, Z = standardise(X, n, d).X;

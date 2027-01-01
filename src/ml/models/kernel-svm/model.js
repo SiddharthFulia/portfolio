@@ -341,12 +341,15 @@ function* train({ X, y, n, d, classes: k, names, columns, target, params, way, r
     pairs.push({ a1, b1, ...book.enter(P, rows), b: now.b });
     if (over) break;
     const frame = { phase: 'check', step, of, values: values(none, off) };
-    if (look) Object.assign(frame, { say: off > tol ? `${whose}the steps are used up. The worst pair is still off by ${say(off)}.`.replace(/^t/, 'T') : `${whose}after ${P.step} steps all rows keep the conditions to within ${say(missOf(P, now.b), 2)}. α = 0: ${zero}, between: ${free}, at C: ${full}.`.replace(/^a/, 'A'), eq: 'kkt', put: { b: say(now.b), C }, views: draw(false) });
+    if (look) Object.assign(frame, { say: off > tol ? `${whose}the steps are used up. The worst pair is still off by ${say(off)}.`.replace(/^t/, 'T') : `${whose}after ${P.step} ${P.step === 1 ? 'step' : 'steps'} all rows keep the conditions to within ${say(missOf(P, now.b), 2)}. α = 0: ${zero}, between: ${free}, at C: ${full}.`.replace(/^a/, 'A'), eq: 'kkt', put: { b: say(now.b), C }, views: draw(false) });
     if (yield frame) over = true;
   }
   const state = pack();
   state.sure = sureness(kernel, Z, y, n, d, k, state.pairs, C, rng.fork('sure'), room);
-  if (over) return state;
+  if (over) {                                               // the time is over or somebody pressed stop: say how far it came
+    if (look && worst > tol) yield { phase: 'check', step, of, values: values(none, worst), say: `It ended early, after ${step} ${step === 1 ? 'step' : 'steps'}${list.length > 1 ? ` and with ${pairs.length} of ${list.length} borders` : ''}. The worst pair is still off by ${say(worst)}. Fewer rows or a smaller C need fewer steps.`, eq: 'pick', put: {} };
+    return state;
+  }
   const note = !look ? '' : late ? ' Some pairs used up their steps.' : bends(kernel, Z, n, d) ? ' This kernel is no true product: another way to choose pairs may end at another border.' : '';
   const frame = { phase: 'sure', step, of, values: values(none, worst) };
   if (look) Object.assign(frame, {
@@ -380,8 +383,10 @@ export default {
   where: ['browser', 'server'],
   cost({ n, d, params, way, classes = 2, look }) {
     const pairs = Math.max(1, (classes * (classes - 1)) / 2), m = Math.min(n, Math.ceil((2.5 * n) / classes)), kept = Math.min(n, Math.ceil(ROOM / (8 * n)));
-    const steps = Math.min(params.steps, 500 + m * (1 + 4 * params.C ** 0.85) * ({ first: 2, random: 7 }[way] ?? 1)), again = way === 'random' ? 1 : clip(0.3 * params.C ** 0.3, 0.3, 1), rows = Math.max(m, m <= kept ? 0 : again * steps);      // again: share of the steps whose row is no longer kept. Measured on ten data sets, above all of them
-    return { ops: pairs * (7 * m * steps + 2 * rows * m * (d + 14)) + 2e8 + 400 * Math.min(n, 3000) * (d + 14) * (pairs + 4) + (look ? 4e8 + 4 * n * 2000 * (d + 14) * (classes - 1) : 0) + 10 * n * d, bytes: 8 * n * kept + 8 * n * d * 3 + 200 * n + 1e7 + 40000 * d + (look ? 1.5e7 + 2028 * 8 * 2 * d : 0) };
+    // steps for each row: measured with every kernel on tables with groups and on pure noise, above nearly all of them
+    const hard = { second: { linear: 1.5, poly: 3.5 }, first: { rbf: 1.2, sigmoid: 1.2, linear: 4, poly: 11 }, random: { rbf: 7, sigmoid: 7, linear: 12, poly: 18 } }[way ?? 'second'][params.kernel] ?? 1;
+    const steps = Math.min(params.steps, 500 + m * (1 + 4 * params.C ** 0.85) * hard), again = way === 'random' ? 1 : clip(0.3 * params.C ** 0.3, 0.3, 1), rows = Math.max(m, m <= kept ? 0 : again * steps);      // again: share of the steps whose row is no longer kept. Measured on ten data sets, above all of them
+    return { ops: pairs * (7 * m * steps + 2 * rows * m * (d + 14)) + 1e8 + 400 * Math.min(n, 3000) * (d + 14) * (pairs + 4) + (look ? 4e8 + 4 * n * 2000 * (d + 14) * (classes - 1) : 0) + 10 * n * d, bytes: 8 * n * kept + 8 * n * d * 3 + 200 * n + 1e7 + 40000 * d + (look ? 1.5e7 + 2028 * 8 * 2 * d : 0) };
   },
   grads: ({ X, y, n, d, params, rng }) => {                 // what SMO climbs, as something to go down: ½ Σ Σ α α s s K − Σ α
     const Z = standardise(X, n, d).X, m = Math.min(n, 40), A = Z.subarray(0, m * d), kernel = kernelOf(params, Z, n, d), row = matrixOf(kernel, A, m, d), s = Array.from(take(y, Array.from({ length: m }, (_, i) => i)), (v) => (v > 0 ? 1 : -1));

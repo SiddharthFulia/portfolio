@@ -49,8 +49,8 @@ export default {
   ],
   flow: {
     tex: t`\frac{d\delta}{dt} = \tfrac12 \big( (F_i - F_j) - \eta\, \delta \big) \;\Longrightarrow\; \delta(t) = \frac{F_i - F_j}{\eta} \big( 1 - e^{-\eta t / 2} \big), \qquad \frac{d\alpha}{dt} = \Pi_{T(\alpha)} \big( \mathbf 1 - Q \alpha \big)`,
-    say: 'Left: two weights that flow uphill on W while all others rest. The arrows in the picture show it. They all run along the line that keeps the balance. Without the box the solution comes close to its goal like an exponential and never quite arrives. Sequential minimal optimisation does not follow this way step by step. It jumps to the end of it, or to the point where it hits the box. Right: the same for all weights at once. The slope of W is cut down to the directions T(α) that stay inside the box and keep the balance. Because these directions change suddenly at an edge, the right side jumps there, and this is a projected differential equation, not a smooth one. It rests exactly where the conditions of Karush, Kuhn and Tucker hold. Seen from the weights w it is the same story as on the page of the linear machine, where the kinks of the hinge make a differential inclusion.',
-    signs: [['t', 'time of the flow'], [t`\delta`, 'how far the two weights have moved along their line'], [t`\eta`, 'how strongly W bends along it'], ['Q', t`matrix with the entries s_i s_j K_ij`], [t`\Pi_{T(\alpha)}`, 'the nearest direction that is allowed at this point'], [t`\mathbf 1`, 'a list of ones']],
+    say: 'Left: two weights that flow uphill on W while all others rest. The arrows in the picture show it. They all run along the line that keeps the balance. Without the box the solution comes close to its goal like an exponential and never quite arrives. Sequential minimal optimisation does not follow this way step by step. It jumps to the end of it, or to the point where it hits the box. Right: the same for all weights at once. The slope of W is cut down to the directions T(α) that stay inside the box and keep the balance. Because these directions change suddenly at an edge, the right side jumps there, and this is a projected differential equation, not a smooth one. It rests exactly where the conditions of Karush, Kuhn and Tucker hold. The page of the linear machine shows the other side: there the weights w go down on the price, and the kinks of the hinge make a differential inclusion. Here the weights α go up on W.',
+    signs: [['t', 'time of the flow'], [t`\delta`, 'how far the two weights have moved along their line'], [t`\eta`, 'how strongly W bends along it'], ['Q', 'the kernel between all pairs of rows, each entry times the two sides of its rows'], [t`\Pi_{T(\alpha)}`, 'the nearest direction that is allowed at this point'], [t`\mathbf 1`, 'a list of ones']],
     view: 'flow',
   },
   ways: {
@@ -60,9 +60,9 @@ export default {
   },
   cost: { train: t`O(n^2 d)\text{ to }O(n^3 d)`, predict: t`O(m\, d)`, memory: t`O(n^2)`, say: 'The kernel between all pairs of rows is needed again and again. Here up to 80 MB of it are kept and the rest is worked out anew. 20,000 rows with 20 columns took about 14 seconds on a desktop processor. A new row is compared with all m support vectors.' },
   good: [
-    'Borders that bend, without saying in advance how. On Circles it gets 100 % of new rows right, a straight border 61 %.',
+    'Borders that bend, without saying in advance how. On Circles it gets 100 % of new rows right, a straight border 59 %.',
     'Small and middle-sized tables with many columns: 98 % on Digits with 64 columns.',
-    'One best answer with the bell, the line and polynomials with r of 0 or more, whichever way the pairs are chosen.',
+    'With the bell, the line and polynomials with r of 0 or more there is one lowest price, and every way of choosing the pairs leads to it.',
     'Any measure of likeness that is a true product will do, also between texts or graphs.',
   ],
   bad: [
@@ -73,10 +73,10 @@ export default {
   ],
   mistakes: [
     'Gamma too large. On Wine the setting 10 makes all 142 rows support vectors. It gets 100 % of them right and 75 % of new ones. With the setting 1 it is 98 %.',
-    'Gamma too small. The bell is then so wide that the border is nearly straight: 65 % on Two spirals with 0.01, as much as a line, and 100 % with 10.',
-    'Columns on different scales. On Wine without scaling 64 % of new rows are right, because one column with large numbers decides every distance.',
-    'Trusting the sigmoid kernel blindly. On Circles with r = 1 it gets no new row right. With r = -1 all are right, but two ways of choosing pairs stop at two different borders, both fulfilling all conditions.',
-    'Choosing C and gamma by the rows of the training. They always like the largest values best.',
+    'Gamma too small. The bell is then so wide that the border is nearly straight: 66 % on Two spirals with 0.01, the same as a line, and 100 % with 10.',
+    'Columns on different scales. On Wine without scaling 67 % of new rows are right, with it 98 %. One column with large numbers then decides every distance.',
+    'Trusting the sigmoid kernel blindly. On Circles with r = 1 it gets about 1 % of new rows right. With r = -1 nearly all are right, but two ways of choosing pairs can stop at two different borders, and both fulfil all conditions.',
+    'Choosing C and gamma by the rows of the training. They nearly always like the largest values best.',
   ],
   code: {
     numpy: `import numpy as np
@@ -138,7 +138,7 @@ answer = model.dual_coef_[0][rows]`,
     { title: 'C. Cortes, V. Vapnik: Support-vector networks (1995)', url: 'https://doi.org/10.1007/BF00994018' },
     { title: 'C.-C. Chang, C.-J. Lin: LIBSVM, a library for support vector machines (2011)', url: 'https://www.csie.ntu.edu.tw/~cjlin/papers/libsvm.pdf' },
     { title: 'R.-E. Fan, P.-H. Chen, C.-J. Lin: Working set selection using second order information (2005)', url: 'https://www.jmlr.org/papers/v6/fan05a.html' },
-    { title: 'H.-T. Lin, C.-J. Lin: A study on sigmoid kernels for SVM and the training of non-PSD kernels by SMO-type methods', url: 'https://www.csie.ntu.edu.tw/~cjlin/papers/tanh.pdf' },
+    { title: 'H.-T. Lin, C.-J. Lin: A study on sigmoid kernels for SVM and the training of non-PSD kernels by SMO-type methods (2003)', url: 'https://www.csie.ntu.edu.tw/~cjlin/papers/tanh.pdf' },
     { title: 'scikit-learn: Support vector machines', url: 'https://scikit-learn.org/stable/modules/svm.html' },
   ],
 };
