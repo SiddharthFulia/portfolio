@@ -35,6 +35,23 @@ async function stops(slug) {
   await on.close()
 }
 
+/** What it costs: every formula ends inside the text, or can be swiped to its end, and no large bracket is cut above or below. */
+async function costs(slug) {
+  const on = await ready(`/ml/${slug}#cost`), { page } = on, name = `/ml/${slug}`
+  if (!on.there || !(await page.locator('#cost').count())) return on.close()
+  for (const [width, height] of [[1366, 768], [1024, 768], [744, 1133], [320, 640]]) {
+    await page.setViewportSize({ width, height }); await wait(page, 500)
+    const cut = await page.evaluate(() => {
+      const box = document.querySelector('#cost .mlm-cost'); if (!box?.checkVisibility()) return ['the part is closed']
+      const edge = box.getBoundingClientRect().right + 1.5
+      return [...box.querySelectorAll('dd')].filter((d) => d.getBoundingClientRect().right > edge || d.scrollHeight > d.clientHeight + 1 || (getComputedStyle(d).overflowX !== 'auto' && [...d.querySelectorAll('.katex-html *')].some((e) => e.getBoundingClientRect().right > edge))).map((d) => d.previousElementSibling.textContent)
+    })
+    say(!cut.length, `${name} ${width}: the costs stand whole inside the page`, cut.join(', '))
+  }
+  quiet(on, 'after the costs')
+  await on.close()
+}
+
 /** Nothing lies on top of its neighbour: the tiles of the data, the buttons beside each other. */
 const clear = (page) => page.evaluate(() => {
   const out = []
@@ -105,6 +122,20 @@ async function settings(slug) {
   await on.close()
 }
 
+/** Buttons of two runs that are narrower than their words with the air beside them, and keys below 44 px. */
+const tight = (page) => page.evaluate(() => {
+  const out = []
+  for (const e of document.querySelectorAll('.mlm-versus button')) {
+    if (!e.checkVisibility()) continue
+    const r = e.getBoundingClientRect(), css = getComputedStyle(e), what = e.getAttribute('aria-label') || e.innerText.trim()
+    if (e.closest('.mlm-bar') && (r.width < 43.5 || r.height < 43.5)) out.push(`${what} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
+    if (!e.matches('.ant-btn') || !e.innerText.trim()) continue
+    const all = [...e.children].map((x) => x.getBoundingClientRect()).filter((q) => q.width), from = Math.min(...all.map((q) => q.left)), to = Math.max(...all.map((q) => q.right))
+    if (from < r.left + parseFloat(css.paddingLeft) - 1 || to > r.right - parseFloat(css.paddingRight) + 1) out.push(`${what} needs ${Math.round(to - from + parseFloat(css.paddingLeft) + parseFloat(css.paddingRight))} and has ${Math.round(r.width)}`)
+  }
+  return out
+})
+
 async function compare(slug) {
   const on = await ready(`/ml/${slug}`), { page } = on, name = `/ml/${slug}`, go = page.getByRole('button', { name: /^Compare two/ })
   if (!on.there || !(await go.count())) return on.close()
@@ -112,6 +143,7 @@ async function compare(slug) {
   say(await until(page, () => document.querySelectorAll('.mlm-half canvas, .mlm-half .mls-box').length > 1, null, 30000), `${name}: two runs stand beside each other`)
   say(await until(page, () => document.querySelector('.mlm-duel'), null, LONG), `${name}: and are compared in numbers`); await shot(on, `${slug}-two`)
   say(await until(page, () => /vs=/.test(location.search), null, 3000), `${name}: the second run stands in the address`)
+  for (const [width, height] of [[390, 844], [1366, 768]]) { await page.setViewportSize({ width, height }); await wait(page, 500); const out = await tight(page); say(!out.length, `${name} ${width}: the buttons of two runs hold their words, every key has 44 px`, out.join(', ')) }
   await page.getByRole('button', { name: 'Back to one run' }).click(); say(await until(page, () => !/vs=/.test(location.search) && document.querySelector('.mlm-stage'), null, 4000), `${name}: and back to one run`)
   quiet(on, 'after the comparison'); await on.close()
 }
@@ -282,12 +314,14 @@ async function credits() {
 }
 
 const LOOK = process.env.LOOK // only look at the pages, in more sizes, and press nothing
+const PARTS = { first, settings, compare, below, live, stops, costs }, only = (process.env.MODEL ?? '').split(',').filter(Boolean) // MODEL=costs,compare: only these parts of each page
 export default async function model(names) {
   if (names[0] === 'sources') return credits()
   const all = names.length ? MODELS.filter((m) => names.includes(m.slug)) : MODELS, families = new Set()
   for (const { slug, family } of all) {
     const t = Date.now()
-    if (!LOOK) await Promise.all([first(slug), settings(slug), compare(slug), below(slug), live(slug), stops(slug)])
+    if (only.length) { await Promise.all(only.map((k) => PARTS[k](slug))); console.log(`      ${slug}: ${Math.round((Date.now() - t) / 1000)} s`); continue }
+    if (!LOOK) await Promise.all(Object.values(PARTS).map((part) => part(slug)))
     const whole = !families.has(family); families.add(family)
     const sizes = whole ? Object.keys(SIZES).flatMap((size) => ['dark', 'light'].map((theme) => [size, theme])) : [['wide', 'dark'], ['phone', 'light'], ...(LOOK ? [['narrow', 'dark'], ['low', 'light'], ['large', 'dark'], ['tablet', 'light'], ['small', 'dark'], ['lying', 'light']] : [])]
     const see = async () => { while (sizes.length) {
@@ -301,6 +335,7 @@ export default async function model(names) {
     say(await key(calm.page, 'One step forward').isDisabled(), `/ml/${slug}: with less movement the finished picture stands there`); await calm.close()
     console.log(`      ${slug}: ${Math.round((Date.now() - t) / 1000)} s`)
   }
+  if (only.length) return
   await credits()
   const none = await open('/ml/k-meens'); say(await none.page.getByText('K-means', { exact: true }).first().isVisible(), '/ml/k-meens: names the model that comes nearest'); await look(none); await none.close()
 }

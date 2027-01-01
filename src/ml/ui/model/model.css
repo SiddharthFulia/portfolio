@@ -85,7 +85,7 @@
 /* ── On a phone the settings are a sheet ── */
 .mlm-short { display: grid; gap: 12px; }
 .mlm-short-go > .ant-btn { flex: 1 1 auto; }
-.mlm-short-go > .ant-btn:is([data-train], [data-stop]) { flex-basis: 96px; min-width: 96px; } /* “Train” and “Stop” are as wide as each other, so nothing beside them moves */
+.mlm-short > .mlm-short-go > .ant-btn:is([data-train], [data-stop]) { flex-basis: 96px; min-width: 96px; } /* “Train” and “Stop” are as wide as each other, so nothing beside them moves */
 .mlm-sheet-room { position: fixed; inset: auto 0 0; z-index: 60; min-height: 0; background: none; overflow: visible; }
 .mlm-sheet { --side: 16px; display: grid; align-content: start; gap: 4px; max-height: min(56svh, 480px); padding: 6px var(--side) 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; background: rgb(var(--surface-1-c)); box-shadow: 0 -1px 0 var(--line-strong), 0 -24px 60px -20px rgb(0 0 0 / 0.55); outline: none; animation: mlm-up 280ms var(--ease-out); }
 .mlm-sheet .mlm-foot { bottom: 0; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgb(var(--surface-1-c)) 18px); box-shadow: none; }
@@ -145,7 +145,7 @@
 .mlm-both { min-height: 280px; padding: 14px 16px 16px; }
 .mlm-bar { position: sticky; bottom: 12px; z-index: 4; padding: 2px 14px; }
 .mlm-bar .mls-bar-box { border-top: 0; margin-inline: 0; background: none; }
-.mlm-bar .ant-btn:is(.mls-btn, .mls-play) { width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.mlm-bar .ant-btn:is(.mls-btn, .mls-play) { width: 44px; min-width: 44px; height: 44px !important; padding: 0 !important; border-radius: 50%; }
 .mlm-bar .ant-btn.mls-speed { width: 52px; border-radius: 12px; font-family: var(--font-mono); }
 .mlm-pop { width: min(300px, 76vw); min-height: 0; padding: 8px; background: none; }
 .mlm-duel { width: 100%; max-width: 760px; border-collapse: collapse; font-size: 1rem; }
@@ -295,9 +295,10 @@ details.mlm-part summary h2 { font-size: 1.375rem; line-height: 1.25; }
 
 /* cost, fit, mistakes */
 .mlm-cost { display: grid; gap: 20px 40px; }
-@media (min-width: 640px) { .mlm-cost { grid-template-columns: repeat(3, auto); justify-content: start; gap: 20px 72px; } }
+@media (min-width: 640px) { .mlm-cost { display: flex; flex-wrap: wrap; gap: 20px 72px; } }
+.mlm-cost > div { min-width: 0; max-width: 100%; }
 .mlm-cost dt { font-size: 0.9375rem; color: rgb(var(--ink-2-c)); }
-.mlm-cost dd { margin-top: 2px; font-size: clamp(1.375rem, 1.2rem + 0.9vw, 2rem); font-weight: 500; line-height: 1.35; }
+.mlm-cost dd { margin: -8px 0 -10px; padding-block: 10px; font-size: clamp(1.375rem, 1.2rem + 0.9vw, 2rem); font-weight: 500; line-height: 1.35; overflow: auto hidden; } /* the padding is for large brackets, which are taller than their line */
 .mlm-measured { margin-top: 14px; }
 .mlm-fits { display: grid; gap: 32px 56px; }
 @media (min-width: 768px) { .mlm-fits { grid-template-columns: 1fr 1fr; } }
