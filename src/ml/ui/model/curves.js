@@ -6,10 +6,18 @@ export function curveOf(frames, key) {
   for (const f of frames) { const v = f.values?.[key]; if (!Number.isFinite(v)) continue; if (x.at(-1) === f.step) y[y.length - 1] = v; else { x.push(f.step); y.push(v) } }
   return { x, y }
 }
+// The names of all values a run has shown. Not every one is there from the first step: before the first row is read there may be no loss.
+const read = new WeakMap()
+function namesIn(frames) {
+  let to = read.get(frames)
+  if (!to || to.count > frames.length) read.set(frames, to = { count: 0, names: new Set() })
+  for (; to.count < frames.length; to.count++) for (const [name, v] of Object.entries(frames[to.count].values ?? {})) if (Number.isFinite(v)) to.names.add(name)
+  return to.names
+}
 /** The value to compare by: the loss, or the first one that all runs have. */
 export function valueOf(runs) {
-  const keys = runs.map((r) => Object.keys(r.frames[0]?.values ?? {}))
-  return keys[0]?.find((k) => k === 'loss' && keys.every((l) => l.includes(k))) ?? keys[0]?.find((k) => keys.every((l) => l.includes(k))) ?? null
+  const all = runs.map((r) => namesIn(r.frames)), common = (name) => all.every((names) => names.has(name))
+  return common('loss') && all.length ? 'loss' : [...(all[0] ?? [])].find(common) ?? null
 }
 /** The step from which on a curve only stays where it ends, give or take a hundredth of its way. */
 export function restsAt({ x, y }) {
