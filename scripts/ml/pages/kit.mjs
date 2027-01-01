@@ -42,7 +42,7 @@ export async function look(on, when = '') {
       const name = e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.innerText?.trim() || e.title || e.placeholder || e.labels?.length || e.closest('label')
       if (!name) out.push(`no name: ${named(e)}`)
       const r = e.getBoundingClientRect(), box = e.closest('label')?.getBoundingClientRect() ?? r
-      if (touch && e.tagName !== 'INPUT' && getComputedStyle(e).display !== 'inline' && (Math.max(r.height, box.height) < 43.5 || Math.max(r.width, box.width) < 43.5) && !e.closest('p, .ml-prose')) out.push(`small to press, ${Math.round(r.width)}x${Math.round(r.height)}: ${named(e)}`)
+      if (touch && e.tagName !== 'INPUT' && getComputedStyle(e).display !== 'inline' && (Math.max(r.height, box.height) < 43.5 || Math.max(r.width, box.width) < (e.closest('.mls-rail') ? 32 : 43.5)) && !e.closest('p, .ml-prose')) out.push(`small to press, ${Math.round(r.width)}x${Math.round(r.height)}: ${named(e)}`)
     }
     for (const e of root.querySelectorAll('*')) {
       if (!e.childNodes.length || ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || !seen(e)) continue

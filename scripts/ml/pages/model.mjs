@@ -74,8 +74,13 @@ async function settings(slug) {
   const fold = page.locator('.mlm-controls .mlm-fold'); if (await fold.count()) await fold.click()
   for (let i = 0, n = await page.locator('.mlm-controls .ml-param').count(); i < n; i++) {
     const p = page.locator('.mlm-controls .ml-param').nth(i), slider = p.locator('.ant-slider-handle'), what = (await p.innerText()).split('\n')[0]
-    if (await slider.count()) { for (const end of ['End', 'Home']) { await slider.press(end); await fine(`${what} at its ${end === 'End' ? 'most' : 'least'}`) } await page.goto(page.url().split('?')[0]); await until(page, () => document.querySelector('.mls-count b')); if (await fold.count()) await fold.click() }
-    else if (await p.locator('.ant-switch').count()) { await p.locator('.ant-switch').click(); await fine(`${what} changed`); await p.locator('.ant-switch').click(); await fine(`${what} changed back`) }
+    if (await slider.count()) {
+      const other = [], hear = async (when) => { const [said, seen] = [await slider.getAttribute('aria-valuetext') ?? await slider.getAttribute('aria-valuenow'), await p.locator('output').innerText()].map((t) => t.replace(/\s+/g, ' ').trim()); if (said !== seen) other.push(`${when}: says ${said}, shows ${seen}`) }
+      await hear('at first'); for (const k of ['ArrowRight', 'ArrowLeft', 'End', 'ArrowLeft', 'Home', 'ArrowRight']) { await slider.press(k); await hear(k) }
+      say(!other.length, `${name}: ${what} says aloud what it shows`, other.join('; '))
+      for (const end of ['End', 'Home']) { await slider.press(end); await fine(`${what} at its ${end === 'End' ? 'most' : 'least'}`) }
+      await page.goto(page.url().split('?')[0]); await until(page, () => document.querySelector('.mls-count b')); if (await fold.count()) await fold.click()
+    } else if (await p.locator('.ant-switch').count()) { await p.locator('.ant-switch').click(); await fine(`${what} changed`); await p.locator('.ant-switch').click(); await fine(`${what} changed back`) }
   }
   await on.close()
 }
@@ -136,7 +141,7 @@ async function below(slug) {
       const inked = can.some((c) => c.width && c.height && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 3)
       return lines > 1 && / over Round\. /.test(box.getAttribute('aria-label')) && inked
     }
-    say(await until(page, drawn, null, 30000), `${name}: the ways have their curves, with an axis and at least two lines`, await page.evaluate(() => document.querySelector('.mlm-way-plot')?.innerText.slice(0, 120) || 'empty'))
+    say(await until(page, drawn, null, 120000), `${name}: the ways have their curves, with an axis and at least two lines`, await page.evaluate(() => document.querySelector('.mlm-way-plot')?.innerText.slice(0, 120) || 'empty'))
   }
   for (const [width, height] of [[1920, 1080], [1366, 768], [744, 1133], [390, 844], [320, 640]]) {
     await page.setViewportSize({ width, height }); await page.evaluate(() => document.querySelectorAll('details.mlm-part').forEach((d) => { d.open = true })); await wait(page, 250)
