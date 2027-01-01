@@ -135,3 +135,21 @@ export const HABITS = [
   habit('rust', 'impl Solution', 'impl Solution {\n    pub fn add_up(nums: Vec<i32>) -> i64 {\n        nums.iter().map(|&x| x as i64).sum()\n    }\n}'),
   habit('c', 'libc names', '#include <math.h>\n#include <stdlib.h>\nlong long addUp(int* nums, int numsSize) { long long s = 0; for (int i = 0; i < numsSize; i++) s += llabs(nums[i]); return s + (long long)sqrt(0); }'),
 ]
+
+/** A solution that holds so many MB, each byte of them touched. Only the room of the server can say what it needed. */
+export const MEMORY = {
+  p: { slug: 'memory', call: { name: 'hold', takes: { mb: { type: 'int' } }, gives: 'int' } },
+  sizes: [0, 50, 200, 400], // the last one is more than the 256 MB it may have
+  code: {
+    python: 'def hold(mb):\n    a = bytearray(mb * 1048576)\n    for i in range(0, len(a), 4096):\n        a[i] = 1\n    return sum(a[::4096]) // 256',
+    js: 'function hold(mb) {\n  const all = []\n  for (let k = 0; k < mb; k++) all.push(new Uint8Array(1048576).fill(1))\n  return all.reduce((s, a) => s + a[9], 0)\n}',
+    ts: 'function hold(mb: number): number {\n  const all: Uint8Array[] = []\n  for (let k = 0; k < mb; k++) all.push(new Uint8Array(1048576).fill(1))\n  return all.reduce((s, a) => s + a[9], 0)\n}',
+    java: 'class Solution {\n  static int hold(int mb) {\n    byte[][] all = new byte[mb][];\n    int s = 0;\n    for (int k = 0; k < mb; k++) { all[k] = new byte[1048576]; java.util.Arrays.fill(all[k], (byte) 1); }\n    for (byte[] a : all) s += a[9];\n    return s;\n  }\n}',
+    cpp: '#include <bits/stdc++.h>\nusing namespace std;\nint hold(int mb) {\n    vector<char> a((size_t) mb * 1048576, 1);\n    int s = 0;\n    for (size_t i = 9; i < a.size(); i += 1048576) s += a[i];\n    return s;\n}',
+    c: '#include <stdlib.h>\n#include <string.h>\nint hold(int mb) {\n    char *a = malloc((size_t) mb * 1048576 + 1);\n    if (!a) abort();\n    memset(a, 1, (size_t) mb * 1048576);\n    int s = 0;\n    for (int k = 0; k < mb; k++) s += a[(size_t) k * 1048576 + 9];\n    free(a);\n    return s;\n}',
+    go: 'package main\n\nfunc hold(mb int) int {\n\tall := make([][]byte, mb)\n\ts := 0\n\tfor k := range all {\n\t\tall[k] = make([]byte, 1048576)\n\t\tfor i := range all[k] {\n\t\t\tall[k][i] = 1\n\t\t}\n\t}\n\tfor _, a := range all {\n\t\ts += int(a[9])\n\t}\n\treturn s\n}',
+    rust: 'fn hold(mb: i32) -> i32 {\n    let a = vec![1u8; mb as usize * 1048576];\n    (0..mb as usize).map(|k| a[k * 1048576 + 9] as i32).sum()\n}',
+    csharp: 'class Solution {\n  public static int Hold(int mb) {\n    var all = new byte[mb][];\n    for (int k = 0; k < mb; k++) { all[k] = new byte[1048576]; System.Array.Fill(all[k], (byte) 1); }\n    int s = 0;\n    foreach (var a in all) s += a[9];\n    return s;\n  }\n}',
+    kotlin: 'fun hold(mb: Int): Int {\n    val all = Array(mb) { ByteArray(1048576) { 1 } }\n    return all.sumOf { it[9].toInt() }\n}',
+  },
+}

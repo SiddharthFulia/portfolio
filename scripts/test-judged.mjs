@@ -18,7 +18,7 @@ import { JUDGED } from '../src/algorithms/code/judged.js'
 import { starter } from '../src/algorithms/code/starters.js'
 import { sameAnswer } from '../src/algorithms/code/values.js'
 import { FIXTURES } from './algorithms/fixtures.mjs'
-import { ECHO, FAULTS, HABITS, MISSING, SPELLING, TASKS } from './algorithms/judged-cases.mjs'
+import { ECHO, FAULTS, HABITS, MEMORY, MISSING, SPELLING, TASKS } from './algorithms/judged-cases.mjs'
 import { runInRoom } from './algorithms/judged-room.mjs'
 import { canRun, checksTypes, runJudged } from './algorithms/judged-run.mjs'
 
@@ -27,7 +27,7 @@ const ROOM = process.env.ROOM && await import(pathToFileURL(path.resolve(process
 const langs = (asked ?? LANGUAGES.map((l) => l.id)).filter((l) => JUDGED.includes(l)), ready = (l) => (ROOM ? state.ok && state.languages[l]?.length > 0 : canRun(l)), away = langs.filter((l) => !ready(l)), here = langs.filter(ready)
 // undefined stands for the usual version
 const named = args.find((a) => a.startsWith('--version'))?.split('=')[1]?.split(','), versions = (l) => (named ?? (ROOM && args.includes('--versions') ? state.languages[l] : [])).filter((v) => !ROOM || state.languages[l].includes(v))
-const FEW = /^(echo-(string|long|double|int\[\]\[\]|string\[\]|char)|mirror|front|ring|shelf|fixture-stays( spoils)?|faults|spelling|missing|habit-.*)$/
+const FEW = /^(echo-(string|long|double|int\[\]\[\]|string\[\]|char)|mirror|front|ring|shelf|fixture-stays( spoils)?|faults|spelling|missing|memory-50|habit-.*)$/
 const begin = performance.now(), jobs = [], bad = []
 const add = (job) => { if (!only || job.key.includes(only)) jobs.push(job) }
 const right = (p, skip = () => false) => (r, i) => (r.error === undefined && (skip(i) || sameAnswer(p, r.out, p.examples[i].out, p.examples[i].in)) ? null : `test ${i + 1} should give ${JSON.stringify(p.examples[i].out)}`)
@@ -41,6 +41,7 @@ for (const lang of here) for (const version of [undefined, ...versions(lang)]) {
     if (code) put({ key: p.slug, p, code, inputs, want: right(p) })
     if (p.spoils?.[lang]) put({ key: `${p.slug} spoils`, p, code: p.spoils[lang], inputs, want: (r) => (r.changed ? null : 'an argument has changed, and nobody says so') })
   }
+  if (ROOM) MEMORY.sizes.forEach((mb) => put({ key: `memory-${mb}`, p: MEMORY.p, code: MEMORY.code[lang], inputs: [{ mb }], want: (r) => (mb > 256 ? (r.fault === 'memory' ? null : 'should be too much memory') : r.out !== mb ? 'should fit' : r.memory < mb * 0.95 || r.memory > mb * 1.25 + 4 ? `should need about ${mb} MB` : null) }))
   put({ key: 'faults', p: FAULTS.p, code: FAULTS.code[lang], inputs: FAULTS.inputs, ms: 1500, want: (r, i) => (!FAULTS.wants[i](r) ? `kind ${i} is told wrongly` : i === 1 && FAULTS.line[lang] && r.line !== FAULTS.line[lang] ? `the mistake is in line ${FAULTS.line[lang]}` : null) })
   put({ key: 'spelling', p: FAULTS.p, code: SPELLING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'compile' && r.line === 3 ? null : 'should be a mistake in line 3') })
   if (ROOM || checksTypes(lang)) put({ key: 'missing', p: FAULTS.p, code: MISSING[lang], inputs: FAULTS.inputs.slice(0, 1), want: (r) => (r.fault === 'missing' || (r.fault === 'compile' && (r.ours || r.line === undefined)) ? null : 'should say that the function is missing') })
