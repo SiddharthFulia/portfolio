@@ -49,8 +49,10 @@ for (const lang of here) for (const version of [undefined, ...versions(lang)]) {
   // a program that looks at the clock for 40 ms had the processor for 30 to 40 of them, and that is what counts.
   // It is some milliseconds however long a call takes, so 150 ms and a whole second are as exact as they should be.
   put({ key: 'clock', p: CLOCK.p, code: CLOCK.code[lang], inputs: CLOCK.times.map((ms) => ({ ms })), want: (r, i) => (r.out === CLOCK.times[i] && r.ms > CLOCK.times[i] * 0.97 - (ROOM ? 12 : 1) && r.ms < CLOCK.times[i] * 1.03 + (ROOM ? 5 : 40) ? null : `should take ${CLOCK.times[i]} ms`) })
-  // What takes 0.9 of its time is in time and what takes 1.3 of it is not, every time.
-  if (!version) put({ key: 'limit', p: CLOCK.p, code: CLOCK.code[lang], inputs: [900, 1300, 900, 1300, 900, 1300].map((ms) => ({ ms })), ms: 1000, want: (r, i) => (i % 2 ? (r.fault === 'slow' ? null : '1.3 seconds should be too slow') : r.out === 900 ? null : '0.9 seconds should be in time') })
+  // What takes 0.9 of its time is in time and what takes 1.3 of it is not, every time. The program looks at the clock and
+  // the processor's time counts, so on a full computer 1.3 can rightly be in time: outside the room it is 1.9.
+  const over = ROOM ? 1300 : 1900
+  if (!version) put({ key: 'limit', p: CLOCK.p, code: CLOCK.code[lang], inputs: [900, over, 900, over, 900, over].map((ms) => ({ ms })), ms: 1000, want: (r, i) => (i % 2 ? (r.fault === 'slow' ? null : `${over / 1000} seconds should be too slow`) : r.out === 900 ? null : '0.9 seconds should be in time') })
   // In the room what was printed before the end is there too, also when the time ran out.
   put({ key: 'faults', p: FAULTS.p, code: FAULTS.code[lang], inputs: FAULTS.inputs, ms: 1500, want: (r, i) => (!FAULTS.wants[i](r, (r) => !ROOM || /caf\u00e9/.test(r.printed)) ? `kind ${i} is told wrongly` : i === 1 && FAULTS.line[lang] && r.line !== FAULTS.line[lang] ? `the mistake is in line ${FAULTS.line[lang]}` : i === 1 && lang === 'csharp' && (r.line || !/BreakIt/.test(r.text)) ? 'should name the method' : null) })
   if (lang === 'js') put({ key: 'values', p: PRINTS.p, code: `${VALUES.code}\nfunction tellAll(n) { showAll(); return n }`, inputs: [{ n: 0 }], want: (r) => (r.printed?.trim() === VALUES.text ? null : `should print ${VALUES.text}`) })
