@@ -1,7 +1,7 @@
 // Runs beside each other: one run as plain data that can be kept, and what several of them say when they are compared.
 //
-//   runOf(source, { id, name, at, data, task, title }) → a run for <SideBySide>; source: a Training (ui/run/training.js) or a run of the server
-//   compareRuns(runs, best) → { kind, score, list, best, next, duel, same, alike } (see below)
+//   runOf(source, { id, name, at, data, model, task, title }) → a run for <SideBySide>; source: a Training (ui/run/training.js) or a run of the server
+//   compareRuns(runs, best, { target, scoreNames }) → { kind, score, list, best, next, duel, same, alike } (see below)
 import * as A from '../../core/analysis.js'
 import { SCORES } from '../../core/metrics.js'
 import { atOnce, curvesOf, factsOf, shownScore } from './facts.js'
@@ -80,12 +80,13 @@ export function differences(runs, models = {}) {
   return rows
 }
 /** All scores in rows: [{ id, label, cells: [{ text, best }] }], on held-out rows, and how good the main one is on the rows they learned from. */
-export function scoreRows(runs, C, { target = '' } = {}) {
-  const part = (r) => (r.scores?.test && Object.keys(r.scores.test).length ? r.scores.test : C.kind === 'class' || C.kind === 'number' ? {} : r.scores?.train ?? {}), ids = Object.keys(SCORES).filter((id) => runs.some((r) => Number.isFinite(part(r)[id])))
-  const write = (id, v) => (!Number.isFinite(v) ? '–' : id === 'mae' || id === 'rmse' ? S.value(v, target) : shownScore(v, SCORES[id].form))
-  const line = (id, label, values) => { const real = values.filter(Number.isFinite), top = C.alike && real.length > 1 ? (SCORES[id].better === 'up' ? Math.max(...real) : Math.min(...real)) : NaN, all = real.every((v) => v === top); return { id: label === SCORES[id].label ? id : `${id}-seen`, label, cells: values.map((v) => ({ text: write(id, v), best: !all && v === top && label === SCORES[id].label })) } }
-  const order = [...new Set([C.score?.id, ...ids].filter((id) => ids.includes(id)))].slice(0, 5), rows = order.map((id) => line(id, SCORES[id].label, runs.map((r) => part(r)[id])))
-  if (C.score && SCORES[C.score.id] && runs.some((r) => r.scores?.test && Number.isFinite(r.scores?.train?.[C.score.id]))) rows.push(line(C.score.id, `${SCORES[C.score.id].label} on the rows it learned from`, runs.map((r) => r.scores?.train?.[C.score.id])))
+export function scoreRows(runs, C, { target = '', scoreNames = {} } = {}) {
+  const known = { ...SCORES, ...scoreNames }
+  const part = (r) => (r.scores?.test && Object.keys(r.scores.test).length ? r.scores.test : C.kind === 'class' || C.kind === 'number' ? {} : r.scores?.train ?? {}), ids = Object.keys(known).filter((id) => runs.some((r) => Number.isFinite(part(r)[id])))
+  const write = (id, v) => (!Number.isFinite(v) ? '–' : id === 'mae' || id === 'rmse' ? S.value(v, target) : shownScore(v, known[id].form))
+  const line = (id, label, values) => { const real = values.filter(Number.isFinite), top = C.alike && real.length > 1 ? (known[id].better === 'up' ? Math.max(...real) : Math.min(...real)) : NaN, all = real.every((v) => v === top); return { id: label === known[id].label ? id : `${id}-seen`, label, cells: values.map((v) => ({ text: write(id, v), best: !all && v === top && label === known[id].label })) } }
+  const order = [...new Set([C.score?.id, ...ids].filter((id) => ids.includes(id)))].slice(0, 5), rows = order.map((id) => line(id, known[id].label, runs.map((r) => part(r)[id])))
+  if (C.score && known[C.score.id] && runs.some((r) => r.scores?.test && Number.isFinite(r.scores?.train?.[C.score.id]))) rows.push(line(C.score.id, `${known[C.score.id].label} on the rows it learned from`, runs.map((r) => r.scores?.train?.[C.score.id])))
   return rows
 }
 

@@ -1,7 +1,7 @@
 // Two to six runs beside each other: which one is best and whether that is more than luck, what was different, how each one learned.
 //
 //   <SideBySide runs={[run, …]} best={id} onOpen={(id) => …} onDrop={(id) => …} />
-//     runs    made by runOf(source, { id, name, at, data, task, title }), source a Training or a run of the server
+//     runs    made by runOf(source, { id, name, at, data, model, task, title }), source a Training or a run of the server
 //     best    optional: the id that wins a draw
 //     onOpen, onDrop   optional: then each run has a button for it
 // Headings from h3 on. The colour of a run stays while others come and go.
@@ -26,7 +26,7 @@ function useTones(runs) {
     return runs.map((r) => now.get(r.id))
   }, [runs])
 }
-/** The names of the settings, from the models themselves. Until they are here the ids are shown. */
+/** The names of the settings and scores, from the models themselves. Until they are here the ids are shown. */
 function useModels(runs) {
   const [models, set] = useState({}), want = [...new Set(runs.map((r) => r.model))].join()
   useEffect(() => { let on = true; Promise.all(want.split(',').map((slug) => loadNumbers(slug).then((m) => [slug, m], () => [slug, null]))).then((list) => on && set(Object.fromEntries(list.filter((e) => e[1])))); return () => { on = false } }, [want])
@@ -67,8 +67,8 @@ function Table({ runs, tones, scores, rest, onOpen, onDrop }) {
 
 export default function SideBySide({ runs: all = [], best = null, onOpen = null, onDrop = null }) {
   const runs = useMemo(() => all.slice(0, MOST), [all]), tones = useTones(runs), models = useModels(runs)
-  const target = runs[0]?.data?.target ?? '', C = useMemo(() => compareRuns(runs, best, { target }), [runs, best, target]), { head, note } = useMemo(() => S.runsHead(C), [C])
-  const scores = useMemo(() => scoreRows(runs, C, { target }), [runs, C, target]), rest = useMemo(() => differences(runs, models), [runs, models])
+  const target = runs[0]?.data?.target ?? '', scoreNames = useMemo(() => Object.assign({}, ...Object.values(models).map((m) => m.scoreNames)), [models]), C = useMemo(() => compareRuns(runs, best, { target, scoreNames }), [runs, best, target, scoreNames]), { head, note } = useMemo(() => S.runsHead(C), [C])
+  const scores = useMemo(() => scoreRows(runs, C, { target, scoreNames }), [runs, C, target, scoreNames]), rest = useMemo(() => differences(runs, models), [runs, models])
   const curves = useMemo(() => curvesBeside(runs, tones), [runs, tones]), view = useMemo(() => curves && { title: curves.raw ? 'Loss over the steps' : 'Loss, from its first value to its lowest', lines: curves.lines, whole: curves.raw, ...(curves.raw ? {} : { span: [0, 1], range: [0, 1.02] }), axes: { x: curves.raw ? 'Step' : 'Share of the training' } }, [curves])
   if (runs.length < 2) return <div className="mla"><p className="mla-say">A comparison needs two runs or more.</p></div>
   return (
