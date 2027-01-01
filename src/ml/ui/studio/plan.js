@@ -115,9 +115,9 @@ export function usePlan({ set: asked, model: wanted, held = false }) {
   const ready = model?.slug === slug ? model : null
   const entry = MODELS.find((m) => m.slug === slug) ?? null
   // a set that only the graphics card has is so large that the model's own settings don't suit it
-  const first = useMemo(() => (ready ? { ...startValues(ready.params), ...(facts?.only && settingsOn(facts.only, slug)?.params) } : {}), [ready, facts?.only, slug]) // eslint-disable-line react-hooks/exhaustive-deps
-  const params = useMemo(() => ({ ...first, ...(ready && s.settings?.slug === slug ? s.settings.values : {}) }), [first, ready, s.settings, slug])
   const way = ready?.ways?.some((w) => w.id === s.way) ? s.way : ready?.ways?.[0]?.id ?? null
+  const first = useMemo(() => (ready ? { ...startValues(ready.params), ...(facts?.only && settingsOn(facts.only, slug, way)?.params) } : {}), [ready, facts?.only, slug, way]) // eslint-disable-line react-hooks/exhaustive-deps
+  const params = useMemo(() => ({ ...first, ...(ready && s.settings?.slug === slug ? s.settings.values : {}) }), [first, ready, s.settings, slug])
 
   /** The numbers the training gets. Throws a friendly error. */
   const wish = useMemo(() => facts && !facts.only && ({
