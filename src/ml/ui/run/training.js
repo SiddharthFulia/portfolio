@@ -86,7 +86,7 @@ export class Training {
       onDone: mine((result) => { this.state = result?.stopped ? 'stopped' : 'done'; this.result = result }),
       onError: mine((error) => {
         Object.assign(this, { state: 'failed', error: String(error?.message ?? error), playing: false })
-        this.trouble = { code: error?.code ?? 'FAILED', message: this.error, data: error?.data ?? null, retryAfterMs: error?.retryAfterMs ?? null }
+        this.trouble = { code: error?.code ?? 'FAILED', reason: error?.reason ?? null, message: this.error, data: error?.data ?? null, retryAfterMs: error?.retryAfterMs ?? null }
       }),
       onRemote: mine((change) => { this.remote = { ...this.remote, ...change } }),
       onReport: mine((report) => { this.flow = report }),

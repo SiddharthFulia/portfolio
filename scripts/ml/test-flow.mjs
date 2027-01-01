@@ -71,6 +71,8 @@ for (const why of given('run.queued', ['new', 'slice', 'late', 'restart', 'resum
 for (const why of given('run.paused', ['late', 'away', 'visitor', 'time', 'card'])) ok(`a rest because of '${why}' is known`, Object.hasOwn(it.PAUSED, why) && !/[—–$]|\b(?:simply|just)\b/i.test(it.PAUSED[why].say))
 for (const c of ['FULL', 'TOO_LARGE', 'DISK_FULL']) ok(`a model that was not kept (${c}) has a sentence`, /^The result is complete/.test(it.NOT_KEPT[c]) && !/[—–$]|\b(?:simply|just|storage|database|undefined)\b/i.test(it.NOT_KEPT[c]))
 ok('a code nobody knows still gets words', it.wordsFor({ code: 'NEVER_SEEN' }).ways.length > 0)
+for (const why of ['DAMAGED', 'JSON', 'QUOTE', 'FORMAT', 'BINARY', 'LOCKED', 'PACKED', 'EXCEL', 'BOMB', 'EMPTY', 'NOT_A_TABLE', 'UNEVEN', 'SPACE']) { const w = it.wordsFor({ code: 'input', reason: why, message: 'Row 7 is broken.' }); ok(`a file with ${why}: the sentence of the reader, and a way that helps`, w.say === 'Row 7 is broken.' && /file|space/.test(w.title) && !w.ways.some((x) => x.id === 'settings') && w.ways.some((x) => x.id === 'pick' && x.label === 'Choose another file'), w) }
+for (const why of ['COLUMN', 'KIND', 'NO_ROWS', undefined]) ok(`a table that does not fit (${why}) still leads to the settings`, it.wordsFor({ code: 'input', reason: why, message: 'x' }).ways[0].id === 'settings')
 ok('the reason of the file reader counts', it.wordsFor({ code: 'input', reason: 'OTHER', message: 'x' }).ways[0].id === 'pick')
 for (const [name, text] of files('ml/ui/flow')) ok(`no lonely $ in ${name}`, !/\$(?![{/)])/.test(text.replace(/\/(?:[^/\n\\]|\\.)+\/[a-z]*/g, '')), text.match(/.{0,30}\$(?![{/)]).{0,20}/)?.[0])
 

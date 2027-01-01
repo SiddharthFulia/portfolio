@@ -27,7 +27,7 @@ export function makeFacts(onLog, { auto = false, resumed = false, clock = Date.n
   const say = (...lines) => { if (over || !lines.length) return; for (const l of lines) last = l.at = Math.max(last, l.at); onLog?.(lines) } // what waited is told late: the time never goes back
   const phase = (id, at) => (id && !phases.has(id) ? [(phases.add(id), { at, what: 'phase', phase: id })] : [])
   const rest = () => { const left = [sum, waits].filter(Boolean).sort((a, b) => a.at - b.at); sum = waits = null; return left }
-  const end = (status, { ms = clock() - began, test = 0, code } = {}) => { const at = clock(); say(...rest(), ...(test > 0 ? [{ at, what: 'test', rows: test }] : []), { at, what: 'end', status, ms, ...(code && { code }) }); over = true }
+  const end = (status, { ms = clock() - began, test = 0, code, reason } = {}) => { const at = clock(); say(...rest(), ...(test > 0 ? [{ at, what: 'test', rows: test }] : []), { at, what: 'end', status, ms, ...(code && { code }), ...(reason && { reason }) }); over = true }
 
   /** A report says how far this pass is. What has come since the last one: one line, a second apart from the next. */
   function pieces(r, at) {
@@ -76,7 +76,7 @@ export function makeFacts(onLog, { auto = false, resumed = false, clock = Date.n
     gave: (why) => say(...rest(), { at: clock(), what: 'gave', why }),
     goesOn() { const at = clock(); if (seen) seen.at = at; used = at; say({ at, what: 'slot', attempt: ++turn }) },
     done: (result) => end(result?.stopped === 'user' ? 'stopped' : 'done', { ms: result?.ms, test: result?.scored?.test ?? result?.n?.test ?? 0, code: result?.stopped && result.stopped !== 'user' ? result.stopped : null }),
-    failed: (error) => (['user', 'stopped', 'left'].includes(error?.code) ? end('stopped') : end('failed', { code: error?.code ?? 'FAILED' })),
+    failed: (error) => (['user', 'stopped', 'left'].includes(error?.code) ? end('stopped') : end('failed', { code: error?.code ?? 'FAILED', reason: error?.reason })),
     stopped: () => end('stopped'),
     get over() { return over },
   }

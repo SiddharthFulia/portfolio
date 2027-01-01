@@ -59,6 +59,8 @@ export const WORDS = {
   OTHER_FILE: { title: 'This is another file', say: 'The run began with a different one: its size or its beginning is not the same. Pick the file it began with, or start again with this one.', ways: ['pick', 'anew'] },
   FILE_CHANGED: { title: 'The file was changed meanwhile', say: 'It is not the same as when the training began, so what was learned no longer fits it. Start again with the file as it is now.', ways: ['anew', 'pick'] },
   FILE_UNREADABLE: { title: 'The file can’t be read', say: 'It may have been moved, renamed or opened by another program, or its drive was taken out. Pick it again when it is back.', ways: ['pick', 'retry'] },
+  BAD_FILE: { title: 'This file can’t be used as it is', own: true, say: 'A part of it is damaged, or written in a way that can’t be read here.', ways: [['pick', 'Choose another file']] }, // it began well: what is wrong stands further down
+  NO_ROOM: { title: 'Not enough free space on this device', own: true, say: 'Make some room and try it again, or take a smaller part of the file.', ways: ['retry', ['pick', 'Choose another file']] },
   NO_FILE: { title: 'The file is needed again', say: 'After a page was closed, a browser no longer opens the file by itself. Pick the same file, and the training goes on where it stopped.', ways: ['pick'] },
   NOT_HERE: { title: 'This run is not here any more', say: 'It has ended, or the page was closed before the first look at the file was done. A run in the browser goes on only in the browser where it began.', ways: ['anew'] },
   NOT_KEPT: { title: 'This run was begun in another browser', say: 'Only there it can go on, because the file is read by that browser. Here you can start it again.', ways: ['anew'] },
@@ -91,14 +93,14 @@ export const WORDS = {
 }
 
 // The reader of files says `input` and adds its reason (src/ml/data/pieces.js).
-const REASON = { OTHER: 'OTHER_FILE', FILE: 'FILE_UNREADABLE' }
+const REASON = { OTHER: 'OTHER_FILE', FILE: 'FILE_UNREADABLE', SPACE: 'NO_ROOM', ...Object.fromEntries(['DAMAGED', 'JSON', 'QUOTE', 'FORMAT', 'BINARY', 'LOCKED', 'PACKED', 'EXCEL', 'BOMB', 'EMPTY', 'NOT_A_TABLE', 'UNEVEN'].map((why) => [why, 'BAD_FILE'])) }
 
 /** { code, title, say, ways: [{ id, label }], retryAfterMs } for an error, a code, or what t.trouble holds. */
 export function wordsFor(error) {
   const e = typeof error === 'string' ? { code: error } : error ?? {}, w = WORDS[REASON[e.reason] ?? e.code] ?? { ...WORDS.UNKNOWN, title: e.title ?? WORDS.UNKNOWN.title }
   const given = { data: e.data ?? null, message: e.message ?? '' }
   const say = w.own && given.message ? given.message : typeof w.say === 'function' ? w.say(given) : w.say
-  return { code: e.code ?? 'UNKNOWN', title: e.title ?? w.title, say, ways: w.ways.map((id) => ({ id, label: WAYS[id](given) })), retryAfterMs: e.retryAfterMs ?? null }
+  return { code: e.code ?? 'UNKNOWN', title: e.title ?? w.title, say, ways: w.ways.map((way) => { const [id, label = WAYS[id](given)] = [way].flat(); return { id, label } }), retryAfterMs: e.retryAfterMs ?? null }
 }
 
 /* ── Where a run from a file is ── */
