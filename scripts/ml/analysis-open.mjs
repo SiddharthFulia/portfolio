@@ -174,6 +174,36 @@ export default ({ A, is, yes, same, loadSet, makeRng }) => {
       let calls = 0; const gone = { save: () => { calls++; return Promise.reject(new Error('Gone')) } }, f = factsOf({ model, asked: 'reduction', data, result: { ...result } })
       for (let i = 0; i < 2; i++) await F.stateOf(gone, f).then(() => yes('a lost model is not found', false), (e) => is('a lost model says so', e.message, 'Gone')); is('and is asked for again the next time', calls, 2)
     },
+    'open: the sentences name what their picture shows': async () => {
+      // every strong tie of the table is named or counted, on its own side
+      for (const [id, slug, k] of [['penguins', 'pca', 2], ['penguins', 'pca', 4], ['wine', 'pca', 3], ['breast-cancer', 'pca', 2], ['wine', 'independent-components', 3], ['penguins', 'kernel-pca', 2], ['wine', 'autoencoder', 2]]) {
+        const data = await loadSet(id).catch(() => null); if (!data) continue
+        const { f, state } = await open(slug, data, 'reduction', { params: { k } }), T = await walk(F.tiesOf(f.data, await walk(F.placesOf(f, state)))), names = F.newNames(f, T.k), words = S.ties(T, f.columns, names), parts = words.split(/(?<=\.) (?=(?:Component|Signal|Number) \d)/)
+        is(`${slug} with ${k} on ${id}: a sentence for each of the first three`, parts.length, Math.min(3, T.k)); good(words, `${slug} with ${k} on ${id}`)
+        parts.forEach((part, c) => {
+          const [up, down] = [/rises with (.*?)(?:,? and falls with|\.$)/, /falls with (.*)\.$/].map((re) => { const m = part.match(re)?.[1] ?? ''; return { named: [...m.matchAll(/“([^”]*)”/g)].map((e) => e[1]), more: Number(m.match(/and (\d+) more$/)?.[1] ?? 0) } })
+          for (const [side, said] of [[1, up], [-1, down]]) {
+            const strong = f.columns.map((name, j) => ({ name: S.bare(name), v: Number(S.tie(T.r[j * T.k + c]).replace('−', '-')) })).filter((t) => side * t.v >= 0.5)
+            is(`${slug} on ${id}, ${names[c]}: ${side > 0 ? 'rising' : 'falling'} columns, named or counted`, said.named.length + said.more, strong.length); yes(`${slug} on ${id}, ${names[c]}: and those that are named are strong`, said.named.every((n) => strong.some((t) => t.name === n)))
+          }
+        })
+        if (id === 'penguins' && slug === 'pca') yes(`bill depth is not left out: ${parts[0]}`, /falls with “bill depth”|rises with “bill depth”/.test(parts[0]))
+      }
+      is('a tie always has two decimals', [0.7, 0.53, -0.66, 1, -1, 0, -0.001, 0.004, 0.006, -0.125].map(S.tie).join(' '), '0.70 0.53 −0.66 1.00 −1.00 0.00 0.00 0.00 0.01 −0.13')
+      is('a weak tie is called weak, in either direction', S.ties({ r: [0.4, -0.4, 0.1, 0.2], d: 2, k: 2 }, ['a', 'b'], ['One', 'Two']), 'One rises a little with “a”. Two falls a little with “a”.'); is('only falling', S.ties({ r: [-0.9, -0.8], d: 2, k: 1 }, ['a', 'b'], ['One']), 'One falls with “a” and “b”.')
+      // the rows a sentence counts are the rows of the list it stands over
+      for (const [slug, id] of [['isolation-forest', 'strays'], ['autoencoder', 'strays'], ['isolation-forest', 'penguins']]) {
+        const data = await loadSet(id), { f, run, model } = await open(slug, data, 'anomaly'), U = await walk(F.unusualOf(f, await F.stateOf(run, f))), rare = F.rareName(f, U)
+        for (const o of [strangersOf(f, { ...U, state: await F.stateOf(run, f) }), (await openOf(f, run)).strange]) { const hits = o.list.filter((e) => e.cls === rare.name).length; good(o.say, `${slug} on ${id}`); if (rare.name) yes(`${slug} on ${id}, ${o.list.length} rows, ${hits} of them: ${o.say}`, hits === o.list.length ? o.say.includes(`All ${hits} rows in this list`) : hits ? o.say.includes(`Of the ${o.list.length} rows in this list ${hits} `) : o.say.includes(`None of the ${o.list.length} rows in this list`)) }
+        const page = String(partOf({ facts: f, model, data, result: run.result, run, open: await openOf(f, run), curve: null, date: '1 January 2027' })), figure = page.slice(page.indexOf('The most unusual rows')).split('</table>')[0], drawn = [...figure.matchAll(/<th scope="row">Row\s[\d,]+/g)].length
+        is(`${slug} on ${id}: the report draws the rows it counts`, drawn, 8)
+      }
+      // a class the sentence names has a mark of its own, however few rows it has
+      const kinds = Array.from({ length: 30 }, (_, i) => `Kind ${i + 1}`), v = Float64Array.from({ length: 900 }, (_, i) => (i < 880 ? i % 28 : 28 + (i % 2))), few = F.folded(v, kinds, [28, 29]), plain = F.folded(v, kinds)
+      yes('of 30 classes those the sentence names are told apart', few.classes.includes('Kind 29') && few.classes.includes('Kind 30') && few.classes.length === 11 && few.none === '19 others'); yes('without them the most frequent ones are', !plain.classes.includes('Kind 29'))
+      is('and its rows carry that mark', v.every((c, i) => c < 28 || few.classes[few.c[i]] === kinds[c]), true)
+      is('the sentence names the same two', S.onMap({ share: 0.6, chance: 0.3, each: [{ c: 0, n: 9, share: 0.9, with: 1 }, { c: 1, n: 9, share: 0.4, with: 2 }, { c: 2, n: 9, share: 0.5, with: 1 }] }, { name: 'k', classes: ['Adelie', 'Chinstrap', 'Gentoo'] }).includes('Most mixed is Chinstrap, with Gentoo.'), true); is('by number', S.mostMixed({ each: [{ c: 0, share: 0.9, with: 1 }, { c: 1, share: 0.4, with: 2 }, { c: 2, share: 0.5, with: 1 }] }).join(), '1,2')
+    },
     'open: the report takes them along': async () => {
       const names = { pca: ['The rows in the new columns', 'How much the new columns keep', 'What the new columns are made of'], 'kernel-pca': ['The rows in the new columns', 'How much the new columns keep', 'What the new columns are made of'], 'independent-components': ['The rows in the new columns', 'Which columns a signal is in'], 't-sne': ['The rows in the new columns', 'Do neighbours stay neighbours?'], umap: ['The rows in the new columns', 'Do neighbours stay neighbours?'], 'self-organising-map': ['The rows in the new columns', 'Do neighbours stay neighbours?'], autoencoder: ['The rows in the new columns', 'What the new columns are made of'] }
       const check = async (slug, id, asked, want) => {

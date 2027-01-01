@@ -103,12 +103,12 @@ export function alike({ at, K, n }, v, classes = 0) {
   return { share: all ? same / all : NaN, chance: m > 1 ? pairs / (m * (m - 1)) : NaN, each }
 }
 const MANY = 200, MARKS = 12 // so many classes the legend of the stage names
-/** Classes as a picture can show them: with more than 12 only the most frequent ones keep a mark of their own. { c: for each row, −1 for the others, classes, none: what these are called }. */
-export function folded(v, classes) {
+/** Classes as a picture can show them: with more than 12 only the most frequent ones keep a mark of their own, and those in `named`, which a sentence speaks of. { c: for each row, −1 for the others, classes, none: what these are called }. */
+export function folded(v, classes, named = []) {
   const many = new Map()
   for (const c of v) if (c >= 0 && c < classes.length) many.set(c, (many.get(c) ?? 0) + 1)
   if (many.size <= MARKS && classes.length <= MARKS) return { c: v, classes, none: null }
-  const all = [...many].sort((a, b) => b[1] - a[1] || a[0] - b[0]), few = all.length > MARKS ? all.slice(0, MARKS - 1) : all, own = few.map((e) => e[0]).sort((a, b) => a - b), at = new Map(own.map((c, i) => [c, i])), left = all.length - own.length
+  const all = [...many].sort((a, b) => named.includes(b[0]) - named.includes(a[0]) || b[1] - a[1] || a[0] - b[0]), few = all.length > MARKS ? all.slice(0, MARKS - 1) : all, own = few.map((e) => e[0]).sort((a, b) => a - b), at = new Map(own.map((c, i) => [c, i])), left = all.length - own.length
   return { c: Float64Array.from(v, (c) => at.get(c) ?? -1), classes: own.map((c) => classes[c]), none: left ? `${left} other${left > 1 ? 's' : ''}` : null }
 }
 /** What the rows can be coloured by: [{ id, name, classes or null, of: (row of the table) → value }], the known class or number first. */

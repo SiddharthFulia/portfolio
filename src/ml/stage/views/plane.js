@@ -1,11 +1,12 @@
 // plane: points in two columns, and what the model thinks of every place between them.
+// view.only: the classes that are lifted out, as numbers. All others turn faint and lie below them.
 import { label, num, plural } from '../fmt.js'
 import { markFor, shapeOf, shapeOfTone } from '../marks.jsx'
 import { mix, oneSided, toneOf, twoSided } from '../theme.js'
 import { Axes, clamp, contour, ok, Pane, Poly, rangeOf, roomy, tag, TAU } from '../paint.js'
 import { regions, trace } from './regions.js'
 
-const NONE = [], BINS = 24
+const NONE = [], BINS = 24, FAINT = 33
 const className = (i, names, none) => (i < 0 ? none ?? names?.none ?? 'No class' : names?.classes?.[i] ?? `${names?.class ?? 'Class'} ${i + 1}`)
 const sizeOf = (p) => Math.min(p?.x?.length ?? 0, p?.y?.length ?? 0)
 
@@ -18,6 +19,7 @@ class Plane extends Pane {
     this.fk = this.tk = new Int16Array(0)          // which mark each point has, before and after
     this.turned = new Int32Array(0); this.turns = 0 // the points that change their mark now
     this.marksSet = []                              // the ready pictures of the marks by number
+    this.only = null; this.up = 0                   // the lifted classes, and how many points they have
     this.lines = []; this.marks = []; this.rings = []; this.links = null; this.lit = NONE
     this.field = null
     this.layer = document.createElement('canvas')
@@ -116,18 +118,21 @@ class Plane extends Pane {
   }
   #sizes() {
     const area = this.axes.pw * this.axes.ph, most = this.env.small ? 3 : 5.4
-    this.r = clamp(Math.sqrt(area / Math.max(1, this.n)) * 0.17, this.env.small ? 1.5 : 2.1, most)
+    const fit = (n) => clamp(Math.sqrt(area / Math.max(1, n)) * 0.17, this.env.small ? 1.5 : 2.1, most)
+    this.r = fit(this.n)
+    this.rUp = this.only ? Math.min(this.r * 1.5, fit(this.up)) : this.r // fewer points have room for larger marks, and their shape is seen
     this.marksSet = []
   }
 
-  // Marks of points: 0 … 31 classes, 32 for none, 40 … a scale of values.
+  // Marks of points: 0 … 31 classes, 32 for none, 33 for those that step back, 40 … a scale of values.
   #mark(kind) {
     let m = this.marksSet[kind]
     if (!m) {
       const { theme, dpr, r } = this
       if (kind >= 40) m = markFor(theme, { color: this.scale[kind - 40], shape: 0, r, dpr, rim: 0.8 })
       else if (kind === 32) m = markFor(theme, { color: 'quiet', shape: 6, r: r * 0.72, dpr, rim: 0.8 })
-      else m = markFor(theme, { color: toneOf(kind), shape: shapeOf(kind), r, dpr, rim: r > 3 ? 1.25 : 0.8 })
+      else if (kind === FAINT) m = markFor(theme, { color: mix(theme.quiet, theme.ground, 0.55), shape: 0, r: r * 0.62, dpr, rim: 0 })
+      else m = markFor(theme, { color: toneOf(kind), shape: shapeOf(kind), r: this.rUp, dpr, rim: r > 3 ? 1.25 : 0.8 })
       this.marksSet[kind] = m
     }
     return m
@@ -135,7 +140,7 @@ class Plane extends Pane {
   #points(k) {
     const p = this.view.points, n = sizeOf(p), again = n === this.n, was = this.was
     const same = again && was && was.x === p?.x && was.y === p?.y
-    const sized = p?.size !== was?.size
+    const sized = p?.size !== was?.size, only = this.view.only?.length ? this.view.only : null, lifts = String(only) !== String(this.only)
     if (!same) {
       if (again && n) for (let i = 0; i < n; i++) { this.fx[i] += (this.tx[i] - this.fx[i]) * k; this.fy[i] += (this.ty[i] - this.fy[i]) * k }
       else { this.fx = new Float64Array(n); this.fy = new Float64Array(n); this.tx = new Float64Array(n); this.ty = new Float64Array(n); this.fk = new Int16Array(n); this.tk = new Int16Array(n); this.turned = new Int32Array(n) }
@@ -144,17 +149,19 @@ class Plane extends Pane {
     } else if (!this.still) { this.fx.set(this.tx); this.fy.set(this.ty); this.still = true }
     const recount = n !== this.n
     this.n = n
-    if (recount || sized) { this.#sizes(); this.sizes = p?.size ? rangeOf(p.size) : null }
-    if (!again || was?.c !== p?.c || was?.v !== p?.v) {
+    if (lifts) { this.only = only; this.lasting = false }
+    if (only && (lifts || was?.c !== p?.c)) { this.up = 0; for (let i = 0; i < n; i++) if (only.includes(p?.c?.[i])) this.up++ }
+    if (recount || sized || lifts) { this.#sizes(); this.sizes = p?.size ? rangeOf(p.size) : null }
+    if (!again || lifts || was?.c !== p?.c || was?.v !== p?.v) {
       this.turns = 0
       if (p?.v && !p.c) { const [lo, hi] = rangeOf(p.v); this.span = [lo, hi] } else this.span = null
       this.#bins()
       const [lo, hi] = this.span ?? NONE, two = lo < 0 && hi > 0, most = two ? Math.max(-lo, hi) : hi - lo
       for (let i = 0; i < n; i++) {
         let kind = 0
-        if (p.c) { const c = p.c[i]; kind = c >= 0 && ok(c) ? (c < 32 ? c | 0 : 24 + ((c | 0) % 8)) : 32 }
+        if (p.c) { const c = p.c[i]; kind = only && !only.includes(c) ? FAINT : c >= 0 && ok(c) ? (c < 32 ? c | 0 : 24 + ((c | 0) % 8)) : 32 }
         else if (this.span) { const v = p.v[i]; kind = !ok(v) ? 32 : 40 + Math.round((two ? 0.5 + v / most / 2 : most > 0 ? (v - lo) / most : 0.5) * (BINS - 1)) }
-        const old = again ? this.tk[i] : kind
+        const old = again && !lifts ? this.tk[i] : kind // what is lifted out stands there at once
         this.fk[i] = old; this.tk[i] = kind
         if (old !== kind) this.turned[this.turns++] = i
       }
@@ -344,9 +351,9 @@ class Plane extends Pane {
     const n = this.n
     if (!n) return
     if (!this.still || this.axes.moving) {
-      for (let i = 0; i < n; i++) {
+      for (const below of this.only ? [true, false] : [null]) for (let i = 0; i < n; i++) {
         const x = this.#px(i, k), y = this.#py(i, k)
-        if (!ok(x + y)) continue
+        if (!ok(x + y) || (below !== null && (this.tk[i] === FAINT) !== below)) continue
         if (this.fk[i] === this.tk[i]) this.#one(g, i, this.tk[i], x, y)
         else { g.globalAlpha = 1 - k; this.#one(g, i, this.fk[i], x, y); g.globalAlpha = k; this.#one(g, i, this.tk[i], x, y); g.globalAlpha = 1 }
       }
@@ -357,11 +364,10 @@ class Plane extends Pane {
     if (!this.lasting) {
       const l = this.layer.getContext('2d'), { dpr } = this
       l.setTransform(dpr, 0, 0, dpr, 0, 0); l.clearRect(0, 0, this.w, this.h)
-      let t = 0
-      for (let i = 0; i < n; i++) {
+      for (const below of this.only ? [true, false] : [null]) for (let i = 0, t = 0; i < n; i++) {
         if (t < this.turns && this.turned[t] === i) { t++; continue }
         const x = this.#px(i, 1), y = this.#py(i, 1)
-        if (ok(x + y)) this.#one(l, i, this.tk[i], x, y)
+        if (ok(x + y) && (below === null || (this.tk[i] === FAINT) === below)) this.#one(l, i, this.tk[i], x, y)
       }
       this.lasting = true
     }

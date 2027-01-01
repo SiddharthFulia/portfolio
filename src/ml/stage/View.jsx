@@ -67,13 +67,13 @@ export function Numbers({ def, view, names, most = 200 }) {
   )
 }
 
-/** The line over a picture: its name, what the marks mean, and the button for the numbers. */
-export function Head({ title, lead, legend = [], children, open, onOpen }) {
+/** The line over a picture: its name, what the marks mean (own: told by the page itself), and the button for the numbers. */
+export function Head({ title, lead, legend = [], own = null, children, open, onOpen }) {
   const long = (title ?? '').length + legend.reduce((n, l) => n + l.text.length + 4, 0) > 60 // then what the marks mean gets a line of its own
   return (
-    <div className="mls-head" data-lead={lead ? '' : undefined} data-long={(legend.length > 0 && long) || undefined}>
+    <div className="mls-head" data-lead={lead ? '' : undefined} data-long={own || (legend.length > 0 && long) ? true : undefined}>
       {lead ?? <span className="mls-title">{label(title)}</span>}
-      {legend.length > 0 && <ul className="mls-legend">{legend.map((l) => <li key={`${l.text}${l.i ?? l.tone}`}><Mark {...l} text={undefined} />{label(l.text)}</li>)}</ul>}
+      {own ? <div className="mls-legend">{own}</div> : legend.length > 0 && <ul className="mls-legend">{legend.map((l) => <li key={`${l.text}${l.i ?? l.tone}`}><Mark {...l} text={undefined} />{label(l.text)}</li>)}</ul>}
       <span className="mls-acts">
         {children}
         {onOpen && <Button variant="subtle" className="mls-act" data-on={open || undefined} aria-pressed={open} onClick={onOpen} icon={<ScrollText size={17} />} aria-label={`The numbers of: ${title}`} title="As a table" />}
@@ -89,7 +89,7 @@ export function useLegend(names) {
 }
 
 const NONE = {}
-export default function View({ id, frames, at = 0, view: given, names = NONE, small = false, bare = false, high = 'fill', glide = 420, title, head = false, onMove, onSeek, options, className = '' }) {
+export default function View({ id, frames, at = 0, view: given, names = NONE, small = false, bare = false, high = 'fill', glide = 420, title, head = false, legend: own = null, onMove, onSeek, options, className = '' }) {
   const screen = useRef(null), fold = useRef(null), before = useRef(null), [open, setOpen] = useState(false), [legend, see] = useLegend(names)
   fold.current ??= new Fold()
   const kind = kindOf(id), count = frames?.length ?? 0, here = Math.min(at, Math.max(0, count - 1))
@@ -105,7 +105,7 @@ export default function View({ id, frames, at = 0, view: given, names = NONE, sm
   const shown = title ?? view?.title ?? NAMES[kind] ?? ''
   return (
     <div className={`mls-view ${className}`} data-high={high === 'fill' ? 'fill' : undefined}>
-      {head && !small && <Head title={shown} legend={legend} open={open} onOpen={() => setOpen(!open)} />}
+      {head && !small && <Head title={shown} legend={legend} own={own} open={open} onOpen={() => setOpen(!open)} />}
       <Screen ref={screen} id={id} small={small} bare={bare} high={high} names={names} opts={options} onMove={onMove} onPress={onSeek} onView={head ? see : undefined} />
       {open && <Numbers def={screen.current?.def} view={view} names={names} />}
     </div>

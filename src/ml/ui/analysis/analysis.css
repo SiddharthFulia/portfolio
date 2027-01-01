@@ -254,6 +254,14 @@
 .mla-copies .mla-photo { width: 100%; }
 .mla-copies figcaption { font-size: 0.875rem; color: rgb(var(--ink-2-c)); }
 
+/* the names over the map: each can be pressed to lift its rows out */
+.mla-names { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; margin-inline: -10px; font-size: 0.875rem; }
+.mla-names > * { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; max-width: 100%; min-height: 44px; padding: 4px 10px; border-radius: 12px; text-align: left; line-height: 1.3; overflow-wrap: anywhere; color: rgb(var(--ink-2-c)); transition: background 160ms, color 160ms; }
+.mla-names > button:not(:disabled):hover { color: rgb(var(--ink-1-c)); background: rgb(var(--ink-1-c) / 0.05); }
+.mla-names > [aria-pressed='true'] { color: rgb(var(--ink-1-c)); background: rgb(var(--accent-c) / 0.14) !important; }
+.mla-names > [data-all] { font-weight: 500; }
+.mla-names > [data-all]:disabled { color: rgb(var(--ink-3-c)); cursor: default; }
+
 /* what the colours of a number mean: the scale of the stage (stage/views/plane.js) */
 .mla-key i[data-scale] { width: 96px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--ml-cool) 38%, rgb(var(--surface-1-c))), color-mix(in srgb, var(--ml-cool) 55%, white)); }
 [data-theme='light'] .mla-key i[data-scale] { background: linear-gradient(90deg, color-mix(in srgb, var(--ml-cool) 38%, rgb(var(--surface-1-c))), color-mix(in srgb, var(--ml-cool) 65%, black)); }

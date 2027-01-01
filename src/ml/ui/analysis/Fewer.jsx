@@ -1,9 +1,10 @@
 // A model that makes fewer columns: where the rows lie in the new ones, how much each of them keeps, what it is made of, whether neighbours stay
 // neighbours, and what a copy loses. The numbers come from the saved model, see fewer.js.
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Select } from 'antd'
 import { Button } from '../../../components/ui'
 import { num } from '../../stage/fmt.js'
+import { Mark } from '../../stage/marks.jsx'
 import View from '../../stage/View.jsx'
 import * as F from './fewer.js'
 import { walks } from './open.js'
@@ -26,15 +27,33 @@ function Scale({ v, name }) {
 }
 
 const mapView = (m, { name, marks, v }, axes) => ({ title: `Coloured by ${S.bare(name)}`, points: { x: m.places.on.filter((_, i) => !(i % 2)), y: m.places.on.filter((_, i) => i % 2), ...(marks ? { c: marks.c } : { v }) }, ...(marks?.none ? { none: marks.none } : {}), axes: { x: axes[0], y: m.places.k > 1 ? axes[1] : '' } })
+/** The names of the classes as buttons: one that is pressed, or only pointed at, lifts its rows out of the others. list: the classes in the picture by number. */
+function Names({ marks, list, held, onHeld, onOver, name }) {
+  const freed = useRef(null) // the one that was just released stays down until the mouse has left it
+  const press = (c) => { const was = held.includes(c); freed.current = was ? c : null; if (was) onOver(null); onHeld(was ? held.filter((e) => e !== c) : [...held, c]) }
+  // A page that scrolls under a resting mouse points at nothing: only a mouse that moves does.
+  const point = (e, c) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY) && freed.current !== c) onOver(c) }
+  return (
+    <div className="mla-names" role="group" aria-label={`Lift rows out by ${name}`}>
+      {list.map((c) => (
+        <Button key={c} variant="bare" aria-pressed={held.includes(c)} onClick={() => press(c)} onPointerMove={(e) => point(e, c)} onPointerLeave={() => { freed.current = null; onOver(null) }}
+          onFocus={(e) => e.target.matches(':focus-visible') && onOver(c)} onBlur={() => onOver(null)}><Mark i={c} /><span>{marks.classes[c]}</span></Button>
+      ))}
+      {marks.none && <span><Mark tone="quiet" />{marks.none}</span>}
+      <Button variant="bare" data-all disabled={!held.length} onClick={() => { onHeld([]); onOver(null) }}>Show all</Button>
+    </div>
+  )
+}
 export function RowsMap({ f, run }) {
-  const title = 'The rows in the new columns', w = useWork(() => walks.map(f, run), f.result), m = w.value, [pick, setPick] = useState(null)
-  const at = pick ?? m?.best ?? 0, hue = useMemo(() => { const h = m?.hues[at]; if (!h) return null; const v = h.v ?? Float64Array.from(m.places.rows, h.of); return { ...h, v, a: h.a ?? F.alike(m.near, v, h.classes?.length), marks: h.classes && F.folded(v, h.classes) } }, [m, at])
-  const axes = F.newNames(f, 2), view = useMemo(() => hue && mapView(m, hue, axes), [m, hue]) // eslint-disable-line react-hooks/exhaustive-deps
+  const title = 'The rows in the new columns', w = useWork(() => walks.map(f, run), f.result), m = w.value, [pick, setPick] = useState(null), [held, setHeld] = useState([]), [over, setOver] = useState(null)
+  const at = pick ?? m?.best ?? 0, hue = useMemo(() => { const h = m?.hues[at]; if (!h) return null; const v = h.v ?? Float64Array.from(m.places.rows, h.of), a = h.a ?? F.alike(m.near, v, h.classes?.length); return { ...h, v, a, marks: h.classes && F.folded(v, h.classes, S.mostMixed(a)) } }, [m, at])
+  const axes = F.newNames(f, 2), all = useMemo(() => hue && mapView(m, hue, axes), [m, hue]) // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => (hue?.marks ? hue.marks.classes.map((_, c) => c).filter((c) => hue.marks.c.includes(c)) : []), [hue]), view = useMemo(() => { const only = over === null || held.includes(over) ? held : [...held, over]; return only.length ? { ...all, only } : all }, [all, held, over])
   if (w.state === 'failed') return <Gone title={title} w={w} />
   return (
-    <Chapter title={title} say={hue ? S.onMap(hue.a, hue, m.near.K) : 'Each row gets its place in the new columns.'} note={hue && S.aboutMap(m.places, f.slug)}
-      aside={m?.hues.length > 1 && <label className="mla-pick"><span>Coloured by</span><Select aria-label="What the rows are coloured by" value={at} onChange={setPick} showSearch={m.hues.length > 8} optionFilterProp="label" options={m.hues.map((h, i) => ({ value: i, label: S.bare(h.name) }))} /></label>}>
-      {!m ? <Busy w={w}>Finding the places of the rows</Busy> : view && <><View id="plane" view={view} names={hue.marks ? { classes: hue.marks.classes, class: S.bare(hue.name) } : { v: S.bare(hue.name) }} head high="auto" />{!hue.classes && <Scale v={hue.v} name={hue.name} />}</>}
+    <Chapter title={title} say={hue ? S.onMap(hue.a, hue, m.near.K) : 'Each row gets its place in the new columns.'} note={hue && S.join(S.aboutMap(m.places, f.slug), list.length > 1 && 'Choose a name over the picture to lift its rows out.')}
+      aside={m?.hues.length > 1 && <label className="mla-pick"><span>Coloured by</span><Select aria-label="What the rows are coloured by" value={at} onChange={(i) => { setPick(i); setHeld([]); setOver(null) }} showSearch={m.hues.length > 8} optionFilterProp="label" options={m.hues.map((h, i) => ({ value: i, label: S.bare(h.name) }))} /></label>}>
+      {!m ? <Busy w={w}>Finding the places of the rows</Busy> : view && <><View id="plane" view={view} names={hue.marks ? { classes: hue.marks.classes, class: S.bare(hue.name) } : { v: S.bare(hue.name) }} head high="auto" legend={list.length > 1 ? <Names marks={hue.marks} list={list} held={held} onHeld={setHeld} onOver={setOver} name={S.bare(hue.name)} /> : null} />{!hue.classes && <Scale v={hue.v} name={hue.name} />}</>}
     </Chapter>
   )
 }
@@ -81,7 +100,7 @@ export function Ties({ f, run }) {
           <table style={{ '--k': T.k }}>
             <caption className="sr-only">Rows are the old columns, columns are the new ones</caption>
             <thead><tr><td />{names.map((n) => <th key={n} scope="col"><span>{n}</span></th>)}</tr></thead>
-            <tbody>{cols.map((j) => <tr key={j}><th scope="row" title={f.columns[j]}><span>{S.bare(f.columns[j])}</span></th>{names.map((n, c) => { const v = T.r[j * T.k + c]; return <td key={n} style={{ background: `color-mix(in oklab, var(--ml-${v < 0 ? 'cool' : 'warm'}) ${Math.round(Math.abs(v) ** 1.2 * 80)}%, var(--mla-none))` }}>{num(Math.round(v * 100) / 100, 2)}</td> })}</tr>)}</tbody>
+            <tbody>{cols.map((j) => <tr key={j}><th scope="row" title={f.columns[j]}><span>{S.bare(f.columns[j])}</span></th>{names.map((n, c) => { const v = T.r[j * T.k + c]; return <td key={n} style={{ background: `color-mix(in oklab, var(--ml-${v < 0 ? 'cool' : 'warm'}) ${Math.round(Math.abs(v) ** 1.2 * 80)}%, var(--mla-none))` }}>{S.tie(v)}</td> })}</tr>)}</tbody>
           </table>
         </div>
       )}

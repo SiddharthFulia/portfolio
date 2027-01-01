@@ -49,9 +49,9 @@ function lineOf(f, U, L, e) {
   }
   return { cls, text }
 }
-/** The most unusual rows with their words: { L: asList(), list, say, note }. */
-export function strangersOf(f, U) {
-  const L = asList(f, U), list = F.strangest(U), rare = F.rareName(f, U), copies = U.way === 'copies', mid = Float64Array.from(U.score).sort()[U.n >> 1]
+/** The most unusual rows with their words: { L: asList(), list, say, note }. most: how many the list has. */
+export function strangersOf(f, U, most = 12) {
+  const L = asList(f, U), list = F.strangest(U, most), rare = F.rareName(f, U), copies = U.way === 'copies', mid = Float64Array.from(U.score).sort()[U.n >> 1]
   return {
     L, list: list.map((e) => ({ ...e, ...lineOf(f, U, L, e) })), say: S.strangers(list, mid, { way: U.way, rare: rare.name && { name: rare.name, hits: list.filter((e) => f.data.y[U.rows[e.i]] === rare.c).length } }, L.rowName),
     note: S.join(copies ? 'The error of a row is how far its copy is off; 1 is as much as rows differ from their mean.' : 'The score goes from 0 to 1. A row that a few random cuts set apart from all others comes near 1.', S.sample(U.n, U.of), 'Unusual is not wrong: look at a row before you throw it away.'),
@@ -70,7 +70,7 @@ export async function openOf(f, run, stop = () => false) {
   if (kind === 'kept') return { keeps: await get('keeps') }
   if (kind === 'strays') {
     const U = await get('scores')
-    if (U) { const rare = F.rareName(f, U), line = F.lineFor(f, U, rare.c); out.strange = strangersOf(f, U); out.limit = { U, line, name: rare.name, note: limitNote(f, U, line) } }
+    if (U) { const rare = F.rareName(f, U), line = F.lineFor(f, U, rare.c); out.strange = strangersOf(f, U, 8); out.limit = { U, line, name: rare.name, note: limitNote(f, U, line) } }
   } else {
     const m = await get('map')
     if (m) out.map = { m, hue: m.hues[m.best] }

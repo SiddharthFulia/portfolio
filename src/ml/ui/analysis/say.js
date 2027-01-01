@@ -422,6 +422,8 @@ export function headOpen({ slug, asked, way, params = {}, scores: s = {}, d, of 
 
 /** What to know before such a picture is read. places: placesOf of fewer.js. */
 export const aboutMap = ({ k, n, of }, slug) => join(slug === 't-sne' || slug === 'umap' ? FAR : '', slug === 'self-organising-map' ? 'Rows that went to the same place of the map are spread around it, so that each can be seen.' : '', k > 2 ? `The first two of ${big(k)} new columns.` : k === 1 ? 'There is one new column. How high a dot lies means nothing, it only keeps the dots apart.' : '', sample(n, of))
+/** The class whose rows lie most among others, and the one they lie among, as the sentence names them: two numbers, or none. a: alike() of fewer.js. */
+export function mostMixed(a) { const low = a.each?.length > 2 ? [...a.each].sort((p, q) => p.share - q.share)[0] : null; return low && low.share < 0.95 && low.with >= 0 ? [low.c, low.with] : [] }
 /** The picture of the rows in two new columns, coloured by one column. a: alike() of fewer.js, hue: { name, classes }, K: neighbours that were asked. */
 export function onMap(a, { name, classes }, K = 10) {
   const what = column(name)
@@ -431,22 +433,24 @@ export function onMap(a, { name, classes }, K = 10) {
     return a.told >= 0.8 ? `${what} changes step by step across the picture. ${tell}` : a.told >= 0.35 ? `${what} can be seen in the picture, but not sharply. ${tell}` : `${what} can hardly be seen in the picture. ${tell}`
   }
   if (a.each.length < 2) return 'All rows here are of one class.'
-  const over = (a.share - a.chance) / (1 - a.chance || 1), low = [...a.each].sort((p, q) => p.share - q.share)[0], first = over >= 0.9 ? `Rows with the same ${what} lie together.` : over >= 0.5 ? `Rows with the same ${what} mostly lie together.` : over >= 0.15 ? `Rows with the same ${what} lie together only in part.` : `${what} can hardly be seen in the picture.`
+  const over = (a.share - a.chance) / (1 - a.chance || 1), mixed = mostMixed(a), first = over >= 0.9 ? `Rows with the same ${what} lie together.` : over >= 0.5 ? `Rows with the same ${what} mostly lie together.` : over >= 0.15 ? `Rows with the same ${what} lie together only in part.` : `${what} can hardly be seen in the picture.`
   const near = `Of the ${big(K)} nearest rows, ${num(a.share * K, 2)} are of the same class; by chance it would be ${num(a.chance * K, 2)}.`
-  return join(first, near, low.share < 0.95 && low.with >= 0 && a.each.length > 2 ? `Most mixed is ${named(classes[low.c])}, with ${named(classes[low.with])}.` : '')
+  return join(first, near, mixed.length ? `Most mixed is ${named(classes[mixed[0]])}, with ${named(classes[mixed[1]])}.` : '')
 }
 /** What the new columns keep. values: the shares, the greatest first, k: how many the model keeps, all: how many there can be, need: needed() for 90 %, 0 if not reached. */
 export function keeps({ values, k, all, need }) {
   const sum = (m) => percent(values.slice(0, m).reduce((a, v) => a + v, 0)), first = k === 1 ? `Component 1 keeps ${sum(1)} of the differences.` : `Component 1 keeps ${sum(1)} of the differences, the first ${big(k)} together ${sum(k)}.`
   return join(first, need === 1 ? 'For 90% one is enough.' : need > 1 ? `For 90% it takes ${need === all ? `all ${big(all)}` : `${big(need)}${ok(all) ? ` of ${big(all)}` : ''}`}.` : values.length > k ? `Even ${big(values.length)} hold only ${sum(values.length)}, so 90% takes more than that.` : 'So 90% takes more than these.')
 }
-/** Which old columns go with each new one. T: tiesOf, names: of the new columns. */
+/** A tie as the table writes it: always two decimals, and no 0 with a sign. */
+export const tie = (v) => (Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2).replace('-', '−'))
+/** Which old columns go with each new one: every strong tie, in both directions, by the same measure. T: tiesOf, names: of the new columns. */
 export function ties({ r, d, k }, columns, names, most = 3) {
   return Array.from({ length: Math.min(k, most) }, (_, c) => {
-    const all = Array.from({ length: d }, (__, j) => ({ j, v: r[j * k + c] })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)), strong = all.filter((t) => Math.abs(t.v) >= 0.5).slice(0, 3), list = strong.length ? strong : all.filter((t) => Math.abs(t.v) >= 0.3).slice(0, 1)
+    const all = Array.from({ length: d }, (__, j) => ({ j, v: r[j * k + c] })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)), strong = all.filter((t) => Math.round(Math.abs(t.v) * 100) >= 50), list = strong.length ? strong : all.filter((t) => Math.abs(t.v) >= 0.3).slice(0, 1)
     if (!list.length) return `${names[c]} follows no single column.`
-    const side = (up) => listOf(list.filter((t) => t.v > 0 === up).map((t) => column(columns[t.j]))), up = side(true), down = side(false)
-    return `${names[c]} ${strong.length ? 'rises' : 'rises a little'} ${join(up && `with ${up}`, up && down && 'and', down && `as ${down} ${list.filter((t) => t.v < 0).length === 1 ? 'falls' : 'fall'}`)}.`
+    const side = (up) => listOf(list.filter((t) => t.v > 0 === up).map((t) => column(columns[t.j]))), up = side(true), down = side(false), little = strong.length ? '' : ' a little'
+    return `${names[c]} ${up && `rises${little} with ${up}`}${up && down && `${list.length > 2 ? ',' : ''} and `}${down && `falls${little} with ${down}`}.`
   }).join(' ')
 }
 /** T: trustOf of fewer.js. */
@@ -464,7 +468,7 @@ export const copiesOfPictures = (row, col, share) => `Most is lost at row ${big(
 /** The most unusual rows. list: strangest(), mid: the score in the middle of all, rare: { name, hits } when one class is known to be the unusual one. */
 export function strangers(list, mid, { way, rare = null }, rowName) {
   const top = list[0], first = way === 'copies' ? `${cap(rowName(top.i))} is rebuilt worst: its error is ${num(top.score)}. Half of all rows have less than ${num(mid)}.` : `${cap(rowName(top.i))} is the most unusual, with a score of ${num(top.score)}. Half of all rows have less than ${num(mid)}.`, m = list.length
-  return join(first, rare ? `${rare.hits === m ? `All ${big(m)}` : rare.hits === 0 ? `None of the ${big(m)}` : `${big(rare.hits)} of the ${big(m)}`} ${rare.hits === 0 || rare.hits === 1 ? 'is' : 'are'} ${named(rare.name)}.` : '')
+  return join(first, rare ? `${rare.hits === m ? `All ${big(m)} rows in this list` : rare.hits === 0 ? `None of the ${big(m)} rows in this list` : `Of the ${big(m)} rows in this list ${big(rare.hits)}`} ${rare.hits === 0 || rare.hits === 1 ? 'is' : 'are'} ${named(rare.name)}.` : '')
 }
 /** What a row's copy misses. list: the columns, the worst first, with pull: how far off, in the scale of the model. */
 export const missed = (list) => (!list.length || list[0].pull < 0.1 ? 'Its copy is close in every column.' : `Its copy misses ${column(list[0].name)} most, by ${num(list[0].pull, 2)} deviations.`)
