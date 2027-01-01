@@ -1,11 +1,11 @@
 // One setting of a model, drawn from its entry in `params` of model.js:
-// { id, label, sign, kind: number | whole | choice | switch, min, max, step, log, choices, def, say }.
+// { id, label, sign, kind: number | whole | choice | switch | text, min, max, step, log, choices, most (letters of a text), def, say }.
 //
 //   <Param of={p} value={v} onChange={(v) => …} />        `say`: with the sentence below it
 //
 // The pages show all settings through this, so that they look and work the same.
 import { useId, useMemo } from 'react'
-import { Select, Switch, Tooltip } from 'antd'
+import { Input, Select, Switch, Tooltip } from 'antd'
 import { Slider } from '../../../components/ui'
 import Tex from './Tex'
 
@@ -36,6 +36,7 @@ export default function Param({ of: p, value = p.def, onChange, say = false, acc
       <Select value={value} onChange={onChange} disabled={disabled} aria-labelledby={id} size="large" popupMatchSelectWidth={false} options={p.choices.map(([v, label]) => ({ value: v, label }))} />{note}
     </div>
   )
+  if (p.kind === 'text') return <div className="ml-param">{words}<Input className="ml-param-wide" size="large" value={value} maxLength={p.most} disabled={disabled} aria-labelledby={id} onChange={(e) => onChange(e.target.value)} />{note}</div>
   const whole = p.kind === 'whole'
   const toSlider = (v) => (logs ? Math.round(((Math.log10(v) - logs[0]) / (logs[1] - logs[0])) * TICKS) : v)
   const fromSlider = (v) => {
