@@ -1,0 +1,23 @@
+/* The colours of the drawings, for everything in the machine learning section.
+
+   a … h name things (classes, groups, families), always in this order. In both
+   themes a, b, c and d can be told apart in every pair, and all neighbours in the
+   row, with full sight and with the two common kinds of colour blindness; each has
+   a shape of its own as well (marks.jsx). Measured against the panel they stand on.
+   main is the model itself, warm and cool are the two sides of zero. */
+:root, [data-theme='dark'] {
+  --ml-a: #08a9e0; --ml-b: #fa5c84; --ml-c: #9a58da; --ml-d: #609202;
+  --ml-e: #bb359b; --ml-f: #2989fd; --ml-g: #a4580f; --ml-h: #00a698;
+  --ml-good: #2fbf85; --ml-bad: #ff6a55;
+  --ml-warm: #f0703c; --ml-cool: #3d9bef;
+}
+[data-theme='light'] {
+  --ml-a: #0494dc; --ml-b: #ad0a30; --ml-c: #681da7; --ml-d: #0ba266;
+  --ml-e: #c03ea7; --ml-f: #4c67ea; --ml-g: #e8620a; --ml-h: #007d5f;
+  --ml-good: #0a7d4a; --ml-bad: #c22f1d;
+  --ml-warm: #c9480f; --ml-cool: #1f6fc4;
+}
+:root, [data-theme] {
+  --ml-quiet: rgb(var(--ink-3-c));
+  --ml-main: rgb(var(--accent-c));
+}

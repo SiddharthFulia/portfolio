@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- The development page of src/ml/stage: every view with a run of its own. Not part of the built site.
+     node scripts/ml/stage/serve.mjs, then http://localhost:4210/scripts/ml/stage/index.html?demo=kmeans&theme=light -->
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+    <title>The stage</title>
+    <script>document.documentElement.setAttribute('data-theme', new URLSearchParams(location.search).get('theme') || 'dark')</script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./page.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,161 @@
+// The stage of a training run: the pictures, the phases, the sentence, the formula at work, and the bar that moves it all.
+//
+//   <Stage run={run} views={['plane', 'values', { id: 'bars:weights', title: 'Weights' }]} phases={page.phases} math={page.math} names={names} />
+//     run    a list of frames, or a player (player.js; `Training` of src/ml/ui/run is one)
+//     fill   as high as its parent, where it is wider than 620 pixels
+//     auto   a list of frames begins to play by itself when it comes into view
+//
+// React draws the words. The pictures get their data straight from the run, so that nothing is rendered while they move.
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '../../components/ui'
+import { still } from '../../components/redesign/motion'
+import { Fold, Player } from './player.js'
+import { useRead } from './read.js'
+import { Phases, restart, Say, toEnd, toggle, Transport } from './Transport.jsx'
+import { Head, Numbers, Screen, useLegend } from './View.jsx'
+import { kindOf, NAMES } from './views'
+import './stage.css'
+
+const Formulas = lazy(() => import('./LiveFormula.jsx').then((m) => ({ default: m.Formulas })))
+const NONE = {}, clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+class Quiet extends Component { state = { broken: false }; static getDerivedStateFromError() { return { broken: true } } render() { return this.state.broken ? null : this.props.children } }
+
+// ── Keys: they go to the stage that fills most of the screen, and not while something else needs them. ──
+const stages = new Set()
+function busy(el, e) {
+  if (!el || el === document.body) return false
+  if (el.isContentEditable || /^(TEXTAREA|SELECT|INPUT)$/.test(el.tagName) || el.getAttribute('role') === 'textbox' || el.closest?.('[role="dialog"]')) return true
+  if (e.key === ' ') return /^(BUTTON|SUMMARY|A)$/.test(el.tagName) && el.matches(':focus-visible')
+  return /^(slider|radio|tab|option|menuitem)$/.test(el.getAttribute('role') ?? '') || (el.classList.contains('mls-table') && /^(Home|End|Arrow)/.test(e.key))
+}
+const seenOf = (el) => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0)) }
+function onKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || busy(document.activeElement, e)) return
+  const top = [...stages].map((s) => [s, seenOf(s.el)]).filter(([, px]) => px > 120).sort((a, b) => b[1] - a[1])[0]?.[0]
+  if (!top?.run.count) return
+  const { run } = top, act = { ' ': () => toggle(run), ArrowLeft: () => run.step(-1), ArrowRight: () => run.step(1), Home: () => run.seek(0), End: () => toEnd(run), r: () => restart(run), R: () => restart(run) }[e.key]
+  if (!act) return
+  e.preventDefault(); act()
+}
+
+/** A list of frames gets a player of its own, a player stays what it is. */
+function useRun(given, auto) {
+  const run = useMemo(() => (given && typeof given.subscribe === 'function' ? given : new Player(given ?? [])), [given])
+  const mine = run !== given
+  useEffect(() => { if (mine && auto && run.count > 1 && !still()) run.play(); return () => { if (mine) run.end() } }, [run, mine, auto])
+  return run
+}
+
+/** Gives every picture its data when the run moves on: how long it glides follows the pace. */
+function usePictures(run, parts) {
+  const screens = useRef(new Map()).current, fold = useRef(new Fold()).current, [has, setHas] = useState(() => new Set())
+  useLayoutEffect(() => {
+    let at = -1, frames = null, count = 0, over = null
+    const shown = new Map()
+    const draw = () => {
+      if (!run.count) return
+      const to = Math.min(run.at, run.count - 1), fresh = run.frames !== frames, over2 = `${run.state}`
+      if (!fresh && to === at && count === run.count && over === over2) return
+      const gap = 1000 / (run.pace || 4), flat = run.playing && gap < 420
+      const ms = fresh && frames === null ? 0 : run.playing ? clamp(gap * 1.06, 16, 640) : Math.abs(to - at) < 2 ? 420 : 240
+      const views = fold.at(run.frames, to), more = new Set()
+      for (const { id } of parts) {
+        const values = kindOf(id) === 'values', view = values ? (run.frames[to]?.values || run.frames[0]?.values ? { frames: run.frames, count: run.count, at: to } : undefined) : views[id]
+        if (view) more.add(id)
+        if (!view || (!values && shown.get(id) === view)) continue
+        const screen = screens.get(id)
+        if (!screen) continue
+        shown.set(id, view); screen.show(view, ms, flat)
+      }
+      at = to; frames = run.frames; count = run.count; over = over2
+      setHas((old) => (old.size === more.size && [...more].every((id) => old.has(id)) ? old : more))
+    }
+    draw()
+    return run.subscribe(draw)
+  }, [run, parts, screens, fold])
+  const view = useCallback((id) => (!run.count ? undefined : kindOf(id) === 'values' ? { frames: run.frames, count: run.count, at: Math.min(run.at, run.count - 1) } : fold.at(run.frames, Math.min(run.at, run.count - 1))[id]), [run, fold])
+  return { screens, has, view }
+}
+
+function NumbersNow({ run, id, view, def, names }) { useRead(run, (r) => [r.at, r.count], 500); return <Numbers def={def} view={view(id)} names={names} /> }
+
+function Panel({ part, run, names, screens, view, high, area, tabs, hidden }) {
+  const { id, title, ...options } = part, kind = kindOf(id)
+  const [legend, see] = useLegend(names), [open, setOpen] = useState(false), [mode, setMode] = useState(null), [facts, setFacts] = useState({ modes: [] }), screen = useRef(null)
+  const opts = useMemo(() => ({ ...options, mode, log: mode === 'log' }), [mode, part]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ref = useCallback((el) => { screen.current = el; if (el) screens.set(id, el); else screens.delete(id) }, [screens, id])
+  const onView = (v, def) => {
+    see(v, def)
+    const modes = def.modes?.(v, screen.current?.host?.pane) ?? [], said = v.title ?? ''
+    setFacts((old) => (old.said === said && old.def === def && old.modes.length === modes.length ? old : { said, def, modes }))
+  }
+  useLayoutEffect(() => { const v = view(id); if (v) screen.current?.show(v, 0) }, [view, id])
+  const name = title ?? (facts.said || names?.views?.[id] || NAMES[kind] || '')
+  return (
+    <section className="mls-panel" data-area={area} data-kind={kind} data-open={open || undefined} hidden={hidden} aria-label={name}>
+      <Head title={name} lead={tabs} legend={legend} open={open} onOpen={() => setOpen(!open)}>
+        {facts.modes.map((m) => <Button key={m.id} variant="subtle" className="mls-act" aria-pressed={mode === m.id} data-on={mode === m.id || undefined} onClick={() => setMode(mode === m.id ? null : m.id)} title={m.say}>{m.label}</Button>)}
+      </Head>
+      <div className="mls-plot">
+        <Screen ref={ref} id={id} high={high} names={names} opts={opts} onView={onView} onPress={kind === 'values' ? (i) => { if (run.playing) run.pause(); run.seek(i) } : undefined} />
+        {open && <NumbersNow run={run} id={id} view={view} def={screen.current?.def} names={names} />}
+      </div>
+    </section>
+  )
+}
+
+const LEAST = { values: 168, bars: 128 }
+export default function Stage({ run: given, views = ['plane', 'values'], phases, math, names = NONE, fill = false, auto = true, label = 'Training run', className = '' }) {
+  const run = useRun(given, auto)
+  const key = JSON.stringify(views), parts = useMemo(() => (typeof key === 'string' ? JSON.parse(key) : []).map((v) => (typeof v === 'string' ? { id: v } : v)).filter((v) => v?.id), [key])
+  const { screens, has, view } = usePictures(run, parts)
+  const over = useRead(run, (r) => r.count > 0 && r.state !== 'running' && r.state !== 'idle')
+  const error = useRead(run, (r) => (r.state === 'failed' ? r.error || 'The run stopped with an error.' : ''))
+  const shown = over ? parts.filter((p) => has.has(p.id)) : parts, [first, ...others] = shown.length ? shown : parts
+  const root = useRef(null), deck = useRef(null), [wide, setWide] = useState(null), [room, setRoom] = useState(0), [tab, setTab] = useState(null)
+
+  useLayoutEffect(() => {
+    const el = root.current, me = { el, run }
+    const look = () => { setWide(el.clientWidth >= 620 ? 'wide' : 'tall'); setRoom(deck.current?.clientHeight ?? 0) }
+    const see = new ResizeObserver(look), near = new IntersectionObserver((list) => run.setSeen?.(list.at(-1).isIntersecting && !document.hidden))
+    const tabbed = () => run.setSeen?.(!document.hidden && seenOf(el) > 0)
+    look(); see.observe(el); if (deck.current) see.observe(deck.current); near.observe(el)
+    document.addEventListener('visibilitychange', tabbed)
+    if (!stages.size) window.addEventListener('keydown', onKey)
+    stages.add(me)
+    return () => { see.disconnect(); near.disconnect(); document.removeEventListener('visibilitychange', tabbed); stages.delete(me); if (!stages.size) window.removeEventListener('keydown', onKey) }
+  }, [run])
+
+  // Beside the picture stands what fits: all others, or one at a time with tabs, or none, and then the tabs are over the large picture.
+  const side = wide === 'wide', need = others.reduce((n, p) => n + (LEAST[kindOf(p.id)] ?? 150) + 12, -12)
+  const fits = !side || need <= room ? 'all' : room >= 140 ? 'one' : 'none'
+  const choice = fits === 'one' ? others : fits === 'none' ? [first, ...others] : [], on = choice.find((p) => p.id === tab) ?? choice[0]
+  const nameOf = (p) => p.title ?? names?.views?.[p.id] ?? (kindOf(p.id) === 'values' ? null : view(p.id)?.title) ?? NAMES[kindOf(p.id)] ?? p.id
+  // Each panel carries the tabs, so the focus goes along to the panel that comes.
+  const choose = (p) => { setTab(p.id); requestAnimationFrame(() => root.current?.querySelector('.mls-panel:not([hidden]) [role=tab][aria-selected=true]')?.focus({ preventScroll: true })) }
+  const along = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); choose(choice[(choice.indexOf(on) + d + choice.length) % choice.length]) } }
+  const tabs = choice.length > 1 && (
+    <div className="mls-tabs" role="tablist" aria-label="Pictures" onKeyDown={along}>
+      {choice.map((p) => <Button key={p.id} variant="bare" role="tab" aria-selected={p === on} tabIndex={p === on ? 0 : -1} onClick={() => choose(p)}>{nameOf(p)}</Button>)}
+    </div>
+  )
+  const panel = (p) => {
+    const main = p === first, out = (fits === 'none' && p !== on) || (fits === 'one' && !main && p !== on)
+    return <Panel key={p.id} part={p} run={run} names={names} screens={screens} view={view} high={side ? 'fill' : 'auto'} area={main || fits === 'none' ? 'main' : 'deck'} hidden={out || undefined} tabs={(fits === 'none' || !main) && tabs ? tabs : undefined} />
+  }
+
+  return (
+    <div ref={root} className={`mls ${className}`} data-layout={wide ?? 'tall'} data-fill={(fill && side) || undefined} role="group" aria-label={label}>
+      <div className="mls-in">
+        <div className="mls-main">{first && panel(first)}{fits === 'none' && others.map(panel)}</div>
+        <div className="mls-words">
+          <Phases run={run} phases={phases} />
+          {error ? <p className="mls-error" role="alert">{error}</p> : <Say run={run} />}
+          {math?.length > 0 && <Quiet><Suspense fallback={null}><Formulas run={run} math={math} /></Suspense></Quiet>}
+        </div>
+        <div ref={deck} className="mls-deck">{fits !== 'none' && others.map(panel)}</div>
+        <Transport run={run} label={label} />
+      </div>
+    </div>
+  )
+}

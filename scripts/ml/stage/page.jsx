@@ -1,0 +1,42 @@
+import React, { useMemo, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import '../../../src/index.css'
+import '../../../src/styles/tokens.css'
+import '../../../src/styles/luxe.css'
+import { Curves, Player, Stage, View } from '../../../src/ml/stage'
+import { DEMOS } from './demos.js'
+
+const ask = new URLSearchParams(location.search)
+const which = ask.get('demo')?.split(',') ?? Object.keys(DEMOS)
+
+function One({ name }) {
+  const demo = useMemo(() => DEMOS[name](name === 'kmeans' && ask.get('n') ? { n: Number(ask.get('n')) } : {}), [name]), run = useMemo(() => new Player(demo.frames), [demo])
+  window.runs = { ...window.runs, [name]: run }
+  const stage = <Stage run={ask.get('auto') === '0' ? run : demo.frames} views={ask.get('views')?.split(',') ?? demo.views} phases={demo.phases} math={demo.math} names={demo.names} fill={!!ask.get('fill')} label={name} />
+  return (
+    <section style={{ marginBottom: 40 }}>
+      <h2 style={{ marginBottom: 12, fontWeight: 600 }}>{name}</h2>
+      {ask.get('fill') ? <div style={{ height: Number(ask.get('fill')) }}>{stage}</div> : stage}
+    </section>
+  )
+}
+function Small() {
+  const demo = useMemo(() => DEMOS.network(), []), [at, setAt] = useState(40)
+  return (
+    <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+      <div style={{ height: 180 }}><View id="plane" frames={demo.frames} at={at} small bare /></div>
+      <div style={{ height: 180 }}><Curves frames={demo.frames} at={at} small /></div>
+      <div style={{ height: 180 }}><Curves frames={demo.frames} at={at} names={demo.names} onSeek={setAt} /></div>
+      <div style={{ height: 180 }}><View id="bars:out" frames={demo.frames} at={at} small /></div>
+      <button type="button" onClick={() => setAt((at + 13) % demo.frames.length)}>next</button>
+    </section>
+  )
+}
+createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <main style={{ maxWidth: Number(ask.get('wide') ?? 1248), margin: '0 auto', padding: Number(ask.get('pad') ?? 16), background: 'rgb(var(--bg-c))', color: 'rgb(var(--ink-1-c))' }}>
+      {which.filter((d) => DEMOS[d]).map((d) => <One key={d} name={d} />)}
+      {which.includes('small') && <Small />}
+    </main>
+  </React.StrictMode>,
+)
