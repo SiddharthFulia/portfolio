@@ -3,7 +3,7 @@
 // On success the centralized vault state flips and every subscriber
 // (libraries, count badges, vault-gated pages) refreshes automatically.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Modal, Input } from "antd";
 import { LockOutlined, EyeOutlined, EyeInvisibleOutlined } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
@@ -20,6 +20,22 @@ export default function VaultModal() {
     setErr("");
     setSubmitting(false);
   };
+  const close = () => { reset(); closeLoginModal(); };
+
+  // A <dialog> that is open lies above the whole page: then the box stands in it, or nobody could
+  // see or press it. Escape closes the box alone, not what is below it.
+  const holder = useRef(null), wasOpen = useRef(false), closes = useRef(close);
+  closes.current = close;
+  if (loginModalOpen && !wasOpen.current) holder.current = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
+  wasOpen.current = loginModalOpen;
+  useEffect(() => {
+    if (!loginModalOpen) return undefined;
+    const key = (e) => { if (e.key === "Escape") e.preventDefault(); }; // the box hears it itself
+    const back = (e) => { e.preventDefault(); e.stopPropagation(); closes.current(); }; // the same on a phone: its Back
+    document.addEventListener("keydown", key, true);
+    document.addEventListener("cancel", back, true);
+    return () => { document.removeEventListener("keydown", key, true); document.removeEventListener("cancel", back, true); };
+  }, [loginModalOpen]);
 
   const submit = async () => {
     if (!password || submitting) return;
@@ -38,7 +54,9 @@ export default function VaultModal() {
   return (
     <Modal
       open={loginModalOpen}
-      onCancel={() => { reset(); closeLoginModal(); }}
+      onCancel={close}
+      getContainer={() => holder.current ?? document.body}
+      zIndex={2100} // above a question (2000) whose answer waits for the vault
       footer={null}
       centered
       width={420}
