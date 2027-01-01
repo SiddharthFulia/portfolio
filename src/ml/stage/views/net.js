@@ -42,7 +42,7 @@ class Net extends Pane {
       l.seen = Math.min(l.size, SHOWN, l.size > fits ? fits - 1 : fits); l.x = n > 1 ? side + i * room : w / 2
       const gap = l.gap = Math.min(high / Math.max(1, l.seen + (l.size > l.seen ? 1 : 0)), r * 3.9); l.top = top + high / 2 - ((l.seen + (l.size > l.seen ? 1 : 0) - 1) * gap) / 2
       const wide = Math.min(room, i === 0 || i === n - 1 ? (side + room / 2 < 60 ? room : Math.min(room, side * 2 + 26)) : room) - 6
-      g.font = this.font1; l.name = two ? inTwo(g, l.label, wide) : [short(g, l.label, wide)]; g.font = this.font2; l.count = l.size > l.seen ? short(g, `${l.seen} of ${l.size.toLocaleString('en-US')}`, wide) : plural(l.size, 'unit'); if (this.wide(l.count, this.font2) > wide) l.count = String(l.size)
+      g.font = this.font1; l.name = two ? inTwo(g, l.label, wide) : [short(g, l.label, wide)]; g.font = this.font2; const all = l.size.toLocaleString('en-US'); l.count = l.size > l.seen ? `${l.seen} of ${all}` : plural(l.size, 'unit'); if (this.wide(l.count, this.font2) > wide) l.count = all // the number alone is never cut
       l.values = said && l === out
     })
   }
