@@ -37,7 +37,7 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { beads: [5, 5, 5, 2, 5, 2, 2, 5, 5] }, out: 4, why: 'The first three beads are three times 5. The other pieces are the beads 1 to 6, 2 to 7 and 3 to 8, each with three 5 and three 2. The whole string has six times 5, so it does not count.' },
+    { in: { beads: [5, 5, 5, 2, 5, 2, 2] }, out: 2, why: 'The first three beads are three times 5. The last six beads are three 5 and three 2. The whole string has four times 5, so it does not count.' },
     { in: { beads: [4, 4, 4, 4, 4, 4] }, out: 4, why: 'Any three neighbours fit. All six together do not: 4 is there six times.' },
     { in: { beads: [8, 1, 8, 1, 8] }, out: 0, why: 'There are three 8, but a piece that holds them all also holds 1 twice.' },
   ],
@@ -54,12 +54,11 @@ export default {
     views: { beads: { type: 'row', label: 'beads' } },
     *steps({ beads }) {
       const draw = (say, tone = {}, span = {}) => ({ say, beads: { cells: beads, tone, span } })
-      yield draw('Nine beads on a string, in the colours 5 and 2.')
+      yield draw('Seven beads on a string, in the colours 5 and 2.')
       yield draw('Three times 5 and nothing else. This piece is good.', { good: [0, 1, 2] }, { piece: [0, 2] })
       yield draw('Six beads in two colours, but four times 5 and twice 2. That is not good.', { bad: [0, 1, 2, 4] }, { piece: [0, 5] })
       yield draw('One bead further, each colour is there three times. Good.', { good: range(1, 7) }, { piece: [1, 6] })
-      yield draw('The same goes for the next two pieces, 2 to 7 and 3 to 8.', { good: range(2, 9) }, { one: [2, 7], two: [3, 8] })
-      yield draw('The whole string has three 2, but six 5. Six is not three, so the answer stays 4.', { bad: [0, 1, 2, 4, 7, 8] }, { all: [0, 8] })
+      yield draw('The whole string has three 2, but four 5. So it does not count, and the answer is 2.', { bad: [0, 1, 2, 4] }, { all: [0, 6] })
     },
   },
   hidden: [
@@ -68,7 +67,7 @@ export default {
     { name: 'Good from the first bead on', in: { beads: [1, 2, 2, 1, 1, 2] }, breaks: 'A map without an entry for the beginning. The only good piece starts with the first bead.', catches: ['Forgets the pieces from the first bead on'] },
     { name: 'The right number of beads', in: { beads: [1, 1, 2, 2, 2, 2] }, breaks: 'Comparing the length with three times the number of colours. Six beads in two colours can also be two and four.', catches: ['Asks only for three beads per colour on average'] },
     { name: 'Colours that add up', in: { beads: [3, 1, 2, 3, 3, 3] }, breaks: 'Taking the colours themselves in place of random numbers. 1 and 2 add up to 3, and a piece with 1, 2, 3 and 3 looks good.', catches: ['Adds the colours themselves'] },
-    { name: 'A fourth bead in between', in: { beads: [7, 7, 9, 7, 7, 9, 9, 7] }, breaks: 'Throwing everything away when a colour comes the fourth time. The piece from place 1 to 6 begins before that bead.', catches: ['Begins anew at the fourth bead'] },
+    { name: 'A fourth bead in between', in: { beads: [7, 7, 9, 7, 7, 9, 9, 7] }, breaks: 'Throwing everything away when a colour comes the fourth time. The piece from the second bead to the seventh begins before that one.', catches: ['Begins anew at the fourth bead'] },
     { name: 'The largest colours', in: { beads: [1000000000, 999999999, 1000000000, 999999999, 999999999, 1000000000, 1] }, breaks: 'Keeping the counts in an array with a cell for each colour up to the largest one. That is more memory than there is.', catches: ['Forgets the pieces from the first bead on'] },
     { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Walking on from each start until a colour comes the fourth time. With tens of thousands of colours that takes thousands of steps.', catches: ['every-start'] },
     { name: 'Largest size, one colour', size: 200000, make: (r, n) => ({ beads: Array(n).fill(1000000000) }), want: ({ beads }) => Math.max(0, beads.length - 2), breaks: 'A window that never closes. All pieces of 3, 6, 9 … beads would count, more than 6 billion.', catches: ['Counts six and nine times as well'] },
@@ -100,7 +99,7 @@ export default {
       views: { beads: { type: 'row', label: 'beads' }, count: { type: 'map', label: 'colour → how often in this walk' } },
       *steps({ beads }) {
         let pieces = 0
-        yield { at: 'begin', say: 'Try each bead as the first one of a piece.', vars: { pieces }, beads: { cells: beads }, count: { pairs: [] } }
+        yield { at: 'begin', say: 'Try each bead as the first one of a piece. The beads count from 0.', vars: { pieces }, beads: { cells: beads }, count: { pairs: [] } }
         for (const left of range(0, beads.length)) {
           const count = new Map(), ends = []
           let threes = 0, r = left
@@ -213,7 +212,7 @@ long long piecesInThrees(const vector<int>& beads) {
           wheels: { top: range(0, n + 1), left: [...kinds.map((kind) => `${kind}`), 'mark'], rows: [...kinds.map((_, k) => all.map((w, i) => (i < known ? w[k] : ''))), marks.map((m, i) => (i < known ? m : ''))], tone: { gone: range(0, left).flatMap((i) => range(0, kinds.length + 1).map((k) => [k, i])), ...tone.wheels } },
         })
         const column = (i) => range(0, kinds.length + 1).map((k) => [k, i])
-        yield { at: 'begin', say: `All wheels begin at 0, and so does the mark. In this drawing ${join(kinds.slice(0, 3).map((kind, k) => `${kind} has the number ${number[k]}`))}.`, vars: { left, pieces }, ...draw(-1, { wheels: { now: column(0) } }) }
+        yield { at: 'begin', say: `All wheels begin at 0, as does the mark. The beads count from 0, too. In this drawing ${join(kinds.slice(0, 3).map((kind, k) => `${kind} has the number ${number[k]}`))}.`, vars: { left, pieces }, ...draw(-1, { wheels: { now: column(0) } }) }
         for (const r of range(0, n)) {
           const colour = beads[r], k = kinds.indexOf(colour), fresh = !places.has(colour), seen = places.get(colour) ?? [], wheel = all[r + 1][k]
           places.set(colour, [...seen, r])
