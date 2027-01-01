@@ -10,7 +10,8 @@
 .ad-mark[data-verdict="fine"] svg { color: var(--ad-go-words); }
 .ad-mark[data-verdict="look"] svg { color: rgb(var(--accent-words-c)); }
 .ad-under { display: block; margin: 3px 0 2px; line-height: 1; }
-.cr-lines .ad-under { margin: -6px 0 10px 24px; }
+.cr-lines .ad-under { margin: -6px 0 10px; }
+.cr-lines li:has(.ad-under):has(.ant-checkbox-wrapper) > p { margin-left: 24px; } /* as far in as the name, which has a box before it */
 
 /* ── The card ── */
 .ad .ad-panel { display: flex; flex-direction: column; padding: calc(var(--hs-pad) - 2px) var(--hs-pad) var(--hs-pad); background: radial-gradient(86% 460px at 8% -90px, color-mix(in srgb, var(--ad-go) 11%, transparent), transparent 72%), rgb(var(--surface-1-c)); }

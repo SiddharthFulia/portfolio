@@ -56,6 +56,7 @@
 .cr-ask-list > li > span + span { flex: none; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
 .cr-ask-list b { font-weight: 600; color: rgb(var(--ink-1-c)); }
 .cr-ask-list span > span { font-size: 0.8125rem; }
+.cr-ask-list span > span + span { margin-top: 4px; }
 .cr-fields { display: grid; gap: 14px; }
 @media (min-width: 560px) { .cr-fields[data-beside] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; } }
 .cr-field { display: grid; gap: 6px; font-size: 0.875rem; color: rgb(var(--ink-1-c)); }

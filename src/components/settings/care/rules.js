@@ -144,10 +144,12 @@ export const playingSays = (n) => (n == null ? null : people(n) ?? 'Nobody is pl
 
 /** The server has looked who uses it, and can't see everything. */
 const OLLAMA = 'The server found no service, timer, container or planned job that uses Ollama. A program of yours that uses it in another way isn\'t found. Its models can\'t be brought back.'
+/** What goes. Where only the owner can tell, also why: the list that says it lies behind the question. */
+const inList = (i) => { const why = (i.advice?.verdict === 'look' && i.advice.why) || null; return { key: i.id, name: i.label, note: i.what ? (why ? null : i.what) : WHAT[i.id], why, value: size(i.sizeBytes) } }
 export const cleanOrder = (items) => ({
   kind: 'clean', ids: items.map((i) => i.id), look: 'danger', ok: free(items),
   title: items.length === 1 ? `Clean ${inText(items[0].label)}?` : `Clean these ${items.length} things?`,
-  list: items.map((i) => ({ key: i.id, name: i.label, note: i.what ?? WHAT[i.id], value: size(i.sizeBytes) })),
+  list: items.map(inList),
   after: !items.some((i) => i.id === 'ollama') ? 'This can\'t be undone.' : items.length === 1 ? OLLAMA : `This can't be undone. ${OLLAMA}`,
   word: items.some((i) => i.id === 'ollama') ? 'ollama' : null,
 })
