@@ -15,7 +15,7 @@ import { MODELS } from '../../list.js'
 import { rowsFor } from './advice.js'
 import { Chosen, useKept } from './Compare'
 import { many, plural } from './facts.js'
-import { jobAgain, jobOf, jobOfFile, keepForm, keyOf, savedModel } from './job.js'
+import { jobAgain, jobOf, jobOfFile, keepForm, savedModel } from './job.js'
 import Credit from '../parts/Credit'
 import Models from './Models'
 import { CardState, Pictures, sizeText } from './CardSet'
@@ -223,9 +223,7 @@ export default function Studio() {
     jumped.current = exact; setJob(exact); plan.counted(counted); if (remoteId) keepForm(remoteId, exact)
   }, [counted, job]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (job && jumped.current !== job) { jumped.current = job; if (job.table || job.only) glide(training.current); else window.scrollTo({ top: 0 }) } }, [job])
-  const key = stage === 'ready' ? keyOf(plan) : null, came = useRef(null)
-  if (job?.again && model && came.current?.job !== job) came.current = { job, key } // a run found again: the plan as it came with it
-  const changed = job && key !== (job.again ? came.current?.key : job.key), alone = job && stage === 'empty'
+  const alone = job && stage === 'empty'
   const busy = state === 'running' && job?.source.kind !== 'model', reads = stage === 'ready' ? plan.progress : null // the table is there, the rest of its rows is not
   const can = stage === 'ready' && !reads && model && (!facts.only || card.can) && facts.used.length > 0 && (!facts.asks || facts.answer)
 

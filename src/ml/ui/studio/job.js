@@ -20,9 +20,6 @@ const entryOf = (slug) => MODELS.find((m) => m.slug === slug && m.title) ?? null
 const fail = (title, message) => Object.assign(new Error(message), { friendly: true, title })
 const numbersOnly = (data) => !data.columns.some((c) => c.kind === 'class')
 
-/** What starts the same run again, as one text: to see whether the plan has moved on. */
-export const keyOf = (plan, where = plan.where) => JSON.stringify([plan.source, plan.slug, plan.params, plan.way, plan.wish, plan.most, plan.show, where], (k, v) => (k === 'data' || k === 'from' || k === 'file' || k === 'more' ? undefined : k === 'large' && v ? [v.bytes, v.made] : v))
-
 /** The two columns of the picture: those that were chosen, else the two that tell the most. */
 function pairOf(chosen, data) {
   const best = tellingPair(data), [x, y] = chosen.map((name) => data.names.indexOf(name))
@@ -35,7 +32,7 @@ function pairOf(chosen, data) {
 async function jobOnCard(plan) {
   const { slug, entry, model, source, facts, params, way, seed } = plan, { page } = await loadModel(slug), where = 'gpu'
   const name = `${source.name}, ${entry.title}`.slice(0, 80), rows = Math.min(rowsFor(entry, facts.n), plan.most ?? Infinity), base = { slug, params, way, seed, where, name }
-  return { start: { ...base, data: null, from: { set: source.id, rows } }, ...base, only: source.id, model, page, entry, table: null, source, data: null, show: [0, 1], full: null, fields: null, notes: [], task: facts.task, rows, d: facts.d, large: null, names: null, key: keyOf(plan, where) }
+  return { start: { ...base, data: null, from: { set: source.id, rows } }, ...base, only: source.id, model, page, entry, table: null, source, data: null, show: [0, 1], full: null, fields: null, notes: [], task: facts.task, rows, d: facts.d, large: null, names: null }
 }
 
 export async function jobOf(plan, { where = plan.where } = {}) {
@@ -48,7 +45,7 @@ export async function jobOf(plan, { where = plan.where } = {}) {
   const start = streams
     ? { ...base, ...(facts.large.made ? { large: facts.large.made } : { file: source.file, recipe: wish, asked: source.how }) }
     : { ...base, data, show: pair, ...(same && data.n === set.n ? { from: { set: source.id, ...(setOf(source.id).made ? { rows: set.n, seed: source.options?.seed ?? 1, noise: source.options?.noise } : {}) } } : data.of ? { from: { rows: data.of } } : {}) }
-  return { start, slug, params, way, seed, where, model, page, entry, table, source, data, show: pair, full: got.recipe, fields: fieldsOf(table, got.recipe), notes: got.notes, task: facts.task, rows: streams ? facts.rows : data.n, d: all.d, large: streams ? facts.large : null, names: all.names, key: keyOf(plan, where), name }
+  return { start, slug, params, way, seed, where, model, page, entry, table, source, data, show: pair, full: got.recipe, fields: fieldsOf(table, got.recipe), notes: got.notes, task: facts.task, rows: streams ? facts.rows : data.n, d: all.d, large: streams ? facts.large : null, names: all.names, name }
 }
 
 // ── What the form for own values needs is kept with the number of the run: names and ranges of the columns, never a row. ──
@@ -88,7 +85,7 @@ export async function jobAgain(t, id, { openDataset }) {
   } catch { table = null; data = null; plan = null } // the rows are gone: the run is shown without them
   if (data && rows && data.n !== rows) data = null // a part of them was drawn by chance
   const fields = table && full ? fieldsOf(table, full) : form?.fields ?? null
-  return { plan, table, job: { slug, params, way, seed, where: where ?? 'browser', ...(plan?.only && { only: of.id }), model: loaded.model, page: loaded.page, entry, table, source: plan ?? { kind: 'run', name: name ?? entry.title }, data, show: data ? tellingPair(data) : [0, 1], full, fields, notes: [], task, rows, d: of?.features ?? data?.d ?? null, large: form?.large ?? null, names: data?.names ?? null, key: null, name: name ?? entry.title, again: true } }
+  return { plan, table, job: { slug, params, way, seed, where: where ?? 'browser', ...(plan?.only && { only: of.id }), model: loaded.model, page: loaded.page, entry, table, source: plan ?? { kind: 'run', name: name ?? entry.title }, data, show: data ? tellingPair(data) : [0, 1], full, fields, notes: [], task, rows, d: of?.features ?? data?.d ?? null, large: form?.large ?? null, names: data?.names ?? null, name: name ?? entry.title, again: true } }
 }
 
 /** Is this file a model from here? The beginning says it. → what is in it, or null. */
