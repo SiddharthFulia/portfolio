@@ -71,8 +71,8 @@ function Way({ way, text, run, all, i, now, view, names, loss, of, onTake }) {
 export function WaysOf({ page, model, ways, names, setup, onTake }) {
   const box = useRef(null), { runs, all, want } = ways
   useNear(box, want); usePlaysIn(box, all)
-  useRead(all ?? nothing, (x) => x.count > 0)
-  const loss = valueOf(runs) ?? 'loss', playing = useRead(all ?? nothing, (x) => !!x.playing), over = useRead(all ?? nothing, (x) => x.count > 0 && x.at >= x.count - 1)
+  const loss = useRead(all ?? nothing, (x) => (x.count ? valueOf(runs) : null)) ?? 'loss' // asked again with every frame: some models have no loss at the start
+  const playing = useRead(all ?? nothing, (x) => !!x.playing), over = useRead(all ?? nothing, (x) => x.count > 0 && x.at >= x.count - 1)
   return (
     <div ref={box} className="mlm-wayset">
       <p className="ml-lead">Each way has trained on the same data, with the same settings and the same random numbers as the run above.</p>
