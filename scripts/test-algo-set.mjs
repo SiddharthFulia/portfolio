@@ -66,8 +66,10 @@ test('pages', () => {
   }
 })
 
-test('the line under the title names as many languages as there are', () => {
-  const said = readFileSync(new URL('../src/pages/Algorithms.jsx', import.meta.url), 'utf8').match(/solve problems in (\w+) languages, from ([^ ]+) to ([^<]+)\./)
-  const words = { eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }, names = LANGUAGES.map((l) => l.name)
-  assert.deepEqual([words[said[1]], names.includes(said[2]), names.includes(said[3])], [LANGUAGES.length, true, true])
+test('the line under the title says only what is true of the languages', () => {
+  const line = readFileSync(new URL('../src/pages/Algorithms.jsx', import.meta.url), 'utf8').match(/<p>(Watch how it works[^<]+)<\/p>/)[1], names = LANGUAGES.map((l) => l.name)
+  const number = line.match(/ in (\w+) languages, from ([^ ]+) to ([^<]+)\./), some = line.match(/, in (.+) and more\./)
+  assert.ok(number || some, `neither a number of languages nor some of their names: ${line}`)
+  if (number) assert.deepEqual([{ eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }[number[1]], names.includes(number[2]), names.includes(number[3])], [LANGUAGES.length, true, true])
+  else { const said = some[1].split(', '); assert.deepEqual(said.filter((name) => !names.includes(name)), []); assert.ok(said.length < LANGUAGES.length) }
 })
