@@ -156,7 +156,8 @@ export default function Studio() {
 
   /** What was trained leaves the page. A run that goes on somewhere else goes on there. */
   const clear = useCallback(() => { if (t.state === 'running' && t.remote?.id) t.end(); else t.stop(); setJob(null); setHeld(false); setTrouble(null); putAddress({ run: null, compare: null }) }, [t, putAddress])
-  const leave = useCallback(() => { clear(); plan.leave(); window.scrollTo({ top: 0 }) }, [clear, plan.leave]) // eslint-disable-line react-hooks/exhaustive-deps
+  const empty = useCallback(() => { plan.leave(); putAddress({ set: null }) }, [plan.leave, putAddress]) // eslint-disable-line react-hooks/exhaustive-deps
+  const leave = useCallback(() => { clear(); empty(); window.scrollTo({ top: 0 }) }, [clear, empty])
   /** Whatever somebody brings: a table, or a model that was downloaded here. */
   const bringIn = useCallback(async (from) => {
     setTrouble(null)
@@ -164,9 +165,9 @@ export default function Studio() {
       const saved = await savedModel(from)
       if (!saved) { clear(); read(from); return }
       const now = await jobOfFile(saved)
-      clear(); plan.leave(); setJob(now)
+      clear(); empty(); setJob(now)
     } catch (e) { setTrouble(e) }
-  }, [read, plan.leave, clear]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [read, empty, clear])
   const dragging = useAnywhere(bringIn)
 
   // ── A run of another day ──
@@ -176,17 +177,17 @@ export default function Studio() {
       await t.open(id)
       const found = await jobAgain(t, id, await flow())
       if (found.plan?.only) plan.take(found.plan.id, null, found.plan.chosen)
-      else if (found.plan) { const { chosen, set, recipe, ...source } = found.plan; plan.bring({ table: found.table, recipe, ...source }, { ...chosen, ...(set ? { set } : {}) }) } else plan.leave()
+      else if (found.plan) { const { chosen, set, recipe, ...source } = found.plan; plan.bring({ table: found.table, recipe, ...source }, { ...chosen, ...(set ? { set } : {}) }) } else empty()
       setJob(found.job); putAddress({ run: id, compare: null })
     } catch (e) { setTrouble(e); putAddress({ run: null }); setHeld(false) }
     setBusyOpen(false)
-  }, [t, plan.bring, plan.take, plan.leave, putAddress]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [t, plan.bring, plan.take, empty, putAddress]) // eslint-disable-line react-hooks/exhaustive-deps
   const first = useRef(wanted)
   useEffect(() => { const id = first.current; first.current = null; if (id) openRun(id) }, [openRun])
   const openTable = async (x) => { setTrouble(null); try { const { openDataset } = await flow(); clear(); plan.bring(await openDataset(x.id)) } catch (e) { setTrouble(e) } }
 
-  // the address keeps what a link can bring back
-  useEffect(() => { if (stage !== 'reading' && !busyOpen && !first.current) putAddress({ set: plan.source?.kind === 'sample' ? plan.source.id : null, model: plan.liked }) }, [stage, busyOpen, plan.source, plan.liked]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the address keeps what a link can bring back; a sample also while it loads, and when it did not arrive
+  useEffect(() => { if (!busyOpen && !first.current) putAddress({ ...(stage !== 'empty' && { set: plan.source?.kind === 'sample' ? plan.source.id : null }), model: plan.liked }) }, [stage, busyOpen, plan.source, plan.liked]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (remoteId && job && !job.again) { if (state === 'running' || t.remote?.where !== 'browser') putAddress({ run: remoteId }); keepForm(remoteId, job) } }, [remoteId, job]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (state !== 'running' && t.remote?.where === 'browser' && address.get('run') === remoteId) putAddress({ run: null }) }, [state, remoteId]) // eslint-disable-line react-hooks/exhaustive-deps -- a run in this browser can be found again only until it ends
 
