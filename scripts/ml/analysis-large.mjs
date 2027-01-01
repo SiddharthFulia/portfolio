@@ -3,6 +3,7 @@
 import { rowHash, rowsSource, runStream } from '../../src/ml/core/stream.js'
 import { runModel } from '../../src/ml/core/run.js'
 import { factsOf } from '../../src/ml/ui/analysis/facts.js'
+import * as S from '../../src/ml/ui/analysis/say.js'
 import { compareRuns, runOf } from '../../src/ml/ui/analysis/runs.js'
 import { partOf } from '../../src/ml/ui/analysis/report.js'
 import { sampleOf } from '../../src/ml/ui/studio/sample.js'
@@ -76,6 +77,9 @@ export default ({ A, is, yes, same, loadSet }) => {
     'large: a table of which a part was drawn': async () => {
       const model = await load('logistic-regression', 'model'), all = await loadSet('moons-large', { rows: 20000 }), data = sampleOf(all, 3000), result = await runModel(model, { data, seed: 1, look: false }).result, f = factsOf({ model, data, result })
       yes(`it says so: ${f.small}`, f.small.includes('3,000 of the 20,000 rows')); yes('rows keep their number in the table', f.rowName(5) === `row ${big(data.rows[f.at.rows[5]] + 1)}`); is('no part', f.part, null)
+      const means = await load('k-means', 'model'), many = await loadSet('blobs-large', { rows: 30000 }), g = factsOf({ model: means, data: many, result: await runModel(means, { data: many, seed: 1, look: false }).result })
+      is('groups of a large table were counted on its first rows', g.small, 'Looked at on the first 20,000 of the 30,000 rows it learned from.')
+      for (const [range, text] of [[[0.86, 0.98], 'between 86% and 98%'], [[0.8375, 0.8398], 'between 83.8% and 84%'], [[0.83871, 0.83879], 'about 83.9%']]) is(`a narrow range: ${text}`, S.range(range), `On other rows like these, expect ${text} right.`)
       yes('and the report', partOf({ facts: f, model, page: null, data, result, name: 'Drawn' }).includes('20,000, of which 3,000 were picked by chance: '))
     },
     'large: an ordinary run has no part': async () => {

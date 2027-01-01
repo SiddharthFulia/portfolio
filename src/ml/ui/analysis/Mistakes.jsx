@@ -79,7 +79,7 @@ export default function Mistakes({ f, list, pick, onPick }) {
   return (
     <div className="mla-wrong" ref={box} data-beside={beside || undefined}>
       <div>
-        <ul>
+        <ul style={{ '--id': `${Math.max(...list.map((e) => f.rowName(e.i).length))}ch` }}>
           {shown.map((e, i) => (
             <li key={e.i}>
               <Button variant="bare" className="mla-wrong-row" aria-expanded={beside ? undefined : pick === i} aria-pressed={beside ? pick === i : undefined} onClick={() => onPick(!beside && pick === i ? -1 : i)}>

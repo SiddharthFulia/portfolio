@@ -89,7 +89,7 @@ export function headStrays(marked, n) {
 }
 /** What to expect on other rows. */
 /** A large file: the scores count all rows, the pictures a part. */
-export const partly = ({ shown, of }, kind) => (kind ? `The pictures${kind === 'number' ? ' and the comparison with the mean' : ''} use ${big(shown)} of these ${big(of)} rows, picked by chance.` : `Looked at on ${big(shown)} of the ${big(of)} rows it learned from, picked by chance.`)
+export const partly = ({ shown, of, first }, kind) => (kind ? `The pictures${kind === 'number' ? ' and the comparison with the mean' : ''} use ${big(shown)} of these ${big(of)} rows, picked by chance.` : `Looked at on ${first ? 'the first ' : ''}${big(shown)} of the ${big(of)} rows it learned from${first ? '' : ', picked by chance'}.`)
 export const taken = ({ used, rows }) => `The model worked with ${big(used)} of the ${big(rows)} rows, picked by chance.`
 export function range([low, high], what = 'right') {
   const places = [0, 1].find((n) => percent(low, n) !== percent(high, n)) // of very many rows both ends are the same

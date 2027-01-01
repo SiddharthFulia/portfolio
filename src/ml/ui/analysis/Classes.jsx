@@ -12,10 +12,10 @@ const tone = (i) => 'abcdefgh'[i % 8], big = (n) => n.toLocaleString('en-US'), E
 
 /** The table of mix-ups: rows are what is true, columns what the model said. It is a real table, so it needs no other one behind it. */
 function Crossing({ c, names }) {
-  const { k } = c, tight = k > 7
+  const { k } = c, tight = k > 7, long = big(Math.max(...c.counts)).length, moves = tight || 149 + 3 * k + k * Math.min(56, long * 10 + 4) > 288 // as in analysis.css, on a page of 320 px
   return (
-    <div className="mla-cross" data-tight={tight || undefined} tabIndex={k > 4 ? 0 : undefined} role={k > 4 ? 'region' : undefined} aria-label={k > 4 ? 'Table of mix-ups' : undefined}>
-      <table style={{ '--k': k }}>
+    <div className="mla-cross" data-tight={tight || undefined} data-mix={!tight || undefined} tabIndex={moves ? 0 : undefined} role={moves ? 'region' : undefined} aria-label={moves ? 'Table of mix-ups' : undefined}>
+      <table style={{ '--k': k, '--long': long }}>
         <caption className="sr-only">Rows are the true classes, columns what the model said</caption>
         <thead>
           <tr><th scope="col"><span>Really</span><span>The model says</span></th>{names.map((n, j) => <th key={j} scope="col" title={n}><span>{n}</span></th>)}<th scope="col"><span>Found</span></th></tr>
@@ -101,5 +101,5 @@ export function Calibration({ f }) {
     const { p, right } = A.certainty(at.y, at.P, k), how = { bins: Math.min(10, Math.max(3, Math.floor(p.length / 25))), by: 'rows' }, q = A.calibrationOf(right, p, how), luck = q.n >= 30 ? A.calibrationLuck(p, q.error, how) : 1, lo = Math.floor((1 / k) * 10) / 10, x = q.bins.map((b) => b.mean)
     return { q, luck, view: { title: 'Promise and truth', x, lines: [{ label: 'How often it was right', y: q.bins.map((b) => b.share), tone: 'main' }, { label: 'One step', y: q.bins.map((b) => b.share), tone: 'main', dots: true, mute: true }, { label: 'Perfectly honest', x: [lo, 1], y: [lo, 1], tone: 'quiet', dash: true }], band: { low: q.bins.map((b) => b.low), high: q.bins.map((b) => b.high), tone: 'main' }, span: [lo, 1.02], range: [0, 1.03], axes: { x: 'How sure it was', y: 'Right' } } }
   }, [at, k])
-  return <Chapter title="Can its probabilities be trusted?" say={S.calibration(q, luck)} note="On the dashed line 80% sure means right in 80 of 100 cases. The band shows where the truth can lie with so few rows in each step."><View id="series" view={view} head high="auto" /></Chapter>
+  return <Chapter title="Can its probabilities be trusted?" say={S.calibration(q, luck)} note="On the dashed line 80% sure means right in 80 of 100 cases. The band shows where the truth can lie with the rows there are in each step."><View id="series" view={view} head high="auto" /></Chapter>
 }

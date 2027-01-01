@@ -88,7 +88,7 @@ export function factsOf({ model = null, task = null, data = null, result, names 
   const thinned = held && result.held.every > 1 ? result.held.rows : 0, counted = held ? Math.max(stream ? result.scored?.test ?? 0 : 0, thinned) : 0, M = stream?.confusion ?? (thinned ? result.held.confusion : null)
   if (!at && result.scores?.test) f.tested = result.scored?.test || result.held?.rows || 0
   if (at && counted > at.n) Object.assign(f, { part: { shown: at.n, of: counted }, tested: counted })
-  else if (at && !held && stream && !stream.sampled && result.n?.train > at.n) f.part = { shown: at.n, of: result.n.train }
+  else if (at && !held && !stream?.sampled && result.n?.train > at.n) f.part = { shown: at.n, of: result.n.train, first: !stream } // core/run.js looks at the first 20,000
   const known = scoresOf(model), score = (id, extra = {}) => { const v = extra.value ?? sc[id], how = known[id] ?? { label: words(id), form: 'number' }; if (Number.isFinite(v)) f.scores.push({ id, label: how.label, value: v, form: how.form, text: shownScore(v, how.form), say: WHAT[id] ?? '', ...extra }) }
   const trained = result.rows?.train && data?.y ? result.rows.train : null, ctx = { classes: f.classes, columns, target }
 
