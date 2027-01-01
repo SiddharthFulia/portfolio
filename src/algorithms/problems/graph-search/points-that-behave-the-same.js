@@ -41,7 +41,7 @@ export default {
   about: 'A box has a few buttons and a lamp. Build the smallest box that nobody can tell from it, whatever buttons are pressed.',
 
   task: [
-    'A box has a lamp and up to five buttons. Inside it is always in one of `n` states, at first in state 0. The row `machine[i]` describes state `i`: the first number is 1 if the lamp is on in this state and 0 if it is off. Then follows for each button the state to which it leads.',
+    'A box has a lamp and up to four buttons. Inside it is always in one of `n` states, at first in state 0. The row `machine[i]` describes state `i`: the first number is 1 if the lamp is on in this state and 0 if it is off. Then follows for each button the state to which it leads.',
     'From the outside only the lamp can be seen. Two boxes behave the same if their lamps agree at the beginning and after every possible row of pressed buttons.',
     'Return the table of the box with the fewest states that behaves like the given one. Number its states in the order in which they are found: the first state is 0, then go through the states by their numbers and through the buttons from left to right, and give each new state the next number.',
   ],
@@ -51,7 +51,7 @@ export default {
     gives: 'int[][]',
     valid({ machine }) {
       const wide = machine[0].length
-      if (wide < 2 || wide > 6 || machine.some((row) => row.length !== wide)) return 'Each state needs the lamp and then one to five buttons, the same number in every row.'
+      if (wide < 2 || wide > 5 || machine.some((row) => row.length !== wide)) return 'Each state needs the lamp and then one to four buttons, the same number in every row.'
       if (machine.some((row) => row[0] > 1)) return 'A row begins with 1 for a lamp that is on or 0 for one that is off.'
       const far = machine.flatMap((row) => row.slice(1)).find((x) => x >= machine.length)
       if (far !== undefined) return `There is no state ${far}. With ${machine.length} rows the last state is ${machine.length - 1}.`
@@ -64,7 +64,7 @@ export default {
   ],
   limits: [
     { is: '1 to 1,000 states', so: 'There are half a million pairs of states. Each may be looked at briefly, but not tried out from the beginning.' },
-    { is: '1 to 5 buttons', met: ({ machine }) => machine[0].length === 6 },
+    { is: '1 to 4 buttons', met: ({ machine }) => machine[0].length === 5 },
     { is: 'Some states may never be reached', met: ({ machine }) => reach(machine).length < machine.length, so: 'They must not show up in the answer, whatever they do.' },
   ],
   hints: [
@@ -98,18 +98,18 @@ export default {
     { name: 'Large, a ring with two directions', size: 120, make: (r, n) => ({ machine: range(0, n).map((x) => [Number(x === 0), (x + 1) % n, (x + n - 1) % n]) }), breaks: 'Joining the two halves of the ring. Button A goes on and B goes back, so the two neighbours of state 0 are not the same.', catches: ['Forgets which button leads where'] },
     { name: 'Largest size, told apart only at the end', size: 1000, make: 'worst', want: ({ machine }) => machine, breaks: 'Trying out pairs one by one. The lamp is on in the last state only, so it takes hundreds of presses to tell two states apart.', catches: ['tell-two-apart', 'Stops after one round'] },
     { name: 'Largest size, a ring and a dead part', size: 1000, make: (r, n, ring = 10 * Math.max(1, Math.floor(n / 20))) => ({ machine: range(0, Math.max(n, ring)).map((x) => (x < ring ? [Number(x % 10 === 9), (x + 1) % ring] : [r.int(0, 1), r.int(0, n - 1)])) }), want: () => range(0, 10).map((x) => [Number(x === 9), (x + 1) % 10]), breaks: 'Keeping the 500 states that are never reached. The other 500 form a ring in which the lamp is on at every tenth state.', catches: ['Keeps states that are never reached', 'Joins only states with equal rows'] },
-    { name: 'Largest size, light in one state only', size: 1000, make: (r, n) => ({ machine: range(0, n).map((x) => [Number(x === 0), ...r.ints(5, 0, n - 1)]) }), breaks: 'Comparing each state with all that are kept. The lamp is on in state 0 only, so most comparisons take hundreds of looks.', catches: ['tell-two-apart', 'Stops after one round'] },
-    { name: 'Large, the lamp is always on', size: 300, make: (r, n) => ({ machine: range(0, n).map(() => [1, ...r.ints(5, 0, n - 1)]) }), want: () => [[1, 0, 0, 0, 0, 0]], breaks: 'Joining equal rows. With five buttons and 300 states hardly two rows are alike, but all states behave the same.', catches: ['Joins only states with equal rows'] },
+    { name: 'Largest size, light in one state only', size: 1000, make: (r, n) => ({ machine: range(0, n).map((x) => [Number(x === 0), ...r.ints(4, 0, n - 1)]) }), breaks: 'Comparing each state with all that are kept. The lamp is on in state 0 only, so most comparisons take hundreds of looks.', catches: ['tell-two-apart', 'Stops after one round'] },
+    { name: 'Large, the lamp is always on', size: 300, make: (r, n) => ({ machine: range(0, n).map(() => [1, ...r.ints(4, 0, n - 1)]) }), want: () => [[1, 0, 0, 0, 0]], breaks: 'Joining equal rows. With four buttons and 300 states hardly two rows are alike, but all states behave the same.', catches: ['Joins only states with equal rows'] },
   ],
   random(r, n = r.int(1, 7)) {
     // A few kinds are thrown first, then each state is one of these kinds and leads to some state of the right kind
-    const few = n <= 7, k = few ? r.int(1, 2) : 5, kinds = few ? r.int(1, Math.min(4, n)) : Math.ceil(n / 4)
+    const few = n <= 7, k = few ? r.int(1, 2) : 4, kinds = few ? r.int(1, Math.min(4, n)) : Math.ceil(n / 4)
     const kind = range(0, n).map((x) => (x < kinds ? x : r.int(0, kinds - 1))), mix = r.shuffle(range(0, n)), rows = range(0, kinds).map(() => [r.int(0, 1), ...r.ints(k, 0, kinds - 1)])
     const of = rows.map((_, t) => range(0, n).filter((x) => kind[x] === t).map((x) => mix[x])), machine = []
     for (let x = 0; x < n; x++) machine[mix[x]] = [rows[kind[x]][0], ...rows[kind[x]].slice(1).map((t) => (few && r.chance(0.1) ? r.int(0, n - 1) : r.pick(of[t])))]
     return { machine }
   },
-  worst: (n) => ({ machine: range(0, n).map((x) => [Number(x === n - 1), Math.min(x + 1, n - 1), x >> 1]) }),
+  worst: (n) => ({ machine: range(0, n).map((x) => [Number(x === n - 1), Math.min(x + 1, n - 1), x >> 1, x >> 2, x >> 3]) }),
 
   approaches: [
     {
@@ -415,8 +415,8 @@ function smallestMachine(machine) {
   while (true) {
     const names = new Map(), fresh = group.slice();
     for (const x of reached) {
-      let key = String(group[x]);                        //@ split
-      for (let c = 1; c < buttons; c++) key += ',' + group[machine[x][c]];    //@ split
+      let key = group[x];                                //@ split
+      for (let c = 1; c < buttons; c++) key = key * 1024 + group[machine[x][c]];    //@ split
       if (!names.has(key)) names.set(key, names.size);   //@ split
       fresh[x] = names.get(key);                         //@ split
     }
