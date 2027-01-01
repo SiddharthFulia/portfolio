@@ -50,17 +50,18 @@ export default {
       yield draw('The answer lists the heights that are lit, from left to right: 9, 7, 5.', { good: [1, 5, 7] })
     },
   },
-  cases: [
-    { name: 'One tower', in: { towers: [3] } },
-    { name: 'Two of the same height', in: { towers: [6, 6] } },
-    { name: 'The highest one comes last', in: { towers: [7, 3, 5, 1, 9] } },
-    { name: 'The highest one comes first', in: { towers: [9, 1, 5, 3, 7] } },
-    { name: 'Higher than the neighbour, not than all', in: { towers: [5, 4, 8, 6, 7] } },
-    { name: 'Equal towers far apart', in: { towers: [6, 1, 2, 6, 1] } },
-    { name: 'Two digits against one', in: { towers: [9, 10, 8, 100, 20, 3] } },
-    { name: 'The largest height', in: { towers: [1000000, 1, 1000000, 999999] } },
+  hidden: [
+    { name: 'One tower', in: { towers: [3] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two of the same height', in: { towers: [6, 6] }, breaks: 'Code that lets a tower of the same height through.', catches: ['Lets a tower of the same height through'] },
+    { name: 'The highest one comes last', in: { towers: [7, 3, 5, 1, 9] }, breaks: 'Code that compares each tower only with the next one.', catches: ['Compares each tower only with the next one', 'Carries the highest tower from the wrong side'] },
+    { name: 'The highest one comes first', in: { towers: [9, 1, 5, 3, 7] }, breaks: 'Code that forgets to turn the answer round.', catches: ['Compares each tower only with the next one', 'Forgets to turn the answer round', 'Carries the highest tower from the wrong side'] },
+    { name: 'Higher than the neighbour, not than all', in: { towers: [5, 4, 8, 6, 7] }, breaks: 'Code that carries the highest tower from the wrong side.', catches: ['Compares each tower only with the next one', 'Forgets to turn the answer round', 'Carries the highest tower from the wrong side'] },
+    { name: 'Equal towers far apart', in: { towers: [6, 1, 2, 6, 1] }, breaks: 'Code that lets a tower of the same height through, or that compares each tower only with the next one.', catches: ['Compares each tower only with the next one', 'Lets a tower of the same height through', 'Forgets to turn the answer round', 'Carries the highest tower from the wrong side'] },
+    { name: 'Two digits against one', in: { towers: [9, 10, 8, 100, 20, 3] }, breaks: 'Code that forgets to turn the answer round, or that carries the highest tower from the wrong side.', catches: ['Compares each tower only with the next one', 'Forgets to turn the answer round', 'Carries the highest tower from the wrong side'] },
+    { name: 'The largest height', in: { towers: [1000000, 1, 1000000, 999999] }, breaks: 'Code that lets a tower of the same height through, or that compares each tower only with the next one.', catches: ['Compares each tower only with the next one', 'Lets a tower of the same height through', 'Forgets to turn the answer round', 'Carries the highest tower from the wrong side'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that forgets to turn the answer round, or that carries the highest tower from the wrong side.', catches: ['Compares each tower only with the next one', 'Forgets to turn the answer round', 'Carries the highest tower from the wrong side'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Look towards the lamp from each tower” runs out of time here in some languages.', catches: ['look-from-each-tower: js, python, cpp', 'Forgets to turn the answer round', 'Carries the highest tower from the wrong side'], near: ['look-from-each-tower: java'] },
   ],
-  large: [1000, 100000],
   random: (r, n = r.int(1, 9)) => ({ towers: n > 9 ? r.ints(n, 1, 1000000) : r.ints(n, 1, 9) }),
   worst: (n) => ({ towers: range(0, n).map((i) => n - i) }),
 

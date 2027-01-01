@@ -45,17 +45,18 @@ export default {
       yield { say: 'Asked for is the score, 42, and not its place. Without any lower score the answer would be -1.', scores: { cells: scores, tone: { good: [1] } } }
     },
   },
-  cases: [
-    { name: 'One score', in: { scores: [7] } },
-    { name: 'Rising', in: { scores: [3, 9, 12, 40] } },
-    { name: 'Falling', in: { scores: [40, 12, 9, 3] } },
-    { name: 'One, two and three digits', in: { scores: [9, 100, 10] } },
-    { name: 'Two gold medals, one silver', in: { scores: [6, 2, 6] } },
-    { name: 'Only zeros', in: { scores: [0, 0] } },
-    { name: 'The second best comes last', in: { scores: [10, 60, 20, 60, 30] } },
-    { name: 'Largest scores', in: { scores: [999999, 1000000, 0, 1000000] } },
+  hidden: [
+    { name: 'One score', in: { scores: [7] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Rising', in: { scores: [3, 9, 12, 40] }, breaks: 'Code that sorts the numbers as if they were words.', catches: ['Forgets to move the old gold down', 'Sorts the numbers as if they were words'] },
+    { name: 'Falling', in: { scores: [40, 12, 9, 3] }, breaks: 'Code that lets only the old gold become silver.', catches: ['Only the old gold can become silver', 'Sorts the numbers as if they were words'] },
+    { name: 'One, two and three digits', in: { scores: [9, 100, 10] }, breaks: 'Code that sorts the numbers as if they were words, or that lets only the old gold become silver.', catches: ['Only the old gold can become silver', 'Sorts the numbers as if they were words'] },
+    { name: 'Two gold medals, one silver', in: { scores: [6, 2, 6] }, breaks: 'Code that takes the last but one after sorting.', catches: ['Takes the last but one after sorting', 'Only the old gold can become silver'] },
+    { name: 'Only zeros', in: { scores: [0, 0] }, breaks: 'Code that takes the last but one after sorting.', catches: ['Takes the last but one after sorting'] },
+    { name: 'The second best comes last', in: { scores: [10, 60, 20, 60, 30] }, breaks: 'Code that lets only the old gold become silver, or that takes the last but one after sorting.', catches: ['Takes the last but one after sorting', 'Only the old gold can become silver'] },
+    { name: 'Largest scores', in: { scores: [999999, 1000000, 0, 1000000] }, breaks: 'Code that forgets to move the old gold down.', catches: ['Takes the last but one after sorting', 'Forgets to move the old gold down', 'Sorts the numbers as if they were words'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that forgets to move the old gold down, or that takes the last but one after sorting.', catches: ['Takes the last but one after sorting', 'Forgets to move the old gold down'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that forgets to move the old gold down.', catches: ['Forgets to move the old gold down'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 8)) {
     const far = n > 8 ? 1000000 : r.pick([3, 12, 120])
     const scores = r.ints(n, 0, far), top = scores.reduce((a, b) => Math.max(a, b), 0)

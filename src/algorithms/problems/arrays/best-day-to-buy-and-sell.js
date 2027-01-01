@@ -44,17 +44,18 @@ export default {
       yield draw('Asked for is the gain, 5, not the days. If the price only fell, the answer would be 0.', { good: [1, 3] }, { buy: 1, sell: 3 })
     },
   },
-  cases: [
-    { name: 'One day', in: { prices: [5] } },
-    { name: 'Two days, rising', in: { prices: [1, 6] } },
-    { name: 'Two days, falling', in: { prices: [6, 1] } },
-    { name: 'All the same', in: { prices: [4, 4, 4, 4] } },
-    { name: 'Rising every day', in: { prices: [1, 3, 4, 8] } },
-    { name: 'The lowest price comes last', in: { prices: [5, 9, 6, 1] } },
-    { name: 'Two chances, the later is better', in: { prices: [5, 8, 2, 6, 4] } },
-    { name: 'From nothing to the top', in: { prices: [0, 10000] } },
+  hidden: [
+    { name: 'One day', in: { prices: [5] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two days, rising', in: { prices: [1, 6] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Two days, falling', in: { prices: [6, 1] }, breaks: 'Code that takes the highest price minus the lowest one.', catches: ['Takes the highest price minus the lowest one'] },
+    { name: 'All the same', in: { prices: [4, 4, 4, 4] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Rising every day', in: { prices: [1, 3, 4, 8] }, breaks: 'Code that looks only at days next to each other.', catches: ['Looks only at days next to each other'] },
+    { name: 'The lowest price comes last', in: { prices: [5, 9, 6, 1] }, breaks: 'Code that always buys on the cheapest day of all.', catches: ['Takes the highest price minus the lowest one', 'Always buys on the cheapest day of all'] },
+    { name: 'Two chances, the later is better', in: { prices: [5, 8, 2, 6, 4] }, breaks: 'Code that adds up every rise, as if many trades were allowed.', catches: ['Takes the highest price minus the lowest one', 'Adds up every rise, as if many trades were allowed'] },
+    { name: 'From nothing to the top', in: { prices: [0, 10000] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Try every pair of days” runs out of time here.', catches: ['every-pair', 'Adds up every rise, as if many trades were allowed', 'Looks only at days next to each other'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every pair of days” runs out of time here in some languages.', catches: ['every-pair: js, python, cpp', 'Takes the highest price minus the lowest one'], near: ['every-pair: java'] },
   ],
-  large: [1000, 100000],
   random: (r, n = r.int(1, 9)) => ({ prices: r.ints(n, n > 9 ? 0 : 1, n > 9 ? 10000 : 12) }),
   worst: (n) => ({ prices: Array.from({ length: n }, (_, i) => Math.floor(((n - i) * 10000) / n)) }),
 

@@ -52,17 +52,18 @@ export default {
       yield draw('There are 10 trips in all. The answer is what they cost together: 50.')
     },
   },
-  cases: [
-    { name: 'A free section in the middle', in: { prices: [4, 0, 7] } },
-    { name: 'The whole line is free', in: { prices: [0, 0, 0, 0] } },
-    { name: 'Only the first costs something', in: { prices: [9, 0, 0, 0, 0] } },
-    { name: 'Only the last costs something', in: { prices: [0, 0, 0, 0, 9] } },
-    { name: 'Only the middle costs something', in: { prices: [0, 0, 9, 0, 0] } },
-    { name: 'Getting dearer', in: { prices: [1, 2, 3, 4, 5, 6] } },
-    { name: '120 sections at the highest price', in: { prices: Array(120).fill(10000) } },
-    { name: 'One dear section in a long free line', in: { prices: [...Array(500).fill(0), 10000, ...Array(500).fill(0)] } },
+  hidden: [
+    { name: 'A free section in the middle', in: { prices: [4, 0, 7] }, breaks: 'Code that counts only the trips that begin at the first section.', catches: ['Counts only the trips that begin at the first section', 'Leaves out the trips over a single section', 'Counts the sections beside it and forgets the section itself'] },
+    { name: 'The whole line is free', in: { prices: [0, 0, 0, 0] }, breaks: 'A sum that begins with something else than 0.' },
+    { name: 'Only the first costs something', in: { prices: [9, 0, 0, 0, 0] }, breaks: 'Code that leaves out the trips over a single section.', catches: ['Leaves out the trips over a single section', 'Counts the sections beside it and forgets the section itself'] },
+    { name: 'Only the last costs something', in: { prices: [0, 0, 0, 0, 9] }, breaks: 'Code that counts the sections beside it and forgets the section itself.', catches: ['Counts only the trips that begin at the first section', 'Leaves out the trips over a single section', 'Counts the sections beside it and forgets the section itself'] },
+    { name: 'Only the middle costs something', in: { prices: [0, 0, 9, 0, 0] }, breaks: 'Code that counts only the trips that begin at the first section, or that leaves out the trips over a single section.', catches: ['Counts only the trips that begin at the first section', 'Leaves out the trips over a single section', 'Counts the sections beside it and forgets the section itself'] },
+    { name: 'Getting dearer', in: { prices: [1, 2, 3, 4, 5, 6] }, breaks: 'Code that counts the sections beside it and forgets the section itself, or that counts only the trips that begin at the first section.', catches: ['Counts only the trips that begin at the first section', 'Leaves out the trips over a single section', 'Counts the sections beside it and forgets the section itself'] },
+    { name: '120 sections at the highest price', in: { prices: Array(120).fill(10000) }, breaks: 'Code that keeps the total in 32 bits.', catches: ['Counts only the trips that begin at the first section', 'Leaves out the trips over a single section', 'Counts the sections beside it and forgets the section itself', 'Keeps the total in 32 bits'] },
+    { name: 'One dear section in a long free line', in: { prices: [...Array(500).fill(0), 10000, ...Array(500).fill(0)] }, breaks: 'Code that keeps the total in 32 bits, or that leaves out the trips over a single section.', catches: ['Counts only the trips that begin at the first section', 'Leaves out the trips over a single section', 'Counts the sections beside it and forgets the section itself', 'Keeps the total in 32 bits'] },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Ways that are right but too slow. “Add up every trip on its own” runs out of time here.', catches: ['each-trip-alone', 'Counts only the trips that begin at the first section', 'Leaves out the trips over a single section', 'Counts the sections beside it and forgets the section itself', 'Keeps the total in 32 bits'], near: ['one-section-further: python'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Add up every trip on its own” runs out of time here.', catches: ['each-trip-alone', 'Counts only the trips that begin at the first section', 'Leaves out the trips over a single section', 'Counts the sections beside it and forgets the section itself', 'Keeps the total in 32 bits'], near: ['one-section-further: python'] },
   ],
-  large: [1000, 10000],
   random: (r, n = r.int(1, 5)) => ({ prices: r.ints(n, 0, n > 5 ? 10000 : 9) }),
   worst: (n) => ({ prices: Array(n).fill(10000) }),
 

@@ -47,19 +47,20 @@ export default {
       yield draw('In between there were bad months. The poster does not mention them. The answer is 5.', { good: [0, 5], bad: [2, 3, 4] }, [0, 5])
     },
   },
-  cases: [
-    { name: 'A single month', in: { sales: [4] } },
-    { name: 'All months the same', in: { sales: [3, 3, 3, 3] } },
-    { name: 'Always up', in: { sales: [1, 2, 4, 8] } },
-    { name: 'The first month was the best', in: { sales: [9, 2, 5, 1, 6, 3] } },
-    { name: 'The last month was the worst', in: { sales: [5, 6, 7, 4, 1] } },
-    { name: 'The lowest month is not the best start', in: { sales: [4, 6, 3, 5, 0, 2] } },
-    { name: 'The best month is not the best end', in: { sales: [2, 9, 4, 3, 2] } },
-    { name: 'Only the last step goes up', in: { sales: [8, 6, 5, 0, 1] } },
-    { name: 'Zeros at both ends', in: { sales: [0, 5, 3, 0] } },
-    { name: 'The largest numbers', in: { sales: [100000, 0, 99999, 100000, 1] } },
+  hidden: [
+    { name: 'A single month', in: { sales: [4] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'All months the same', in: { sales: [3, 3, 3, 3] }, breaks: 'Code that wants the later month to be larger.', catches: ['Wants the later month to be larger'] },
+    { name: 'Always up', in: { sales: [1, 2, 4, 8] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'The first month was the best', in: { sales: [9, 2, 5, 1, 6, 3] }, breaks: 'Code that starts only from the first month.', catches: ['Goes from the worst month to the best month behind it', 'Takes the longest time without any month going down', 'Starts only from the first month'] },
+    { name: 'The last month was the worst', in: { sales: [5, 6, 7, 4, 1] }, breaks: 'Code that goes from the worst month to the best month behind it.', catches: ['Goes from the worst month to the best month behind it'] },
+    { name: 'The lowest month is not the best start', in: { sales: [4, 6, 3, 5, 0, 2] }, breaks: 'Code that takes the longest time without any month going down.', catches: ['Goes from the worst month to the best month behind it', 'Takes the longest time without any month going down'] },
+    { name: 'The best month is not the best end', in: { sales: [2, 9, 4, 3, 2] }, breaks: 'Code that wants the later month to be larger, or that takes the longest time without any month going down.', catches: ['Goes from the worst month to the best month behind it', 'Takes the longest time without any month going down', 'Wants the later month to be larger'] },
+    { name: 'Only the last step goes up', in: { sales: [8, 6, 5, 0, 1] }, breaks: 'Code that starts only from the first month.', catches: ['Starts only from the first month'] },
+    { name: 'Zeros at both ends', in: { sales: [0, 5, 3, 0] }, breaks: 'Code that goes from the worst month to the best month behind it, or that wants the later month to be larger.', catches: ['Goes from the worst month to the best month behind it', 'Takes the longest time without any month going down', 'Wants the later month to be larger'] },
+    { name: 'The largest numbers', in: { sales: [100000, 0, 99999, 100000, 1] }, breaks: 'Code that takes the longest time without any month going down, or that goes from the worst month to the best month behind it.', catches: ['Goes from the worst month to the best month behind it', 'Takes the longest time without any month going down'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Compare every pair of months” runs out of time here in Python.', catches: ['every-pair: python', 'Goes from the worst month to the best month behind it', 'Takes the longest time without any month going down', 'Starts only from the first month'], near: ['every-pair: js, java, cpp'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare every pair of months” runs out of time here in Python.', catches: ['every-pair: python'], near: ['every-pair: js, java, cpp'] },
   ],
-  large: [1000, 50000],
   // On the whole downwards, otherwise the first and the last month are nearly always the answer
   random: (r, n = r.int(1, 9)) => {
     const top = n > 9 ? 100000 : 9, rough = n > 9 ? r.pick([200, 5000, 30000]) : 4
