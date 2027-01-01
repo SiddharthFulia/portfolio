@@ -23,7 +23,7 @@
 .tb td:not(:first-child) { color: rgb(var(--ink-2-c)); }
 .tb td[data-num] { color: rgb(var(--ink-1-c)); }
 .tb td small { display: block; font-size: 0.8125rem; font-weight: 400; line-height: 1.4; color: rgb(var(--ink-2-c)); overflow-wrap: anywhere; }
-.tb td[data-cut] > span { display: block; overflow: hidden; max-width: var(--cut, 16rem); text-overflow: ellipsis; white-space: nowrap; }
+.tb td[data-cut] > span { display: block; overflow: hidden; max-width: var(--cut, min(26rem, 38cqi)); text-overflow: ellipsis; white-space: nowrap; }
 .tb tr:has(> .tb-turn):not(:has(> th)) { cursor: pointer; }
 .tb tbody td { background-image: linear-gradient(var(--tint, transparent), var(--tint, transparent)); }
 @media (hover: hover) { .tb tbody tr:hover { --tint: rgb(var(--ink-1-c) / 0.035); } }
