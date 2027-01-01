@@ -44,7 +44,7 @@ const isHere = (id) => id.startsWith('here-')
 export async function findRun(id) {
   if (isHere(id)) {
     const kept = await keptRun(id)
-    if (!kept) throw new MlError('NOT_FOUND', 'This run was not found in this browser.')
+    if (!kept) throw new MlError('NOT_HERE', 'This run was not found in this browser.')
     const job = { slug: kept.slug, where: 'browser', ...kept.options, name: kept.name }
     return { job, live: true, open: (ears) => later(() => here().then((m) => m.startHere(job, ears, kept)), ears) }
   }

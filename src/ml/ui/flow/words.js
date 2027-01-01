@@ -59,6 +59,7 @@ export const WORDS = {
   FILE_CHANGED: { title: 'The file was changed meanwhile', say: 'It is not the same as when the training began, so what was learned no longer fits it. Start again with the file as it is now.', ways: ['anew', 'pick'] },
   FILE_UNREADABLE: { title: 'The file can’t be read', say: 'It may have been moved, renamed or opened by another program, or its drive was taken out. Pick it again when it is back.', ways: ['pick', 'retry'] },
   NO_FILE: { title: 'The file is needed again', say: 'After a page was closed, a browser no longer opens the file by itself. Pick the same file, and the training goes on where it stopped.', ways: ['pick'] },
+  NOT_HERE: { title: 'This run is not here any more', say: 'It has ended, or the page was closed before the first look at the file was done. A run in the browser goes on only in the browser where it began.', ways: ['anew'] },
   NOT_KEPT: { title: 'This run was begun in another browser', say: 'Only there it can go on, because the file is read by that browser. Here you can start it again.', ways: ['anew'] },
   NOT_WANTED: { title: 'The run asked for another part of the file', say: 'It lost its turn for a moment. It goes on by itself with the part it needs.', ways: ['retry', 'here'] },
   SUM: { title: 'A part of the file was damaged on its way', say: 'The connection seems to be poor. Nothing wrong was learned. Try again, or train in this browser, where nothing has to be sent.', ways: ['retry', 'here'] },

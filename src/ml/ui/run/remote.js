@@ -135,7 +135,7 @@ function make(slug, ears, begun = null) {
       end() { gone = true; link?.stop(); sender?.stop(); away.abort(); model?.then((m) => m.drop(), () => {}) },
       predict: (X, n, how) => trained().then((m) => m.predict(X, n, how)),
       save: () => trained().then((m) => m.state),
-      async hold() { sender?.pause(); try { await pauseRun(id) } catch (e) { sender?.resume(); throw e } },
+      async hold() { if (!id) return; sender?.pause(); try { await pauseRun(id) } catch (e) { sender?.resume(); throw e } },
       /** With `file`, the same one again, when the page was closed meanwhile. */
       async goOn(file) {
         const kept = await keptRun(id), ready = sender && !file ? null : await again(kept, file)

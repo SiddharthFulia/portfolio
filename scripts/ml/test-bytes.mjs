@@ -90,6 +90,8 @@ console.log(`     line: ${factor.toFixed(2)} times the file for ${PASSES} passes
 server.closeAllConnections(); server.close()
 
 /* ── To the disk: ten minutes in this browser ── */
+{ const look = played.surveyFile, held = []; played.surveyFile = () => ({ result: new Promise(() => {}), drop() {}, pause() { held.push('pause') } }); const states = [], young = await it.startHere({ slug: 'x', file: { name: 'a.csv' }, params: {}, seed: 1, name: 'n' }, { ...ears, onRemote: (c) => states.push(c.status) }); await young.hold()
+  ok('a run that only looks through its file does not say that it rests', !held.length && !states.includes('paused'), states); played.surveyFile = look }
 const sample = new Float64Array(3 * MB); sample[7] = 42; played.survey = { print: { size: 9, modified: 9, sum: 'f' }, n: 5, sample: { X: sample } }
 disk.bytes = 0
 let id = null; const here = await it.startHere({ slug: 'x', file: { name: 'f.csv', print: played.survey.print }, params: {}, seed: 1, name: 'n' }, { ...ears, onRemote: (c) => { id ??= c.id } })

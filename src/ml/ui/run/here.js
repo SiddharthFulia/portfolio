@@ -51,7 +51,8 @@ export async function startHere(job, ears, kept = null) {
     end() { gone = true; run?.drop() },
     predict: (X, n, how) => run.predict(X, n, how),
     save: () => run.save(),
-    async hold() { rests = true; run?.pause(); tell({ status: 'paused', why: 'visitor' }) },
+    /** Not before it learns: the look at the file takes seconds, and half of it is of no use later. */
+    async hold() { if (!from.survey && !from.made) return; rests = true; run?.pause(); tell({ status: 'paused', why: 'visitor' }) },
     async goOn(file) {
       if (run && !file) { rests = false; run.resume(); tell({ status: 'running', why: null }); return }
       from = (await again(entry(), file)).from

@@ -48,7 +48,7 @@ function Picture({ t, flow, remote, state, count, quiet }) {
 
   const { phase, pass, passes, rows, rowsAll, rowsPerSecond, bytes, bytesAll, msLeft, memory, pieces, piece } = flow
   const ended = { done: 'Every row was used', stopped: 'Stopped here', failed: 'It came this far' }[state]
-  const working = state === 'running' && !quiet, hand = (flow.piecesNow ?? []).filter((p) => p.state !== 'released').reduce((n, p) => n + p.bytes, 0), held = gone ? 0 : memory ?? hand
+  const working = state === 'running' && !quiet, learns = working && !['reading', 'sending'].includes(remote?.status), hand = (flow.piecesNow ?? []).filter((p) => p.state !== 'released').reduce((n, p) => n + p.bytes, 0), held = gone ? 0 : memory ?? hand
   const hold = async () => { setBusy(true); try { await t.hold() } catch { /* it has just ended or paused by itself */ } setBusy(false) }
   return (
     <>
@@ -57,7 +57,7 @@ function Picture({ t, flow, remote, state, count, quiet }) {
           <h3 className="text-h3">{ended ?? (quiet ? 'Read so far' : PHASE[phase] ?? 'Training')}</h3>
           <p className="ml-small">{passes > 1 && phase === 'train' ? `Pass ${pass + 1} of ${passes}. ` : ''}{working && msLeft ? `${about(msLeft).replace(/^./, (c) => c.toUpperCase())} left.` : ''}</p>
         </div>
-        {working && <Button variant="secondary" loading={busy} onClick={hold}>Pause</Button>}
+        {learns && <Button variant="secondary" loading={busy} onClick={hold}>Pause</Button>}
       </header>
       <canvas ref={box} className="mlf-river" role="img" aria-label={`Piece ${piece} of ${pieces ?? 'the file'}, pass ${pass + 1} of ${passes ?? 1}. ${size(held)} of ${size(bytesAll)} are in memory.`} />
       <dl className="mlf-numbers">
