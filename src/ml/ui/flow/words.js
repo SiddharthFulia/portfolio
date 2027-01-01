@@ -37,7 +37,7 @@ export const WORDS = {
   UNFIT: { title: 'This model and these data do not go together', own: true, say: 'Choose another column as the answer, or another model.', ways: ['settings'] },
   NO_MODEL: { title: 'This model can’t be trained there', say: 'It is made for another place. In this browser it works.', ways: ['here', 'server'] },
   NOT_FOUND: { title: 'This is not here any more', say: 'It may have been deleted, or it belongs to somebody else. If you were signed in when you made it, sign in again.', ways: ['signIn', 'anew'] },
-  NO_RESULT: { title: 'There is no trained model for this run', say: 'The run did not get far enough to give one, or it was deleted. The same settings give the same model again.', ways: ['anew'] },
+  NO_RESULT: { title: 'There is no trained model for this run', say: 'The run ended too early, or its model was deleted or not kept. The same settings give the same model again.', ways: ['anew'] },
 
   /* ── Refused: too much ── */
   TOO_LARGE: { title: 'Too much to send at once', say: ({ data }) => `All of these rows together are larger than one sending may be.${data?.rows ? ` ${rows(data.rows)} rows would fit.` : ''} In this browser nothing has to be sent.`, ways: ['fewer', 'here'] },
@@ -48,7 +48,7 @@ export const WORDS = {
   PIECES_USED: { title: 'You have sent as much as one day allows', say: 'The run rests and keeps what it has learned. Go on tomorrow, or train in this browser, where nothing has to be sent.', ways: ['here', 'signIn'] },
   TOO_MANY: { title: 'You have enough runs there already', say: 'Each person can have a few that wait, work or rest. Stop one of them, or train in this browser.', ways: ['saved', 'here'] },
   QUEUE_FULL: { title: 'The line is full', say: 'So many people are waiting that a place in the line would take too long. Try again in a few minutes.', ways: ['here', 'retry'] },
-  BUSY: { title: 'Very busy right now', say: 'Many people are sending at the same time.', ways: ['retry', 'here'] },
+  BUSY: { title: 'Very busy right now', own: true, say: 'The server had no hand free for this run. Try it again in a moment.', ways: ['retry', 'here'] },
   GPU_OFF: { title: 'The graphics card is off right now', say: ({ data }) => `It is in a PC that is not always on. ${data?.server === false ? 'In this browser the model can be trained at any time.' : 'The server can take this run.'}`, ways: ['server', 'here'] },
   NOT_AVAILABLE: { title: 'Training there rests for a moment', say: 'The server and the card take no runs right now. Training in this browser works as always.', ways: ['here', 'retry'] },
   FULL: { title: 'You have kept as much as fits', say: 'Delete a data set or a run that you no longer need. With an account there is more room.', ways: ['saved', 'signIn', 'here'] },
@@ -110,6 +110,7 @@ export const QUEUED = {
   slice: 'You had your turn, and others are waiting. Your run keeps what it has learned and goes on at its next turn.',
   late: 'The next part of your file did not arrive in time, so somebody else was let in front. Your run goes on at its next turn.',
   restart: 'The server was restarted. Your run keeps its place.',
+  busy: 'It was your turn, but the server was too busy to begin. Your run keeps its place and is tried once more.',
   resumed: null,
   moved: null,
 }

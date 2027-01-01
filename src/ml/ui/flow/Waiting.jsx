@@ -10,7 +10,7 @@ import { QUEUED } from './words.js'
 import './flow.css'
 
 const SHOWN = 9
-const nth = (n) => (n < 4 ? ['', 'next', 'second', 'third'][n] : `${n}th`)
+const nth = (n) => (n < 4 ? ['', 'next', 'second', 'third'][n] : `${n}${(n % 100 > 10 && n % 100 < 14 ? '' : ['', 'st', 'nd', 'rd'][n % 10]) || 'th'}`)
 
 /** The estimate runs down by itself between two words of the server. */
 function useEstimate(ms) {
