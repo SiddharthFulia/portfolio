@@ -6,6 +6,13 @@ export const MB = 1048576
 /** From bytes, as the server keeps them. */
 export const memorySaid = (bytes) => { if (bytes === null || bytes === undefined) return null; const mb = bytes / MB; return mb < 0.1 ? 'under 0.1 MB' : `${mb < 9.95 ? Number(mb.toFixed(1)) : Math.round(mb)} MB` }
 export const langSaid = (id) => languageOf(id)?.name ?? (id ? id[0].toUpperCase() + id.slice(1) : 'Unknown')
+/** "C++23, GCC 15" or "Java 21", from the id of a version alone: an old run may be of one that is no longer there. */
+export function versionSaid(lang, version) {
+  const name = langSaid(lang), gcc = /^gcc(\d+)-(\d+)$/.exec(version ?? ''), pypy = /^pypy([\d.]+)$/.exec(version ?? '')
+  if (gcc) return `${name}${gcc[2]}, GCC ${gcc[1]}`
+  if (pypy) return `PyPy ${pypy[1]}`
+  return !version ? name : lang === 'js' ? `${name}, Node.js ${version}` : `${name} ${version}`
+}
 export const many = (n, one, more = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`
 
 const DAY = 86_400_000

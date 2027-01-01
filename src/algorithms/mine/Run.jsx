@@ -9,7 +9,7 @@ import { pathOf } from '../entry.js'
 import CodeView from '../ui/CodeView'
 import { getRun } from './api.js'
 import { verdictOf } from './verdicts.js'
-import { langSaid, many, memorySaid, timeSaid, whenSaid } from './words.js'
+import { langSaid, many, memorySaid, timeSaid, versionSaid, whenSaid } from './words.js'
 
 const SIGNS = { accepted: Check, 'wrong-answer': X, 'time-limit': Hourglass, 'memory-limit': Cpu, 'runtime-error': TriangleAlert, 'compile-error': Terminal, 'output-limit': Terminal }
 export function Sign({ verdict, size = 13 }) {
@@ -53,7 +53,7 @@ function Opened({ run, title, onOpen, onDelete }) {
     getRun(run.id, mine.signal).then(setFull, (e) => { if (!mine.signal.aborted) setFailed(e.code === 'NOT_FOUND' ? 'This run is no longer there.' : e.message) })
     return () => mine.abort()
   }, [run, whole, turn])
-  const facts = [run.kind === 'submit' ? 'Submitted' : 'Run with the samples', `${langSaid(run.lang)}${run.version ? ` ${run.version}` : ''}`, `${run.passed} of ${many(run.total, 'test')} right`].join(' · ')
+  const facts = [run.kind === 'submit' ? 'Submitted' : 'Run, not submitted', versionSaid(run.lang, run.version), `${run.passed} of ${many(run.total, 'test')} right`].join(' · ')
   return (
     <div className="am-open">
       <p>{facts}</p>

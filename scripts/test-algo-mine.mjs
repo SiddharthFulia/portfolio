@@ -176,6 +176,8 @@ test('the words', async () => {
   const it = await visitor()
   assert.deepEqual(['Wrong answer', 'wrong_answer', 'Time Limit Exceeded', 'time-limit', 'accepted', 'Compile error'].map(it.verdictId), ['wrong-answer', 'wrong-answer', 'time-limit', 'time-limit', 'accepted', 'compile-error'])
   assert.deepEqual([null, 0.4, 12.6, 999.6, 1234, 12_345].map(it.timeSaid), [null, 'under 1 ms', '13 ms', '1000 ms', '1.23 s', '12.3 s'])
+  assert.deepEqual([['cpp', 'gcc15-23'], ['c', 'gcc15-17'], ['python', 'pypy3.12'], ['python', '3.14'], ['js', '24'], ['js', null], ['rust', '2024'], ['csharp', '14']].map((v) => it.versionSaid(...v)),
+    ['C++23, GCC 15', 'C17, GCC 15', 'PyPy 3.12', 'Python 3.14', 'JavaScript, Node.js 24', 'JavaScript', 'Rust 2024', 'C# 14'])
   assert.deepEqual([null, 40_000, 4.25 * it.MB, 9.97 * it.MB, 18.4 * it.MB, 256 * it.MB].map(it.memorySaid), [null, 'under 0.1 MB', '4.3 MB', '10 MB', '18 MB', '256 MB'])
   const noon = new Date(2027, 0, 5, 12).getTime()
   assert.deepEqual([0, 61e3, 3 * 3600e3, 20 * 3600e3].map((ago) => it.whenSaid(noon - ago, false, noon).split(',')[0]), ['just now', '1 minute ago', 'today', 'yesterday'])
