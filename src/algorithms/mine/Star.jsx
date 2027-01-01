@@ -12,7 +12,8 @@ import { play, SPRING } from '../../components/redesign/motion/play'
 import { star, useStar } from './store.js'
 import './mine.css'
 
-const compact = (n) => (n < 10_000 ? n.toLocaleString('en-US') : `${Math.floor(n / 1000)}k`)
+// 999, 1.1k, 12k: in a row there is room for four signs. What is read out says the whole number.
+const compact = (n) => (n < 1000 ? String(n) : n < 10_000 ? `${Math.floor(n / 100) / 10}k` : `${Math.floor(n / 1000)}k`)
 const people = (n) => (n === null ? '' : n === 0 ? ', no stars yet' : `, ${n.toLocaleString('en-US')} ${n === 1 ? 'star' : 'stars'}`)
 
 export default memo(function Star({ slug, title, small = false }) {
@@ -26,7 +27,7 @@ export default memo(function Star({ slug, title, small = false }) {
     <span className="am-star" data-small={small || undefined}>
       <Button variant="bare" aria-pressed={on} data-on={on || undefined} aria-label={`Star for ${title}${people(count)}`} title={trouble || (on ? 'Take the star away' : 'Star it')} onClick={press}>
         <span ref={sign} aria-hidden><Sign size={small ? 17 : 19} strokeWidth={1.8} /></span>
-        <small aria-hidden>{count ? compact(count) : ''}</small>
+        <small aria-hidden>{!count ? '' : small ? compact(count) : count < 10_000 ? count.toLocaleString('en-US') : compact(count)}</small>
       </Button>
       {trouble && <span role="alert" className="am-trouble">{trouble}</span>}
     </span>
