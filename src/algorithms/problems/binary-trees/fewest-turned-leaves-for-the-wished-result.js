@@ -159,7 +159,7 @@ export default {
         function* possible(start, flips, size) {
           if (!flips) {
             const now = signals(kinds, c), fits = now[0] === wished
-            yield { at: fits ? ['test', 'end'] : 'test', say: `${size ? `${size === 1 ? 'Switch' : 'Switches'} ${and(chosen.map((i) => ends.indexOf(i) + 1))} flipped` : 'Nothing flipped'}: the uppermost ${cells.length === 1 ? 'part' : 'box'} passes ${now[0]}${fits ? `, as wished. The answer is ${size}.` : `, but ${wished} is wished.`}`, vars: { flips: size }, tree: { cells: c.words.map((w, i) => (w !== null && kinds[i] < 2 ? `${kinds[i]}` : w)), tone: { now: [...chosen], [fits ? 'good' : 'bad']: chosen.includes(0) ? [] : [0] }, notes: Object.fromEntries(c.all.filter((i) => kinds[i] > 1).map((i) => [i, now[i]])) }, set: { rows: [ends.map((i) => kinds[i])], top: ends.map((_, k) => `${k + 1}`), tone: { now: ends.map((i, k) => [0, k]).filter(([, k]) => chosen.includes(ends[k])) } } }
+            yield { at: fits ? ['test', 'end'] : 'test', say: `${size ? `${size === 1 ? 'Switch' : 'Switches'} ${and(chosen.map((i) => ends.indexOf(i) + 1))} flipped` : 'Nothing flipped'}: the uppermost ${cells.length === 1 ? 'part' : 'box'} passes ${now[0]}${fits ? `, as wished. The answer is ${size}.` : `, but ${wished} is wished.`}`, vars: { size }, tree: { cells: c.words.map((w, i) => (w !== null && kinds[i] < 2 ? `${kinds[i]}` : w)), tone: { now: [...chosen], [fits ? 'good' : 'bad']: chosen.includes(0) ? [] : [0] }, notes: Object.fromEntries(c.all.filter((i) => kinds[i] > 1).map((i) => [i, now[i]])) }, set: { rows: [ends.map((i) => kinds[i])], top: ends.map((_, k) => `${k + 1}`), tone: { now: ends.map((i, k) => [0, k]).filter(([, k]) => chosen.includes(ends[k])) } } }
             return fits
           }
           for (let k = start; k < ends.length; k++) {
@@ -207,10 +207,10 @@ def fewest_flips(root, wished):
             kind[switches[k]] ^= 1
         return False
 
-    flips = 0
-    while not possible(0, flips):
-        flips += 1
-    return flips                                  #@ end
+    size = 0
+    while not possible(0, size):
+        size += 1
+    return size                                   #@ end
 `,
         js: `
 function fewestFlips(root, wished) {
@@ -241,9 +241,9 @@ function fewestFlips(root, wished) {
     }
     return false;
   }
-  let flips = 0;
-  while (!possible(0, flips)) flips++;
-  return flips;                                   //@ end
+  let size = 0;
+  while (!possible(0, size)) size++;
+  return size;                                    //@ end
 }
 `,
         java: `
@@ -265,9 +265,9 @@ class Solution {
     List<Integer> ends = new ArrayList<>();
     for (int i = 0; i < kind.length; i++) if (kind[i] < 2) ends.add(i);
     switches = ends.stream().mapToInt(i -> i).toArray();
-    int flips = 0;
-    while (!possible(0, flips, wished)) flips++;
-    return flips;                                 //@ end
+    int size = 0;
+    while (!possible(0, size, wished)) size++;
+    return size;                                  //@ end
   }
 
   static int result() {
@@ -326,9 +326,9 @@ int fewestFlips(TreeNode* root, int wished) {
     }
     return false;
   };
-  int flips = 0;
-  while (!possible(0, flips)) flips++;
-  return flips;                                   //@ end
+  int size = 0;
+  while (!possible(0, size)) size++;
+  return size;                                    //@ end
 }
 `,
       },
