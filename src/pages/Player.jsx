@@ -15,7 +15,7 @@ import { anotherName, useWho, wear } from '../lib/player/account'
 import { widthOf } from '../lib/player/card'
 import './player.css'
 
-const Window = lazy(() => import('../components/player/Window')), Training = lazy(() => import('../components/player/Training'))
+const Window = lazy(() => import('../components/player/Window')), Solving = lazy(() => import('../algorithms/mine/PlayerPart'))
 const greeting = (hour) => (hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon')
 
 // After deleting, the page loads afresh and says so this once. The note goes when the page
@@ -65,6 +65,7 @@ export default function Player() {
             <Later />
           </div>
         </div>
+        <Suspense fallback={null}><Solving /></Suspense>
       </div>
       {view && <Suspense fallback={null}><Window view={view} onClose={() => setView(null)} /></Suspense>}
     </section>
