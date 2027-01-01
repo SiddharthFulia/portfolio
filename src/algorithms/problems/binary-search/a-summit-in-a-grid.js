@@ -72,7 +72,7 @@ export default {
   ],
   limits: [
     { is: '1 to 1,000 rows and 1 to 200 columns', so: 'An area can have 200,000 squares. Looking at all of them takes a moment, for one group.', met: ({ heights }) => heights.length === 1000 && heights[0].length === 200 },
-    { is: '1 to 20,000 areas', so: 'If each of them is that large, there are 4 billion squares to look at. So most of them have to be ruled out unseen.' },
+    { is: '1 to 20,000 areas', so: 'If each of them is that large, there are 4 billion squares to look at. So there is no time to go through a whole area for every group.' },
     { is: 'Heights from 0 to 1,000,000, neighbours never equal', so: 'From every square it goes either up or down to the next one. The highest square of an area is always a summit.' },
   ],
   hints: [
@@ -596,6 +596,7 @@ function findSummits(heights, areas) {
   questions: [
     { q: 'Why halve the rows and not the columns?', a: 'Both are right. Here an area has up to 1,000 rows and 200 columns. Halving the rows costs ten looks along 200 squares, halving the columns eight looks along 1,000. And a row lies together in memory, a column does not.' },
     { q: 'Could I compare the highest squares of two neighbouring rows?', a: 'Yes. If the highest of the next row is higher than the highest of this one, go down, otherwise stay. Then you look for a peak in the list of the highest squares per row. It takes twice as many looks.' },
+    { q: 'Is halving the only quick way?', a: 'No. The highest square of an area is a summit too, and a table can find it: note for every column the highest square of each stretch of 1, 2, 4, 8 … rows. For a whole park that is about 2 million entries. Then an area needs two looks per column, as two such stretches cover its rows. That costs memory, and halving does without.' },
     { q: 'What happens if neighbours may be equal?', a: 'Then there may be no summit at all, think of a flat park. And a flat piece tells you nothing about where it goes up, so in the worst case every square has to be seen.' },
     { q: 'Can it be done with even fewer looks?', a: 'Yes, by cutting rows and columns in turn and keeping the highest square seen on all cuts. For a square area of n by n that takes a small multiple of n looks without the logarithm. It is much easier to get wrong.' },
     { q: 'Why is climbing so much slower here, when it finds a summit as well?', a: 'It is quick on most maps, by chance a walk ends after a few steps. But nothing stops a map from having one path that winds through half of its squares. A limit on the time has to hold for that map too.' },
