@@ -122,7 +122,7 @@ export default {
         for (const [a, b, stop] of orders) {
           const vars = { a, b, stop }, { far, from } = search(near, stop)
           yield draw('stop', `Order: from ${a} to ${b}, with a stop at ${stop}. Start the search at the stop, not at ${a}.`, vars, {}, { now: [stop] })
-          yield draw('search', `One search from ${stop} gives the length to every shop.`, vars, far.map(show), { now: [stop], pair: upTo(n).filter((x) => x !== stop && far[x] < FAR) })
+          yield draw(paths.length ? ['search', 'reach'] : 'search', `One search from ${stop} gives the length to every shop.`, vars, far.map(show), { now: [stop], pair: upTo(n).filter((x) => x !== stop && far[x] < FAR) })
           const one = far[a] === FAR ? [] : back(from, a), two = far[b] === FAR ? [] : back(from, b)
           out.push(add(far[a], far[b]))
           yield draw('add', far[a] === FAR || far[b] === FAR ? tell(a, b, stop, far[a], far[b]) : `The number at ${a} is the first half, the number at ${b} the second one: ${tell(a, b, stop, far[a], far[b])}`, { ...vars, route: out.at(-1) }, far.map(show), { good: [...new Set([...one, ...two])].filter((x) => x !== stop), now: [stop] }, { good: [...pairs(one), ...pairs(two)] })
@@ -145,9 +145,9 @@ def routes_with_stop(n, paths, orders):
         done = [False] * n
         for _ in range(n):
             at = min((i for i in range(n) if not done[i]), key=lambda i: found[i])
-            done[at] = True                       #@ search
+            done[at] = True
             for other, length in near[at]:
-                found[other] = min(found[other], found[at] + length)
+                found[other] = min(found[other], found[at] + length) #@ reach
         return found
 
     routes = []
@@ -173,9 +173,9 @@ function routesWithStop(n, paths, orders) {
       for (let i = 0; i < n; i++) {
         if (!done[i] && (at < 0 || found[i] < found[at])) at = i;
       }
-      done[at] = true;                            //@ search
+      done[at] = true;
       for (const [other, length] of near[at]) {
-        found[other] = Math.min(found[other], found[at] + length);
+        found[other] = Math.min(found[other], found[at] + length); //@ reach
       }
     }
     return found;
@@ -207,9 +207,9 @@ class Solution {
       for (int i = 0; i < n; i++) {
         if (!done[i] && (at < 0 || found[i] < found[at])) at = i;
       }
-      done[at] = true;                            //@ search
+      done[at] = true;
       for (int[] path : near.get(at)) {
-        found[path[0]] = Math.min(found[path[0]], found[at] + path[1]);
+        found[path[0]] = Math.min(found[path[0]], found[at] + path[1]); //@ reach
       }
     }
     return found;
@@ -252,9 +252,9 @@ vector<int> lengthsFrom(const vector<vector<pair<int, int>>>& near, int start) {
     for (int i = 0; i < n; i++) {
       if (!done[i] && (at < 0 || found[i] < found[at])) at = i;
     }
-    done[at] = true;                              //@ search
+    done[at] = true;
     for (auto [other, length] : near[at]) {
-      found[other] = min(found[other], found[at] + length);
+      found[other] = min(found[other], found[at] + length); //@ reach
     }
   }
   return found;

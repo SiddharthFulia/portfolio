@@ -394,7 +394,7 @@ function kthMissing(owned, k) {
     { q: 'How do I find out how many are missing in total?', a: 'Up to the last sticker it is the number on it minus how many you have. Behind it everything is missing, because the series has no end.' },
     { q: 'What if the list is not sorted?', a: 'Sort it first, that takes n log n steps. Or mark the stickers up to k + n in a table and count the empty fields, since the answer never lies further out.' },
     { q: 'What if a number may be there twice?', a: 'Then the place no longer says how many different stickers lie before it, and the subtraction goes wrong. Take out the repeats first.' },
-    { q: 'Can I ask which numbers up to n are missing?', a: 'Walk along the list and write down what lies between two neighbours. If only a single one is missing and the list is not sorted, a sum does it, see the problem with the one missing number.' },
+    { q: 'Can I ask which numbers up to n are missing?', a: 'Count up as in the first solution, but only to n, and write down each number that is not under your finger. If only a single one is missing and the list is not sorted, a sum does it, see the problem with the one missing number.' },
   ],
   related: ['first-yes-after-all-the-nos', 'missing-number-from-zero-to-n', 'smallest-missing-positive-number', 'the-k-th-number-still-in-the-row'],
 }

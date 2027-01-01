@@ -43,7 +43,7 @@ export default {
     return a.every((v, i) => v === b[i])
   },
   examples: [
-    { in: { heap: [2, 5, 3, 9, 7, 8, 6, 12, 10], x: 4 }, out: [2, 4, 3, 9, 5, 8, 6, 12, 10, 7], why: '4 is smaller than 7 and 5, so it has to stand above both. 2 is smaller still and stays on top.' },
+    { in: { heap: [2, 5, 3, 9, 7, 8, 6, 12, 10], x: 4 }, out: [2, 4, 3, 9, 5, 8, 6, 12, 10, 7], why: '4 is smaller than 7 and 5, so it may stand above both. 2 is smaller still and stays on top.' },
     { in: { heap: [1, 4, 2], x: 9 }, out: [1, 4, 2, 9], why: 'Below 4 there is room, and 9 is larger. Nothing else has to move.' },
     { in: { heap: [3, 5, 8, 6], x: 1 }, out: [1, 3, 8, 6, 5], why: 'The new value is the smallest of all. So it has to be on top in every right answer.' },
   ],
@@ -197,13 +197,13 @@ vector<int> addToHeap(vector<int>& heap, int x) {
       id: 'swap-up-one-way',
       name: 'Follow the one way up, swap while smaller',
       time: 'O(log n)', space: 'O(1)',
-      cost: 'One comparison per level, and a tree of n values has about log n levels: 16 for 50,000 values, 20 for a million. In Java the list has to be copied once more, because an array cannot grow.',
+      cost: 'One comparison per level, and a tree of n values has about log n levels: 16 for 50,000 values, 20 for a million. In Java the list has to be copied once more, because an array cannot grow. The C++ version copies it too, when it returns it.',
       idea: [
         'Write `x` at the end. All pairs in the tree were in order before, so only the new one can be wrong: x and the value directly above it.',
         'If x is smaller, the two change places. Now x hangs one level higher, and again only the pair with the value above it can be wrong. Go on until the value above is not larger, or x is on top. From place `i` the way up leads to place `(i − 1) / 2`, rounded down.',
       ],
       right: 'Why can no other pair break? Say x changes places with p above it. The values below p were at least as large as p, so they are larger than x, which stands above them now. And p goes down to a place whose values below were all below p before. So only the pair of x and the next one up is open. When that pair is in order too, all are.',
-      use: 'This is what `push` does in every priority queue, a store that always gives you the smallest value first.',
+      use: 'This is what `push` does in a priority queue, a store that always gives you the smallest value first. In C++ `priority_queue` gives the largest first, unless you ask for `greater`.',
       views: { tree: { type: 'heap', label: 'read as a tree' }, way: { type: 'row', label: 'the way from the top to the new place', index: false } },
       *steps({ heap, x }) {
         heap.push(x)
@@ -306,12 +306,13 @@ vector<int> addToHeap(vector<int>& heap, int x) {
         const last = heap.length - 1, way = wayTo(last)
         let i = last
         const draw = (at, say, tone = {}) => { const only = Object.fromEntries(Object.entries(tone).map(([t, list]) => [t, list.map((p) => way.indexOf(p)).filter((q) => q >= 0)])); return { at, say, vars: { x, i }, tree: { cells: heap, tone }, way: { cells: way.map((p) => heap[p]), tone: only } } }
-        yield draw('grow', last ? `Make room at place ${last}, but leave it empty and keep ${x} in your hand. The way from the top down to the hole is sorted: ${way.slice(0, -1).map((p) => heap[p]).join(', ')}.` : `The heap is empty. Make room for ${x} at the top.`, { now: [i], pair: way.slice(0, -1) })
+        yield draw('grow', last ? `Make room at place ${last}. See it as a hole, whatever the code puts there, and keep ${x} in your hand. The way from the top to it is sorted: ${way.slice(0, -1).map((p) => heap[p]).join(', ')}.` : `The heap is empty. Make room for ${x} at the top.`, { now: [i], pair: way.slice(0, -1) })
         while (i > 0 && heap[above(i)] > x) {
           const up = above(i), p = heap[up]
           heap[i] = p; heap[up] = null
-          yield draw(['look', 'down'], `${p} above the hole is larger than ${x}, so it belongs further down. It moves into the hole, and the hole is at place ${up} now.`, { now: [up], pair: [i] })
+          const from = i
           i = up
+          yield draw(['look', 'down'], `${p} above the hole is larger than ${x}, so it belongs further down. It moves into the hole, and the hole is at place ${up} now.`, { now: [i], pair: [from] })
         }
         const over = i ? heap[above(i)] : null
         heap[i] = x
@@ -420,14 +421,14 @@ function addToHeap(heap, x) {
   mistakes: [
     { title: 'Looking at the neighbour in the list', text: 'In the list, 10 stands before the new 4. In the tree they have nothing to do with each other. The value above place `i` is at place `(i − 1) / 2`, not at `i − 1`.', wrong: 'Compares with the neighbour in the list instead of the one above', shows: { heap: [2, 5, 3, 9, 7, 8, 6, 12, 10], x: 4 } },
     { title: 'Stopping after one swap', text: 'After a swap the new value has another one above it, and that may be larger too. Go on until the pair is in order or the top is reached.', wrong: 'Goes up by one level only', shows: { heap: [3, 5, 8, 6], x: 1 } },
-    { title: 'Mixing up two ways of counting', text: 'If the first place is 1, the way up is `i / 2`. If it is 0, as in most languages, it is `(i − 1) / 2`. For odd places both give the same, so the mistake shows only at every second value.', wrong: 'Halves the place to go up, as if places began at 1', shows: { heap: [1, 5, 2, 8], x: 3 } },
+    { title: 'Mixing up two ways of counting', text: 'If the first place is 1, the way up is `i / 2`. If it is 0, as in most languages, it is `(i − 1) / 2`. For odd places both give the same, so the mistake does not show every time.', wrong: 'Halves the place to go up, as if places began at 1', shows: { heap: [1, 5, 2, 8], x: 3 } },
     { title: 'Leaving the new value at the end', text: 'That is right only when it is not smaller than the one above it. With a small value the heap is broken, and the next one who takes the top gets the wrong call.', wrong: 'Writes the value at the end and leaves it there', shows: { heap: [4], x: 2 } },
     { title: 'Writing the new value on top', text: 'Then all others would have to make room, and the tree has two branches to choose from at every level. From the end there is only one way, because each place has exactly one above it.' },
   ],
   questions: [
     { q: 'Why does the new value begin at the end?', a: 'Because the places below `i` are found by calculation, the list may not have a gap. The end is the only place where one more value fits without moving any other.' },
     { q: 'Is it bad that the list is not sorted afterwards?', a: 'No, that is why it is so quick. A heap promises only one thing, that the smallest value is on top. For that it is enough when each way from the top down is in order.' },
-    { q: 'How is a value taken out again?', a: 'The other way round. The top leaves, the last value of the list takes its place, and then it goes down, always changing with the smaller of the two below. That takes up to two comparisons per level, because there are two ways to choose from.' },
+    { q: 'How is a value taken out again?', a: 'The other way round. The top leaves, the last value of the list takes its place, and then it goes down, always changing with the smaller of the two below, until neither of them is smaller. That takes up to two comparisons per level, because there are two ways to choose from.' },
     { q: 'What does it cost on average?', a: 'Much less than log n when values come in at random. Half of the values are on the lowest level and a quarter just above. So most new ones find their place after one or two steps.' },
     { q: 'What changes for a heap with the largest value on top?', a: 'Only the comparison: go up while the value above is smaller. If your language has only a heap for the smallest, you can also put in all numbers with a turned sign.' },
     { q: 'Could I search the way up by halving?', a: 'Yes, because it is sorted. With 16 levels that would be 4 or 5 comparisons instead of up to 15. But the values still have to move down one by one, so it pays off only when comparing is expensive.' },

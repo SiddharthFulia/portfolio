@@ -293,7 +293,7 @@ vector<int> inBoth(vector<int> a, vector<int> b) {
         'So put `a` into a set and walk through `b`. When a number is found in the set, add it to the answer and take it out of the set. A second copy will then find nothing.',
       ],
       right: 'At the start the set holds every value of `a` once. A number of `b` is listed exactly when it is found there, so it is in both lists. Because it is taken out at that moment, the same value can never be listed again, however often `b` repeats it.',
-      use: 'The usual choice for lists in no order. If the first list stays the same and many others are compared with it, build its set only once.',
+      use: 'The usual choice for lists in no order. If the first list stays the same and many others are compared with it, build its set only once. Then take nothing out of it, but collect each answer in a set.',
       views: { left: { type: 'set', label: 'left: values of a not found yet' }, b: { type: 'row', label: 'b' }, found: { type: 'row', label: 'found', index: false } },
       *steps({ a, b }) {
         const left = new Set(a), found = []
@@ -425,7 +425,7 @@ function inBoth(a, b) {
     { q: 'What if copies should count, so that 8, 8 and 8, 8, 8 give 8, 8?', a: 'Use a map from value to count instead of the set. Count the first list, then let each number of the second one take one away, as long as there is one left.' },
     { q: 'How do I find values that are in only one of the lists?', a: 'With the set method they are there already: what remains in the set at the end was only in `a`. The numbers of `b` that are not in the full set of `a` were only in `b`.' },
     { q: 'What about more than two lists?', a: 'Take the answer for the first two and compare it with the third, and so on. The answer can only get smaller. Begin with the shortest lists, then there is less to carry along.' },
-    { q: 'Do languages have this built in?', a: 'Python has `set(a) & set(b)`, Java has `retainAll`, C++ has `set_intersection` for sorted lists. Newer versions of JavaScript have `intersection` on sets. They do what is shown here.' },
+    { q: 'Do languages have this built in?', a: 'Python has `set(a) & set(b)`, Java has `retainAll`, newer versions of JavaScript have `intersection`. Use all three on sets: on a Java list, `retainAll` keeps the copies. C++ has `set_intersection` for sorted lists. Take the copies out of one list first, or a value can be listed twice.' },
   ],
   related: ['does-a-value-occur-twice', 'pair-with-given-sum', 'longest-run-of-consecutive-numbers'],
 }

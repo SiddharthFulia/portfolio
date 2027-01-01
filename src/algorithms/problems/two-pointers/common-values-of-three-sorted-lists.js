@@ -86,7 +86,7 @@ export default {
       cost: 'n is the length of the longest list. For each second of the north, both other lists may be read to the end.',
       idea: ['Take the seconds of the north one after the other. Look for each in the list of the east and then in the list of the south. If both have it, note it.', 'A second equal to the one just before it has been dealt with already, so skip it.'],
       right: 'A common second has to be in the north, so going through that list misses none. Equal entries stand side by side because the list is in order, so comparing with the entry before is enough to note each second once.',
-      use: 'For short lists, and for lists that are not in order. It makes no use of the order, except for the repeats.',
+      use: 'For short lists. If the lists are not in order, skip each second that is noted already, instead of comparing with the entry before, and sort the answer at the end.',
       views: { ...ROWS, common: COMMON },
       *steps({ north, east, south }) {
         const common = []
@@ -302,7 +302,7 @@ vector<int> heardByAll(const vector<int>& north, const vector<int>& east,
       idea: [
         'Put a finger on the first entry of each list and look at the earliest of the three seconds, `low`.',
         'If all three fingers are on `low`, it is a common second. Note it, unless it was the last one noted.',
-        'In both cases every finger that is on `low` moves on. Later entries of the other lists are only later still, so `low` can never match again. As soon as one list is at its end, nothing can be common any more.',
+        'In both cases every finger that is on `low` moves on. If another finger is past `low`, the entries behind it are later still, so `low` can never match again. If all three meet on `low` once more, it is the last one noted and is skipped. As soon as one list is at its end, nothing can be common any more.',
       ],
       right: 'A finger leaves a second only when this second is the earliest of the three. If another list still had it, its finger could not be past it, so it would be on it now or on something earlier. Nothing earlier than `low` is there, so either all three are on it now and it is noted, or one list does not have it.',
       use: 'The way to go for lists in order. The same walk merges sorted lists and compares sorted files that are too large for memory.',
@@ -317,7 +317,7 @@ vector<int> heardByAll(const vector<int>& north, const vector<int>& east,
           const again = hit && common.at(-1) === low
           if (hit && !again) common.push(low)
           const names = here.join(' and the '), many = here.length > 1, past = NAMES.filter((name) => !here.includes(name))
-          yield draw(hit && !again ? ['low', 'note'] : 'low', hit ? (again ? `All three are on ${low} again. It has been noted already, so only move on.` : `All three are on ${low}. Note it, and every finger moves on.`) : `The earliest is ${low}, in the ${names}. ${many ? `The ${past[0]} is past it, so these two fingers move` : 'The others are past it, so this finger moves'} on.`, { low }, (k) => (on[k] === low ? { [hit ? (again ? 'pair' : 'good') : 'now']: [at[k]] } : { pair: [at[k]] }), hit && !again ? { good: [common.length - 1] } : {})
+          yield draw(['low', ...(hit && !again ? ['note'] : []), ...finger.filter((_, k) => on[k] === low).map((x) => `go-${x}`)], hit ? (again ? `All three are on ${low} again. It has been noted already, so only move on.` : `All three are on ${low}. Note it, and every finger moves on.`) : `The earliest is ${low}, in the ${names}. ${many ? `The ${past[0]} is past it, so these two fingers move` : 'The others are past it, so this finger moves'} on.`, { low }, (k) => (on[k] === low ? { [hit ? (again ? 'pair' : 'good') : 'now']: [at[k]] } : { pair: [at[k]] }), hit && !again ? { good: [common.length - 1] } : {})
           for (let k = 0; k < 3; k++) if (on[k] === low) at[k]++
         }
         const done = NAMES.filter((_, k) => at[k] === all[k].length)
@@ -335,11 +335,11 @@ def heard_by_all(north, east, south):
             if not common or common[-1] != low:
                 common.append(low)                   #@ note
         if north[a] == low:
-            a += 1
+            a += 1 #@ go-a
         if east[b] == low:
-            b += 1
+            b += 1 #@ go-b
         if south[c] == low:
-            c += 1
+            c += 1 #@ go-c
     return common                                    #@ end
 `,
         js: `
@@ -351,9 +351,9 @@ function heardByAll(north, east, south) {
     if (north[a] === low && east[b] === low && south[c] === low) {
       if (common[common.length - 1] !== low) common.push(low);   //@ note
     }
-    if (north[a] === low) a++;
-    if (east[b] === low) b++;
-    if (south[c] === low) c++;
+    if (north[a] === low) a++; //@ go-a
+    if (east[b] === low) b++; //@ go-b
+    if (south[c] === low) c++; //@ go-c
   }
   return common;                                     //@ end
 }
@@ -370,9 +370,9 @@ class Solution {
       if (north[a] == low && east[b] == low && south[c] == low) {
         if (found == 0 || common[found - 1] != low) common[found++] = low;   //@ note
       }
-      if (north[a] == low) a++;
-      if (east[b] == low) b++;
-      if (south[c] == low) c++;
+      if (north[a] == low) a++; //@ go-a
+      if (east[b] == low) b++; //@ go-b
+      if (south[c] == low) c++; //@ go-c
     }
     return Arrays.copyOf(common, found);             //@ end
   }
@@ -394,9 +394,9 @@ vector<int> heardByAll(const vector<int>& north, const vector<int>& east,
         common.push_back(low);                     //@ note
       }
     }
-    if (north[a] == low) a++;
-    if (east[b] == low) b++;
-    if (south[c] == low) c++;
+    if (north[a] == low) a++; //@ go-a
+    if (east[b] == low) b++; //@ go-b
+    if (south[c] == low) c++; //@ go-c
   }
   return common;                                     //@ end
 }

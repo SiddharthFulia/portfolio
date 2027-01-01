@@ -73,7 +73,7 @@ export default {
       id: 'cut-from-the-front',
       name: 'Cut one run after the other off the front',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'Each cut makes a new text out of all that is left. Without any run there are n cuts, and together they copy about n² / 2 letters.',
+      cost: 'In Python, Java and C++ each cut copies all that is left into a new text. Without any run there are n cuts, and together they copy about n² / 2 letters. JavaScript usually only notes where the rest begins, so it is much faster there.',
       idea: [
         'Look only at the beginning of the text. Count how often its first letter is repeated there, and write the letter and the number down.',
         'Then cut this run off. The rest is a shorter text with the same question, so do it again until nothing is left.',
@@ -434,7 +434,7 @@ function shortenRuns(text) {
   questions: [
     { q: 'Can the short text be longer than the original?', a: 'Not in this form. A single letter stays one sign, two letters become two signs, and from three on it gets shorter. With a 1 behind single letters it can double its length.' },
     { q: 'How do I get the original back?', a: 'Read a letter, then all digits behind it. Write the letter as often as the number says, or once if there is none. That works because the text itself has no digits.' },
-    { q: 'What if the text may have digits?', a: 'Then “33” and “3” with a number cannot be told apart. You need a rule for it, for example a sign that marks a number, or always a number in front of each letter.' },
+    { q: 'What if the text may have digits?', a: 'Then “33” and “3” with a number cannot be told apart. You need a rule for it, for example brackets around each number, so that “337” becomes “3(2)7”. A sign only in front of the number is not enough: “3#27” could be “337” or 27 times the 3.' },
     { q: 'Where is this used?', a: 'In simple picture formats and fax machines, where long rows of dots have the same colour. For normal text it saves little, because letters seldom stand three times side by side.' },
     { q: 'Why not add each piece to the answer directly?', a: 'In some languages a text cannot be changed, so each addition may copy the whole answer. JavaScript and C++ handle it well, Java needs a StringBuilder, and in Python a list that is joined at the end is the safe way.' },
   ],

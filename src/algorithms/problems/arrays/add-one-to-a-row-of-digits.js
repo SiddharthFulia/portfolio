@@ -73,7 +73,7 @@ export default {
         'Go on like this up to the first digit. If there is still a 1 to carry then, it becomes a new digit in front.',
       ],
       right: 'Each place takes in what the place behind it hands on, and a full ten is handed on as a 1. That does not change the value: ten ones are one ten, ten tens are one hundred. So the written digits and the carry together are always the old number plus one.',
-      use: 'When something larger than 1 is added, or a second long number. Then every place has work to do.',
+      use: 'When a second number is added, long or short, such as 75. Begin with a carry of 0 and add its digits place by place, as on paper. Then too, never more than a 1 is carried.',
       views: { carry: { type: 'row', label: 'carry that comes in', index: false }, digits: { type: 'row', label: 'digits, with a free place in front', index: false }, result: { type: 'row', label: 'result', index: false } },
       *steps({ digits }) {
         const n = digits.length, result = Array(n + 1).fill(''), carries = Array(n + 1).fill(''), shown = ['', ...digits]
@@ -173,8 +173,8 @@ vector<int> driveOn(vector<int>& digits) {
     {
       id: 'stop-at-the-first-non-nine',
       name: 'Stop at the first digit that is no 9',
-      time: 'O(n)', space: 'O(1)',
-      cost: 'Only the 9s at the end and one more digit are touched. All n digits have work only if the number is a row of 9s.',
+      time: 'O(n)', space: 'O(n)',
+      cost: 'Only the 9s at the end and one more digit are touched. A row of 9s is the worst case: all n digits change, and a new list with one more digit is made.',
       idea: [
         'Watch the wheels of a real counter. Most of the time only the last one moves. A wheel on 9 turns on to 0 and pushes the one in front of it. Any other wheel moves up by one, and then **everything stands still**.',
         'So walk from the end. As long as there is a 9, make it a 0. At the first digit that is no 9, add 1 and stop at once. What lies in front is right already.',
@@ -314,7 +314,7 @@ function driveOn(digits) {
     { title: 'A 10 in one place', text: 'Adding 1 to the last digit is right nine times out of ten, and that is why the mistake is easy to miss. After a 9 the place has to become 0, and the next one gets the 1.', wrong: 'Adds 1 to the last digit and lets a 10 stand there', shows: { digits: [1, 9] } },
     { title: 'Handing on only once', text: 'The wheel in front can stand on 9 as well. Then it has to turn on to 0 too, and so on. This calls for a loop, not for a single `if`.', wrong: 'Hands the 1 on once and no further', shows: { digits: [1, 9, 9] } },
     { title: 'The row does not grow', text: 'After 999 comes 1000, with one digit more. Without the last line of the solution the counter falls back to 000.', wrong: 'Has no new wheel when all digits are 9', shows: { digits: [9, 9] } },
-    { title: 'Making a number of it', text: 'In JavaScript numbers are exact only up to about 16 digits. Add 1 to 9,007,199,254,740,992, and you get 9,007,199,254,740,992 again: the counter stands still. In Java and C++ the largest whole number type ends within 19 digits.' },
+    { title: 'Making a number of it', text: 'In JavaScript numbers are exact only up to about 16 digits. Add 1 to 9,007,199,254,740,992, and you get 9,007,199,254,740,992 again: the counter stands still. In Java the largest whole number type ends within 19 digits, in C++ within 20.' },
   ],
   questions: [
     { q: 'How many wheels move on average?', a: 'Hardly more than one. On the way from 0 to 1,000,000 the last wheel turns a million times, the next one a hundred thousand times, and so on: 1,111,111 turns in all. That is about 1.11 for each kilometre, however long the counter is.' },

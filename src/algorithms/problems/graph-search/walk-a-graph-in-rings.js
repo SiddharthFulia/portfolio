@@ -99,7 +99,7 @@ export default {
       ],
       right: 'If you can be at a hut on day 5 at the earliest, the last hut before it was reached on day 4, and none of its neighbours sooner. So the hut turns up exactly in round 5: not later, because of this neighbour, and not earlier, because no neighbour had an earlier day.',
       use: 'Good to check a faster way, and enough for a few hundred huts.',
-      views: { graph: { type: 'graph', label: 'below a hut: its day' }, days: { type: 'map', label: 'day: huts' } },
+      views: { graph: { type: 'graph', label: 'beside a hut: its day' }, days: { type: 'map', label: 'day: huts' } },
       *steps({ near, start }) {
         const nodes = nodesOf(near), edges = pairsOf(near), day = near.map(() => -1), days = [[start]]
         day[start] = 0
@@ -371,7 +371,7 @@ vector<vector<int>> hutsByDay(const vector<vector<int>>& near, int start) {
       ],
       right: 'The queue hands out huts in the order in which they were found. While huts of day 2 leave at the front, only huts of day 3 join at the back. So no hut of day 3 can leave before the last one of day 2, and the first hut that finds another one always has the smallest possible day.',
       use: 'The usual form of this walk. With the day of each hut you can answer at once how far any hut is from the start.',
-      views: { graph: { type: 'graph', label: 'below a hut: its day' }, waiting: { type: 'queue', label: 'queue of found huts' }, days: { type: 'map', label: 'day: huts' } },
+      views: { graph: { type: 'graph', label: 'beside a hut: its day' }, waiting: { type: 'queue', label: 'queue of found huts' }, days: { type: 'map', label: 'day: huts' } },
       *steps({ near, start }) {
         const nodes = nodesOf(near), edges = pairsOf(near), day = near.map(() => -1), waiting = [start], days = []
         day[start] = 0
@@ -577,7 +577,7 @@ function hutsByDay(near, start) {
     { q: 'What is breadth-first search?', a: 'This walk: first everything next to the start, then everything next to that, and so on. A queue makes sure of the order. The short name is BFS.' },
     { q: 'How do I know where one ring ends in the queue?', a: 'Either each point carries its own number, as in the third way here. Or you note the length of the queue at the beginning of a round: exactly so many points belong to the current ring.' },
     { q: 'Does it also work if the paths have different lengths?', a: 'No. Then a way with three short paths can be better than one with a single long path, and the first way found is not always the best. For that there is Dijkstra’s algorithm, which takes the nearest point next instead of the oldest.' },
-    { q: 'How much memory does the queue need?', a: 'As many places as the largest two rings have points. In a star that is nearly all of them, in a chain only one or two.' },
+    { q: 'How much memory does the queue need?', a: 'As many places as the largest two rings have points. In a star that is nearly all of them, in a chain only one or two. In JavaScript the third solution only moves `front` on, so its list keeps every point that was found.' },
   ],
   related: ['fewest-links-between-two-points', 'walk-a-graph-to-the-end-first', 'level-order-of-a-tree', 'is-there-a-way-between-two-points'],
 }

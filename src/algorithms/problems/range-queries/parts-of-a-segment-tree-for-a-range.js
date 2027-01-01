@@ -65,7 +65,7 @@ export default {
       const { find, view } = picture(n, first, last)
       const draw = (say, tone = {}, marks = true) => ({ say, parts: view(tone, marks) })
       yield draw('A segment tree over 8 places. For each of these 15 parts an answer is ready, such as its sum.', {}, false)
-      yield draw('The question asks for places 1 to 6. It has to be put together from such parts.')
+      yield draw('The question asks for places 1 to 6, the boxes between the two dashed lines. This range has to be put together from such parts.')
       yield draw('Places 4 to 7 are a part, but 7 was not asked for. A part must not stick out.', { bad: [find(4, 4)] })
       yield draw('3 and 4 are neighbours and both in the range. Still there is no part that holds just these two.', { bad: [find(3, 1), find(4, 1)] })
       yield draw('Six single places would cover the range. But that is more than necessary.', { now: [1, 2, 3, 4, 5, 6].map((i) => find(i, 1)) })
@@ -489,7 +489,7 @@ function partsOf(n, first, last) {
   mistakes: [
     { title: 'Inventing parts that are not stored', text: 'A stored part of length 4 begins at 0, 4, 8 and so on, never at 1. That four places lie side by side in the range does not mean that an answer for them is ready.', wrong: 'Uses parts that are long enough but begin in the wrong place', shows: { n: 8, first: 1, last: 4 } },
     { title: 'Not stopping at a part that fits', text: 'If you go on to the single places, the answer is still a cover of the range, but not the shortest. And the work grows with the length of the range instead of the number of levels.', wrong: 'Goes down to single places every time', shows: { n: 4, first: 0, last: 1 } },
-    { title: 'Taking a part that sticks out', text: 'A part has to be checked at both ends. A sum that also contains places behind the range cannot be repaired later.', wrong: 'Forgets to look at the end of the range', shows: { n: 8, first: 0, last: 4 } },
+    { title: 'Taking a part that sticks out', text: 'A part has to be checked at both ends. Otherwise the answer also contains places behind the range. From a sum you could still subtract them, but from a minimum you cannot take them out again.', wrong: 'Forgets to look at the end of the range', shows: { n: 8, first: 0, last: 4 } },
     { title: 'Listing by size instead of by place', text: 'For a sum the order would not matter. For joining texts or tables it does, and the task asks for left to right.', wrong: 'Lists the larger parts first', shows: { n: 8, first: 1, last: 3 } },
   ],
   questions: [

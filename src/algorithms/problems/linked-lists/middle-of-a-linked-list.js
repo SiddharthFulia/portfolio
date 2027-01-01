@@ -139,10 +139,10 @@ ListNode* middleOf(ListNode* head) {
       cost: 'The fast walker makes n steps, the slow one n / 2. That is as many as with counting, but in a single walk.',
       idea: [
         'Let two walkers begin at the first node. In every round the slow one takes one step and the fast one two.',
-        'As soon as the fast one cannot take two more steps, stop. The slow one has come half as far, so it stands in the middle.',
+        'As soon as the fast one is on the last node or past it, stop. The slow one has come half as far, so it stands in the middle.',
       ],
       right: 'After k rounds the slow one is k nodes from the front and the fast one 2k. With an odd number of nodes the fast one ends on the last node, number 2k + 1, and k nodes lie on each side of the slow one. With an even number it ends just beyond the last node. Then the list has 2k nodes, and the slow one has k behind its back: it stands at the first node of the second half.',
-      use: 'When the list can be read only once, and as the first step of sorting a linked list or of comparing its two halves.',
+      use: 'When the list is still arriving: the middle is known as soon as the end is. The nodes have to stay in memory, because the slow walker reads the first half again. Also as the first step of sorting a linked list or of comparing its two halves.',
       views: { list: { type: 'list', label: 'the list' } },
       *steps({ head: cells }) {
         const n = cells.length, next = chain(n)
@@ -247,7 +247,7 @@ function middleOf(head) {
     { title: 'Taking two steps where only one is left', text: 'With an odd number of nodes the fast walker ends on the last one. It exists, but it has no node behind it, and `fast.next.next` fails. Check both.', wrong: 'Checks only the fast node and not the one behind it', shows: { head: [4] } },
   ],
   questions: [
-    { q: 'Is one walk faster than counting first?', a: 'Hardly. Counting makes n steps and then n / 2, the two walkers together make the same number. The gain is that you see each node only in one pass, which matters when the list arrives bit by bit.' },
+    { q: 'Is one walk faster than counting first?', a: 'Hardly. Counting makes n steps and then n / 2, the two walkers together make the same number. The gain is that the slow one stands in the middle as soon as the end is found, which matters when the list arrives bit by bit.' },
     { q: 'How do I get the node before the middle?', a: 'Let a third name trail behind the slow walker by one node. You need it when you want to take the middle node out or cut the list in front of it.' },
     { q: 'Can I find the node after a third of the list too?', a: 'Yes, with a fast walker that takes three steps per round. When it reaches the end, the slow one has done a third of the way.' },
     { q: 'Why does a linked list not know its length?', a: 'A node knows only its value and the next node. Some libraries keep the length beside the first node and correct it with every change. Then the middle is found by walking half the way.' },

@@ -243,7 +243,7 @@ class NumberMap {
         'The code counts the pairs in `size`. When there are more of them than buckets, double the number of buckets. Many remainders are different then: with 8 buckets and not 4, the 7 goes from bucket 3 to bucket 7, while the 3 stays where it is. So the bucket of every pair is worked out anew.',
       ],
       right: 'The same key always gives the same remainder, so a pair is looked for exactly where it was put. The only moment when the remainders change is the doubling, and there every pair moves to the bucket that belongs to it now.',
-      use: 'Always. The maps of all four languages here work with buckets too, or with a close relative of them.',
+      use: 'Always. The hash maps of all four languages here work with buckets too, or with a close relative of them. In C++ that is `unordered_map`, while `map` is a search tree.',
       views: { buckets: { type: 'grid', label: 'buckets by number, pairs as key:value' } },
       *steps({ calls }) {
         let buckets = [[], [], [], []], size = 0, first = true, told = false
@@ -574,8 +574,8 @@ class NumberMap {
     { q: 'Doubling moves all pairs. Why is that not slow?', a: 'Because it gets rarer each time. After a doubling at 1,000 pairs, 1,000 new ones have to come before the next. Added up over all doublings, that is about two moves for each pair at most. A single `put` can still take long.' },
     { q: 'Why double, and not add ten buckets each time?', a: 'With ten more each time, all pairs would move again after every ten new ones. For 100,000 pairs that adds up to 500 million moves.' },
     { q: 'What if a key can be negative?', a: 'Look up what the remainder does in your language. -3 divided by 4 leaves 1 in Python, but -3 in JavaScript, Java and C++, and there is no bucket with that number. There you add the number of buckets if the remainder is below 0.' },
-    { q: 'How does a text become a key?', a: 'Its letters are turned into one large number, for example by multiplying by 31 and adding the code of the next letter, over and over. That number is called a hash, and the map got its name from it.' },
-    { q: 'Do there have to be lists in the buckets?', a: 'No. The other way is one pair for each place, and if a place is taken, the next free one is used. It is called open addressing. It saves memory, but `remove` has to leave a mark, or later searches stop too early.' },
+    { q: 'How does a text become a key?', a: 'Its letters are turned into one number, for example like this: begin with 0, and for each letter multiply by 31, add the code of the letter and take the remainder by the number of buckets. That number is called a hash, and it only names the bucket. “Aa” and “BB” get the same one, so the pair keeps the text itself, and the search compares texts.' },
+    { q: 'Do there have to be lists in the buckets?', a: 'No. The other way is one pair for each place, and if a place is taken, the next free one is used. It is called open addressing. It saves memory, but `remove` has to leave a mark, or later searches stop too early. And double before the last free place is gone, or a search may never end. A place with a mark does not count as free.' },
     { q: 'What if all keys end up in the same bucket?', a: 'Then the map is one long list again and as slow as the first way. It can happen by bad luck, or because somebody picks the keys on purpose. That is why many languages mix the bits of a key first, and some add a secret number.' },
   ],
   related: ['pair-with-given-sum', 'store-that-forgets-what-was-used-longest-ago', 'stack-that-knows-its-minimum'],
