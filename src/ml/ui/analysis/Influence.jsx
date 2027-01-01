@@ -41,12 +41,16 @@ export default function Influence({ f, run }) {
   const title = f.columns.length > 1 ? 'What it looks at' : 'What it makes of the column'
   if (w.state === 'failed') return <Chapter title={title} say="The model could not be asked again, so this part stays empty." aside={<Button className="mla-start !min-h-[44px]" onClick={w.start}>Try again</Button>} />
   const many = f.columns.length > 1, photo = photoOf(f, G)
-  if (photo && m) return <Chapter title="Where it looks" say={S.pixels(m, photo)} note="The stronger a place is lit, the more right answers are lost when it is shuffled."><Heat m={m} size={photo} /></Chapter>
+  const asking = !m && (w.state === 'working' ? <Working of={w} onStop={w.stop}>{w.now?.of ? `Asking the model, ${w.now.done} of ${w.now.of}` : 'Asking the model'}</Working> : w.state === 'idle' && <Button className="mla-start !min-h-[44px]" onClick={w.start}>Work it out</Button>)
+  if (photo) return (
+    <Chapter title="Where it looks" say={m ? S.pixels(m, photo) : 'One place of the picture after the other is shuffled, so that it says nothing any more. What the model loses shows how much it leans on it.'} note="The stronger a place is lit, the more right answers are lost when it is shuffled.">
+      {asking}<Heat list={list} size={photo} words={m ? S.pixels(m, photo) : 'The picture is being worked out.'} />
+    </Chapter>
+  )
   return (
     <Chapter wide={many} title={title} say={m && f.columns.length > 1 ? S.importance(m, f, kind, twins) : m ? 'The model has one column to go by. This is what it makes of it.' : 'One column after the other is shuffled, so that it says nothing any more. What the model loses shows how much it leans on it.'}
       note={m && f.columns.length > 1 ? `Each bar is what the model loses with that column shuffled, ${f.k ? 'in points of accuracy' : 'as a greater mean error'}. Press a column to see what it does.${G.columns ? ` The ${COLUMNS} columns that go most with its answers, out of ${num(G.d)}.` : ''}` : null}>
-      {!m && w.state === 'working' && <Working of={w} onStop={w.stop}>{w.now?.of ? `Asking the model, ${w.now.done} of ${w.now.of}` : 'Asking the model'}</Working>}
-      {!m && w.state === 'idle' && <Button className="mla-start !min-h-[44px]" onClick={w.start}>Work it out</Button>}
+      {asking}
       {list.length > 0 && <div className={many ? 'mla-halves' : undefined}>
       {many && <div>
         <WithNumbers name="what the model looks at" table={() => ({ head: ['Column', 'Loses', 'More or less'], rows: list.map((c) => [f.columns[c.j], unit(c.mean), unit(c.sd)]) })}>
@@ -68,9 +72,9 @@ export default function Influence({ f, run }) {
 }
 
 /** What each place of a picture is worth to the model. */
-function Heat({ m, size: [h, w] }) {
-  const top = Math.max(...m.columns.map((c) => c.mean), 1e-12)
-  return <svg className="mla-heat" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={S.pixels(m, [h, w])}>{m.columns.map((c) => <rect key={c.j} x={(c.j % w) + 0.04} y={Math.floor(c.j / w) + 0.04} width={0.92} height={0.92} rx={0.12} style={{ fill: `color-mix(in oklab, rgb(var(--accent-c)) ${Math.round(Math.max(0, c.mean / top) ** 0.8 * 100)}%, var(--mla-none))` }}><title>{`Row ${Math.floor(c.j / w) + 1}, column ${(c.j % w) + 1}: ${S.points(Math.max(0, c.mean))}`}</title></rect>)}</svg>
+function Heat({ list, size: [h, w], words }) {
+  const top = Math.max(...list.map((c) => c.mean), 1e-12), of = new Map(list.map((c) => [c.j, c.mean]))
+  return <svg className="mla-heat" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={words}>{Array.from({ length: h * w }, (_, j) => <rect key={j} x={(j % w) + 0.04} y={Math.floor(j / w) + 0.04} width={0.92} height={0.92} rx={0.12} style={{ fill: `color-mix(in oklab, rgb(var(--accent-c)) ${Math.round(Math.max(0, (of.get(j) ?? 0) / top) ** 0.8 * 100)}%, var(--mla-none))` }}>{of.has(j) && <title>{`Row ${Math.floor(j / w) + 1}, column ${(j % w) + 1}: ${S.points(Math.max(0, of.get(j)))}`}</title>}</rect>)}</svg>
 }
 
 /** One column is moved for all rows while everything else stays: what the model answers on the whole. */
