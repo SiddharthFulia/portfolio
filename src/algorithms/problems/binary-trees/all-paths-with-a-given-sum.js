@@ -84,6 +84,7 @@ export default {
     { name: 'Chapters with a single choice', in: { root: [1, null, 2, 3, null, null, 4], pages: 10 } },
     { name: 'A fit on the far right only', in: { root: [2, 8, 3, 9, 1, 7, 5], pages: 10 } },
     { name: '500 chapters with 1,000 pages', in: { root: [1000, ...Array.from({ length: 997 }, (_, i) => (i % 2 ? null : 1000))], pages: 500000 } },
+    { name: 'A book with one page', in: { root: [1], pages: 1 } },
   ],
   large: [500, 5000],
   random(r, n = r.int(0, 11)) {

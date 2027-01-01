@@ -59,6 +59,7 @@ export default {
     { name: 'All with the same number', in: { root: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7] } },
     { name: '10 full rows', in: { root: numbers(1023) } },
     { name: '10 full rows and one member', in: { root: numbers(1024) } },
+    { name: 'The largest number, three members', in: { root: [1000000, 999999, 1] } },
   ],
   large: [1000, 100000],
   random: (r, n = r.int(1, 15)) => ({ root: Array.from({ length: n }, () => r.int(1, 99)) }),

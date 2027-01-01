@@ -74,6 +74,8 @@ export default {
     { name: 'Two long arms below the right child', in: { root: [1, null, 2, 3, 4, 5, null, null, 6, 7, null, null, 8] } },
     { name: 'Several longest ways', in: { root: [1, 2, 3, 4, 5, 6, 7] } },
     { name: '500 levels', in: { root: deep(500) } },
+    { name: 'Smallest and largest number', in: { root: [-1000, 1000, 7] } },
+    { name: 'The bend lies below the left child', in: { root: [5, 9, null, 2, 6, 4, null, null, 1] } },
   ],
   large: [1000, 20000],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, 99) }),

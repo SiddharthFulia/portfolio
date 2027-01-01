@@ -85,6 +85,7 @@ export default {
     { name: 'A nest without a fork', in: { root: [1, null, 1000000, null, 3, null, 4, null, 5], start: 3, k: 2 } },
     { name: '500 levels, 499 tunnels up', in: { root: [1, ...Array.from({ length: 997 }, (_, i) => (i % 2 ? null : i / 2 + 2))], start: 500, k: 499 } },
     { name: 'More tunnels than there are', in: { root: [1, 2, 3], start: 2, k: 1000 } },
+    { name: 'No tunnel at all, the largest number', in: { root: [1000000, 1], start: 1000000, k: 0 } },
   ],
   large: [1000, 50000],
   random(r, n = r.int(1, 11)) {

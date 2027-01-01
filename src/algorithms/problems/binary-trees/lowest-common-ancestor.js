@@ -79,6 +79,7 @@ export default {
     { name: 'The same node twice, deep down', in: { root: [3, 1, 2, null, null, 5, 6], a: 5, b: 5 } },
     { name: '500 levels', in: { root: deep(500), a: 499, b: 250 } },
     { name: 'Values as in a search tree', in: { root: [50, 30, 70, 20, 40, 60, 80], a: 20, b: 40 } },
+    { name: 'Twice the same number, 0', in: { root: [4, 0, 7], a: 0, b: 0 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(1, 10)) {

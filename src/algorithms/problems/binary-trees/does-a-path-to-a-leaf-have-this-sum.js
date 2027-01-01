@@ -85,6 +85,7 @@ export default {
     { name: 'More than wanted on the way', in: { root: [1, 20, 30, -9, -8, -25, 4], target: 6 } },
     { name: 'One passage with 500 levels', in: { root: line(500, 1000), target: 500000 } },
     { name: '80 levels with tolls only', in: { root: line(80, -1000), target: -80000 } },
+    { name: '500 levels down to -500,000', in: { root: Array.from({ length: 999 }, (_, i) => (i % 2 ? null : -1000)), target: -500000 } },
   ],
   large: [1000, 20000],
   random(r, n = r.int(0, 11)) {

@@ -62,6 +62,7 @@ export default {
     { name: 'A line of four', in: { root: [1, 2, null, 3, null, 4] } },
     { name: 'Two lines of three', in: { root: [1, 2, 3, 4, null, null, 5, 6, null, null, 7] } },
     { name: '500 levels', in: { root: chain(500) } },
+    { name: 'Smallest and largest number', in: { root: [0, -1000, 1000, null, null, null, 5] } },
   ],
   large: [1000, 100000],
   random: (r, n = r.int(0, 11)) => ({ root: n > 11 || r.chance(0.6) ? r.tree(n, 0, 99) : Array.from({ length: n }, () => r.int(0, 99)) }),
