@@ -7,4 +7,5 @@ export default [
   { id: 'path-sums', title: 'Path sums', about: 'Add up the values along a way through the tree.', problems: ['does-a-path-to-a-leaf-have-this-sum', 'all-paths-with-a-given-sum', 'count-downward-paths-with-given-sum', 'best-path-in-a-tree'] },
   { id: 'ancestors-and-distances', title: 'Ancestors and distances', about: 'How two nodes lie to each other: where their ways meet, and how far it is.', problems: ['lowest-common-ancestor', 'longest-way-between-two-nodes', 'nodes-at-distance-k'] },
   { id: 'flatten-and-rebuild', title: 'Flatten, save and rebuild', about: 'Turn a tree into a list or a text, and build it again from one.', problems: ['flatten-a-tree-into-a-line', 'rebuild-a-tree-from-two-walks', 'write-a-tree-as-text-and-back'] },
+  { id: 'shapes-of-trees', title: 'Shapes of trees', about: 'Count them, number them, build one that fits.', problems: [] },
 ]

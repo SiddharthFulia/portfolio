@@ -6,4 +6,5 @@ export default [
   { id: 'side-by-side', title: 'Two lists side by side', about: 'One pointer in each list or word: compare, then move the one that is behind.', problems: ['is-it-a-subsequence', 'merge-two-sorted-lists-in-place', 'common-values-of-three-sorted-lists', 'compare-texts-with-delete-keys', 'smallest-difference-between-two-lists', 'common-time-of-two-calendars', 'many-words-hidden-in-one-text'] },
   { id: 'two-three-four-sum', title: 'Two, three and four sum', about: 'In a sorted list, close in from both ends to reach a sum.', problems: ['pair-sum-in-a-sorted-list', 'count-pairs-below-a-limit', 'three-numbers-with-sum-zero', 'three-numbers-closest-to-a-target', 'four-numbers-with-given-sum', 'count-possible-triangles'] },
   { id: 'container-and-rain-water', title: 'Container and rain water', about: 'Come in from both sides, always on the side with the lower wall.', problems: ['two-walls-that-hold-the-most-water', 'rain-that-stays-between-the-bars'] },
+  { id: 'two-walkers', title: 'Two walkers who must agree', about: 'Two pointers in two places, and a rule that ties them together.', problems: [] },
 ]

@@ -8,4 +8,5 @@ export default [
   { id: 'edit-distance', title: 'Edit distance', about: 'As few changes as possible until two texts are the same.', problems: ['fewest-deletions-until-equal', 'what-changed-between-two-texts', 'fewest-edits-between-two-words'] },
   { id: 'pattern-matching', title: 'Pattern matching', about: 'Does a text fit a pattern, or does one word lie inside another with gaps?', problems: ['are-two-words-woven-into-a-third', 'how-often-is-a-word-hidden', 'match-with-star-and-question-mark', 'match-with-repeated-letters'] },
   { id: 'matrix-chain-and-egg-drop', title: 'Matrix chain and egg drop', about: 'Try every place to split the problem, and solve both sides first.', problems: ['cheapest-order-to-multiply-tables', 'from-which-floor-does-it-break'] },
+  { id: 'two-at-once', title: 'Two walkers at once', about: 'Both move in the same step, and the table knows where both are.', problems: [] },
 ]

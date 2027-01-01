@@ -7,4 +7,5 @@ export default [
   { id: 'validate-and-repair', title: 'Validate and repair', about: 'Does the order of a search tree hold, and if not, where is it broken?', problems: ['is-it-a-search-tree', 'can-this-be-a-root-first-walk', 'two-values-in-the-wrong-place', 'largest-search-tree-inside-a-tree'] },
   { id: 'balanced-trees', title: 'Balanced trees', about: 'Keep both sides about equally deep, so that every search stays short.', problems: ['balance-number-of-every-node', 'turn-a-tree-at-a-node', 'insert-into-a-balanced-tree'] },
   { id: 'tries', title: 'Tries (prefix trees)', about: 'Words and numbers as a tree of letters: each beginning is stored only once.', problems: ['count-words-with-a-given-beginning', 'is-any-number-the-start-of-another', 'word-store-as-a-tree-of-letters', 'replace-words-by-their-stem', 'suggest-words-while-typing', 'search-words-with-unknown-letters', 'find-a-word-with-one-letter-changed', 'words-made-of-shorter-words', 'k-th-number-in-dictionary-order'] },
+  { id: 'trees-that-split-and-join', title: 'Trees that split and join', about: 'Cut a tree in two, change a part, and put everything back together.', problems: [] },
 ]

@@ -7,4 +7,5 @@ export default [
   { id: 'lcp-array', title: 'LCP array and substrings', about: 'Repeated, shared and different pieces, read off the sorted endings of a text.', problems: ['common-beginnings-of-sorted-endings', 'shortest-text-that-does-not-occur', 'how-many-different-pieces', 'longest-piece-that-occurs-twice', 'longest-piece-that-all-texts-share'] },
   { id: 'rotations', title: 'Rotations and BWT', about: 'Write a text in a ring, sort all its turns, and get the text back from their last letters.', problems: ['first-turn-in-the-dictionary', 'last-letters-of-the-sorted-turns', 'text-from-the-last-letters-of-its-turns'] },
   { id: 'fuzzy-and-compression', title: 'Fuzzy search, compression', about: 'Find a word although some letters are wrong, or write a text with fewer signs.', problems: ['shorten-a-text-with-a-growing-word-list', 'find-a-word-with-up-to-k-wrong-letters'] },
+  { id: 'first-tools', title: 'First tools', about: 'Small steps that the large text methods are made of.', problems: [] },
 ]

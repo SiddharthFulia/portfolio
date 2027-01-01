@@ -6,4 +6,6 @@ export default [
   { id: 'paths-between-nodes', title: 'Paths between two nodes', about: 'Deal with the only way between two nodes without walking it each time.', problems: ['distance-between-many-pairs', 'largest-line-between-two-nodes', 'add-along-many-ways', 'ways-whose-ends-are-the-largest'] },
   { id: 'distances-and-centroids', title: 'Distances and centroids', about: 'How far the nodes lie apart, and where the middle of the tree is.', problems: ['longest-way-in-a-tree-with-lengths', 'balance-point-of-a-tree', 'sum-of-distances-to-all-nodes', 'count-pairs-at-distance-k', 'height-for-every-root', 'longest-way-while-the-tree-grows'] },
   { id: 'parent-lists-and-codes', title: 'Parent lists and codes', about: 'A whole tree in one list of numbers: is it valid, and how is it written?', problems: ['do-these-parents-form-a-tree', 'tree-as-a-short-code', 'is-it-the-same-tree-redrawn'] },
+  { id: 'changing-trees', title: 'Trees that change', about: 'Values change or parts are cut, and the answer follows without a new walk.', problems: [] },
+  { id: 'ways-and-weights', title: 'Ways with a wish', about: 'The best or the counted way under a rule.', problems: [] },
 ]

@@ -7,4 +7,5 @@ export default [
   { id: 'variations-of-lis', title: 'Variations of LIS', about: 'The longest selection by another rule: fixed step, zigzag, nested, no crossing.', problems: ['longest-selection-with-fixed-step', 'longest-selection-in-zigzag', 'longest-up-and-down-selection', 'longest-chain-of-divisors', 'most-bridges-without-crossing', 'longest-row-of-nested-cards'] },
   { id: 'buy-and-sell-stock', title: 'Buy and sell stock', about: 'One price for each day: when to buy and when to sell for the largest gain.', problems: ['buy-and-sell-with-a-pause', 'at-most-k-trades'] },
   { id: 'jobs-and-tickets', title: 'Jobs and tickets', about: 'Plan along the calendar: which jobs to accept, which tickets to buy.', problems: ['cheapest-tickets-for-travel-days', 'best-paid-jobs-without-overlap'] },
+  { id: 'first-tables', title: 'First tables', about: 'Each answer comes from one or two answers before it.', problems: [] },
 ]

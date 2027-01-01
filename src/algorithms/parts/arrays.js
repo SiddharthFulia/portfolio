@@ -5,4 +5,5 @@ export default [
   { id: 'best-subarray', title: 'Best subarray', about: 'The run of neighbours with the largest sum or product.', problems: ['largest-sum-of-a-stretch', 'largest-sum-in-a-ring', 'largest-product-of-a-stretch', 'largest-stretch-with-one-left-out'] },
   { id: 'missing-and-repeated', title: 'Missing and repeated', about: 'Which number is not there, and which one is there twice.', problems: ['missing-number-from-zero-to-n', 'all-missing-numbers', 'find-the-repeated-number', 'smallest-missing-positive-number'] },
   { id: 'rearrange-in-place', title: 'Rearrange in place', about: 'Move the values within the list, without a second one.', problems: ['rotate-a-list-by-k', 'next-larger-arrangement'] },
+  { id: 'all-stretches', title: 'All stretches at once', about: 'Count or add up something over every stretch without looking at each.', problems: [] },
 ]

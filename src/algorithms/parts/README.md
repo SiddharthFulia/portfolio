@@ -13,7 +13,7 @@ export default [
 - `problems`: file names without `.js`, the easiest first. Every problem of the topic stands in exactly one part.
 - A problem can name its part itself, in its own file: `parts: { arrays: 'prefix-sums' }`. New ones do, so that many people can write for one topic without changing the same file. It then stands behind those of its level that are named here.
 - A problem that belongs to more topics (`sections: ['hashing']` in its file) may have a part there too: `parts: { arrays: 'prefix-sums', hashing: 'two-sum' }`. Without one it stands at the end, under “From other topics”.
-- A part has 2 to 20 problems, a topic 2 to 12 parts. The part to begin with comes first.
+- A part has 2 to 20 problems, a topic 2 to 12 parts. The part to begin with comes first. An empty part waits for problems that are still being written, and no page shows it.
 - The `id` is in addresses (`?part=prefix-sums`), so it stays when a title changes.
 
 A problem that no part names is shown under "More", and `npm run check:site` stops. Check one topic with `node scripts/check-parts.mjs arrays`.

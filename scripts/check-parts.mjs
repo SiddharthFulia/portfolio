@@ -23,7 +23,8 @@ for (const id of wanted.length ? ids.filter((x) => wanted.includes(x)) : ids) {
     if (!part.title || part.title.length > 26) bad(`${at}: the title has ${part.title?.length ?? 0} characters, 1 to 26 are allowed`)
     if (!part.about || part.about.length > 90) bad(`${at}: the sentence has ${part.about?.length ?? 0} characters, 1 to 90 are allowed`)
     const joined = files.filter((f) => f.parts?.[id] === part.id).map((f) => f.slug), all = [...part.problems, ...joined], own = all.filter((s) => here.includes(s)).length
-    if (own < 2 || all.length > 20) bad(`${at}: ${own} problems of its own and ${all.length - own} of other topics, 2 to 20 in all are allowed`)
+    // An empty one waits for questions that are being written, and nobody sees it.
+    if (all.length && (own < 2 || all.length > 20)) bad(`${at}: ${own} problems of its own and ${all.length - own} of other topics, 2 to 20 in all are allowed`)
     const mixed = part.problems.find((s, i) => i && levelOf.get(s) < levelOf.get(part.problems[i - 1]))
     if (mixed) bad(`${at}: "${mixed}" stands behind a harder one. The easy ones come first`)
     for (const slug of all) {
