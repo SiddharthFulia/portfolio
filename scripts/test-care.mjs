@@ -127,7 +127,7 @@ test('a job that has not said yet what it is about has a true name all the same'
 test('a process between two starts is on its way, not stopped and no error, until PM2 has given up', () => { assert.equal(R.statusOf('waiting restart'), 'Starting again'); for (const s of ['waiting restart', 'launching']) assert.equal(R.wellOf(s), 'now'); assert.equal(R.wellOf('online'), true); for (const s of ['errored', 'stopped', undefined]) assert.equal(R.wellOf(s), false) })
 test('little room is said from 2 GB downwards, and never as a number that makes no sense', () => {
   const GB = 1024 ** 3, says = (freeBytes) => R.fullSays({ freeBytes, sizeBytes: 97 * GB })
-  assert.equal(says(1.8 * GB), 'Only 1.8 GB are free. Clean something before it is full: a full disk takes the site down.')
+  assert.equal(says(1.8 * GB), 'Only 1.8 GB are free. Clean something before it is full: on a full disk a restart may not come back.')
   assert.equal(says(2 * GB), null); assert.equal(R.fullSays(null), null); assert.equal(R.fullSays(undefined), null); assert.equal(R.fullSays({ freeBytes: null }), null)
   assert.match(says(884 * 1024), /^Less than 1 MB is free\./); assert.match(says(0), /^The disk is full\./); assert.match(says(1024 ** 2), /^Only 1 MB is free\./)
 })

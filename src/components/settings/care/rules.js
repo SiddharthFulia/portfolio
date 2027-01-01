@@ -77,8 +77,8 @@ export function upFor(since, now = Date.now()) {
 export function fullSays(disk) {
   const left = disk?.freeBytes
   if (left == null || left >= 2 * GB) return null
-  const end = 'Clean something before it is full: a full disk takes the site down.'
-  return left <= 0 ? 'The disk is full. Clean something: a full disk takes the site down.' : left < MB ? `Less than 1 MB is free. ${end}` : `Only ${size(left)} ${/^1 /.test(size(left)) ? 'is' : 'are'} free. ${end}`
+  const end = 'Clean something before it is full: on a full disk a restart may not come back.'
+  return left <= 0 ? 'The disk is full. Clean something: on a full disk a restart may not come back.' : left < MB ? `Less than 1 MB is free. ${end}` : `Only ${size(left)} ${/^1 /.test(size(left)) ? 'is' : 'are'} free. ${end}`
 }
 
 /* ── What can be cleaned ── */
