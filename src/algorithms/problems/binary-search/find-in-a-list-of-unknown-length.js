@@ -67,6 +67,7 @@ export default {
     { name: 'The last binder', in: { binders: [2, 3, 5, 8, 13, 21], wanted: 21 } },
     { name: 'A gap where it should be', in: { binders: [10, 20, 30, 40, 50, 60, 70, 80, 90], wanted: 65 } },
     { name: 'Smallest and largest number', in: { binders: [0, 1000000000], wanted: 1000000000 } },
+    { name: 'Number 0 stands at the front', in: { binders: [0, 3, 8], wanted: 0 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 24)) {

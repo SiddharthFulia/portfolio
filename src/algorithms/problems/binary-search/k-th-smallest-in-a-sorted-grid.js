@@ -72,6 +72,7 @@ export default {
     { name: 'Large gaps between the heights', in: { heights: [[0, 100], [300, 900]], k: 2 } },
     { name: 'Equal heights around the answer', in: { heights: [[1, 3, 3], [3, 3, 6], [3, 7, 8]], k: 7 } },
     { name: 'Lowest and highest value', in: { heights: [[0, 1000000], [1000000, 1000000]], k: 2 } },
+    { name: 'The very last square', in: { heights: Array.from({ length: 300 }, (_, r) => Array.from({ length: 300 }, (_, c) => r * 300 + c)), k: 90000 } },
   ],
   large: [300],
   random(r, n) {

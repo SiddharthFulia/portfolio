@@ -66,6 +66,7 @@ export default {
     { name: 'Second list empty, even count', in: { a: [3, 8, 9, 20], b: [] } },
     { name: 'Mean below zero', in: { a: [-9, -4], b: [-7, -2] } },
     { name: 'Smallest and largest values', in: { a: [-1000000, 1000000], b: [999999] } },
+    { name: 'One list lies around the other', in: { a: [-3], b: [-1000000, 1000000] } },
   ],
   large: [1000, 100000],
   random(r, n) {

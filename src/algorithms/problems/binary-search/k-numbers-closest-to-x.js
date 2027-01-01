@@ -70,6 +70,7 @@ export default {
     { name: 'A tie at both ends of the window', in: { rents: [2, 4, 6, 8, 10], k: 2, wish: 6 } },
     { name: 'All on one side of the wish', in: { rents: [1, 11, 12, 13, 14, 15], k: 4, wish: 9 } },
     { name: 'Lowest and highest rent', in: { rents: [0, 5, 1000000], k: 2, wish: 4 } },
+    { name: 'The wish is 0', in: { rents: [2, 5, 9], k: 2, wish: 0 } },
   ],
   large: [1000, 100000],
   random(r, n) {

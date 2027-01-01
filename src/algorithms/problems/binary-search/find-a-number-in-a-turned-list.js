@@ -64,6 +64,7 @@ export default {
     { name: 'Not turned at all', in: { nums: [3, 6, 8, 15, 22], target: 6 } },
     { name: 'Larger than all', in: { nums: [12, 18, 2, 7], target: 40 } },
     { name: 'Smallest and largest values', in: { nums: [0, 1000000, -1000000, -5], target: 1000000 } },
+    { name: 'The smallest number behind the drop', in: { nums: [7, 9, -1000000, 3], target: -1000000 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 10)) {

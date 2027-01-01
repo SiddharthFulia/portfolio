@@ -60,6 +60,7 @@ export default {
     { name: 'Smaller than all', in: { nums: [4, 7, 9], target: 1 } },
     { name: 'Larger than all', in: { nums: [4, 7, 9, 10], target: 12 } },
     { name: 'Smallest and largest values', in: { nums: [-1000000, 0, 1000000], target: 1000000 } },
+    { name: 'Smaller than all, the smallest number', in: { nums: [-999999, 0, 5], target: -1000000 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 11)) {

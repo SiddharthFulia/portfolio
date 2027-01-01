@@ -60,6 +60,7 @@ export default {
     { name: 'Questions from large to small', in: { times: [5, 12, 7, 12, 3], asked: [13, 12, 7, 3, 1] } },
     { name: 'Between two equal groups', in: { times: [2, 8, 2, 8, 2, 8], asked: [5, 8, 2] } },
     { name: 'Smallest and largest time', in: { times: [1000000, 0, 500], asked: [0, 1000000] } },
+    { name: 'A single question', in: { times: [5, 3, 8], asked: [8] } },
   ],
   large: [1000, 50000],
   random(r, n) {

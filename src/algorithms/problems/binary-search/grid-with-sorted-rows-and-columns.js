@@ -68,6 +68,8 @@ export default {
     { name: 'Dearer than everything', in: { prices: [[3, 5], [4, 8]], voucher: 40 } },
     { name: 'Many equal prices', in: { prices: [[2, 2, 2], [2, 2, 7], [2, 7, 7]], voucher: 7 } },
     { name: 'Lowest and highest price', in: { prices: [[0, 999999], [1, 1000000]], voucher: 1000000 } },
+    { name: 'A price of 0', in: { prices: [[0, 2], [1, 3]], voucher: 0 } },
+    { name: 'At the start of the second row', in: { prices: [[1, 3, 9], [4, 6, 10], [5, 8, 12]], voucher: 4 } },
   ],
   large: [300],
   random(r, n) {

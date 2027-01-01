@@ -59,6 +59,7 @@ export default {
     { name: 'Between two groups', in: { nums: [20, 20, 40, 40, 40, 40, 40], target: 30 } },
     { name: 'In front of the last one', in: { nums: [15, 25, 35, 45, 55, 65, 75], target: 70 } },
     { name: 'The largest height', in: { nums: [0, 999999, 1000000], target: 1000000 } },
+    { name: 'Height 0', in: { nums: [5, 9], target: 0 } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(0, 10)) {
