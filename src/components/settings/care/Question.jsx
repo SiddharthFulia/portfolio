@@ -5,16 +5,18 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Input, Modal } from 'antd'
 import { Button } from '../../ui'
 import { trouble } from './rules'
-import { begin, hasKey } from './store'
+import { begin as beginJob, hasKey } from './store'
 import './care.css'
 
 const SHOWN = 12 // things with a line of their own; a trash can hold hundreds
 
-function Inside({ order, onClose }) {
+function Inside({ order, begin, onMode, onClose }) {
   const [locked, setLocked] = useState(() => !hasKey()), [password, setPassword] = useState(''), [word, setWord] = useState('')
-  const [busy, setBusy] = useState(false), [wrong, setWrong] = useState(null)
+  const [busy, setBusy] = useState(false), [wrong, setWrong] = useState(order.wrong ?? null)
   const id = useId(), first = useRef(null), secret = useRef(null), on = useRef(true)
-  const { list = [], after, ok, look } = order
+  const { list = [], none, modes, after, ok, look } = order
+  // What is at work comes and goes while the question is open. Its list keeps its height, so no button moves under a hand.
+  const steady = (el) => { if (el && modes && !el.style.height) el.style.height = `${Math.max(el.offsetHeight, 92)}px` }
   useEffect(() => { on.current = true; first.current?.focus(); return () => { on.current = false } }, [])
   const spelled = !order.word || word.trim().toLowerCase() === order.word, ready = spelled && (!locked || password)
 
@@ -25,29 +27,41 @@ function Inside({ order, onClose }) {
     try { await begin(order, locked ? password : undefined); onClose(true, !on.current) } catch (why) {
       if (!on.current) return
       setBusy(false); setWrong(why)
+      why.later?.then((begun) => { if (begun && on.current) onClose(true) })
       if (why.code === 'WRONG_PASSWORD' || why.code === 'CARE_KEY' || why.code === 'TRIES') { setPassword(''); setLocked(true); setTimeout(() => secret.current?.focus()) } else setLocked(!hasKey())
     }
   }
   return (
     <form onSubmit={go} className="cr-ask">
-      {list.length > 0 && (
-        <ul className="cr-ask-list" data-lenis-prevent tabIndex={list.length > 4 ? 0 : undefined} aria-label={list.length > 4 ? 'What this is about' : undefined}>
-          {list.slice(0, SHOWN).map((i) => <li key={i.key}><span><b>{i.name}</b>{i.note && <span>{i.note}</span>}</span>{i.value && <span>{i.value}</span>}</li>)}
+      {modes && (
+        <fieldset className="cr-modes">
+          <legend className="sr-only">How</legend>
+          {modes.map(([value, name, text]) => <label key={value}><input type="radio" name={`${id}m`} value={value} checked={order.mode === value} disabled={busy} onChange={() => { setWrong(null); onMode(value) }} /><b>{name}</b><span>{text}</span></label>)}
+        </fieldset>
+      )}
+      {(list.length > 0 || none) && (
+        <ul ref={steady} className="cr-ask-list" data-live={modes ? '' : undefined} data-lenis-prevent tabIndex={list.length > 4 ? 0 : undefined} aria-label={list.length > 4 ? 'What this is about' : undefined}>
+          {list.slice(0, SHOWN).map((i) => <li key={i.key}><span><b>{i.name}</b>{i.note && <span data-bad={i.bad || undefined}>{i.note}</span>}</span>{i.value && <span>{i.value}</span>}</li>)}
+          {!list.length && <li><span>{none}</span></li>}
           {list.length > SHOWN && <li><span>{list.length - SHOWN} more</span></li>}
         </ul>
       )}
       {after && <p>{after}</p>}
-      {locked && (
-        <div className="cr-field">
-          <label htmlFor={`${id}p`}>Vault password</label>
-          <Input.Password id={`${id}p`} ref={(el) => { secret.current = el; if (locked) first.current = el }} size="large" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} aria-describedby={`${id}h`} status={wrong?.code === 'WRONG_PASSWORD' ? 'error' : ''} />
-          <p id={`${id}h`}>Asked once more before the server is changed, then not again for 15 minutes.</p>
-        </div>
-      )}
-      {order.word && (
-        <div className="cr-field">
-          <label htmlFor={`${id}w`}>Type <b>{order.word}</b> to confirm</label>
-          <Input id={`${id}w`} ref={(el) => { if (!locked) first.current = el }} size="large" autoComplete="off" autoCapitalize="none" spellCheck={false} value={word} onChange={(e) => setWord(e.target.value)} disabled={busy} />
+      {(locked || order.word) && (
+        <div className="cr-fields" data-beside={(modes && locked && order.word) ? '' : undefined}>
+          {locked && (
+            <div className="cr-field">
+              <label htmlFor={`${id}p`}>Vault password</label>
+              <Input.Password id={`${id}p`} ref={(el) => { secret.current = el; if (locked) first.current = el }} size="large" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} aria-describedby={`${id}h`} status={wrong?.code === 'WRONG_PASSWORD' ? 'error' : ''} />
+              <p id={`${id}h`}>Asked once more before the server is changed, then not again for 15 minutes.</p>
+            </div>
+          )}
+          {order.word && (
+            <div className="cr-field">
+              <label htmlFor={`${id}w`}>Type <b>{order.word}</b> to confirm</label>
+              <Input id={`${id}w`} ref={(el) => { if (!locked) first.current = el }} size="large" autoComplete="off" autoCapitalize="none" spellCheck={false} value={word} onChange={(e) => setWord(e.target.value)} disabled={busy} />
+            </div>
+          )}
         </div>
       )}
       <p role="alert" className="cr-wrong">{wrong && trouble(wrong)}</p>
@@ -59,9 +73,10 @@ function Inside({ order, onClose }) {
   )
 }
 
-/** `order` from rules.js, null: no question. onDone() comes when the job has begun and the question is gone: before
+/** `order` from rules.js, work.js or pc.js, null: no question. `begin(order, password)` carries it out. When it has
+    `modes`, one is chosen here with onMode(mode), and the next order comes with what that means. onDone() comes when the job has begun and the question is gone: before
     that, its window would take the focus back. */
-export default function Question({ order, onClose, onDone }) {
+export default function Question({ order, begin = beginJob, onMode, onClose, onDone }) {
   const last = useRef(null), begun = useRef(false)
   if (order) last.current = order
   const close = (did, gone) => { // gone: it was closed while the server was still thinking, and another question may be open by now
@@ -70,8 +85,8 @@ export default function Question({ order, onClose, onDone }) {
   }
   const closed = () => { if (begun.current) { begun.current = false; onDone?.() } }
   return (
-    <Modal open={!!order} title={last.current?.title} footer={null} centered width={520} destroyOnHidden onCancel={() => close(false)} afterClose={closed} className="cr-modal">
-      {last.current && <Inside order={last.current} onClose={close} />}
+    <Modal open={!!order} title={last.current?.title} footer={null} centered width={last.current?.modes ? 620 : 520} destroyOnHidden onCancel={() => close(false)} afterClose={closed} className="cr-modal">
+      {last.current && <Inside order={last.current} begin={begin} onMode={onMode} onClose={close} />}
     </Modal>
   )
 }

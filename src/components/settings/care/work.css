@@ -1,0 +1,88 @@
+/* Settings → Server: what is at work right now, and the PC with the graphics card.
+   Colours and names as in care.css, which the tab loads before this. */
+.wk-head { align-items: flex-start; }
+.wk-head > :first-child { flex: 1 1 15rem; min-width: 0; }
+.wk-head h3 + p { margin-top: 3px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
+.wk-do { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.wk-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 8px 14px; min-height: 64px; padding: 12px 0; border-top: 1px solid var(--line); }
+.wk-ring { width: 22px; height: 22px; rotate: -90deg; --tone: rgb(var(--accent-c)); }
+.wk-ring[data-tone="good"] { --tone: var(--cr-good); }
+.wk-ring[data-tone="bad"] { --tone: var(--cr-bad); }
+.wk-ring[data-tone="open"] { --tone: rgb(var(--ink-3-c)); }
+.wk-ring-bed, .wk-ring-part { fill: none; stroke-width: 2.5; }
+.wk-ring-bed { stroke: var(--line-strong, var(--line)); }
+.wk-ring-part { stroke: var(--tone); stroke-linecap: round; transition: stroke-dashoffset 0.8s var(--ease-out), stroke 0.3s; }
+.wk-ring-dot { fill: var(--tone); transition: fill 0.3s; }
+.wk-name { display: grid; gap: 2px; min-width: 0; }
+.wk-name b { font-size: 0.9375rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.wk-name span { font-size: 0.8125rem; line-height: 1.4; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
+.wk-would { grid-column: 2; display: grid; gap: 2px; font-size: 0.8125rem; line-height: 1.45; }
+.wk-would > div { display: flex; gap: 8px; }
+.wk-would dt { flex: none; width: 3.75rem; color: rgb(var(--ink-2-c)); }
+.wk-would dd[data-bad] { color: var(--cr-bad); }
+.wk-state { grid-column: 2; font-size: 0.875rem; font-weight: 500; line-height: 1.45; }
+.wk-state[data-tone="good"] { color: var(--cr-good); }
+.wk-state[data-tone="bad"] { color: var(--cr-bad); }
+.wk-state[data-tone="open"] { color: rgb(var(--ink-2-c)); }
+.wk-line { padding: 14px 0 6px; border-top: 1px solid var(--line); font-size: 0.8125rem; line-height: 1.55; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
+.wk-line b { margin-right: 8px; font-weight: 500; color: rgb(var(--ink-1-c)); }
+@media (min-width: 640px) {
+  .wk-row { grid-template-columns: 22px minmax(0, 1fr) 15rem; }
+  .wk-would, .wk-state { grid-column: 3; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wk-state { animation: cr-in 0.28s var(--ease-out); }
+  .wk-ring[data-tone="now"] .wk-ring-dot { animation: cr-beat 1.8s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .wk-ring-part, .wk-ring-dot, .pc-bar i { transition: none; } }
+
+/* Two kinds of restart, in the question */
+.cr-modes { display: grid; gap: 8px; margin: 4px 0 2px; padding: 0; border: 0; }
+@media (min-width: 560px) { .cr-modes { grid-template-columns: 1fr 1fr; } }
+/* Always half a row more than whole ones: so one sees that it goes on. */
+.cr-ask-list[data-live] { max-height: 214px; }
+@media (max-height: 750px) { .cr-ask-list[data-live] { max-height: 152px; } }
+.cr-modes label { display: grid; align-content: start; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: border-color 0.2s, background-color 0.2s; }
+.cr-modes input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: rgb(var(--accent-c)); }
+.cr-modes b { font-size: 0.9375rem; font-weight: 600; }
+.cr-modes label > span { grid-column: 2; font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.cr-modes label:has(:checked) { border-color: rgb(var(--accent-c) / 0.7); background: rgb(var(--accent-c) / 0.07); }
+.cr-modes label:has(:focus-visible) { outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
+.cr-modes input:focus-visible { outline: none; }
+.cr-ask-list span[data-bad] { color: var(--cr-bad); }
+
+/* While a restart runs, the rows above tell what becomes of everything. Its log stays low beneath them. */
+#at-work { scroll-margin-top: 92px; }
+.cr-dock[data-low] .cr-log { max-height: min(20vh, 148px); }
+
+/* ── The PC ── */
+.pc-stand { display: flex; align-items: center; gap: 8px; }
+.pc-stand i { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-3-c)); }
+.pc-stand[data-on] i { background: var(--cr-good); box-shadow: none; }
+.pc-stand b { font-weight: 500; color: rgb(var(--ink-1-c)); }
+.pc-text { max-width: 68ch; padding-bottom: 10px; font-size: 0.875rem; line-height: 1.6; color: rgb(var(--ink-2-c)); }
+.pc-once { max-width: 72ch; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: rgb(var(--accent-c) / 0.09); font-size: 0.875rem; line-height: 1.6; }
+.pc-card { display: grid; gap: 14px 28px; padding: 14px 0 18px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.pc-card dt { font-size: 0.75rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
+.pc-card dd:not(.pc-bar) { font-size: 1.0625rem; font-weight: 500; line-height: 1.5; }
+.pc-bar { height: 4px; margin-top: 6px; overflow: hidden; border-radius: 2px; background: var(--line-strong, var(--line)); }
+.pc-bar i { display: block; height: 100%; border-radius: 2px; background: rgb(var(--accent-c)); transform-origin: left; transition: transform 0.8s var(--ease-out); }
+.pc-bar[data-tone="bad"] i { background: var(--cr-bad); }
+.pc-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 24px; align-items: center; padding: 14px 0; }
+.pc-now .sv-status { white-space: normal; }
+.pc-now p + p { min-height: 1.4em; font-size: 0.8125rem; line-height: 1.4; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
+.sv-status[data-tone="good"] i { background: var(--cr-good); }
+.sv-status[data-tone="now"] i { background: rgb(var(--accent-c)); }
+.sv-status[data-tone="open"] i { background: none; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-3-c)); }
+.pc-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-do > .ant-btn { flex: 1 1 6rem; }
+/* What becomes of an order stands where the program says what it does, so its row doesn't grow. */
+.pc-row [data-say] { color: rgb(var(--ink-1-c)); }
+.pc-row [data-say="bad"] { color: var(--cr-bad); }
+.pc-log { border-top: 1px solid var(--line); padding-top: 4px; }
+.pc-log ol { max-height: 16rem; overflow: auto; padding: 4px 0 10px; font-size: 0.8125rem; line-height: 1.5; overscroll-behavior: contain; }
+.pc-log li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 12px; padding: 4px 0; color: rgb(var(--ink-2-c)); }
+.pc-log li span { overflow-wrap: anywhere; color: rgb(var(--ink-1-c)); }
+@media (min-width: 640px) { .pc-card { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .pc-row { grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) 11.5rem; } .pc-do { justify-content: flex-end; } .pc-do > .ant-btn { flex: none; } }

@@ -2,6 +2,17 @@
    Calm rows with one button each, and the job at work at the lower edge. */
 :root, [data-theme="dark"] { --cr-good: color-mix(in srgb, var(--cat-game) 52%, rgb(var(--ink-1-c))); --cr-bad: color-mix(in srgb, var(--rose) 55%, rgb(var(--ink-1-c))); }
 
+/* ── What the measurement can't see ── */
+.cr-hidden { border-top: 1px solid var(--line); font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.cr-hidden summary { display: flex; min-height: 44px; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.cr-hidden summary::-webkit-details-marker { display: none; }
+.cr-hidden ul { max-width: 44rem; padding: 0 0 8px 24px; }
+.cr-hidden li { padding: 6px 0; line-height: 1.5; }
+.cr-hidden li > p:first-child { display: flex; justify-content: space-between; gap: 16px; color: rgb(var(--ink-1-c)); font-variant-numeric: tabular-nums; }
+.cr-hidden li > p:first-child span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.cr-hidden li > p:first-child span:last-child { flex: none; }
+.cr-hidden [data-path] { font-family: ui-monospace, monospace; font-size: 0.75rem; }
+
 /* ── Nearly full ── */
 .cr-full { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--cr-bad) 45%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--cr-bad) 9%, transparent); font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-1-c)); }
 .cr-full svg { flex: none; color: var(--cr-bad); }
@@ -45,6 +56,8 @@
 .cr-ask-list > li > span + span { flex: none; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
 .cr-ask-list b { font-weight: 600; color: rgb(var(--ink-1-c)); }
 .cr-ask-list span > span { font-size: 0.8125rem; }
+.cr-fields { display: grid; gap: 14px; }
+@media (min-width: 560px) { .cr-fields[data-beside] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; } }
 .cr-field { display: grid; gap: 6px; font-size: 0.875rem; color: rgb(var(--ink-1-c)); }
 .cr-field .ant-input-affix-wrapper, .cr-field > .ant-input { min-height: 44px; }
 .cr-field p { font-size: 0.8125rem; line-height: 1.45; color: rgb(var(--ink-2-c)); }
@@ -84,6 +97,10 @@
 .cr-away b { display: block; font-weight: 600; color: rgb(var(--ink-1-c)); }
 .cr-away .ant-btn:not(.cr-copy) { margin-top: 8px; }
 .cr-look { margin-top: 10px; }
+.cr-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.cr-now p { flex: 1 1 12rem; }
+.cr-now b { display: inline; }
+.cr-now .ant-btn.ant-btn { margin: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
   .cr-sign i { animation: cr-turn 0.9s linear infinite; }
