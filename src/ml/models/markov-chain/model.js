@@ -249,7 +249,7 @@ function painter({ state, seq, m, temperature }) {
       const wide = many2 ? 36 : 120, from = Math.max(0, Math.min(seq.length - wide, at - Math.floor(wide * 0.7))), rows = [], items = [];
       for (let i = from; i < Math.min(seq.length, from + wide); i++) {
         items.push({ text: face(seq[i]), tone: i === at ? 'main' : i < at && i >= at - m ? 'a' : i < at ? 'b' : 'quiet' });
-        if (names[seq[i]] === '\n' || items.length >= (many2 ? 12 : 40)) rows.push({ items: items.splice(0) });
+        if (names[seq[i]] === '\n' || items.length >= (many2 ? 12 : names.includes('\n') ? 60 : 40)) rows.push({ items: items.splice(0) });
       }
       if (items.length) rows.push({ items });
       return { title, rows };
