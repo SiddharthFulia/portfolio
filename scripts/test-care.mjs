@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { follow } from '../src/components/settings/care/follow.js'
+import { failureIn, patiently } from '../src/api/careAnswer.js'
 import * as R from '../src/components/settings/care/rules.js'
 
 const GB = 1024 ** 3, MB = 1024 ** 2
@@ -135,6 +136,19 @@ test('a restart that changed nothing does not speak of a deploy', () => {
   const end = (kind, code) => R.jobEnd({ kind, code, ids: ['all'], end: 'failed' })
   assert.equal(end('restart', 'NO_ROOM'), 'Nothing was restarted, the disk is too full'); assert.equal(end('deploy', 'NO_ROOM'), 'Nothing was deployed, the disk is too full')
   assert.equal(end('restart', 'NOT_READY'), 'Nothing was restarted'); assert.equal(end('deploy', 'NOT_READY'), 'Nothing was deployed'); assert.equal(end('restart', 'NOT_UP'), 'Not everything came up again'); assert.equal(end('restart', 'toString'), 'The restart didn\'t work')
+})
+test('a failure is one, also when it comes with status 200', () => {
+  assert.equal(failureIn({ status: true, message: 'OK', data: { items: [] } }), null); assert.equal(failureIn({ status: true, data: null }), null)
+  assert.deepEqual(failureIn({ error: 'The server could not be asked just now.', code: 'FAILED' }), { code: 'FAILED', message: 'The server could not be asked just now.', data: null, retryAfterMs: null })
+  assert.equal(failureIn({ error: true, code: 'CARE_KEY', message: 'Once more' }).message, 'Once more'); assert.equal(failureIn({ status: false, message: 'no', code: 'BUSY', data: { job: 1 } }).data.job, 1); for (const odd of [null, 'text', {}, { error: {} }]) assert.equal(failureIn(odd).code, 'UNKNOWN')
+})
+test('a cut off answer is asked for again quietly, a silent server is not waited for', async () => {
+  const away = () => Object.assign(new Error(), { code: 'AWAY' }); let clock = 0, asked = []
+  const run = (answers) => { clock = 0; asked = []; return patiently(async (left) => { asked.push([clock, left]); const [takes, what] = answers[asked.length - 1] ?? answers.at(-1); clock += takes; if (what instanceof Error) throw what; return what }, { most: 115_000, now: () => clock, pause: async (ms) => { clock += ms } }) }
+  assert.equal(await run([[60_000, away()], [20_000, 'names']]), 'names'); assert.deepEqual(asked, [[0, 115_000], [62_000, 53_000]])
+  await assert.rejects(run([[60_000, away()]]), { code: 'AWAY' }); assert.ok(clock <= 125_000 && asked.length === 2, `${clock} ${asked.length}`)
+  await assert.rejects(run([[10, away()]]), { code: 'AWAY' }); assert.equal(asked.length, 4); assert.ok(clock < 10_000)
+  await assert.rejects(run([[3000, Object.assign(new Error(), { code: 'CARE_KEY' })]]), { code: 'CARE_KEY' }); assert.equal(asked.length, 1, 'a word of the server is an answer')
 })
 test('a line says what it is about, if its step is a thing or a process', () => { assert.equal(R.aboutOf('pip-cache'), 'pip cache'); assert.equal(R.aboutOf('sid-be'), 'sid-be'); for (const no of ['start', 'packages', 'constructor', undefined]) assert.equal(R.aboutOf(no), null) })
 test('the same order is known again, another one and a deploy of GitHub are not', () => {

@@ -8,6 +8,7 @@
 // question the page only asks in the background.
 import { requireVaultUnlock } from '../contexts/VaultContext'
 import { createFrameParser } from '../components/swarm/lib/sse'
+import { failureIn, patiently } from './careAnswer'
 
 const API = `${import.meta.env.VITE_BE_URL || 'http://localhost:4001'}/api`, BASE = `${API}/admin/care`
 // For an answer. The server gives itself more time for some of them, so the page waits a little longer than that: it asks
@@ -45,12 +46,16 @@ async function refusal(res) {
 }
 
 async function once(method, path, body, patience = PATIENCE) {
-  let res
+  let res, got = null
   try {
     res = await fetch(BASE + path, { method, cache: 'no-store', signal: AbortSignal.timeout(patience), headers: headers(body && { 'Content-Type': 'application/json' }), body: body && JSON.stringify(body) })
-    if (res.ok) return (await res.json()).data
+    if (res.ok) got = await res.json()
   } catch { throw silent() }
-  throw await refusal(res)
+  if (!res.ok) throw await refusal(res)
+  const failed = failureIn(got)
+  if (!failed) return got.data
+  if (failed.code === 'CARE_KEY') dropKey()
+  throw new CareError(failed.code, failed.message, { ...failed, status: 500 })
 }
 /** For what the owner does: a vault that closed meanwhile is opened first. */
 async function wanted(method, path, body, patience) {
@@ -66,7 +71,7 @@ export async function getCare() {
   return care
 }
 export const getJobs = () => once('GET', '/jobs').then((d) => (Array.isArray(d) ? d : d.jobs ?? d.items ?? []))
-export const getHome = () => wanted('GET', '/home', undefined, MEASURES)
+export const getHome = () => patiently((left) => wanted('GET', '/home', undefined, left), { most: MEASURES })
 /** The second key. Was the vault closed meanwhile, the same password opens that too: nobody types it twice. */
 export async function openCare(password) {
   // Too many tries of the password are something else than too many requests.

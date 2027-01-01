@@ -56,7 +56,7 @@ const MB = 1024 ** 2, GB = 1024 ** 3
 export function size(bytes) {
   if (bytes == null) return 'size not known'
   if (bytes > 0 && bytes < MB) return 'under 1 MB'
-  const [n, unit, digits] = bytes < 999.5 * MB ? [bytes / MB, 'MB', 0] : [bytes / GB, 'GB', 1]
+  const [n, unit, digits] = bytes < 999.5 * MB ? [bytes / MB, 'MB', bytes < 9.95 * MB ? 1 : 0] : [bytes / GB, 'GB', 1]
   return `${n.toLocaleString('en-GB', { maximumFractionDigits: digits })} ${unit}`
 }
 export const count = (n, one, many) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
