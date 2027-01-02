@@ -37,7 +37,7 @@ export default {
   also: ['subarray with absolute sum closest to target', 'sub-sequence sum nearest to t', 'bound found', 'consecutive numbers closest to a sum'],
   level: 'hard',
   sections: ['arrays', 'sorting'],
-  parts: { 'two-pointers': 'ends-of-a-stretch', arrays: 'prefix-sums', sorting: 'sorted-neighbours' },
+  parts: { 'two-pointers': 'ends-of-a-stretch', arrays: 'best-subarray', sorting: 'sorted-neighbours' },
   tags: ['prefix sums', 'sorting', 'two pointers', 'binary search'],
   topics: ['arrays', 'sorting', 'searching'],
   about: 'Numbers go up and down. Find the days in a row whose sum, with or without a minus, is nearest to a given amount.',
