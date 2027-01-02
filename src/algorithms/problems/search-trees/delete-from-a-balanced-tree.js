@@ -66,7 +66,7 @@ export default {
   task: [
     'A hotel keeps the numbers of its free rooms in a search tree, smaller ones on the left, larger ones on the right. The tree is balanced: at every node the two sides differ by at most one level. The guests take the rooms of the list `taken`, one after the other. A number that is not in the tree changes nothing.',
     'Take a number out like this. If its node has at most one child, this child moves up into its place. If it has two, the next larger number is written into it, and the node of that number is taken out instead. Then go back up to the root. Where one side is two levels deeper, bring the top of this side up with a turn. Only if the tree would still lean there, turn that top the other way first.',
-    'Return the tree after the last guest. It is listed level by level, and `null` is an empty place.',
+    'Return what is left of the tree when all guests have come. List it level by level, with `null` where a place is empty.',
   ],
   call: {
     name: 'handOutRooms',

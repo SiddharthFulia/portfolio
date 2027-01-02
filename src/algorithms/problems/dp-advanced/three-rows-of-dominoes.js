@@ -36,7 +36,7 @@ export default {
   },
   examples: [
     { in: { columns: 4 }, out: 11, why: 'In 9 fillings a straight cut divides the box in the middle: 3 ways on the left times 3 on the right. In 2 more, dominoes lie across the middle.' },
-    { in: { columns: 3 }, out: 0, why: 'The box has 9 cells, and dominoes always cover an even number.' },
+    { in: { columns: 3 }, out: 0, why: 'Three columns make 9 cells. Every domino takes two of them, so one cell is always left over.' },
     { in: { columns: 6 }, out: 41, why: 'Counted by the last part of the box that no cut divides: 3 · 11 with two columns, 2 · 3 with four, 2 with all six.' },
   ],
   limits: [
