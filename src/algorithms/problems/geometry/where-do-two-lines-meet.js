@@ -62,7 +62,7 @@ export default {
     { in: { first: [[3, 7], [3, 2]], second: [[-1, 0], [4, 0]] }, out: [3, 1, 0, 1], why: 'The first line runs straight up at x = 3, the second along y = 0. In lowest terms 0 is 0 over 1.' },
   ],
   limits: [
-    { is: 'x and y from -50,000 to 50,000', so: 'The top of a fraction can have 16 digits. That needs 64 bits, and JavaScript still holds it exactly.' },
+    { is: 'x and y from -50,000 to 50,000', so: 'The top of a fraction can have 15 digits. That needs 64 bits, and JavaScript still holds it exactly.' },
     { is: 'Exactly 2 towns for each line', so: 'There is nothing to search. The work lies in the formula and in its special cases.' },
   ],
   hints: [
@@ -491,7 +491,7 @@ function meetingPlace([[px, py], [qx, qy]], [[ux, uy], [vx, vy]]) {
   questions: [
     { q: 'How do I see that two lines are parallel without slopes?', a: 'Take both directions (dx, dy) and (ex, ey) and compute `dx · ey − dy · ex`. It is 0 exactly when they point the same way or the opposite way. This works for upright lines too, and nothing is divided.' },
     { q: 'Why not return decimal numbers?', a: 'A decimal number cannot hold 1/3 exactly, and two lines that are nearly parallel make small errors large. With fractions a second computer gets the same answer to the last digit. If you only want to draw the place, decimals are fine.' },
-    { q: 'How large do the numbers get?', a: 'Differences reach 100,000, products of two differences 20 billion, and the tops about 3 quadrillion, which has 16 digits. So use 64 bits. JavaScript holds whole numbers exactly up to about 9 quadrillion, which is enough here.' },
+    { q: 'How large do the numbers get?', a: 'Differences reach 100,000, a product of two of them 10 billion, and a top comes close to 1 quadrillion, which is 15 digits long. So use 64 bits. JavaScript holds whole numbers exactly up to about 9 quadrillion, which is enough here.' },
     { q: 'What changes for segments instead of lines?', a: 'Work out the share for both segments. They meet only if both shares lie from 0 to 1. If the segments lie on one line, you have to compare their ends as well.' },
   ],
   related: ['do-two-segments-cross', 'left-or-right-of-a-line', 'greatest-common-divisor', 'whole-numbers-that-solve-an-equation', 'most-points-on-one-line'],
