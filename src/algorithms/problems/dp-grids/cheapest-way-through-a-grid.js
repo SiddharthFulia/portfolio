@@ -67,18 +67,19 @@ export default {
       yield draw('Return the number 20. Which way it was is not asked for.', [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2]], 'good')
     },
   },
-  cases: [
-    { name: 'Only one field', in: { minutes: [[5]] } },
-    { name: 'One column', in: { minutes: [[2], [9], [4], [1]] } },
-    { name: 'All fields alike', in: { minutes: [[2, 2, 2, 2], [2, 2, 2, 2]] } },
-    { name: 'An old tunnel all the way', in: { minutes: [[0, 7, 3], [0, 0, 6], [8, 0, 0]] } },
-    { name: 'Hard soil at the end of an easy start', in: { minutes: [[1, 1, 1], [4, 9, 9], [4, 4, 2]] } },
-    { name: 'Easier with a turn to the left', in: { minutes: [[1, 1, 2], [9, 8, 1], [2, 1, 1], [1, 9, 9], [1, 2, 1]] } },
-    { name: 'Easier with a turn upwards', in: { minutes: [[1, 20, 1, 1, 1], [1, 20, 1, 20, 1], [1, 1, 1, 20, 1]] } },
-    { name: 'Best along the lower edge', in: { minutes: [[3, 5, 8, 9], [1, 7, 6, 8], [2, 1, 3, 2]] } },
-    { name: 'Two rows, change in the middle', in: { minutes: [[1, 2, 9, 9], [8, 8, 3, 1]] } },
+  hidden: [
+    { name: 'Only one field', in: { minutes: [[5]] }, breaks: 'Code that forgets the minutes of the first field.', catches: ['Forgets the minutes of the first field'] },
+    { name: 'One column', in: { minutes: [[2], [9], [4], [1]] }, breaks: 'Code that takes what lies outside the garden for a 0.', catches: ['Takes what lies outside the garden for a 0', 'Forgets the minutes of the first field'] },
+    { name: 'All fields alike', in: { minutes: [[2, 2, 2, 2], [2, 2, 2, 2]] }, breaks: 'Code that forgets the minutes of the first field, or that takes what lies outside the garden for a 0.', catches: ['Takes what lies outside the garden for a 0', 'Forgets the minutes of the first field'] },
+    { name: 'An old tunnel all the way', in: { minutes: [[0, 7, 3], [0, 0, 6], [8, 0, 0]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Hard soil at the end of an easy start', in: { minutes: [[1, 1, 1], [4, 9, 9], [4, 4, 2]] }, breaks: 'Code that forgets the minutes of the first field, or that takes what lies outside the garden for a 0.', catches: ['Takes what lies outside the garden for a 0', 'Forgets the minutes of the first field'] },
+    { name: 'Easier with a turn to the left', in: { minutes: [[1, 1, 2], [9, 8, 1], [2, 1, 1], [1, 9, 9], [1, 2, 1]] }, breaks: 'Code that digs up and to the left as well.', catches: ['Takes what lies outside the garden for a 0', 'Digs up and to the left as well', 'Forgets the minutes of the first field'] },
+    { name: 'Easier with a turn upwards', in: { minutes: [[1, 20, 1, 1, 1], [1, 20, 1, 20, 1], [1, 1, 1, 20, 1]] }, breaks: 'Code that digs up and to the left as well, or that forgets the minutes of the first field.', catches: ['Takes what lies outside the garden for a 0', 'Digs up and to the left as well', 'Forgets the minutes of the first field'] },
+    { name: 'Best along the lower edge', in: { minutes: [[3, 5, 8, 9], [1, 7, 6, 8], [2, 1, 3, 2]] }, breaks: 'Code that takes what lies outside the garden for a 0, or that forgets the minutes of the first field.', catches: ['Takes what lies outside the garden for a 0', 'Forgets the minutes of the first field'] },
+    { name: 'Two rows, change in the middle', in: { minutes: [[1, 2, 9, 9], [8, 8, 3, 1]] }, breaks: 'Code that takes what lies outside the garden for a 0, or that forgets the minutes of the first field.', catches: ['Takes what lies outside the garden for a 0', 'Forgets the minutes of the first field'] },
+    { name: 'Random, size 300', size: 300, make: 'random', breaks: 'Ways that are right but too slow. “Ask above and left, again and again” runs out of time here.', catches: ['ask-above-and-left', 'Always digs on into the easier of the two fields', 'Takes what lies outside the garden for a 0', 'Digs up and to the left as well', 'Forgets the minutes of the first field'] },
+    { name: 'Hardest, size 300', size: 300, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Ask above and left, again and again” runs out of time here.', catches: ['ask-above-and-left', 'Always digs on into the easier of the two fields', 'Takes what lies outside the garden for a 0'] },
   ],
-  large: [60, 300],
   random(r, n) {
     const rows = n ?? r.int(1, 4), cols = n ? n - r.int(0, 4) : r.int(1, 5), most = n ? 100 : r.pick([4, 9, 20])
     return { minutes: r.list(rows, () => r.ints(cols, 0, most)) }

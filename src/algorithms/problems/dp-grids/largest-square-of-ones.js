@@ -65,19 +65,20 @@ export default {
       yield draw('Return the number of pieces, 9, and not the side 3.', square(0, 1, 3))
     },
   },
-  cases: [
-    { name: 'One dry piece', in: { ground: [[1]] } },
-    { name: 'All dry, more columns than rows', in: { ground: [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]] } },
-    { name: 'A puddle in the middle', in: { ground: [[1, 1, 1], [1, 0, 1], [1, 1, 1]] } },
-    { name: 'A puddle inside a large square', in: { ground: [[1, 1, 1, 1], [1, 1, 0, 1], [1, 1, 1, 1], [1, 1, 1, 1]] } },
-    { name: 'Dry only in the first column', in: { ground: [[1, 0], [1, 0], [0, 0]] } },
-    { name: 'The upper left corner is wet', in: { ground: [[0, 1], [1, 1]] } },
-    { name: 'A small one first, a larger one later', in: { ground: [[1, 1, 0, 0, 0], [1, 1, 1, 1, 1], [0, 0, 1, 1, 1], [0, 0, 1, 1, 1]] } },
-    { name: 'Dry like a chessboard', in: { ground: [[1, 0, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0]] } },
-    { name: 'A cross of dry pieces', in: { ground: [[0, 1, 1, 0], [1, 1, 1, 1], [1, 1, 1, 1], [0, 1, 1, 0]] } },
-    { name: 'One wet piece at the edge', in: { ground: [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 0]] } },
+  hidden: [
+    { name: 'One dry piece', in: { ground: [[1]] }, breaks: 'Code that forgets squares that end in the first row or column.', catches: ['Forgets squares that end in the first row or column'] },
+    { name: 'All dry, more columns than rows', in: { ground: [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]] }, breaks: 'Code that returns the side and not the number of pieces.', catches: ['Returns the side and not the number of pieces'] },
+    { name: 'A puddle in the middle', in: { ground: [[1, 1, 1], [1, 0, 1], [1, 1, 1]] }, breaks: 'Code that looks only at the border of each square.', catches: ['Asks only above and on the left, not diagonally', 'Looks only at the border of each square'] },
+    { name: 'A puddle inside a large square', in: { ground: [[1, 1, 1, 1], [1, 1, 0, 1], [1, 1, 1, 1], [1, 1, 1, 1]] }, breaks: 'Code that asks only above and on the left, not diagonally.', catches: ['Asks only above and on the left, not diagonally', 'Returns the side and not the number of pieces', 'Looks only at the border of each square'] },
+    { name: 'Dry only in the first column', in: { ground: [[1, 0], [1, 0], [0, 0]] }, breaks: 'Code that forgets squares that end in the first row or column.', catches: ['Forgets squares that end in the first row or column'] },
+    { name: 'The upper left corner is wet', in: { ground: [[0, 1], [1, 1]] }, breaks: 'Code that asks only above and on the left, not diagonally.', catches: ['Asks only above and on the left, not diagonally'] },
+    { name: 'A small one first, a larger one later', in: { ground: [[1, 1, 0, 0, 0], [1, 1, 1, 1, 1], [0, 0, 1, 1, 1], [0, 0, 1, 1, 1]] }, breaks: 'Code that returns the side and not the number of pieces.', catches: ['Returns the side and not the number of pieces'] },
+    { name: 'Dry like a chessboard', in: { ground: [[1, 0, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0]] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'A cross of dry pieces', in: { ground: [[0, 1, 1, 0], [1, 1, 1, 1], [1, 1, 1, 1], [0, 1, 1, 0]] }, breaks: 'Code that asks only above and on the left, not diagonally.', catches: ['Asks only above and on the left, not diagonally', 'Returns the side and not the number of pieces'] },
+    { name: 'One wet piece at the edge', in: { ground: [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 0]] }, breaks: 'Code that returns the side and not the number of pieces.', catches: ['Returns the side and not the number of pieces'] },
+    { name: 'Random, size 300', size: 300, make: 'random', breaks: 'Code that looks only at the border of each square.', catches: ['Asks only above and on the left, not diagonally', 'Returns the side and not the number of pieces', 'Looks only at the border of each square'] },
+    { name: 'Hardest, size 300', size: 300, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every corner and every size” runs out of time here.', catches: ['every-corner-every-size', 'Returns the side and not the number of pieces'] },
   ],
-  large: [60, 300],
   random(r, n) {
     const rows = n ?? r.int(1, 4), cols = n ? n - r.int(0, 6) : r.int(1, 5), dry = n ? 0.98 : r.pick([0.4, 0.7, 0.9])
     return { ground: r.list(rows, () => r.list(cols, () => (r.chance(dry) ? 1 : 0))) }

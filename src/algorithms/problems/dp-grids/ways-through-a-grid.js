@@ -53,17 +53,18 @@ export default {
       yield draw('There are 10 ways in all. Return the number, the ways themselves are not asked for.', [])
     },
   },
-  cases: [
-    { name: 'Only one piece', in: { rows: 1, cols: 1 } },
-    { name: 'One column', in: { rows: 6, cols: 1 } },
-    { name: 'Two by two', in: { rows: 2, cols: 2 } },
-    { name: 'Three by three', in: { rows: 3, cols: 3 } },
-    { name: 'The first sample turned round', in: { rows: 4, cols: 3 } },
-    { name: 'A square of five', in: { rows: 5, cols: 5 } },
-    { name: 'Long and narrow', in: { rows: 3, cols: 6 } },
-    { name: 'As large as a normal bar', in: { rows: 6, cols: 4 } },
+  hidden: [
+    { name: 'Only one piece', in: { rows: 1, cols: 1 }, breaks: 'Code that only counts when a step is made. Whoever is there already has exactly one way.' },
+    { name: 'One column', in: { rows: 6, cols: 1 }, breaks: 'Code that divides before it multiplies.', catches: ['Counts two possibilities for every step', 'Divides before it multiplies'] },
+    { name: 'Two by two', in: { rows: 2, cols: 2 }, breaks: 'Code that also allows a step across the corner.', catches: ['Counts two possibilities for every step', 'Also allows a step across the corner'] },
+    { name: 'Three by three', in: { rows: 3, cols: 3 }, breaks: 'Code that counts one way for each inner piece and one more.', catches: ['Counts two possibilities for every step', 'Also allows a step across the corner', 'Counts one way for each inner piece and one more', 'Divides before it multiplies'] },
+    { name: 'The first sample turned round', in: { rows: 4, cols: 3 }, breaks: 'Code that counts two possibilities for every step.', catches: ['Counts two possibilities for every step', 'Also allows a step across the corner', 'Counts one way for each inner piece and one more', 'Divides before it multiplies'] },
+    { name: 'A square of five', in: { rows: 5, cols: 5 }, breaks: 'Code that counts one way for each inner piece and one more, or that divides before it multiplies.', catches: ['Counts two possibilities for every step', 'Also allows a step across the corner', 'Counts one way for each inner piece and one more', 'Divides before it multiplies'] },
+    { name: 'Long and narrow', in: { rows: 3, cols: 6 }, breaks: 'Code that also allows a step across the corner, or that counts two possibilities for every step.', catches: ['Counts two possibilities for every step', 'Also allows a step across the corner', 'Counts one way for each inner piece and one more'] },
+    { name: 'As large as a normal bar', in: { rows: 6, cols: 4 }, breaks: 'Code that counts one way for each inner piece and one more, or that divides before it multiplies.', catches: ['Counts two possibilities for every step', 'Also allows a step across the corner', 'Counts one way for each inner piece and one more', 'Divides before it multiplies'] },
+    { name: 'Random, size 25', size: 25, make: 'random', breaks: 'Ways that are right but too slow. “Walk every way” runs out of time here.', catches: ['walk-every-way', 'Counts two possibilities for every step', 'Also allows a step across the corner', 'Counts one way for each inner piece and one more', 'Divides before it multiplies'] },
+    { name: 'Hardest, size 25', size: 25, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Walk every way” runs out of time here.', catches: ['walk-every-way', 'Counts two possibilities for every step', 'Also allows a step across the corner', 'Counts one way for each inner piece and one more', 'Divides before it multiplies'] },
   ],
-  large: [20, 25],
   random: (r, n) => (n ? { rows: n - r.int(0, 3), cols: n - r.int(0, 3) } : { rows: r.int(1, 6), cols: r.int(1, 6) }),
   worst: (n) => ({ rows: n, cols: n }),
 
