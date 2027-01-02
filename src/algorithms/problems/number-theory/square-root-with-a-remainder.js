@@ -116,7 +116,7 @@ export default {
   hidden: [
     { name: 'The smallest prime', in: { p: 2, rest: 1 }, breaks: 'Looking for a number without a root. By 2 both 0 and 1 have one, so this search would never end.' },
     { name: 'Nothing is left', in: { p: 29, rest: 0 }, breaks: 'Calling 0 a number without a root. Its power with 14 is 0 and not 1, but 0 · 0 fits.', catches: ['Calls 0 a number without a root'] },
-    { name: 'The last one that is tried', in: { p: 7, rest: 2 }, breaks: 'Returning 4, which fits as well. 3 · 3 is 9 and leaves 2 too, and it is the smaller one.', catches: ['Returns whichever root it finds', 'Only takes ordinary roots'] },
+    { name: 'The last one that is tried', in: { p: 23, rest: 6 }, breaks: 'Returning 12, which fits as well. 11 · 11 is 121 and leaves 6 too, and it is the smaller one.', catches: ['Returns whichever root it finds', 'Only takes ordinary roots'] },
     { name: 'Mara has made a mistake', in: { p: 31, rest: 3 }, breaks: 'Trusting the power with (p + 1) / 4 without a test. It gives some number, but its square leaves 28.', catches: ['Never asks whether there is a root'] },
     { name: 'One correction', in: { p: 13, rest: 12 }, breaks: 'Using the rule for primes that leave 3 by 4. 13 leaves 1, and the first guess is wrong by a factor.', catches: ['Uses the rule for 3 by 4 always', 'Only takes ordinary roots'] },
     { name: 'Four corrections', in: { p: 97, rest: 70 }, breaks: 'Correcting a single time. 96 has five twos, and here each step removes only one of them.', catches: ['Corrects only once', 'Uses the rule for 3 by 4 always'] },
@@ -450,7 +450,7 @@ function numberBehind(p, rest) {
   mistakes: [
     { title: 'Taking the ordinary root', text: 'If `rest` is a square number, its root fits. But most remainders come from squares larger than p, and those have been divided since.', wrong: 'Only takes ordinary roots', shows: { p: 23, rest: 2 } },
     { title: 'One rule for all primes', text: 'The power with `(p + 1) / 4` is a root when p leaves 3 by 4. For other primes the division does not even come out whole, and a number is returned that does not fit.', wrong: 'Uses the rule for 3 by 4 always', shows: { p: 29, rest: 24 } },
-    { title: 'No question before the search', text: 'The power gives a number in any case, also when there is no root. Ask first, or square the result at the end and compare. With the corrections it is worse: without a root they never end.', wrong: 'Never asks whether there is a root', shows: { p: 7, rest: 3 } },
+    { title: 'No question before the search', text: 'The power gives a number in any case, also when there is no root. Ask first, or square the result at the end and compare. With the corrections it is worse: without a root they never end.', wrong: 'Never asks whether there is a root', shows: { p: 19, rest: 3 } },
     { title: 'Forgetting the 0', text: 'The power of 0 is 0, not 1 and not −1. The question “is it 1?” sends it to the numbers without a root, although 0 · 0 is 0.', wrong: 'Calls 0 a number without a root', shows: { p: 5, rest: 0 } },
     { title: 'Stopping after one correction', text: 'One is enough when p leaves 5 by 8. With more twos in p - 1 the error can move to another place first and only then to the 1.', wrong: 'Corrects only once', shows: { p: 41, rest: 21 } },
     { title: 'Products that are too long', text: 'Two remainders with 15 digits have a product with 30. In 64 bits it runs over, and JavaScript rounds it. Small primes still come out right, so test a large one.' },
