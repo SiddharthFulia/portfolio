@@ -70,7 +70,7 @@ export default {
     { name: 'A gap in the second row', in: { drops: [[0, 1], [6, 1], [1, 3], [2, 3], [5, 3]] }, breaks: 'Comparing the heights by their first and last drop. Both sums are 6, but the partner of (2, 3) would be (4, 3).', catches: ['Checks only the outermost drops'] },
     { name: 'Numbers that read alike', in: { drops: [[3, 7], [1, 17], [13, 17]] }, breaks: 'Gluing x and y together as a text without a sign between them. Then (11, 7), where (3, 7) should land, reads 117 like (1, 17).', catches: ['Glues x and y together without a gap'] },
     { name: 'And alike once more', in: { drops: [[4, 2], [1, 12], [14, 12], [7, 3], [8, 3]] }, breaks: 'The same gluing. (4, 2) lands at (11, 2), where nothing is, but the text 112 is known from (1, 12).', catches: ['Glues x and y together without a gap'] },
-    { name: 'The corners of the largest sheet', in: { drops: [[-10000000, -10000000], [10000000, 10000000], [10000000, -10000000], [-10000000, 10000000], [0, 0]] }, breaks: 'A key made of x and y that is too tight: with a factor below 20,000,001 two different places get the same number.' },
+    { name: 'Two places with one key', in: { drops: [[-10000000, 0], [10000000, 0], [2, 10000000], [-1, -10000000], [1, -10000000], [-1, 0], [1, 0], [-1, 9999969], [1, 9999969], [-216, -4967082], [216, -4967082]] }, breaks: 'A key made of x and y that is too tight. (2, 10000000) has no partner, but with a factor of 10,000,000 or 20,000,000, or in 32 bits, another place has the partner’s key.', catches: ['Multiplies x by the largest y for its key'] },
     { name: 'Largest size, all at one height', size: 100000, make: (r, n) => ({ drops: range(0, n).map((i) => [i, 7]) }), want: () => true, breaks: 'Trying a fold for each partner of the first drop. Only the last of the 100,000 folds fits, and each wrong one is checked for a long time.', catches: ['every-fold'] },
     { name: 'Largest size, one drop too many', size: 100000, make: (r, n) => ({ drops: r.shuffle(range(0, n - 2).map((i) => [(i % 2 ? -1 : 1) * 4 * (1 + (i >> 1)), (i >> 1) % 25]).concat([[0, 3], [521, 2]])) }), want: () => false, breaks: 'Stopping after some drops have found their partner. Only (521, 2) has none, but glued together (-521, 2) reads like (-52, 12).', catches: ['Glues x and y together without a gap'] },
     { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Searching the whole list for the partner of each drop. That would be 10 billion looks.' },
@@ -542,6 +542,23 @@ function hasFold(drops) {
   let left = drops[0][0], right = left;
   for (const [x] of drops) { if (x < left) left = x; if (x > right) right = x; }
   return drops.every(([x, y]) => there.has('' + (left + right - x) + y));
+}
+`,
+    },
+    {
+      name: 'Multiplies x by the largest y for its key',
+      why: 'A shared key only hides a missing partner if a drop lies at exactly one of a few places. Dice do not hit them, so the drops have to be laid by hand.',
+      js: `
+function hasFold(drops) {
+  const key = (x, y) => x * 10000000 + y;
+  let left = Infinity, right = -Infinity;
+  const there = new Set();
+  for (const [x, y] of drops) {
+    if (x < left) left = x;
+    if (x > right) right = x;
+    there.add(key(x, y));
+  }
+  return drops.every(([x, y]) => there.has(key(left + right - x, y)));
 }
 `,
     },
