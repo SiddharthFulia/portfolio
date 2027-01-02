@@ -59,10 +59,13 @@ export default {
     { name: 'On one line, out of order', in: { marks: [[-3, -1], [3, 3], [0, 1]] }, breaks: 'Forgetting that there may be no triangle. The mark in the middle comes last.', catches: ['Forgets marks on one line'] },
     { name: 'Two marks at one place', in: { marks: [[2, 5], [7, 1], [2, 5]] }, breaks: 'A side of length 0. By Pythagoras this looks like a right angle, but it is no triangle.', catches: ['Forgets marks on one line'] },
     { name: 'All three at one place', in: { marks: [[-4, 4], [-4, 4], [-4, 4]] }, breaks: 'The same with no side at all. Every sum is 0 here.', catches: ['Forgets marks on one line'] },
-    { name: 'Hardly a triangle', in: { marks: [[-20000000, 0], [20000000, 1], [0, 0]] }, breaks: 'Taking a very wide corner for a straight line. The mark in the middle is off the line by half a unit.', catches: ['Compares lengths instead of squares', 'Rounds the angles to whole degrees'] },
+    { name: 'A thin triangle', in: { marks: [[-4193, -3727], [4184, 3719], [0, 0]] }, breaks: 'Telling flat ones by their lengths. The cross product is 1, so this is a triangle. But with rounded roots the two short sides together are as long as the long one.', catches: ['Finds flat ones by their lengths', 'Rounds the angles to whole degrees'] },
+    { name: 'A thin one that stands upright', in: { marks: [[304, 2137173], [-195, -1370884], [0, 0]] }, breaks: 'A tolerance for marks on one line. The mark in the middle is less than a millionth off the line, and that is enough for a triangle.', catches: ['Finds flat ones by their lengths', 'Rounds the angles to whole degrees'] },
+    { name: 'A thin one from end to end', in: { marks: [[346673, 120307], [-19398230, -18072190], [19887781, 18125032]] }, breaks: 'The same with the longest sides. The mark in the middle is about 0.00000002 off the line, and the cross product is still exactly 1.', catches: ['Finds flat ones by their lengths', 'Compares lengths instead of squares'] },
     { name: 'Wider by a hair', in: { marks: [[20000000, 1], [0, 0], [-1, 19999999]] }, breaks: 'Any angle with decimals. The corner at (0, 0) is wider than a right angle by less than a billionth of a degree.', catches: ['Rounds the angles to whole degrees', 'Compares lengths instead of squares'] },
     { name: 'Narrower by a hair', in: { marks: [[-1, 20000000], [19999999, 1], [0, 0]] }, breaks: 'A tolerance around the right angle. This one is narrower, and the squares differ by 2.', catches: ['Rounds the angles to whole degrees'] },
     { name: 'Just beyond 32 bits', in: { marks: [[0, 0], [50000, 1], [20000, 30000]] }, breaks: 'Squares in 32 bits. The one of the longest side is 2.5 billion and comes out negative.', catches: ['Keeps the squares in 32 bits'] },
+    { name: 'A large right angle that lies askew', in: { marks: [[-79002, 60000], [1000, 0], [31000, 40001]] }, breaks: 'Squares in 32 bits again. They wrap around, and after sorting another side is the last one.', catches: ['Keeps the squares in 32 bits'] },
     { name: 'The largest plank', in: { marks: [[20000000, -20000000], [-20000000, 20000000], [-20000000, -20000000]] }, breaks: 'The largest square of a side, 3.2 quadrillion. The corner is exactly a right angle, and one wrong digit would change that.' },
   ],
   random(r) {
@@ -361,6 +364,17 @@ function widestCorner([a, b, c]) {
 `,
     },
     {
+      name: 'Finds flat ones by their lengths',
+      js: `
+function widestCorner([a, b, c]) {
+  const far = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+  const [small, middle, large] = [far(b, c), far(c, a), far(a, b)].sort((p, q) => p - q);
+  if (Math.abs(Math.sqrt(small) + Math.sqrt(middle) - Math.sqrt(large)) < 1e-9) return 'flat';
+  return small + middle === large ? 'right' : small + middle < large ? 'blunt' : 'pointed';
+}
+`,
+    },
+    {
       name: 'Rounds the angles to whole degrees',
       js: `
 function widestCorner([a, b, c]) {
@@ -391,6 +405,7 @@ function widestCorner([a, b, c]) {
     { title: 'Lengths instead of squares', text: 'Two sides together are always longer than the third, in every triangle. So this comparison says nothing about the angle. The theorem of Pythagoras is about the squares.', wrong: 'Compares lengths instead of squares', shows: { marks: [[7, 5], [2, 3], [4, -2]] } },
     { title: 'A root and back', text: 'The square of a rounded root is not the number you began with. Then a right angle looks a tiny bit pointed or blunt. You need the squares anyway, so never take the root.', wrong: 'Takes roots and squares them again', shows: { marks: [[5, 8], [2, 2], [8, -1]] } },
     { title: 'No triangle at all', text: 'For three marks on one line the largest square is more than the sum of the other two, just as with a blunt corner. And two marks at one place look like a right angle. So test this case first.', wrong: 'Forgets marks on one line', shows: { marks: [[1, 0], [7, 4], [4, 2]] } },
+    { title: 'Flat by the lengths', text: 'On one line two sides together are as long as the third, so it is tempting to test just that. But in a very thin triangle they are longer by so little that rounded roots do not show it. The cross product is a whole number and 0 only on a line.', wrong: 'Finds flat ones by their lengths', shows: { marks: [[0, 0], [8377, 7446], [4193, 3727]] } },
   ],
   questions: [
     { q: 'Can a triangle have two corners that are right or blunt?', a: 'No. The three corners always make 180 degrees together. Two of at least 90 degrees would use all of it up, and nothing would be left for the third.' },
