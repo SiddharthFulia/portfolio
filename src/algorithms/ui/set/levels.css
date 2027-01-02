@@ -4,36 +4,54 @@
 .as-group a:hover { color: rgb(var(--accent-words-c)); }
 .as-group small { font-size: 0.9375rem; font-weight: 400; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
 
-.as-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.as-levels > button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px 10px; overflow: hidden; border-radius: 16px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); font-size: 1rem; font-weight: 600; line-height: 1.2; text-align: left; transition: background-color 160ms, box-shadow 160ms; }
-.as-levels > button::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(var(--cat-game), var(--cat-game)) 0 / calc(var(--part) * 100%) 100% no-repeat; }
-.as-levels > button:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.as-levels > button:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
-.as-levels > button[aria-pressed='true'] { background: color-mix(in srgb, var(--hue) 20%, rgb(var(--surface-1-c))); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hue) 75%, rgb(var(--ink-1-c))); }
-.as-levels > button[data-none]:not([aria-pressed='true']) { color: rgb(var(--ink-2-c)); }
-.as-levels small { margin-left: auto; font-size: 0.9375rem; font-weight: 400; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
+/* Four in one row, the name above its numbers. What fits depends on the room of the list, not
+   of the window, and on how many figures the numbers have (data-figures, from Levels.jsx). */
+.as-levels { container: levels / inline-size; }
+.as-levels > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.as-levels button { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 6px; min-height: 56px; padding: 7px 4px 9px 9px; overflow: hidden; border-radius: 14px; background: rgb(var(--surface-1-c)); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.875rem; font-weight: 600; line-height: 1.2; text-align: left; transition: background-color 160ms, box-shadow 160ms; }
+.as-levels button::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(var(--cat-game), var(--cat-game)) 0 / calc(var(--part) * 100%) 100% no-repeat; }
+.as-levels button:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.as-levels button:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
+.as-levels button[aria-pressed='true'] { background: color-mix(in srgb, var(--hue) 20%, rgb(var(--surface-1-c))); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hue) 75%, rgb(var(--ink-1-c))); }
+.as-levels button[data-none]:not([aria-pressed='true']) { color: rgb(var(--ink-2-c)); }
+.as-levels button > span { grid-area: 1 / 1 / auto / -1; white-space: nowrap; }
+.as-levels button > .alg-stair { grid-row: 2; scale: 0.9; transform-origin: 0 50%; }
+.as-levels small { font-size: 0.8125rem; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; color: rgb(var(--ink-2-c)); }
 .as-levels small b { font-weight: 600; color: color-mix(in srgb, var(--cat-game) 55%, rgb(var(--ink-1-c))); }
-.as-levels > button[aria-pressed='true'] small { color: rgb(var(--ink-1-c)); }
+.as-levels button[aria-pressed='true'] small { color: rgb(var(--ink-1-c)); }
 
-/* Numbers of six figures and more need the room. */
-.as-levels[data-long] > button { gap: 7px; padding-inline: 11px 10px; }
-.as-levels[data-long] small { font-size: 0.875rem; }
-@media (max-width: 899px) { .as-levels[data-long] > button > .alg-stair { display: none; } }
-@media (max-width: 639px) {
-  /* Four in one line: the name above, its numbers under it. */
-  .as-levels { gap: 6px; }
-  .as-levels > button { display: grid; grid-template-columns: auto 1fr; gap: 3px 6px; min-height: 56px; padding: 7px 4px 9px 9px; border-radius: 14px; font-size: 0.875rem; }
-  .as-levels > button > span { grid-area: 1 / 1 / auto / -1; white-space: nowrap; }
-  .as-levels > button > .alg-stair { grid-row: 2; scale: 0.9; transform-origin: 0 50%; }
-  .as-levels small { margin: 0; font-size: 0.8125rem; }
-  .as-levels[data-long] > button > .alg-stair { display: none; } .as-levels[data-long] small { grid-column: 1 / -1; }
+@container levels (max-width: 519px) {
+  /* The bars beside the numbers go before a number would be cut. */
+  .as-levels[data-figures='many'] button > .alg-stair, .as-levels[data-figures='most'] button > .alg-stair { display: none; }
+  .as-levels[data-figures='many'] small, .as-levels[data-figures='most'] small { grid-column: 1 / -1; }
 }
-@media (max-width: 359px) {
-  /* Two and two, so that no number is cut. */
-  .as-levels { grid-template-columns: 1fr 1fr; }
-  .as-levels > button, .as-levels[data-long] > button { grid-template-columns: auto auto 1fr; min-height: 46px; padding-inline: 10px; }
-  .as-levels > button > span, .as-levels[data-long] > button > span { grid-area: auto; }
-  .as-levels > button > .alg-stair, .as-levels[data-long] > button > .alg-stair { display: inline-flex; grid-row: 1; }
-  .as-levels small, .as-levels[data-long] small { grid-column: auto; margin-left: auto; }
+@container levels (min-width: 520px) {
+  .as-levels > div { gap: 10px; }
+  .as-levels button { gap: 4px 8px; min-height: 60px; padding: 9px 12px 12px 14px; border-radius: 16px; font-size: 1rem; }
+  .as-levels button > .alg-stair { scale: 1; }
+  .as-levels small { font-size: 0.9375rem; }
 }
-@media (prefers-reduced-motion: reduce) { .as-levels > button { transition: none; } }
+/* Wide enough for all of it in one line. */
+@container levels (min-width: 720px) {
+  .as-levels[data-figures='few'] button { display: flex; gap: 10px; min-height: 52px; padding-block: 8px 10px; }
+  .as-levels[data-figures='few'] small { margin-left: auto; }
+}
+@container levels (min-width: 880px) {
+  .as-levels[data-figures='many'] button { display: flex; gap: 10px; min-height: 52px; padding-block: 8px 10px; }
+  .as-levels[data-figures='many'] small { margin-left: auto; }
+}
+@container levels (min-width: 1000px) {
+  .as-levels[data-figures='most'] button { display: flex; gap: 10px; min-height: 52px; padding-block: 8px 10px; }
+  .as-levels[data-figures='most'] small { margin-left: auto; }
+}
+/* Too narrow for four: two and two. */
+@container levels (max-width: 319px) {
+  .as-levels > div { grid-template-columns: 1fr 1fr; }
+  .as-levels button { padding-inline: 10px; }
+  .as-levels[data-figures='few'] button { display: flex; min-height: 46px; }
+  .as-levels[data-figures='few'] small { margin-left: auto; }
+}
+@container levels (max-width: 389px) {
+  .as-levels[data-figures='most'] > div { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .as-levels button { transition: none; } }

@@ -15,8 +15,9 @@ const PATHS = LEVELS.map((l) => l.path)
 export default memo(function Levels({ rows, totals, solved, value, onChange }) {
   const count = (l, i) => (rows ? rows.reduce((n, p) => n + (p.level === l.id), 0) : totals?.[i] ?? null)
   const all = LEVELS.map((l, i) => ({ l, n: count(l, i), done: rows ? rows.reduce((k, p) => k + (p.level === l.id && !!solved[p.slug]), 0) : 0 }))
+  const figures = Math.max(...all.map(({ n, done }) => `${done || ''}${n ?? ''}`.length))
   return (
-    <div role="group" aria-label="Levels" className="as-levels" data-long={all.some(({ n, done }) => done > 0 && `${done}${n}`.length > 6) || undefined}>
+    <div role="group" aria-label="Levels" className="as-levels" data-figures={figures > 6 ? 'most' : figures > 3 ? 'many' : 'few'}><div>
       {all.map(({ l, n, done }) => {
         const on = value.includes(l.path)
         return (
@@ -26,6 +27,6 @@ export default memo(function Levels({ rows, totals, solved, value, onChange }) {
           </Button>
         )
       })}
-    </div>
+    </div></div>
   )
 })
