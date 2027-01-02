@@ -39,7 +39,7 @@ export default {
     { in: { marks: [[1, 0], [7, 4], [4, 2]] }, out: 'flat', why: 'All three marks lie on one line.' },
   ],
   limits: [
-    { is: 'x and y from -20,000,000 to 20,000,000', so: 'The sum of two squares can reach 6.4 quadrillion. That needs 64 bits, and JavaScript still holds it exactly.' },
+    { is: 'x and y from -20,000,000 to 20,000,000', so: 'The square of a side can reach 3.2 quadrillion. That needs 64 bits, and JavaScript still holds it exactly.' },
   ],
   hints: [
     'You do not need the angle itself. What does the theorem of Pythagoras say about the three sides if there is a right angle?',
@@ -63,7 +63,7 @@ export default {
     { name: 'Wider by a hair', in: { marks: [[20000000, 1], [0, 0], [-1, 19999999]] }, breaks: 'Any angle with decimals. The corner at (0, 0) is wider than a right angle by less than a billionth of a degree.', catches: ['Rounds the angles to whole degrees', 'Compares lengths instead of squares'] },
     { name: 'Narrower by a hair', in: { marks: [[-1, 20000000], [19999999, 1], [0, 0]] }, breaks: 'A tolerance around the right angle. This one is narrower, and the squares differ by 2.', catches: ['Rounds the angles to whole degrees'] },
     { name: 'Just beyond 32 bits', in: { marks: [[0, 0], [50000, 1], [20000, 30000]] }, breaks: 'Squares in 32 bits. The one of the longest side is 2.5 billion and comes out negative.', catches: ['Keeps the squares in 32 bits'] },
-    { name: 'The largest plank', in: { marks: [[20000000, -20000000], [-20000000, 20000000], [-20000000, -20000000]] }, breaks: 'The largest sum of two squares. The corner is exactly a right angle, and one wrong digit would change that.' },
+    { name: 'The largest plank', in: { marks: [[20000000, -20000000], [-20000000, 20000000], [-20000000, -20000000]] }, breaks: 'The largest square of a side, 3.2 quadrillion. The corner is exactly a right angle, and one wrong digit would change that.' },
   ],
   random(r) {
     const a = [r.int(0, 8), r.int(0, 8)], b = [r.int(0, 8), r.int(0, 8)], dice = r.int(1, 10)
