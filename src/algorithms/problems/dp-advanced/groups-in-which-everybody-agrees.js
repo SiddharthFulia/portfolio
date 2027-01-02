@@ -90,7 +90,9 @@ export default {
     { name: 'Five in a ring', in: { guests: 5, quarrels: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]], evenings: 3 }, breaks: 'Thinking that two evenings are enough because everybody quarrels with only two others. A ring of five needs three.', catches: ['Lets each guest come only once', 'Notes a quarrel with one of the two only'] },
     { name: 'Everybody quarrels with guest 3', in: { guests: 4, quarrels: [[3, 0], [3, 1], [3, 2]], evenings: 4 }, breaks: 'Forgetting that evenings may stay empty or repeat a guest. The three others get along and can come in any mix.', catches: ['Lets each guest come only once', 'Leaves no evening empty', 'Stops after the first subtraction'] },
     { name: 'Two circles of friends', in: { guests: 6, quarrels: [[0, 1], [2, 0], [1, 2], [5, 4], [3, 5]], evenings: 4 }, breaks: 'Mixing up the two parts. Nobody of the first three quarrels with one of the last three, so the two counts are multiplied.', catches: ['Notes a quarrel with one of the two only', 'Stops after the first subtraction'] },
-    { name: 'Twelve guests, many quarrels', size: 12, make: (r, n) => { const guests = Math.min(12, n); return { guests, quarrels: pairsOf(r, guests, () => r.chance(0.6)), evenings: 5 } }, breaks: 'A remainder below 0. Subtractions follow each other here, and what is left after the last one may need a million more.', catches: ['Stops after the first subtraction'] },
+    { name: 'Two friends, eighteen evenings', in: { guests: 2, quarrels: [], evenings: 18 }, breaks: 'A remainder below 0. The ways without guest 1 end with larger digits than all ways together, so a million has to be added.', catches: ['Leaves a remainder below 0', 'Lets each guest come only once'] },
+    { name: 'Three guests, nineteen evenings', in: { guests: 3, quarrels: [[0, 1]], evenings: 19 }, breaks: 'The same, after several subtractions. The sign may not be dropped either, 491,996 is wrong as well.', catches: ['Leaves a remainder below 0', 'Stops after the first subtraction'] },
+    { name: 'Twelve guests, many quarrels', size: 12, make: (r, n) => { const guests = Math.min(12, n); return { guests, quarrels: pairsOf(r, guests, () => r.chance(0.6)), evenings: 5 } }, breaks: 'Ways that leave out many guests at once. Of twelve, up to eleven can be missing, and taking away only those without one of them is far off.', catches: ['Stops after the first subtraction'] },
     { name: 'All 21 get along', size: 21, make: (r, n) => ({ guests: upTo21(n), quarrels: [], evenings: 1000 }), want: ({ guests, evenings }) => Number(((2n ** BigInt(evenings) - 1n) ** BigInt(guests)) % 1000000n), breaks: 'Going through each set and all its parts. With 21 guests these are 10 billion pairs, and here every part is an allowed list.', catches: ['evening-by-evening', 'take-away-the-smaller-sets'] },
     { name: 'All 21 quarrel with each other', size: 21, make: (r, n) => ({ guests: upTo21(n), quarrels: pairsOf(r, upTo21(n), () => true), evenings: 1000 }), want: ({ guests, evenings }) => { let sum = 0n, choose = 1n; for (let j = 0; j <= guests; j++) { sum += (j % 2 ? -1n : 1n) * choose * BigInt(guests + 1 - j) ** BigInt(evenings); choose = (choose * BigInt(guests - j)) / BigInt(j + 1) } return Number(((sum % 1000000n) + 1000000n) % 1000000n) }, breaks: 'Going evening by evening. Only 22 lists are allowed, but there are a thousand evenings and two million sets.', catches: ['evening-by-evening', 'take-away-the-smaller-sets'] },
     { name: '21 guests, quarrels by chance', size: 21, make: 'random', breaks: 'The same number of pairs, whatever the quarrels are like: a table of sets does not get smaller when fewer lists are allowed.', catches: ['evening-by-evening', 'take-away-the-smaller-sets'] },
@@ -372,7 +374,7 @@ int countGuestLists(int guests, vector<vector<int>>& quarrels, int evenings) {
         'Raise every cell to the power of `evenings`. Now it says in how many ways the lists can be written if only the people of this set may come, whether they do or not.',
         'Then make sure that everybody comes, one guest after the other. Lay the half of the table without the last guest over the half with them and subtract. What is left are the ways in which this guest really comes, and the table is half as large. After the fold for guest 0 a single number is left.',
       ],
-      right: 'The folding never loses its meaning: a cell counts the ways that use only its set and the guests folded in so far, and in which each of these comes at least once. Before a fold, the ways without the next guest stand in one half, and the other half allows this guest but does not insist. So the difference are exactly the ways in which the guest comes. In the last cell nobody is open any more, and everybody has come.',
+      right: 'The folding never loses its meaning: a cell counts the ways that use only its set and the guests folded in so far, and in which each of these comes at least once. Before a fold, the ways without the next guest stand in one half, and the other half allows this guest but does not insist. So the difference is exactly the number of ways in which the guest comes. In the last cell nobody is open any more, and everybody has come.',
       use: 'When many equal choices have to cover everything together, and the count of what stays inside a set is easy. It only counts. Lists that overlap are no trouble, and trying to avoid them would make it harder.',
       views: { quarrels: QUARRELS, table: { ...SETS, label: '0 and 1 across, 2 and 3 down' } },
       *steps(input) {
@@ -577,6 +579,32 @@ function countGuestLists(guests, quarrels, evenings) {
   let answer = ways(all);
   for (let g = 0; g < guests; g++) answer -= ways(all ^ (1 << g));
   return ((answer % 1000000) + 1000000) % 1000000;
+}
+`,
+    },
+    {
+      name: 'Leaves a remainder below 0',
+      js: `
+function countGuestLists(guests, quarrels, evenings) {
+  const foes = new Array(guests).fill(0), lists = [1];
+  for (const [a, b] of quarrels) { foes[a] |= 1 << b; foes[b] |= 1 << a; }
+  for (let g = 0; g < guests; g++) {
+    for (let set = 0; set < 1 << g; set++) lists.push(lists[set] + lists[set & ~foes[g]]);
+  }
+  const known = new Map();
+  let ways = lists.map((count) => {
+    if (!known.has(count)) {
+      let result = 1;
+      for (let e = 0; e < evenings; e++) result = (result * count) % 1000000;
+      known.set(count, result);
+    }
+    return known.get(count);
+  });
+  for (let g = guests - 1; g >= 0; g--) {
+    const half = 1 << g;
+    ways = Array.from({ length: half }, (_, set) => (ways[set | half] - ways[set]) % 1000000);
+  }
+  return ways[0];
 }
 `,
     },
