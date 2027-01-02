@@ -23,40 +23,50 @@ function byPlaces({ strength, orders, m }) {
   for (const o of all.slice(0, m)) { if (o.times) kept.push(o.times); else sums[o.i] += o.gain }
   return rest([...kept, ...sums])
 }
-// Two amplifiers that both grow very large. Of their last additions only one is allowed, and the two products differ by 1
-function twins(r, n) {
+// Two amplifiers that both grow very large. Of their last additions only one is allowed, and the two products differ by 1.
+// The one that must stay away belongs to amplifier `less`
+function twins(r, n, less = 0) {
   const k = (n - 2) >> 1, x = 900000, t = Math.round((k * 950000) / x), strength = [r.int(1, 1000), r.int(1, 1000)], orders = []
   for (const i of [0, 1]) {
-    const total = 1 + t * (x + i) - strength[i], base = Math.floor(total / k), adds = range(0, k).map((j) => base + (j < total - base * k ? 1 : 0))
+    const own = i === less ? x : x + 1, total = 1 + t * own - strength[i], base = Math.floor(total / k), adds = range(0, k).map((j) => base + (j < total - base * k ? 1 : 0))
     for (let j = 0; j + 1 < k; j += 2) { const d = r.int(0, 30000); adds[j] += d; adds[j + 1] -= d }
-    orders.push([2, i, x + i], ...adds.map((a) => [2, i, a]))
+    orders.push([2, i, own], ...adds.map((a) => [2, i, a]))
   }
-  return { strength, orders: r.shuffle(orders), m: 2 * k + 1 }
+  // In the list it stands in front of its twin, so whoever finds them equal and takes the first one is wrong
+  const list = r.shuffle(orders), [a, b] = [less, 1 - less].map((i) => list.reduce((best, o, at) => (o[1] === i && (best < 0 || o[2] <= list[best][2]) ? at : best), -1))
+  if (a > b) [list[a], list[b]] = [list[b], list[a]]
+  return { strength, orders: list, m: 2 * k + 1 }
 }
-const twinsWant = ({ strength, orders }) => { const sums = [...strength]; let least = Infinity; for (const [, i, v] of orders) { sums[i] += v; if (i === 0) least = Math.min(least, v) } return rest([sums[0] - least, sums[1]]) }
+// All additions but one: leave out the smallest of the first amplifier or that of the second
+const twinsWant = ({ strength, orders }) => {
+  const sums = [...strength], least = [Infinity, Infinity]
+  for (const [, i, v] of orders) { sums[i] += v; least[i] = Math.min(least[i], v) }
+  const [p, q] = [[sums[0] - least[0], sums[1]], [sums[0], sums[1] - least[1]]]
+  return rest(BigInt(p[0]) * BigInt(p[1]) > BigInt(q[0]) * BigInt(q[1]) ? p : q)
+}
 const STRENGTH = { type: 'row', label: 'strength of each amplifier' }
 
-// The right way, but the factors are compared by whatever number `rate` gives
+// The right way, but the factors are compared by whatever number `rate` gives. Among equal ones the first of the list wins
 const WITH = (rate) => `
 function largestProduct(strength, orders, m) {
   const target = new Map(), adds = strength.map(() => []), all = [];
   const rate = (size, gain) => ${rate};
-  for (const [kind, i, value] of orders) {
-    if (kind === 2) adds[i].push(value);
-    else if (kind === 3) all.push([rate(1, value - 1), i, 0, value]);
-    else if (value > Math.max(strength[i], target.get(i) ?? 0)) target.set(i, value);
-  }
-  for (const [i, value] of target) adds[i].push(value - strength[i]);
+  orders.forEach(([kind, i, value], at) => {
+    if (kind === 2) adds[i].push([value, at]);
+    else if (kind === 3) all.push([rate(1, value - 1), at, i, 0, value]);
+    else if (value > (target.get(i) ?? [strength[i]])[0]) target.set(i, [value, at]);
+  });
+  for (const [i, [value, at]] of target) adds[i].push([value - strength[i], at]);
   for (let i = 0; i < strength.length; i++) {
     let size = strength[i];
-    for (const gain of adds[i].sort((a, b) => b - a)) {
-      all.push([rate(size, gain), i, gain, 1]);
+    for (const [gain, at] of adds[i].sort((a, b) => b[0] - a[0])) {
+      all.push([rate(size, gain), at, i, gain, 1]);
       size += gain;
     }
   }
   const sums = [...strength];
   let product = 1n;
-  for (const [, i, gain, times] of all.sort((a, b) => b[0] - a[0]).slice(0, m)) {
+  for (const [, , i, gain, times] of all.sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, m)) {
     sums[i] += gain;
     product = (product * BigInt(times)) % 1000000007n;
   }
@@ -131,10 +141,10 @@ export default {
     { name: 'Nearly the same', in: { strength: [1000000, 999999], orders: [[2, 0, 1], [2, 1, 1]], m: 1 }, breaks: 'Numbers with too few places. 1.000001 and 1.000001000001 are the same as `float`, but only the second one is right.', catches: ['Compares the factors as float'] },
     { name: 'A few hundred orders', size: 300, make: 'random', breaks: 'Whatever is right only for a handful of orders. Both ways have to agree here.', catches: ['The largest numbers first', 'Multiplying first of all', 'Measures additions by the first strength', 'Carries them out as they are listed', 'Takes the largest remainder'] },
     { name: 'A thousand for a single one', size: 1002, make: (r, n) => ({ strength: [7, 3], orders: r.shuffle([...range(0, n - 2).map(() => [2, 0, 1000000]), [2, 0, 500000], [2, 1, 1]]), m: n + 5 }), breaks: 'Dividing by a remainder. The first strength is exactly 1,000,000,007 on the way, and nobody can divide by the remainder 0.' },
-    { name: 'Alike for many digits', size: 1202, make: twins, want: twinsWant, breaks: 'Comparing the factors as `double`. The last two are equal in 17 places, and the products differ by 1.', catches: ['Compares the factors as double', 'Compares the factors as float'] },
-    { name: 'Alike for still more digits', size: 20002, make: twins, want: twinsWant, breaks: 'Comparing gain by strength as `double` and stopping there. Only the two products multiplied crosswise tell the difference.', catches: ['best-next: python', 'Compares the factors as double', 'Compares the factors as float'], near: ['best-next: js, java, cpp'] },
+    { name: 'Alike for many digits', size: 20002, make: (r, n) => twins(r, n), want: twinsWant, breaks: 'Comparing the factors or their logarithms as `double`. The last two are equal in 17 places, and the products differ by 1.', catches: ['best-next: python', 'Compares the factors as double', 'Compares the factors as float'], near: ['best-next: js, java, cpp'] },
     { name: 'Largest size, by chance', size: 100000, make: 'random', want: byPlaces, breaks: 'Searching the largest factor among all orders again and again.', catches: ['best-next'] },
-    { name: 'Largest size, alike to the end', size: 100000, make: twins, want: twinsWant, breaks: 'Crosswise products in 32 bits, or in a `double`. They reach 4 · 10 to the power of 16 here.', catches: ['best-next', 'Compares the factors as double', 'Compares the factors as float'] },
+    { name: 'Largest size, alike to the end', size: 100000, make: (r, n) => twins(r, n), want: twinsWant, breaks: 'Comparing gain by strength as `double` and stopping there. Only the products multiplied crosswise differ, and they reach 4 · 10 to the power of 16.', catches: ['best-next', 'Compares the factors as double', 'Compares the factors as float'] },
+    { name: 'Largest size, alike the other way round', size: 100000, make: (r, n) => twins(r, n, 1), want: twinsWant, breaks: 'Being right in the test before by luck. Whoever finds both equal and takes the amplifier with the larger number is wrong here.', catches: ['best-next', 'Compares the factors as double', 'Compares the factors as float'] },
     { name: 'Largest size, all the same', size: 100000, make: (r, n) => ({ strength: Array(n).fill(10), orders: r.shuffle(range(0, n)).map((i) => [2, i, 5]), m: n >> 1 }), want: ({ strength: { length: n } }) => rest([...Array(n >> 1).fill(15), ...Array(n - (n >> 1)).fill(10)]), breaks: 'A comparison that is slow or never ends when all factors are equal.', catches: ['best-next'] },
   ],
   random(r, n = r.int(0, 7)) {
