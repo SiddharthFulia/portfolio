@@ -50,16 +50,17 @@ export default {
       yield draw('Each of the three calls has to take the same short time, also with thousands of numbers inside.', [6])
     },
   },
-  cases: [
-    { name: 'One number', in: { calls: [['push', 5], ['min'], ['pop']] } },
-    { name: 'Falling numbers', in: { calls: [['push', 3], ['push', 2], ['push', 1], ['min'], ['pop'], ['min'], ['pop'], ['min']] } },
-    { name: 'Rising numbers', in: { calls: [['push', 1], ['push', 2], ['push', 3], ['min'], ['pop'], ['pop'], ['min']] } },
-    { name: 'The smallest twice', in: { calls: [['push', 5], ['push', 1], ['push', 1], ['pop'], ['min'], ['pop'], ['min']] } },
-    { name: 'Emptied and filled again', in: { calls: [['push', 1], ['pop'], ['push', 9], ['min']] } },
-    { name: 'Smallest and largest', in: { calls: [['push', 1000000000], ['min'], ['push', -1000000000], ['min'], ['pop'], ['min']] } },
-    { name: 'A single 0', in: { calls: [['push', 0]] } },
+  hidden: [
+    { name: 'One number', in: { calls: [['push', 5], ['min'], ['pop']] }, breaks: 'Code that takes a number off without giving it back.', catches: ['Takes a number off without giving it back'] },
+    { name: 'Falling numbers', in: { calls: [['push', 3], ['push', 2], ['push', 1], ['min'], ['pop'], ['min'], ['pop'], ['min']] }, breaks: 'Code that keeps only one smallest number.', catches: ['Keeps only one smallest number', 'Takes a number off without giving it back'] },
+    { name: 'Rising numbers', in: { calls: [['push', 1], ['push', 2], ['push', 3], ['min'], ['pop'], ['pop'], ['min']] }, breaks: 'Code that takes a number off without giving it back.', catches: ['Takes a number off without giving it back'] },
+    { name: 'The smallest twice', in: { calls: [['push', 5], ['push', 1], ['push', 1], ['pop'], ['min'], ['pop'], ['min']] }, breaks: 'Code that skips equal numbers.', catches: ['Keeps only one smallest number', 'Skips equal numbers', 'Takes a number off without giving it back'] },
+    { name: 'Emptied and filled again', in: { calls: [['push', 1], ['pop'], ['push', 9], ['min']] }, breaks: 'Code that keeps only one smallest number, or that takes a number off without giving it back.', catches: ['Keeps only one smallest number', 'Takes a number off without giving it back'] },
+    { name: 'Smallest and largest', in: { calls: [['push', 1000000000], ['min'], ['push', -1000000000], ['min'], ['pop'], ['min']] }, breaks: 'Code that keeps only one smallest number, or that takes a number off without giving it back.', catches: ['Keeps only one smallest number', 'Takes a number off without giving it back'] },
+    { name: 'A single 0', in: { calls: [['push', 0]] }, breaks: 'Code that compares a new number with the one below it, although there is none.' },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that skips equal numbers, or that keeps only one smallest number.', catches: ['Keeps only one smallest number', 'Skips equal numbers'], near: ['search-each-time: python, java'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Search when asked” runs out of time here in some languages.', catches: ['search-each-time: python, java'], near: ['search-each-time: js, cpp'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 14)) {
     let size = 0
     return { calls: r.list(n, () => { const verb = size ? r.pick(['push', 'push', 'pop', 'min']) : 'push'; size += verb === 'push' ? 1 : verb === 'pop' ? -1 : 0; return verb === 'push' ? [verb, r.int(-4, 8)] : [verb] }) }

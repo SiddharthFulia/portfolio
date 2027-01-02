@@ -54,17 +54,18 @@ export default {
       yield draw('So there is one answer for each number that comes, always about the last three.', 6, { now: [5], gone: [0, 1, 2] }, { answer: [3, 3] })
     },
   },
-  cases: [
-    { name: 'A single number', in: { k: 4, calls: [['add', -7]] } },
-    { name: 'Exactly k numbers', in: { k: 3, calls: [['add', 1], ['add', 2], ['add', 4]] } },
-    { name: 'One more than k', in: { k: 3, calls: [['add', 1], ['add', 2], ['add', 4], ['add', 8]] } },
-    { name: 'All the same', in: { k: 2, calls: [['add', 6], ['add', 6], ['add', 6], ['add', 6]] } },
-    { name: 'The sum comes back to 0', in: { k: 2, calls: [['add', 5], ['add', -5], ['add', 5], ['add', -5], ['add', 0]] } },
-    { name: 'Zeros in front', in: { k: 3, calls: [['add', 0], ['add', 0], ['add', 9], ['add', 1], ['add', 1]] } },
-    { name: 'The window passes twice over its length', in: { k: 2, calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4], ['add', 5], ['add', 6]] } },
-    { name: 'Smallest and largest values', in: { k: 2, calls: [['add', 1000], ['add', 1000], ['add', -1000], ['add', -1000]] } },
+  hidden: [
+    { name: 'A single number', in: { k: 4, calls: [['add', -7]] }, breaks: 'Code that always says k, also while fewer have come.', catches: ['Always says k, also while fewer have come'] },
+    { name: 'Exactly k numbers', in: { k: 3, calls: [['add', 1], ['add', 2], ['add', 4]] }, breaks: 'Code that always says k, also while fewer have come.', catches: ['Always says k, also while fewer have come'] },
+    { name: 'One more than k', in: { k: 3, calls: [['add', 1], ['add', 2], ['add', 4], ['add', 8]] }, breaks: 'Code that never lets the oldest number go.', catches: ['Never lets the oldest number go', 'Always says k, also while fewer have come', 'Begins anew after every k numbers', 'Lets one number too many count'] },
+    { name: 'All the same', in: { k: 2, calls: [['add', 6], ['add', 6], ['add', 6], ['add', 6]] }, breaks: 'Code that begins anew after every k numbers.', catches: ['Never lets the oldest number go', 'Always says k, also while fewer have come', 'Begins anew after every k numbers', 'Lets one number too many count'] },
+    { name: 'The sum comes back to 0', in: { k: 2, calls: [['add', 5], ['add', -5], ['add', 5], ['add', -5], ['add', 0]] }, breaks: 'Code that lets one number too many count.', catches: ['Never lets the oldest number go', 'Always says k, also while fewer have come', 'Begins anew after every k numbers', 'Lets one number too many count'] },
+    { name: 'Zeros in front', in: { k: 3, calls: [['add', 0], ['add', 0], ['add', 9], ['add', 1], ['add', 1]] }, breaks: 'Code that begins anew after every k numbers, or that lets one number too many count.', catches: ['Always says k, also while fewer have come', 'Begins anew after every k numbers', 'Lets one number too many count'] },
+    { name: 'The window passes twice over its length', in: { k: 2, calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4], ['add', 5], ['add', 6]] }, breaks: 'Code that never lets the oldest number go, or that begins anew after every k numbers.', catches: ['Never lets the oldest number go', 'Always says k, also while fewer have come', 'Begins anew after every k numbers', 'Lets one number too many count'] },
+    { name: 'Smallest and largest values', in: { k: 2, calls: [['add', 1000], ['add', 1000], ['add', -1000], ['add', -1000]] }, breaks: 'Code that never lets the oldest number go, or that lets one number too many count.', catches: ['Never lets the oldest number go', 'Always says k, also while fewer have come', 'Begins anew after every k numbers', 'Lets one number too many count'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that always says k, also while fewer have come.', catches: ['Never lets the oldest number go', 'Always says k, also while fewer have come', 'Begins anew after every k numbers', 'Lets one number too many count'], near: ['add-up-each-time: python'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Add up the last k each time” runs out of time here in Python.', catches: ['add-up-each-time: python', 'Never lets the oldest number go', 'Begins anew after every k numbers'], near: ['add-up-each-time: js, java'] },
   ],
-  large: [1000, 50000],
   random: (r, n = r.int(1, 10)) => ({ k: n > 10 ? r.int(1, n >> 1) : r.int(1, 4), calls: r.list(n, () => ['add', n > 10 ? r.int(-1000, 1000) : r.int(-5, 12)]) }),
   worst: (n) => ({ k: Math.max(1, n >> 1), calls: Array.from({ length: n }, (_, i) => ['add', ((i * 37) % 2001) - 1000]) }),
 

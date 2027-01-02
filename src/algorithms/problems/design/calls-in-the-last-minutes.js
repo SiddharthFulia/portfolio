@@ -62,18 +62,19 @@ export default {
       yield draw('After a long pause it rings at 17. recent 17 counts the seconds 12 to 17 and returns 1.', 5, 17, { good: [4], gone: [0, 1, 2, 3] }, { answer: 1 })
     },
   },
-  cases: [
-    { name: 'It never rings', in: { span: 5, calls: [['recent', 0], ['recent', 100]] } },
-    { name: 'Just inside and just outside', in: { span: 5, calls: [['ring', 10], ['recent', 14], ['recent', 15]] } },
-    { name: 'Many in one second', in: { span: 3, calls: [['ring', 7], ['ring', 7], ['ring', 7], ['ring', 7], ['recent', 7], ['recent', 9], ['recent', 10]] } },
-    { name: 'One in every second', in: { span: 3, calls: [['ring', 1], ['ring', 2], ['ring', 3], ['ring', 4], ['ring', 5], ['recent', 5], ['ring', 6], ['recent', 7]] } },
-    { name: 'A pause of exactly one span', in: { span: 4, calls: [['ring', 2], ['ring', 6], ['recent', 6], ['ring', 10], ['recent', 13]] } },
-    { name: 'A long pause', in: { span: 6, calls: [['ring', 1], ['ring', 2], ['ring', 4], ['recent', 50], ['ring', 50], ['recent', 53]] } },
-    { name: 'Second 0', in: { span: 2, calls: [['ring', 0], ['ring', 0], ['recent', 0], ['recent', 1], ['recent', 2]] } },
-    { name: 'Five minutes, late in time', in: { span: 300, calls: [['ring', 999999700], ['ring', 999999701], ['ring', 999999999], ['recent', 1000000000], ['ring', 1000000000], ['recent', 1000000000]] } },
-    { name: 'A question before the first call', in: { span: 1, calls: [['recent', 0]] } },
+  hidden: [
+    { name: 'It never rings', in: { span: 5, calls: [['recent', 0], ['recent', 100]] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Just inside and just outside', in: { span: 5, calls: [['ring', 10], ['recent', 14], ['recent', 15]] }, breaks: 'Code that adds all counters, also those that are out of date.', catches: ['Counts a call that is exactly one span ago', 'Adds all counters, also those that are out of date'] },
+    { name: 'Many in one second', in: { span: 3, calls: [['ring', 7], ['ring', 7], ['ring', 7], ['ring', 7], ['recent', 7], ['recent', 9], ['recent', 10]] }, breaks: 'Code that takes only one old call off for each question.', catches: ['Counts a call that is exactly one span ago', 'Takes only one old call off for each question', 'Adds all counters, also those that are out of date'] },
+    { name: 'One in every second', in: { span: 3, calls: [['ring', 1], ['ring', 2], ['ring', 3], ['ring', 4], ['ring', 5], ['recent', 5], ['ring', 6], ['recent', 7]] }, breaks: 'Code that goes on counting on top of an old second.', catches: ['Counts a call that is exactly one span ago', 'Takes only one old call off for each question', 'Adds all counters, also those that are out of date', 'Goes on counting on top of an old second'] },
+    { name: 'A pause of exactly one span', in: { span: 4, calls: [['ring', 2], ['ring', 6], ['recent', 6], ['ring', 10], ['recent', 13]] }, breaks: 'Code that counts a call that is exactly one span ago.', catches: ['Counts a call that is exactly one span ago', 'Goes on counting on top of an old second'] },
+    { name: 'A long pause', in: { span: 6, calls: [['ring', 1], ['ring', 2], ['ring', 4], ['recent', 50], ['ring', 50], ['recent', 53]] }, breaks: 'Code that takes only one old call off for each question, or that goes on counting on top of an old second.', catches: ['Takes only one old call off for each question', 'Adds all counters, also those that are out of date', 'Goes on counting on top of an old second'] },
+    { name: 'Second 0', in: { span: 2, calls: [['ring', 0], ['ring', 0], ['recent', 0], ['recent', 1], ['recent', 2]] }, breaks: 'Code that adds all counters, also those that are out of date.', catches: ['Counts a call that is exactly one span ago', 'Takes only one old call off for each question', 'Adds all counters, also those that are out of date'] },
+    { name: 'Five minutes, late in time', in: { span: 300, calls: [['ring', 999999700], ['ring', 999999701], ['ring', 999999999], ['recent', 1000000000], ['ring', 1000000000], ['recent', 1000000000]] }, breaks: 'Code that counts a call that is exactly one span ago, or that goes on counting on top of an old second.', catches: ['Counts a call that is exactly one span ago', 'Adds all counters, also those that are out of date', 'Goes on counting on top of an old second'] },
+    { name: 'A question before the first call', in: { span: 1, calls: [['recent', 0]] }, breaks: 'Code that looks at the oldest call before there is one.' },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that takes only one old call off for each question.', catches: ['Counts a call that is exactly one span ago', 'Takes only one old call off for each question', 'Adds all counters, also those that are out of date', 'Goes on counting on top of an old second'], near: ['count-all-each-time: python'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Code that counts a call that is exactly one span ago, or that takes only one old call off for each question.', catches: ['Counts a call that is exactly one span ago', 'Takes only one old call off for each question', 'Goes on counting on top of an old second'], near: ['count-all-each-time: python'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(4, 11)) {
     let t = r.int(0, 3)
     const big = n > 11, span = big ? r.int(150, 300) : r.int(2, 7)

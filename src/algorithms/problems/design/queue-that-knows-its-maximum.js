@@ -56,19 +56,20 @@ export default {
       yield draw('One 7 is still there, so the answer stays 7. Equal weights are different parcels.', [7], { good: [0] }, { answer: 7 })
     },
   },
-  cases: [
-    { name: 'A single parcel', in: { calls: [['load', 6], ['heaviest'], ['unload']] } },
-    { name: 'Weights fall', in: { calls: [['load', 9], ['load', 6], ['load', 2], ['heaviest'], ['unload'], ['heaviest'], ['unload'], ['heaviest']] } },
-    { name: 'Weights rise', in: { calls: [['load', 1], ['load', 2], ['load', 3], ['unload'], ['heaviest'], ['unload'], ['heaviest'], ['unload']] } },
-    { name: 'All equally heavy', in: { calls: [['load', 4], ['load', 4], ['load', 4], ['unload'], ['heaviest'], ['unload'], ['heaviest']] } },
-    { name: 'The belt runs empty in between', in: { calls: [['load', 8], ['unload'], ['load', 3], ['heaviest'], ['unload'], ['load', 5], ['heaviest']] } },
-    { name: 'The heaviest in the middle', in: { calls: [['load', 2], ['load', 7], ['load', 3], ['load', 5], ['unload'], ['unload'], ['heaviest'], ['unload'], ['heaviest']] } },
-    { name: 'Two equal ones around a lighter one', in: { calls: [['load', 9], ['load', 1], ['load', 9], ['unload'], ['heaviest'], ['unload'], ['heaviest']] } },
-    { name: 'New ones while old ones leave', in: { calls: [['load', 6], ['load', 2], ['unload'], ['load', 4], ['heaviest'], ['load', 1], ['unload'], ['heaviest'], ['unload'], ['heaviest']] } },
-    { name: 'Largest weights', in: { calls: [['load', 1000000000], ['load', 1], ['heaviest'], ['unload'], ['heaviest']] } },
-    { name: 'A single parcel, the lightest', in: { calls: [['load', 1]] } },
+  hidden: [
+    { name: 'A single parcel', in: { calls: [['load', 6], ['heaviest'], ['unload']] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'Weights fall', in: { calls: [['load', 9], ['load', 6], ['load', 2], ['heaviest'], ['unload'], ['heaviest'], ['unload'], ['heaviest']] }, breaks: 'Code that remembers the maximum in one variable.', catches: ['Remembers the maximum in one variable', 'Takes off the parcel that came last'] },
+    { name: 'Weights rise', in: { calls: [['load', 1], ['load', 2], ['load', 3], ['unload'], ['heaviest'], ['unload'], ['heaviest'], ['unload']] }, breaks: 'Code that takes one off both queues each time.', catches: ['Takes one off both queues each time', 'Takes off the parcel that came last'] },
+    { name: 'All equally heavy', in: { calls: [['load', 4], ['load', 4], ['load', 4], ['unload'], ['heaviest'], ['unload'], ['heaviest']] }, breaks: 'Code that drives away equally heavy parcels too.', catches: ['Drives away equally heavy parcels too'] },
+    { name: 'The belt runs empty in between', in: { calls: [['load', 8], ['unload'], ['load', 3], ['heaviest'], ['unload'], ['load', 5], ['heaviest']] }, breaks: 'Code that remembers the maximum in one variable.', catches: ['Remembers the maximum in one variable'] },
+    { name: 'The heaviest in the middle', in: { calls: [['load', 2], ['load', 7], ['load', 3], ['load', 5], ['unload'], ['unload'], ['heaviest'], ['unload'], ['heaviest']] }, breaks: 'Code that takes off the parcel that came last.', catches: ['Remembers the maximum in one variable', 'Takes one off both queues each time', 'Takes off the parcel that came last'] },
+    { name: 'Two equal ones around a lighter one', in: { calls: [['load', 9], ['load', 1], ['load', 9], ['unload'], ['heaviest'], ['unload'], ['heaviest']] }, breaks: 'Code that drives away equally heavy parcels too, or that takes one off both queues each time.', catches: ['Drives away equally heavy parcels too', 'Takes one off both queues each time'] },
+    { name: 'New ones while old ones leave', in: { calls: [['load', 6], ['load', 2], ['unload'], ['load', 4], ['heaviest'], ['load', 1], ['unload'], ['heaviest'], ['unload'], ['heaviest']] }, breaks: 'Code that takes off the parcel that came last, or that takes one off both queues each time.', catches: ['Remembers the maximum in one variable', 'Takes one off both queues each time', 'Takes off the parcel that came last'] },
+    { name: 'Largest weights', in: { calls: [['load', 1000000000], ['load', 1], ['heaviest'], ['unload'], ['heaviest']] }, breaks: 'Code that remembers the maximum in one variable, or that takes off the parcel that came last.', catches: ['Remembers the maximum in one variable', 'Takes off the parcel that came last'] },
+    { name: 'A single parcel, the lightest', in: { calls: [['load', 1]] }, breaks: 'Code that compares a new parcel with the one before it, although there is none.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that drives away equally heavy parcels too, or that takes one off both queues each time.', catches: ['Remembers the maximum in one variable', 'Drives away equally heavy parcels too', 'Takes one off both queues each time', 'Takes off the parcel that came last'], near: ['look-over-the-belt: python'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Look over the whole belt when asked” runs out of time here in Python.', catches: ['look-over-the-belt: python', 'Remembers the maximum in one variable', 'Takes off the parcel that came last'], near: ['look-over-the-belt: java, cpp'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(4, 13)) {
     let size = 0
     return { calls: r.list(n, () => {
@@ -77,7 +78,7 @@ export default {
       return verb === 'load' ? ['load', r.int(1, n > 13 ? 1000 : 9)] : [verb]
     }) }
   },
-  worst: (n) => ({ calls: Array.from({ length: n }, (_, i) => (i < n / 2 ? ['load', n - i] : i % 8 ? ['heaviest'] : ['unload'])) }),
+  worst: (n) => ({ calls: Array.from({ length: n }, (_, i) => (i < n / 2 ? ['load', n - i] : i % 64 ? ['heaviest'] : ['unload'])) }),
 
   approaches: [
     {
