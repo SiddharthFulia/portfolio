@@ -202,7 +202,7 @@ int fewestPastes(const string& page, const string& message) {
         'Each piece of the page is the beginning of one of its endings. Sort all endings like words: those that begin with the same piece stand directly below each other.',
         'Keep the range of lines that begin with the piece you have so far. At the start that is every line. With the next letter of the message only the lines stay that have this letter in the next column. Inside the range this column is in order, so halving finds the first and the last of them.',
         'When no line is left, the piece cannot be made longer. Count a paste, take all lines again and begin a new piece with this letter. If one single letter finds no line, it is not on the page.',
-        'To sort the endings, compare them by their first 1, 2, 4, 8 letters and so on: the rank for 2 · k letters comes from two ranks for k letters, as one number.',
+        'The sorting goes in rounds. After the first one the lines are in order by a single letter, then by 2, by 4, by 8. Each round puts two numbers it already has into one, the rank of the front half and that of the half behind it.',
       ],
       right: 'The lines in the range agree in all letters of the piece and are in order, so the column behind it is in order as well. The range therefore holds exactly the places where the piece stands, and it gets empty only when the longer piece stands nowhere. Each piece is as long as possible, and that is best: in any other way the pieces reach no further after the same number of pastes, and a piece that lost its front still stands on the page.',
       use: 'When one long text is searched for many pieces, or for pieces whose length is not known before. The sorted endings are made once.',
