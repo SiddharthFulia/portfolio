@@ -45,7 +45,7 @@ export default {
     { in: { heaps: [5, 6] }, out: 2, why: 'Two of the four possible turns win: the 5 into 2 and 3, or the 6 into 1 and 5. In the second case two heaps of 5 lie there, and you can copy each turn of your brother.' },
     { in: { heaps: [11] }, out: 2, why: 'Good are 1 and 10, and 4 and 7. The splits into 2 and 9, 3 and 8, 5 and 6 all lose.' },
     { in: { heaps: [4, 7] }, out: 0, why: 'Each of the four turns leaves a table from which your brother can win.' },
-    { in: { heaps: [3, 2, 1] }, out: 1, why: 'Only the 3 can be split, into 1 and 2. That is the last turn of the game.' },
+    { in: { heaps: [2, 3, 2] }, out: 1, why: 'Only the 3 can be split, into 1 and 2. That is the last turn of the game.' },
   ],
   limits: [
     { is: '1 to 1,000 heaps', so: 'All heaps together can be in far more states than any memory holds. So each heap has to be judged on its own.' },
