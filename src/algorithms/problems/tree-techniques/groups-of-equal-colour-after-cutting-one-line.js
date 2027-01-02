@@ -53,7 +53,7 @@ export default {
   },
   examples: [
     { in: { paths: [[4, 0], [0, 5], [1, 0], [2, 1], [2, 6], [3, 2], [1, 7]], pets: [0, 0, 0, 2, 1, 1, 2, 0] }, out: 2, why: 'The dogs live in 4 and 5, the cats in 3 and 6. Between 0 and 1 or between 1 and 2 all dogs are on one side and all cats on the other. If you close the path to 4, one dog is alone, but the other one is still with the cats.' },
-    { in: { paths: [[0, 1], [2, 1]], pets: [1, 2, 1] }, out: 0, why: 'The cat lives in the middle. Whichever path you close, one of the dogs stays with it.' },
+    { in: { paths: [[0, 1], [2, 1], [3, 2]], pets: [1, 2, 1, 2] }, out: 0, why: 'Dog, cat, dog and cat live in a row. Whichever path you close, at least one part still has both animals.' },
     { in: { paths: [[1, 0], [0, 2], [3, 0]], pets: [1, 0, 0, 1] }, out: 3, why: 'There is no cat at all. So no part can have both animals, and every path is a good choice.' },
   ],
   limits: [
@@ -80,7 +80,7 @@ export default {
     { name: 'Only dogs', in: { paths: [[0, 1], [1, 2], [2, 3]], pets: [1, 1, 0, 1] }, breaks: 'Asking for all dogs on one side and all cats on the other. Without cats the dogs may be on both sides.', catches: ['Wants all dogs on one side'] },
     { name: 'No animal at all', in: { paths: [[0, 1], [0, 2]], pets: [0, 0, 0] }, breaks: 'Returning 0 because there is nothing to keep apart. Nobody is with the wrong animal, so both paths are good.' },
     { name: 'The rest is mixed', in: { paths: [[0, 1], [1, 2], [2, 3]], pets: [1, 2, 0, 2] }, breaks: 'Looking at one part only. Tent 3 by itself is fine, but in the other part a dog and a cat are left.', catches: ['Looks only at the part below'] },
-    { name: 'Empty tents on the way', in: { paths: [[0, 1], [1, 2], [2, 3], [3, 4]], pets: [1, 0, 0, 0, 2] }, breaks: 'Taking empty tents for a third kind of animal. They may be in any part, so all four paths are good.', catches: ['Counts empty tents as a third kind'] },
+    { name: 'Empty tents on the way', in: { paths: [[0, 1], [1, 2], [2, 3]], pets: [2, 0, 0, 1] }, breaks: 'Taking empty tents for a third kind of animal. They may be in any part, so all three paths are good.', catches: ['Counts empty tents as a third kind'] },
     { name: 'The far end first', in: { paths: [[2, 0], [1, 2], [3, 1]], pets: [1, 2, 0, 2] }, breaks: 'Believing that the first tent of each pair is the one nearer to tent 0.', catches: ['Takes the first of each pair for the upper one'] },
     { name: 'Three hundred in two groups', size: 300, make: (r, n) => pitched(r, range(0, n).map((i) => (i ? (i < n >> 1 ? r.int(0, i - 1) : r.int(Math.max((n >> 1) - 1, i - 9), i - 1)) : -1)), (i) => (i < n >> 1 ? r.int(0, 1) : i < (n >> 1) + 20 ? 0 : 2 * r.int(0, 1))), breaks: 'A path that is good in the middle, or one that is not at the edge. The groups have empty tents between them.', catches: ['Looks only at the part below', 'Counts empty tents as a third kind'] },
     { name: 'Largest size, all in one row', size: 200000, make: (r, n) => pitched(r, range(-1, n - 1), (i) => (i < Math.floor(n / 3) ? 1 : i < Math.floor((2 * n) / 3) ? 0 : 2)), want: betweenAll, breaks: 'Walking through a part again for each path. Or a function that calls itself from tent to tent, 200,000 calls deep.', catches: ['close-and-walk', 'Looks only at the part below'] },
