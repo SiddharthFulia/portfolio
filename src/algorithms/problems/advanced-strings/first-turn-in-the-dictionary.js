@@ -26,7 +26,7 @@ export default {
   ],
   call: {
     name: 'firstTurn',
-    takes: { text: { type: 'string', label: 'Text', least: 1, upTo: 50000, most: 8, letters: 'a-z', lettersSay: 'only small letters from a to z' } },
+    takes: { text: { type: 'string', label: 'Text', least: 1, upTo: 200000, most: 8, letters: 'a-z', lettersSay: 'only small letters from a to z' } },
     gives: 'int',
   },
   examples: [
@@ -35,7 +35,7 @@ export default {
     { in: { text: 'zebra' }, out: 4, why: 'There is only one a, and the turn from there reads “azebr”.' },
   ],
   limits: [
-    { is: '1 to 50,000 letters from a to z', so: 'There are as many turns as letters, and each is as long as the text. Comparing them all can take over a billion steps.' },
+    { is: '1 to 200,000 letters from a to z', so: 'There are as many turns as letters, and each is as long as the text. Comparing them all can take 20 billion steps.' },
   ],
   hints: [
     'You need not write the turns down. Which letter is number k of the turn that begins at place 5?',
@@ -64,8 +64,8 @@ export default {
     { name: 'A long common beginning', in: { text: 'nabcabcabdabcabcabe' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
     { name: 'A better start within what was compared', in: { text: 'nonona' }, breaks: 'Code that skips as far behind the winner as behind the loser.', catches: ['Skips as far behind the winner as behind the loser'] },
     { name: 'The winner loses right away', in: { text: 'ababa' }, breaks: 'Code that takes the first place with the smallest letter.', catches: ['Takes the first place with the smallest letter', 'Skips as far behind the winner as behind the loser'] },
-    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that takes the first place with the smallest letter, or that skips as far behind the winner as behind the loser.', catches: ['Takes the first place with the smallest letter', 'Skips as far behind the winner as behind the loser'], near: ['every-turn: python'] },
-    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare every turn with the best so far” runs out of time here.', catches: ['every-turn'] },
+    { name: 'Random, size 200,000', size: 200000, make: 'random', breaks: 'Code that takes the first place with the smallest letter, or that skips as far behind the winner as behind the loser.', catches: ['Takes the first place with the smallest letter', 'Skips as far behind the winner as behind the loser'], near: ['every-turn'] },
+    { name: 'Hardest, size 200,000', size: 200000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare every turn with the best so far” runs out of time here.', catches: ['every-turn'] },
   ],
   random(r, n = r.int(1, 8)) {
     const big = n > 20, piece = r.word(r.int(1, big ? 60 : 3), big ? 'abcd' : 'ab'), letters = [...piece.repeat(Math.ceil(n / piece.length))].slice(0, n)

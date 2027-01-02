@@ -24,7 +24,7 @@ export default {
   ],
   call: {
     name: 'mirrorLengths',
-    takes: { text: { type: 'string', label: 'Text', least: 1, upTo: 50000, most: 7 } },
+    takes: { text: { type: 'string', label: 'Text', least: 1, upTo: 100000, most: 7 } },
     gives: 'int[]',
   },
   examples: [
@@ -33,7 +33,7 @@ export default {
     { in: { text: 'zzz' }, out: [1, 2, 3, 2, 1], why: 'Here every fold works, as far as the letters reach.' },
   ],
   limits: [
-    { is: '1 to 50,000 letters', so: 'That is up to 99,999 middles. If all letters are equal, growing from each one takes more than a billion steps.' },
+    { is: '1 to 100,000 letters', so: 'That is up to 199,999 middles. If all letters are equal, growing from each one takes five billion steps.' },
   ],
   hints: [
     'You have found a long palindrome. To the right of its middle the letters stand in the mirrored order of those to the left. What does that say about small palindromes inside it?',
@@ -64,8 +64,8 @@ export default {
     { name: 'Equal pairs behind a difference', in: { text: 'abcda' }, breaks: 'Code that goes on counting equal pairs behind a difference.', catches: ['Gives numbers for the letters only, not for the gaps', 'Goes on counting equal pairs behind a difference'] },
     { name: 'A palindrome inside a palindrome', in: { text: 'xabaxabax' }, breaks: 'Code that takes over the number of the partner and reads no further, or that goes on counting equal pairs behind a difference.', catches: ['Gives numbers for the letters only, not for the gaps', 'Takes over the number of the partner and reads no further', 'Goes on counting equal pairs behind a difference'] },
     { name: 'Capital letters and spaces', in: { text: 'A a A' }, breaks: 'Code that gives numbers for the letters only, not for the gaps.', catches: ['Gives numbers for the letters only, not for the gaps'] },
-    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that trusts the partner beyond the edge, or that takes over the number of the partner and reads no further.', catches: ['Gives numbers for the letters only, not for the gaps', 'Takes over the number of the partner and reads no further', 'Trusts the partner beyond the edge'] },
-    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Grow from every middle” runs out of time here.', catches: ['grow-from-every-middle', 'Takes over the number of the partner and reads no further'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that trusts the partner beyond the edge, or that takes over the number of the partner and reads no further.', catches: ['Gives numbers for the letters only, not for the gaps', 'Takes over the number of the partner and reads no further', 'Trusts the partner beyond the edge'], near: ['halve-the-arm: python'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Grow from every middle” runs out of time here.', catches: ['grow-from-every-middle', 'Takes over the number of the partner and reads no further'], near: ['halve-the-arm: python'] },
   ],
   random(r, n = r.int(1, 7)) {
     let text = r.word(Math.max(1, n >> 2), r.pick(['ab', 'aab', 'abc']))

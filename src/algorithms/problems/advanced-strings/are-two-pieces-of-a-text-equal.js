@@ -30,8 +30,8 @@ export default {
   call: {
     name: 'samePieces',
     takes: {
-      text: { type: 'string', label: 'Text', least: 1, upTo: 100000, most: 9, letters: 'a-z', lettersSay: 'only small letters from a to z' },
-      questions: { type: 'int[][]', label: 'Questions', min: 0, max: 100000, least: 0, upTo: 20000, most: 5 },
+      text: { type: 'string', label: 'Text', least: 1, upTo: 200000, most: 9, letters: 'a-z', lettersSay: 'only small letters from a to z' },
+      questions: { type: 'int[][]', label: 'Questions', min: 0, max: 200000, least: 0, upTo: 100000, most: 5 },
     },
     gives: 'bool[]',
     valid({ text, questions }) {
@@ -47,8 +47,8 @@ export default {
     { in: { text: 'kiwi', questions: [[1, 3, 1], [0, 0, 4]] }, out: [true, true], why: 'Both single letters are an i. And a piece is always equal to itself.' },
   ],
   limits: [
-    { is: '1 to 100,000 letters', so: 'One comparison letter by letter can take 100,000 steps.' },
-    { is: '0 to 20,000 questions', so: 'With long pieces that adds up to a billion comparisons. The text is always the same, so prepare something.' },
+    { is: '1 to 200,000 letters', so: 'One comparison letter by letter can take 200,000 steps.' },
+    { is: '0 to 100,000 questions', so: 'With long pieces that adds up to 10 billion comparisons. The text is always the same, so prepare something.' },
   ],
   hints: [
     'If the questions were about sums of numbers, you could prepare the sums of all beginnings. What could take the place of a sum for letters, so that the order counts too?',
@@ -76,17 +76,17 @@ export default {
     { name: 'All letters equal', in: { text: 'aaaaaaaa', questions: [[0, 1, 7], [0, 5, 3], [2, 3, 1]] }, breaks: 'Code that subtracts the beginning without moving it up.', catches: ['Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up'] },
     { name: 'The second piece stands in front', in: { text: 'papaya', questions: [[2, 0, 2], [3, 1, 3], [5, 1, 1]] }, breaks: 'Code that takes the third number for the place where the piece ends, or that subtracts the beginning without moving it up.', catches: ['Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up'] },
     { name: 'A difference in the middle', in: { text: 'abcdefgabcxefg', questions: [[0, 7, 7], [0, 7, 3], [4, 11, 3]] }, breaks: 'Code that takes the third number for the place where the piece ends, or that subtracts the beginning without moving it up.', catches: ['Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up'] },
-    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that compares only which letters occur, not their order.', catches: ['Compares only which letters occur, not their order', 'Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up', 'Covers only the front of a piece with a known length'], near: ['letter-by-letter: python'] },
-    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare letter by letter” runs out of time here.', catches: ['letter-by-letter', 'Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up', 'Covers only the front of a piece with a known length'] },
+    { name: 'Random, size 200,000', size: 200000, make: 'random', breaks: 'Code that compares only which letters occur, not their order.', catches: ['Compares only which letters occur, not their order', 'Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up', 'Covers only the front of a piece with a known length'], near: ['letter-by-letter: js, python, java'] },
+    { name: 'Hardest, size 200,000', size: 200000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare letter by letter” runs out of time here.', catches: ['letter-by-letter', 'Takes the third number for the place where the piece ends', 'Subtracts the beginning without moving it up', 'Covers only the front of a piece with a known length'] },
   ],
   random(r, n = r.int(2, 9)) {
     const big = n > 9, period = r.int(1, big ? 40 : 4), piece = r.word(period, 'abc')
     const letters = [...piece.repeat(Math.ceil(n / period))].slice(0, n)
     for (let k = 0; k < (big ? n / 5000 + 3 : 1); k++) letters[r.int(0, n - 1)] = r.pick(['a', 'b', 'z'])
     const one = () => { const a = r.int(0, n - 1), b = r.chance(0.7) ? (a + period * r.int(1, 3)) % n : r.int(0, n - 1); return [a, b, r.int(1, n - Math.max(a, b))] }
-    return { text: letters.join(''), questions: r.list(big ? Math.floor(n / 5) : r.int(1, 4), one) }
+    return { text: letters.join(''), questions: r.list(big ? Math.floor(n / 2) : r.int(1, 4), one) }
   },
-  worst: (n) => ({ text: `${'a'.repeat(n - 1)}b`, questions: Array.from({ length: Math.floor(n / 5) }, (_, i) => [i % (n >> 2), (n >> 1) - (i % 2), n - (n >> 1)]) }),
+  worst: (n) => ({ text: `${'a'.repeat(n - 1)}b`, questions: Array.from({ length: Math.floor(n / 2) }, (_, i) => [i % (n >> 2), (n >> 1) - (i % 2), n - (n >> 1)]) }),
 
   approaches: [
     {
@@ -529,7 +529,7 @@ function samePieces(text, questions) {
     { q: 'What if somebody builds a text on purpose to get a wrong yes?', a: 'With a fixed base and prime that is possible. Draw the base by chance when the program starts. Then nobody can know beforehand which texts collide.' },
     { q: 'What if the text changes between the questions?', a: 'One changed letter changes the fingerprints of all longer beginnings. Then keep the fingerprints of blocks in a segment tree: a change and a question both take about log n steps.' },
     { q: 'Can I also find out how far two pieces agree?', a: 'Yes, by halving: if the first 8 letters are equal, try 12, otherwise 4. That takes about log n questions of this kind, and the letter behind the common part tells which piece comes first in a dictionary.' },
-    { q: 'Why not store all pieces in a map?', a: 'A text of 100,000 letters has about 5 billion pieces. The table with names keeps only those with a length of 1, 2, 4, 8 and so on, and two of them cover any other.' },
+    { q: 'Why not store all pieces in a map?', a: 'A text of 200,000 letters has about 20 billion pieces. The table with names keeps only those with a length of 1, 2, 4, 8 and so on, and two of them cover any other.' },
   ],
   related: ['fingerprint-of-a-text', 'sum-of-a-range-many-questions', 'find-a-word-in-a-text'],
 }
