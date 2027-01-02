@@ -61,17 +61,18 @@ export default {
       yield draw('No other cut comes below 12. Return the number 12, not the cuts.', [0, 0, 1, 2, 2, 2], { good: range(0, 6) }, 12)
     },
   },
-  cases: [
-    { name: 'One chapter', in: { chapters: [7], discs: 1 } },
-    { name: 'One disc for all', in: { chapters: [3, 6, 2, 4], discs: 1 } },
-    { name: 'More discs than chapters', in: { chapters: [4, 6, 5], discs: 100000 } },
-    { name: 'A long chapter at the end', in: { chapters: [1, 2, 1, 2, 30], discs: 2 } },
-    { name: 'A long chapter in the middle', in: { chapters: [3, 3, 20, 3, 3], discs: 4 } },
-    { name: 'Chapters that get shorter', in: { chapters: [9, 8, 7, 6, 5, 4, 3], discs: 3 } },
-    { name: 'The even cut fits exactly', in: { chapters: [6, 4, 5, 5, 2, 8], discs: 3 } },
-    { name: 'The longest chapters', in: { chapters: [10000, 10000, 10000], discs: 2 } },
+  hidden: [
+    { name: 'One chapter', in: { chapters: [7], discs: 1 }, breaks: 'Code that gives a chapter that is too long a disc of its own.', catches: ['Gives a chapter that is too long a disc of its own'] },
+    { name: 'One disc for all', in: { chapters: [3, 6, 2, 4], discs: 1 }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'More discs than chapters', in: { chapters: [4, 6, 5], discs: 100000 }, breaks: 'Code that gives a chapter that is too long a disc of its own.', catches: ['Gives a chapter that is too long a disc of its own'] },
+    { name: 'A long chapter at the end', in: { chapters: [1, 2, 1, 2, 30], discs: 2 }, breaks: 'Code that closes a disc as soon as it has reached the average.', catches: ['Closes a disc as soon as it has reached the average', 'Gives a chapter that is too long a disc of its own'] },
+    { name: 'A long chapter in the middle', in: { chapters: [3, 3, 20, 3, 3], discs: 4 }, breaks: 'Code that closes a disc as soon as it has reached the average, or that gives a chapter that is too long a disc of its own.', catches: ['Closes a disc as soon as it has reached the average', 'Gives a chapter that is too long a disc of its own'] },
+    { name: 'Chapters that get shorter', in: { chapters: [9, 8, 7, 6, 5, 4, 3], discs: 3 }, breaks: 'Code that changes the order to fill the discs evenly.', catches: ['Takes the average for each disc, rounded up', 'Changes the order to fill the discs evenly', 'Closes a disc as soon as it has reached the average'] },
+    { name: 'The even cut fits exactly', in: { chapters: [6, 4, 5, 5, 2, 8], discs: 3 }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'The longest chapters', in: { chapters: [10000, 10000, 10000], discs: 2 }, breaks: 'Code that takes the average for each disc, rounded up.', catches: ['Takes the average for each disc, rounded up'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Raise the playing time until it is enough” and “Fill a table, one disc more in each row” run out of time here in some languages.', catches: ['raise-the-limit: python', 'table-of-discs', 'Takes the average for each disc, rounded up', 'Closes a disc as soon as it has reached the average'], near: ['raise-the-limit: js'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: '“Raise the playing time until it is enough” and “Fill a table, one disc more in each row” run out of time here in some languages.', catches: ['raise-the-limit: python', 'table-of-discs', 'Takes the average for each disc, rounded up'], near: ['raise-the-limit: js, cpp'] },
   ],
-  large: [1000, 100000],
   random(r, n) {
     if (!n) return { chapters: r.ints(r.int(1, 7), 1, 9), discs: r.int(1, 4) }
     return { chapters: r.ints(n, 1, 10000), discs: Math.floor(n / 20) }

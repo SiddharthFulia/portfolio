@@ -60,18 +60,20 @@ export default {
       yield draw('Game number 8 has the difference 6. Return the difference, not the two players.', {}, all, { good: [at(7)] }, { answer: 6 })
     },
   },
-  cases: [
-    { name: 'All equally strong', in: { strengths: [7, 7, 7, 7], k: 6 } },
-    { name: 'The closest game', in: { strengths: [40, 10, 25, 32], k: 1 } },
-    { name: 'The most uneven game', in: { strengths: [40, 10, 25, 32], k: 6 } },
-    { name: 'Two groups far apart', in: { strengths: [1, 2, 3, 51, 52, 53], k: 7 } },
-    { name: 'The last one inside the groups', in: { strengths: [1, 2, 3, 51, 52, 53], k: 6 } },
-    { name: 'Even steps', in: { strengths: [2, 4, 6, 8, 10], k: 5 } },
-    { name: 'Differences with gaps between them', in: { strengths: [0, 1, 10, 100], k: 4 } },
-    { name: 'Numbers with one, two and three digits', in: { strengths: [100, 9, 10, 95], k: 2 } },
-    { name: 'Weakest and strongest', in: { strengths: [1000000, 0, 999999], k: 3 } },
+  hidden: [
+    { name: 'All equally strong', in: { strengths: [7, 7, 7, 7], k: 6 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The closest game', in: { strengths: [40, 10, 25, 32], k: 1 }, breaks: 'Code that counts the games with a smaller difference only.', catches: ['Counts the games with a smaller difference only'] },
+    { name: 'The most uneven game', in: { strengths: [40, 10, 25, 32], k: 6 }, breaks: 'Code that looks only at neighbours in the sorted list.', catches: ['Looks only at neighbours in the sorted list'] },
+    { name: 'Two groups far apart', in: { strengths: [1, 2, 3, 51, 52, 53], k: 7 }, breaks: 'Code that counts games with the same difference only once.', catches: ['Counts games with the same difference only once', 'Counts the games with a smaller difference only'] },
+    { name: 'The last one inside the groups', in: { strengths: [1, 2, 3, 51, 52, 53], k: 6 }, breaks: 'Code that stops at the first guess with exactly k games.', catches: ['Looks only at neighbours in the sorted list', 'Counts games with the same difference only once', 'Stops at the first guess with exactly k games', 'Counts the games with a smaller difference only'] },
+    { name: 'Even steps', in: { strengths: [2, 4, 6, 8, 10], k: 5 }, breaks: 'Code that counts games with the same difference only once, or that looks only at neighbours in the sorted list.', catches: ['Looks only at neighbours in the sorted list', 'Counts games with the same difference only once', 'Counts the games with a smaller difference only'] },
+    { name: 'Differences with gaps between them', in: { strengths: [0, 1, 10, 100], k: 4 }, breaks: 'Code that stops at the first guess with exactly k games, or that counts the games with a smaller difference only.', catches: ['Stops at the first guess with exactly k games', 'Counts the games with a smaller difference only'] },
+    { name: 'Numbers with one, two and three digits', in: { strengths: [100, 9, 10, 95], k: 2 }, breaks: 'Code that stops at the first guess with exactly k games, or that counts the games with a smaller difference only.', catches: ['Stops at the first guess with exactly k games', 'Counts the games with a smaller difference only'] },
+    { name: 'Weakest and strongest', in: { strengths: [1000000, 0, 999999], k: 3 }, breaks: 'Code that looks only at neighbours in the sorted list.', catches: ['Looks only at neighbours in the sorted list'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Write down all differences and sort them” runs out of time here.', catches: ['all-differences', 'Looks only at neighbours in the sorted list', 'Counts the games with a smaller difference only'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Write down all differences and sort them” runs out of time here.', catches: ['all-differences', 'Looks only at neighbours in the sorted list', 'Counts the games with a smaller difference only'] },
+    { name: 'Largest size, the last game', size: 100000, make: (r, n) => ({ strengths: r.ints(n, 0, 1000000), k: (n * (n - 1)) / 2 }), breaks: 'A count of pairs in 32-bit numbers. There are almost 5 billion pairs, and here the last one is asked for.', catches: ['closest-games-first', 'all-differences'] },
   ],
-  large: [1000, 100000],
   random(r, n) {
     if (!n) { const size = r.int(2, 6); return { strengths: r.ints(size, 0, r.pick([5, 12, 30])), k: r.int(1, pairsOf(size)) } }
     return { strengths: r.ints(n, 0, 1000000), k: r.int(1, n > 2000 ? 5 * n : pairsOf(n)) }

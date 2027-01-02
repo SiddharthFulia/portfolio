@@ -50,17 +50,18 @@ export default {
       yield draw('The first yes stands at place 4. Return the number 4.', { good: [4] }, { at: { answer: 4 } })
     },
   },
-  cases: [
-    { name: 'No lamps', in: { dark: [] } },
-    { name: 'One lamp, burning', in: { dark: [false] } },
-    { name: 'One lamp, dark', in: { dark: [true] } },
-    { name: 'Only the last is dark', in: { dark: [false, false, false, false, false, false, true] } },
-    { name: 'Only the first burns', in: { dark: [false, true, true, true, true, true] } },
-    { name: 'Break in the middle of ten', in: { dark: [false, false, false, false, false, true, true, true, true, true] } },
-    { name: 'All of nine burn', in: { dark: Array(9).fill(false) } },
-    { name: 'All of ten are dark', in: { dark: Array(10).fill(true) } },
+  hidden: [
+    { name: 'No lamps', in: { dark: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One lamp, burning', in: { dark: [false] }, breaks: 'Code that takes the last lamp for a dark one without looking.', catches: ['Takes the last lamp for a dark one without looking'] },
+    { name: 'One lamp, dark', in: { dark: [true] }, breaks: 'Code that takes the first lamp for a burning one without looking.', catches: ['Takes the first lamp for a burning one without looking'] },
+    { name: 'Only the last is dark', in: { dark: [false, false, false, false, false, false, true] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Only the first burns', in: { dark: [false, true, true, true, true, true] }, breaks: 'Code that stops at the first yes it happens to meet.', catches: ['Stops at the first yes it happens to meet'] },
+    { name: 'Break in the middle of ten', in: { dark: [false, false, false, false, false, true, true, true, true, true] }, breaks: 'Code that stops at the first yes it happens to meet.', catches: ['Stops at the first yes it happens to meet'] },
+    { name: 'All of nine burn', in: { dark: Array(9).fill(false) }, breaks: 'Code that takes the last lamp for a dark one without looking.', catches: ['Takes the last lamp for a dark one without looking'] },
+    { name: 'All of ten are dark', in: { dark: Array(10).fill(true) }, breaks: 'Code that takes the first lamp for a burning one without looking, or that stops at the first yes it happens to meet.', catches: ['Stops at the first yes it happens to meet', 'Takes the first lamp for a burning one without looking'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that stops at the first yes it happens to meet.', catches: ['Stops at the first yes it happens to meet'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.' },
   ],
-  large: [1000, 100000],
   random: (r, n = r.int(0, 10)) => { const first = r.int(0, n); return { dark: range(0, n).map((i) => i >= first) } },
   worst: (n) => ({ dark: range(0, n).map((i) => i === n - 1) }),
 

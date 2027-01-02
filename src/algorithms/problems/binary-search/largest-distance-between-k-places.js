@@ -73,18 +73,19 @@ export default {
       yield draw('No choice leaves more than 3 between all of them. Return 3, not the spots.', [0, 2, 4, 5], 'good')
     },
   },
-  cases: [
-    { name: 'Two spots', in: { spots: [7, 3], anglers: 2 } },
-    { name: 'Everything taken, one tight gap', in: { spots: [20, 1, 9, 10], anglers: 4 } },
-    { name: 'The first spot is far away', in: { spots: [50, 40, 44, 58], anglers: 3 } },
-    { name: 'Two crowds with a gap between', in: { spots: [1, 2, 3, 30, 31, 32], anglers: 3 } },
-    { name: 'Even spacing', in: { spots: [0, 3, 6, 9, 12, 15, 18], anglers: 4 } },
-    { name: 'The even gap is just missed', in: { spots: [0, 4, 11, 15], anglers: 3 } },
-    { name: 'Listed from far to near', in: { spots: [19, 14, 12, 7, 3], anglers: 3 } },
-    { name: 'Both ends of the longest canal', in: { spots: [1000000, 0, 499999], anglers: 3 } },
-    { name: 'Numbers with one, two and three digits', in: { spots: [100, 9, 10, 55, 200], anglers: 3 } },
+  hidden: [
+    { name: 'Two spots', in: { spots: [7, 3], anglers: 2 }, breaks: 'Code that counts the gaps and takes them for the people.', catches: ['Goes through the spots in the order of the list', 'Counts the gaps and takes them for the people'] },
+    { name: 'Everything taken, one tight gap', in: { spots: [20, 1, 9, 10], anglers: 4 }, breaks: 'Code that divides the length by the number of gaps.', catches: ['Divides the length by the number of gaps'] },
+    { name: 'The first spot is far away', in: { spots: [50, 40, 44, 58], anglers: 3 }, breaks: 'Code that goes through the spots in the order of the list.', catches: ['Divides the length by the number of gaps', 'Goes through the spots in the order of the list', 'Counts the gaps and takes them for the people'] },
+    { name: 'Two crowds with a gap between', in: { spots: [1, 2, 3, 30, 31, 32], anglers: 3 }, breaks: 'Code that divides the length by the number of gaps.', catches: ['Divides the length by the number of gaps'] },
+    { name: 'Even spacing', in: { spots: [0, 3, 6, 9, 12, 15, 18], anglers: 4 }, breaks: 'Code that counts the gaps and takes them for the people.', catches: ['Counts the gaps and takes them for the people'] },
+    { name: 'The even gap is just missed', in: { spots: [0, 4, 11, 15], anglers: 3 }, breaks: 'Code that divides the length by the number of gaps.', catches: ['Divides the length by the number of gaps'] },
+    { name: 'Listed from far to near', in: { spots: [19, 14, 12, 7, 3], anglers: 3 }, breaks: 'Code that goes through the spots in the order of the list, or that counts the gaps and takes them for the people.', catches: ['Divides the length by the number of gaps', 'Goes through the spots in the order of the list', 'Counts the gaps and takes them for the people'] },
+    { name: 'Both ends of the longest canal', in: { spots: [1000000, 0, 499999], anglers: 3 }, breaks: 'Code that goes through the spots in the order of the list, or that counts the gaps and takes them for the people.', catches: ['Divides the length by the number of gaps', 'Goes through the spots in the order of the list', 'Counts the gaps and takes them for the people'] },
+    { name: 'Numbers with one, two and three digits', in: { spots: [100, 9, 10, 55, 200], anglers: 3 }, breaks: 'Code that skips the same number of spots each time.', catches: ['Divides the length by the number of gaps', 'Goes through the spots in the order of the list', 'Skips the same number of spots each time', 'Counts the gaps and takes them for the people'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Try every choice of spots” runs out of time here.', catches: ['every-choice', 'Divides the length by the number of gaps', 'Goes through the spots in the order of the list', 'Skips the same number of spots each time'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every choice of spots” runs out of time here.', catches: ['every-choice', 'Divides the length by the number of gaps', 'Goes through the spots in the order of the list'] },
   ],
-  large: [100000],
   random(r, n) {
     const size = n ?? r.int(2, 7), spots = new Set()
     while (spots.size < size) spots.add(r.int(0, n ? 1000000 : 25))
