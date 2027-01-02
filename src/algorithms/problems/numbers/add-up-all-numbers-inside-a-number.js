@@ -27,7 +27,7 @@ export default {
   task: [
     'On a strip of paper stands a long row of `digits`. You may cut out any piece of neighbouring digits, from a single one up to the whole strip, and read it as a number.',
     'Work out the sum of the numbers of **all pieces** that are possible. A zero in front changes nothing, so the piece `05` is worth 5. Pieces from different places all count, even if they show the same number.',
-    'The sum gets very large. Return its remainder after dividing by 1,000,000,007.',
+    'For a long strip the sum has thousands of digits. So give back only what is left of it after dividing by 1,000,000,007.',
   ],
   call: {
     name: 'sumOfPieces',
