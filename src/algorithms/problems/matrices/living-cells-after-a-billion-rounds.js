@@ -66,7 +66,7 @@ export default {
   also: ['game of life', 'hash life', 'quadtree', 'quad tree', 'cellular automaton', 'infinite board'],
   level: 'very hard',
   sections: ['hashing', 'design'],
-  parts: { matrices: 'tables-with-a-trick' },
+  parts: { matrices: 'tables-with-a-trick', hashing: 'inside-other-methods', design: 'apps-and-games' },
   tags: ['memoization', 'recursion', 'hash map', 'matrix'],
   topics: [],
   about: 'Cells live and die by a simple rule on a land without edge. Find out how many of them live after up to a billion rounds.',
