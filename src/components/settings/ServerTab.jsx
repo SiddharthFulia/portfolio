@@ -1,17 +1,19 @@
 // Settings → Server tab: the version that runs and the newest one, what is at work right now,
-// the processes, the PC with the graphics card, and what was done from here before. Deploying
+// the processes, the code runner, the PC with the graphics card, and what was done from here before. Deploying
 // and restarting ask first, and the job they start stands at the lower edge with its steps
 // (care/Dock.jsx), also while the server is away.
 import { useEffect, useRef, useState } from 'react'
 import { DownOutlined, ReloadOutlined } from '@ant-design/icons'
 import { openVault, readJob } from '../../api/care'
 import { Bone, Button } from '../ui'
+import CodeRunner, { useCodeRunner } from './care/CodeRunner'
 import Dock from './care/Dock'
 import Full from './care/Full'
 import GraphicsPc from './care/GraphicsPc'
 import { pcOrder } from './care/pc'
 import usePc, { press } from './care/pcStore'
 import Question from './care/Question'
+import { orderFor } from './care/room'
 import { count, day, deployOrder, DOES, jobDid, moment, playingSays, restartOrder, size, statusOf, took, trouble, unsure, upFor, wellOf } from './care/rules'
 import Steps from './care/Steps'
 import useCare, { begin, force, hasKey, isTaken, look } from './care/store'
@@ -136,15 +138,15 @@ function Before({ jobs, items }) {
 //   onStorage()   leads to the tab where the disk can be cleaned
 export default function ServerTab({ onStorage }) {
   const state = useCare(), { care, error, jobs, job, gone } = state, [mine, setMine] = useState(false), [asking, setAsking] = useState(false)
-  const stream = useWork(), { work } = stream, graphics = usePc(), { pc } = graphics
+  const stream = useWork(), { work } = stream, graphics = usePc(), { pc } = graphics, runner = useCodeRunner(state)
   // The question. What it is about changes while it is open, so the order is put together anew each time:
   // { order } as it is, { restart: names, mode }, { pc: [verb, program], mode } or { now: true }, to stop waiting.
   const [ask, setAsk] = useState(null), last = useRef(null)
   const order = !ask ? null : ask.order ?? (ask.restart ? restartWork(ask.restart, ask.mode, { processes: care?.processes, playing: care?.playing, work }) : ask.pc ? { ...pcOrder(...ask.pc, ask.mode, pc), wrong: ask.wrong } : job ? forceNow(job, rowsOf(work, job, state.lines)) : null)
-  // Both of these come right after the rest. They are waited for a moment, so that nothing moves down for them.
-  const [late, setLate] = useState(false), known = !!care, whole = known && (late || ((work || stream.error) && (pc || graphics.error)))
+  // These come right after the rest. They are waited for a moment, so that nothing moves down for them.
+  const [late, setLate] = useState(false), known = !!care, whole = known && (late || ((work || stream.error) && (pc || graphics.error) && (runner.room || runner.error)))
   useEffect(() => { if (!known) return undefined; const t = setTimeout(setLate, 2000, true); return () => clearTimeout(t) }, [known])
-  const again = async () => { setAsking(true); await look(); setAsking(false) }
+  const again = async () => { setAsking(true); runner.again(); await look(); setAsking(false) }
   const busy = isTaken(state), open = (next) => { setMine(false); last.current = next; setAsk(next) }, onAsk = (next) => open({ order: next })
   const onRestart = (names, mode = 'normal') => open(work ? { restart: names, mode } : { order: restartOrder(names, care.processes, care.playing) })
   const toPc = (program) => document.getElementById(`pc-${program}`)?.focus({ preventScroll: true })
@@ -154,6 +156,8 @@ export default function ServerTab({ onStorage }) {
   const toWork = () => { setMine(true); if (work && last.current.restart) document.getElementById('at-work')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
   // Starting takes nothing away from anybody, so with a good key it needs no question.
   const onPc = (verb, program, mode) => { const next = { pc: [verb, program], mode }; if (verb === 'start' && hasKey()) press(pcOrder(verb, program, mode, pc)).then(() => toPc(program), (wrong) => open({ ...next, wrong })); else open(next) }
+  // A switch is switched, and asks only when the password is needed or it didn't work.
+  const onRunner = (what) => { const next = orderFor(what, runner.room); if (what.startsWith('switch') && hasKey()) begin(next).then(() => setMine(true), (wrong) => onAsk({ ...next, wrong })); else onAsk(next) }
   const alone = (inside) => <section className="hs-panel">{inside}</section>
   const shut = error?.code === 'VAULT'
   return (
@@ -168,6 +172,7 @@ export default function ServerTab({ onStorage }) {
                   <Lead care={care} error={state.away === null ? error : null} busy={busy} atWork={work?.items.filter((i) => touches(i, ['all'])).length} asking={asking} onAsk={onAsk} onAgain={again} />
                   <Working state={state} stream={stream} busy={busy} onAsk={(mode) => onRestart(['all'], mode)} />
                   <Processes care={care} job={gone ? null : job} lines={state.lines} away={state.away} busy={busy} all={!work} onRestart={onRestart} />
+                  <CodeRunner runner={runner} state={state} busy={busy} onAsk={onAsk} onPress={onRunner} onStorage={onStorage} />
                   <GraphicsPc state={graphics} onAsk={onPc} />
                   <Before jobs={jobs} items={care.items} />
                 </>}

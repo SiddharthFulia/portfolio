@@ -1,0 +1,42 @@
+/* Settings → Server: the code runner (CodeRunner.jsx). Colours and names as in care.css and work.css. */
+.rr .pt-pad { padding-bottom: max(18px, var(--hs-pad) - 10px); }
+.rr .pt-do { min-height: 28px; font-size: 0.875rem; }
+.rr .ant-btn { min-height: 44px; }
+
+.rr-says { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 22px; padding: 14px 16px; border-radius: 14px; background: rgb(var(--accent-c) / 0.09); font-size: 0.9375rem; line-height: 1.55; }
+.rr-says[data-bad] { background: color-mix(in srgb, var(--cr-bad) 10%, transparent); }
+.rr-says p { flex: 1 1 16rem; max-width: 68ch; }
+
+.rr-choices { gap: 12px; margin: 0; }
+.rr-choices label { padding: 16px 18px; border-radius: 16px; }
+.rr-choices label > .rr-size { margin-top: 8px; font-variant-numeric: tabular-nums; }
+.rr-size b { font-size: inherit; font-weight: 500; color: rgb(var(--ink-1-c)); }
+.rr-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 18px; }
+.rr-go p, .rr-note, .rr-short p { font-size: 0.875rem; line-height: 1.55; color: rgb(var(--ink-2-c)); }
+.rr-go p { flex: 1 1 14rem; }
+.rr-note { max-width: 72ch; margin-block: 16px; }
+
+.rr-langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 14px 20px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.rr-langs li { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.rr-langs b { font-size: 0.9375rem; font-weight: 500; line-height: 1.4; }
+.rr-langs span { font-size: 0.8125rem; line-height: 1.45; color: rgb(var(--ink-2-c)); overflow-wrap: anywhere; }
+.rr-do { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.rr-short { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; }
+
+.rr-daily { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 64px; margin-top: 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+.rr-daily label { display: grid; gap: 2px; min-width: 0; cursor: pointer; }
+.rr-daily b { font-size: 0.9375rem; font-weight: 500; line-height: 1.4; }
+.rr-daily span { font-size: 0.8125rem; line-height: 1.45; color: rgb(var(--ink-2-c)); }
+.rr-daily .ant-switch { position: relative; flex: none; }
+.rr-daily .ant-switch::after { content: ""; position: absolute; inset: -11px 0; } /* 44 px for a finger */
+
+/* What can't be pressed by chance stands apart, behind a line. */
+.rr-end { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rr-end > .ant-btn { margin-left: auto; }
+.rr-more { flex: 1 1 16rem; min-width: 0; font-size: 0.875rem; }
+.rr-more summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-right: 12px; color: rgb(var(--ink-2-c)); cursor: pointer; list-style: none; }
+.rr-more summary::-webkit-details-marker { display: none; }
+.rr-more dl { display: grid; gap: 12px; padding: 4px 0 8px 24px; line-height: 1.5; }
+.rr-more dt { font-size: 0.75rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
+.rr-more dd { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+@media (max-width: 479px) { .rr-go .ant-btn, .rr-says > .ant-btn, .rr-do .ant-btn, .rr-end > .ant-btn { flex: 1 1 100%; } .rr-do .ant-btn { flex-basis: 8rem; } }
