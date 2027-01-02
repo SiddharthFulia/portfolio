@@ -20,6 +20,8 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
   // What is at work comes and goes while the question is open. Its list keeps its height, so no button moves under a hand.
   const steady = (el) => { if (el && modes && !el.style.length) el.style.setProperty('--tall', `${Math.max(el.offsetHeight, 92)}px`) }
   useEffect(() => { on.current = true; if (!byTouch()) first.current?.focus(); return () => { on.current = false } }, [])
+  const renewed = wrong?.code === 'OLD_LOOK' // what stands here is no longer on show: the only way is back
+  useEffect(() => { if (renewed) back.current?.focus() }, [renewed])
   const spelled = !order.word || word.trim().toLowerCase() === order.word, ready = spelled && (!locked || password)
 
   const go = async (e) => {
@@ -49,7 +51,7 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
         </ul>
       )}
       {after && <p>{after}</p>}
-      {(locked || order.word) && (
+      {(locked || order.word) && !renewed && (
         <div className="cr-fields" data-beside={(modes && locked && order.word) ? '' : undefined}>
           {locked && (
             <div className="cr-field">
@@ -68,8 +70,8 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
       )}
       <p role="alert" className="cr-wrong">{wrong && trouble(wrong)}</p>
       <div className="cr-ask-end" data-safer={order.instead ? '' : undefined}>
-        <Button size="large" ref={(el) => { if (!locked && !order.word) first.current = el }} onClick={() => onClose(false)}>Cancel</Button>
-        <Button size="large" htmlType="submit" variant={look} loading={busy} disabled={!ready}>{ok}</Button>
+        <Button size="large" ref={(el) => { back.current = el; if (!locked && !order.word) first.current = el }} onClick={() => onClose(false)}>{renewed ? 'Back to the list' : 'Cancel'}</Button>
+        {!renewed && <Button size="large" htmlType="submit" variant={look} loading={busy} disabled={!ready}>{ok}</Button>}
         {order.instead && <Button size="large" variant="primary" disabled={busy} onClick={onInstead}>{order.instead}</Button>}
       </div>
     </form>

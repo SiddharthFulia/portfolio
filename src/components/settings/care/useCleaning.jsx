@@ -69,5 +69,5 @@ export default function useCleaning({ usage, onAsk }) {
       <Question order={order} onDone={() => { setMine(true); setChosen(new Set()); advice.clear() }} onClose={() => setOrder(null)} />
     </>
   )
-  return { foot, card: advice.card, wait: advice.wait, disk: care?.disk, cleaning: on ? { hidden: care.hidden, items: items.filter((i) => !advice.on || looked(i)), gone: advice.on ? advice.gone : gone, rights: care.rights, advised: advice.on, chosen, choose, busy, turn: ended, ask: (some) => ask(cleanOrder(some)), order: ask } : null }
+  return { foot, card: advice.card, wait: advice.wait, disk: care?.disk, cleaning: on ? { hidden: care.hidden, items: items.filter((i) => !advice.on || looked(i)), gone: advice.on ? advice.gone : gone, rights: care.rights, advised: advice.on, chosen, choose, busy, turn: ended, renewed: state.renewed, ask: (some) => clean(some), order: ask } : null }
 }

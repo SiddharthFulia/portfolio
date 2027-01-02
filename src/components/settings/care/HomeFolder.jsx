@@ -37,13 +37,15 @@ function Key({ why, onOpen }) {
 const Sign = ({ folder }) => (folder ? <Folder aria-hidden size={18} /> : <File aria-hidden size={18} />)
 
 //   ask(order)   opens the question    busy   a job runs    turn   counts up when a job has ended
-export default function HomeFolder({ ask, busy, turn }) {
+//   renewed      counts up when the server wants another list than this one
+export default function HomeFolder({ ask, busy, turn, renewed }) {
   const [open, setOpen] = useState(false), [home, setHome] = useState(null), [wrong, setWrong] = useState(null), [again, setAgain] = useState(0), id = useId()
   const shut = open && !home && (!hasKey() || wrong?.code === 'CARE_KEY')
   const load = useCallback(async () => {
     try { setHome(await getHome()); setWrong(null) } catch (e) { setWrong(e); if (e.code === 'CARE_KEY') setHome(null) }
   }, [])
-  useEffect(() => { if (open && hasKey()) load() }, [open, turn, again, load])
+  useEffect(() => { setHome(null) }, [renewed])
+  useEffect(() => { if (open && hasKey()) load() }, [open, turn, again, renewed, load])
   const back = async (f) => {
     const order = untrashOrder(f)
     if (!hasKey()) return ask(order)

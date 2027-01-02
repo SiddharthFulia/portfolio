@@ -18,8 +18,10 @@ const remembered = () => { try { return sessionStorage.getItem(MARK) } catch { r
 //   job    the one that runs, or ended here and is still on show     lines   what it has written
 //   away   since when the server doesn't answer    gone    why the job can't be followed
 //   held   why its lines can't be read right now
+//   renewed  how often an order found out that the server is newer than the lists on show
+//   askedAt  when the answer in `care` was asked for
 //   ended  how many jobs have ended here           last    the id of the newest of them
-let now = { care: null, error: null, jobs: null, job: null, lines: [], away: null, held: null, gone: null, ended: 0, last: null }
+let now = { care: null, askedAt: 0, error: null, jobs: null, job: null, lines: [], away: null, held: null, gone: null, ended: 0, last: null, renewed: 0 }
 const ears = new Set()
 const set = (change) => { now = { ...now, ...change }; ears.forEach((f) => f()) }
 
@@ -60,9 +62,9 @@ function watch(job) {
 /** Asks how things are. Several who ask at once share one answer. */
 export function look() {
   asking ??= (async () => {
+    const askedAt = Date.now()
     try {
       const [fresh, jobs] = await Promise.all([getCare().then(withNames), getJobs().catch(() => now.jobs)]), care = withoutEnded(fresh, over, jobs)
-    const askedAt = Date.now()
       set({ care, jobs, askedAt, error: null, ...(!following && { away: null }) })
       // Its lines can't be read: the end of it stands in the list, too.
       const end = follows() && now.held && jobs?.find((j) => j.id === now.job.id && j.end)
@@ -76,10 +78,10 @@ export function look() {
   })()
   return asking
 }
-function tick() {
-  clearTimeout(timer)
 /** An answer that is still on its way may not know yet what has just happened. */
 export const lookAnew = async () => { await asking; return look() }
+function tick() {
+  clearTimeout(timer)
   if (!ears.size) return
   timer = setTimeout(async () => { if (!document.hidden && (now.away === null || !following) && now.error?.code !== 'VAULT') await look(); tick() }, now.error?.code === 'OLD' ? RARELY : theirs() || now.held ? SOON : EVERY)
 }
@@ -117,6 +119,8 @@ export async function begin(order, password) {
     if (other?.id) watch(other); else if (other) { set({ care: { ...now.care, busy: other } }); tick() }
     // A browser sends a request again when its connection broke, and then hears that its own job is at work.
     if (other && sameOrder(other, order)) return
+    // The server wants to hear what the page has shown, and this list is from before it could say that.
+    if (e.code === 'OLD_LOOK') { await lookAnew(); set({ renewed: now.renewed + 1 }); throw now.error ?? e }
     if (e.code !== 'AWAY') throw e
     // The answer may have been lost on its way, above all when the server goes at once: then the job runs all the same.
     if (await find(isIt)) return

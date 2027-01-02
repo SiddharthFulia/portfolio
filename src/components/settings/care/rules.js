@@ -333,6 +333,7 @@ export function trouble(e) {
     case 'BUSY': return 'Another job is at work. This can begin as soon as it is done.'
     case 'AWAY': return 'The server doesn\'t answer right now. Try again in a moment.'
     case 'UNSURE': return 'The answer of the server got lost, so it isn\'t clear yet if this has begun. If it has, it shows up on this page in a moment.'
+    case 'OLD_LOOK': return 'The list has just been renewed, so look at it once more before you press again.'
     case 'OFFLINE': return 'This device is offline.'
     case 'VAULT': return 'The vault is closed. Open it again to go on.'
     case 'OLD': return 'This version of the server can\'t do that yet.'

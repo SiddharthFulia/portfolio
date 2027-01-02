@@ -73,7 +73,7 @@ function Group({ g, used, size, on, care }) {
             </ul>
           ) : g.paths.length > 0 && <p className="mt-1 text-ink-3"><Path>{g.paths.join(', ')}</Path></p>}
           {items.length > 0 && <CleanLines items={items} care={care} alone over={mark?.verdict} />}
-          {names && <HomeFolder ask={care.order} busy={care.busy} turn={care.turn} />}
+          {names && <HomeFolder ask={care.order} busy={care.busy} turn={care.turn} renewed={care.renewed} />}
         </div>
       </div>
     </li>
