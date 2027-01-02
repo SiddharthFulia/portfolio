@@ -133,11 +133,13 @@ export function measureAfter(usage, jobs = [], seen = null) {
 const people = (n) => (!n ? null : n === 1 ? 'One person is playing with others right now. That match pauses and goes on afterwards.' : `${n.toLocaleString('en-GB')} people are playing with each other right now. Their matches pause and go on afterwards.`)
 export const playingSays = (n) => (n == null ? null : people(n) ?? 'Nobody is playing with others right now.')
 
+/** The server has looked who uses it, and can't see everything. */
+const OLLAMA = 'The server found no service, timer, container or planned job that uses Ollama. A program of yours that uses it in another way isn\'t found. Its models can\'t be brought back.'
 export const cleanOrder = (items) => ({
   kind: 'clean', ids: items.map((i) => i.id), look: 'danger', ok: free(items),
   title: items.length === 1 ? `Clean ${inText(items[0].label)}?` : `Clean these ${items.length} things?`,
   list: items.map((i) => ({ key: i.id, name: i.label, note: WHAT[i.id], value: size(i.sizeBytes) })),
-  after: 'This can\'t be undone.',
+  after: !items.some((i) => i.id === 'ollama') ? 'This can\'t be undone.' : items.length === 1 ? OLLAMA : `This can't be undone. ${OLLAMA}`,
   word: items.some((i) => i.id === 'ollama') ? 'ollama' : null,
 })
 /** 'Logs of the site' -> 'logs of the site', but 'npm cache' and 'APT cache' stay. */

@@ -46,6 +46,9 @@ test('measured again after a cleaning, once, and not for a job from before', () 
 
 test('questions: only what can\'t come back needs a word, and all of it stands in the list', () => {
   assert.equal(R.cleanOrder([item('pip-cache', GB)]).word, null); assert.equal(R.cleanOrder([item('pip-cache', GB), item('ollama', GB)]).word, 'ollama')
+  const others = /program of yours .* isn't found\. Its models can't be brought back\./
+  assert.equal(R.cleanOrder([item('pip-cache', GB)]).after, 'This can\'t be undone.'); assert.match(R.cleanOrder([item('ollama', GB)]).after, others)
+  assert.match(R.cleanOrder([item('pip-cache', GB), item('ollama', GB)]).after, others); assert.match(R.cleanOrder([item('pip-cache', GB), item('ollama', GB)]).after, /^This can't be undone\./)
   assert.deepEqual(R.cleanOrder([item('pip-cache', GB), item('npm-cache', MB)]).ids, ['pip-cache', 'npm-cache'])
   const version = { id: 'abcdefghij', title: 'Old', at: '2027-01-01', newest: { id: 'klmnopqrst', title: 'New', at: '2027-01-01', behind: 1 } }
   const deploy = R.deployOrder(version, 1); assert.equal(deploy.word, 'deploy'); assert.equal(deploy.again, undefined); assert.match(deploy.after, /One person is playing/); assert.equal(deploy.list[1].value, '1 change newer')
