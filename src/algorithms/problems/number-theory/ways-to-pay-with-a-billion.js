@@ -599,7 +599,7 @@ function waysToPay(coins, price) {
     { q: 'What does this have to do with polynomials?', a: 'The ways for all prices are the coefficients of a fraction: 1 above, and below the product of 1 − x^coin for all kinds. Multiplying above and below by 1 + x^coin turns 1 − x^coin into 1 − x^(2 · coin). Below, only even powers are left, and it looks as before if x² is called x. The row is what stands above.' },
     { q: 'Does it also work for other rules, like the Fibonacci numbers?', a: 'Yes. Each of them is such a fraction. Multiply above and below by the lower part with changed signs at the odd powers, and below only even powers are left. There it changes from round to round, though, so real products are needed.' },
     { q: 'Could I use powers of a matrix?', a: 'Each price follows from the last D ones by a fixed rule, so yes. But the matrix has D rows and columns, and one product of two such matrices takes D³ steps. For D = 10,000 that is a trillion, and there would be 50 of them.' },
-    { q: 'Why does nobody ask that 1,000,003 is a prime?', a: 'Because nothing is ever divided. There are only additions, and with them any number is fine for the remainder.' },
+    { q: 'Does it matter that 1,000,003 is a prime?', a: 'No, because nothing is ever divided. There are only additions, and with them any number is fine for the remainder.' },
     { q: 'What if there are only a few coins of some kind?', a: 'If all kinds are limited, prices above their sum cannot be paid, and a table is enough. If only some are, first list what these few can be worth together, and ask for the remaining prices with the other kinds.' },
   ],
   related: ['ways-to-pay-an-amount', 'multiply-polynomials-fast', 'largest-amount-that-cannot-be-paid', 'a-very-long-staircase'],
