@@ -16,7 +16,7 @@ export default {
   parts: { bits: 'xor', 'two-pointers': 'side-by-side', sorting: 'counting-and-radix-sort' },
   tags: ['bit tricks', 'two pointers', 'sorting', 'counting'],
   topics: ['sorting'],
-  about: 'Every two crates go on the scale together once. Find the XOR of all results, although there may be 20 billion of them.',
+  about: 'Every two crates go on the scale together once. Find the XOR of all results, although there may be 31 billion of them.',
 
   task: [
     'At a port, crates are weighed in pairs to check an old scale. Every two crates stand on it together exactly once, and each time it prints the sum of their two weights. `crates` holds the weights in milligrams. Several crates may weigh the same.',
@@ -24,7 +24,7 @@ export default {
   ],
   call: {
     name: 'checkNumber',
-    takes: { crates: { type: 'int[]', label: 'Weights of the crates', min: 0, max: HEAVY, least: 1, upTo: 200000, most: 6 } },
+    takes: { crates: { type: 'int[]', label: 'Weights of the crates', min: 0, max: HEAVY, least: 1, upTo: 250000, most: 6 } },
     gives: 'long',
   },
   examples: [
@@ -33,7 +33,7 @@ export default {
     { in: { crates: [9] }, out: 0, why: 'There is no second crate, so nothing is printed.' },
   ],
   limits: [
-    { is: '1 to 200,000 crates', so: 'That makes up to 19,999,900,000 pairs. Looking at each of them takes far too long, even if it is a single addition.' },
+    { is: '1 to 250,000 crates', so: 'That makes up to 31,249,875,000 pairs. Looking at each of them takes far too long, even if it is a single addition.' },
     { is: 'Each weight between 0 and 2,147,483,647', so: 'One weight fits into 32 bits with a sign, the sum of two does not. Add in 64 bits in Java and C++, and end with `>>> 0` in JavaScript.' },
   ],
   hints: [
@@ -63,9 +63,9 @@ export default {
     { name: 'Just over the edge', in: { crates: [1, 2147483647] }, breaks: 'Dropping the carry out of the highest place. The sum is 2,147,483,648, a single one that no weight has.', catches: ['Keeps the sign of a 32-bit number', 'Leaves out the carries'] },
     { name: 'One pair is too heavy', in: { crates: [300000000, 2000000000, 100000000] }, breaks: 'A minus sign that comes from one sum only. 2,300,000,000 lies above the largest 32-bit number, the other two sums below it.', catches: ['Keeps the sign of a 32-bit number'] },
     { name: 'Two thousand by chance', size: 2000, make: 'random', breaks: 'Any slip in the counting: one carry too many or too few turns a place of the answer over.', catches: ['Leaves out the carries', 'Looks for a carry only one place lower', 'Weighs each crate with itself too'] },
-    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Looking at every pair. These are almost 20 billion additions.', catches: ['every-pair'] },
-    { name: 'Largest size, backwards', size: 200000, make: (r, n) => ({ crates: Array.from({ length: n }, (_, i) => (n - i) * 10000) }), breaks: 'Two pointers on a list that has not been sorted. Here the heaviest crate stands at the front.', catches: ['every-pair'] },
-    { name: 'Largest size, nearly all equal', size: 200000, make: (r, n) => ({ crates: [0, ...Array(n - 1).fill(HEAVY)] }), want: () => 2147483649, breaks: 'Counting in 32 bits. The 199,999 heavy crates make almost 20 billion pairs, and at every place all of them carry.', catches: ['every-pair', 'Keeps the sign of a 32-bit number', 'Weighs equal crates only once'] },
+    { name: 'Largest size, by chance', size: 250000, make: 'random', breaks: 'Looking at every pair. These are more than 31 billion additions.', catches: ['every-pair'] },
+    { name: 'Largest size, backwards', size: 250000, make: (r, n) => ({ crates: Array.from({ length: n }, (_, i) => (n - i) * 8000) }), breaks: 'Two pointers on a list that has not been sorted. Here the heaviest crate stands at the front.', catches: ['every-pair'] },
+    { name: 'Largest size, nearly all equal', size: 250000, make: (r, n) => ({ crates: [0, ...Array(n - 1).fill(HEAVY)] }), want: () => 2147483649, breaks: 'Counting in 32 bits. The 249,999 heavy crates make more than 31 billion pairs, and at every place all of them carry.', catches: ['every-pair', 'Keeps the sign of a 32-bit number', 'Weighs equal crates only once'] },
   ],
   random: (r, n) => ({ crates: r.ints(n || r.int(1, 6), 0, n ? HEAVY : r.pick([3, 7, 15, 31])) }),
   worst: (n) => ({ crates: Array.from({ length: n }, (_, i) => ((i * 48271) % 65521) * 32749) }),
@@ -75,7 +75,7 @@ export default {
       id: 'every-pair',
       name: 'Add up every pair',
       time: 'O(n²)', space: 'O(1)',
-      cost: 'n crates make n · (n − 1) / 2 pairs, and each takes one addition and one XOR. That is half a million for 1,000 crates and 20 billion for 200,000.',
+      cost: 'n crates make n · (n − 1) / 2 pairs, and each takes one addition and one XOR. That is half a million for 1,000 crates and 31 billion for 250,000.',
       idea: [
         'Do what the scale does. Take each crate with every crate behind it in the list, so that no pair comes twice and no crate meets itself.',
         'Nothing has to be stored: XOR takes the sums one by one.',
