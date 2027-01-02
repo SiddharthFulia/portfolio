@@ -45,7 +45,7 @@ export default {
   },
   examples: [
     { in: { rows: ['0110', '1011', '1001', '0110', '0011', '1001'] }, out: 4, why: 'Flip the two columns in the middle. Then the first and the fourth row are all off, and the third and the last one are all on.' },
-    { in: { rows: ['001', '110', '111', '000'] }, out: 2, why: 'Without any switch the last two rows are plain. With the switch of the last column the first two are plain instead. All four at once never work.' },
+    { in: { rows: ['0100', '1011', '1111', '0000'] }, out: 2, why: 'Without any switch the last two rows are plain. With the switch of column 1, counted from 0, the first two are plain instead. All four at once never work.' },
     { in: { rows: ['1', '0', '1'] }, out: 3, why: 'With a single bulb every row is plain, on or off.' },
   ],
   limits: [
@@ -69,7 +69,7 @@ export default {
   },
   hidden: [
     { name: 'One bulb', in: { rows: ['0'] }, breaks: 'Taking 0 for the answer. A single bulb is a plain row.' },
-    { name: 'Rows and their opposites', in: { rows: ['01', '10', '01', '10'] }, breaks: 'Keeping opposite rows apart. With one switch all four rows are plain, two of them on and two off.', catches: ['Takes opposite rows for different', 'Counts only rows that are plain already'] },
+    { name: 'Rows and their opposites', in: { rows: ['100', '011', '100'] }, breaks: 'Keeping opposite rows apart. With one switch all three rows are plain, one of them on and two off.', catches: ['Takes opposite rows for different', 'Counts only rows that are plain already'] },
     { name: 'No two alike', in: { rows: ['000', '001', '010', '011'] }, breaks: 'Comparing how many bulbs are on. Two of the rows have one bulb on, but never become plain together.', catches: ['Compares only how many bulbs are on'] },
     { name: 'Two plain, three better', in: { rows: ['0000', '0101', '1111', '1010', '0101'] }, breaks: 'Leaving the switches alone. Two rows are plain at the start, but with two switches it can be three others.', catches: ['Counts only rows that are plain already', 'Flips one column at most', 'Counts only neighbouring rows'] },
     { name: 'Two bulbs on in each row', in: { rows: ['0011', '0101', '0110', '1001'] }, breaks: 'Comparing how many bulbs are on. Each row has two, but only the last two rows are opposites.', catches: ['Compares only how many bulbs are on'] },
