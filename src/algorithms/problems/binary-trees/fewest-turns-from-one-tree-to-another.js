@@ -27,17 +27,18 @@ const wrongIn = (ends, wished) => rodsOf(ends).filter((v) => !wished.has(`${ends
 const differ = ({ now, wish }) => wrongIn(endsOf(now), byEnds(endsOf(wish))).length
 
 // Pairs that need the most turns for their size, found by a program that climbs from one pair to a harder one.
-// Each number is the left end of the branch of this rod.
+// In the third one the short way looks worse than more than a hundred others. Each number is the left end of the branch of this rod.
 const HARD = [
   ['0 1 2 2 1 0 0 7 8 8 8 11 0', '0 1 2 3 4 5 6 7 4 4 3 3 12'],
   ['0 1 1 3 4 3 0', '0 0 2 2 0 5 6'],
+  ['0 0 0 0 4 5 6 6 5 5 10 10', '0 1 1 3 4 4 3 7 8 9 7 1'],
 ].map((pair) => pair.map((text) => {
   const left = [0, ...text.split(' ').map(Number), 0], n = left.length - 2, ends = Array(2 * n + 4).fill(0)
   const fill = (l, r) => { if (r - l < 2) return; const v = left.lastIndexOf(l, r - 1); ends[2 * v] = l; ends[2 * v + 1] = r; fill(l, v); fill(v, r) }
   fill(0, n + 1)
   return ends
 }))
-const KNOT = HARD[0], HALF = HARD[1], STEP = [[0, 0, 0, 2, 0, 3, 0, 0], [0, 0, 0, 3, 1, 3, 0, 0]]
+const KNOT = HARD[0], HALF = HARD[1], DETOUR = HARD[2], STEP = [[0, 0, 0, 2, 0, 3, 0, 0], [0, 0, 0, 3, 1, 3, 0, 0]]
 /** Two mobiles of n rods that are alike but for the knots, each at some place of its own. Knots that find no room stay out. */
 function around(r, n, knots) {
   const rods = (k) => k[0].length / 2 - 2, room = (list) => list.reduce((s, k) => s + rods(k), 0) + Math.max(0, list.length - 1)
@@ -278,6 +279,7 @@ export default {
     { name: 'Ten rods, fifteen turns', in: { now: [10, 1, null, null, 9, 8, null, 2, null, null, 7, 3, null, null, 4, null, 6, 5], wish: [3, 2, 4, 1, null, null, 5, null, null, null, 10, 9, null, 6, null, null, 8, 7] }, breaks: 'Believing that a mobile of ten rods is done in ten turns. Nine branches differ, and six more turns bring nothing.', catches: ['Counts the branches that differ', 'Adds one turn if none is free'] },
     { name: 'Largest size, by chance', size: 40, make: 'random', breaks: 'Searching through all shapes. Each of 39 rods can be lifted at any time, and that grows too fast after a few turns.', catches: ['every-shape'], near: ['leave-shared-branches'] },
     { name: 'Largest size, one large knot', size: 40, make: (r, n) => around(r, n, [KNOT]), want: ({ now }) => (sizeOf(now) < 13 ? 0 : 20), breaks: 'Searching by the number of turns even inside the knot. Twenty are needed there, and nearly all of its 742,900 shapes come before the last one.', catches: ['every-shape', 'leave-shared-branches: cpp, js', 'Takes the turn that looks best'], near: ['leave-shared-branches: python, java'] },
+    { name: 'Largest size, a knot with a detour', size: 40, make: (r, n) => around(r, n, [DETOUR]), want: ({ now }) => (sizeOf(now) < 12 ? 0 : 16), breaks: 'Going on with the shapes that look best and dropping the rest. Even if a hundred are kept each time, 17 comes out, and 16 turns are enough.', catches: ['every-shape', 'Keeps only the best hundred shapes'], near: ['leave-shared-branches'] },
     { name: 'Largest size, two knots', size: 40, make: (r, n) => around(r, n, [HALF, HALF]), want: ({ now }) => (sizeOf(now) < 7 ? 0 : sizeOf(now) < 15 ? 9 : 18), breaks: 'Going through all rods again and again. In two places at once something has to happen, and nowhere else.', catches: ['every-shape', 'Adds one turn if none is free'], near: ['leave-shared-branches'] },
     { name: 'Largest size, twelve single turns', size: 40, make: (r, n) => around(r, n, Array(12).fill(STEP)), want: (input) => differ(input), breaks: 'Searching at all. Each of the twelve turns makes a wished branch, so nothing has to be tried out.', catches: ['every-shape'] },
   ],
@@ -910,6 +912,30 @@ function fewestTurns(now, wish) {
     turns++;
     ends = best;
     if (!least) return turns;
+  }
+  return -1;
+}
+`,
+    },
+    {
+      name: 'Keeps only the best hundred shapes',
+      why: 'It takes a large knot in which the short way looks worse for many turns. In nearly all other mobiles the hundred best shapes are enough.',
+      js: `
+${GREEDY}
+function fewestTurns(now, wish) {
+  const { start, missing, settle, open } = plan(now, wish);
+  if (!settle(start)) return missing;
+  let level = [start];
+  for (let turns = missing + 1; turns < 200; turns++) {
+    const next = new Map();
+    for (const ends of level) for (const rod of open(ends)) {
+      const other = ends.slice();
+      lift(other, rod);
+      const left = settle(other);
+      if (!left) return turns;
+      next.set(other.join(), { other, left });
+    }
+    level = [...next.values()].sort((a, b) => a.left - b.left).slice(0, 100).map((x) => x.other);
   }
   return -1;
 }
