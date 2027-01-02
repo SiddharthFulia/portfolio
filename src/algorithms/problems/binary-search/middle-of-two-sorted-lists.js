@@ -55,20 +55,21 @@ export default {
       yield draw('Between them stands 17. That is the answer. The middle of a list alone says little: for b it would be 12.', { kept: [0], pair: [1, 2, 3] }, { kept: [0, 1, 2], pair: [4], good: [3] })
     },
   },
-  cases: [
-    { name: 'One number in all', in: { a: [7], b: [] } },
-    { name: 'One number each', in: { a: [2], b: [5] } },
-    { name: 'All of a before all of b', in: { a: [1, 2, 3], b: [10, 20, 30, 40] } },
-    { name: 'All of b before all of a', in: { a: [15, 16, 18], b: [1, 4, 9] } },
-    { name: 'Everything equal', in: { a: [6, 6, 6], b: [6, 6] } },
-    { name: 'One small number against many', in: { a: [1], b: [2, 3, 5, 8, 21, 34, 55] } },
-    { name: 'Two small numbers against many', in: { a: [4, 5, 7, 9, 12, 16, 20, 33], b: [1, 2] } },
-    { name: 'Second list empty, even count', in: { a: [3, 8, 9, 20], b: [] } },
-    { name: 'Mean below zero', in: { a: [-9, -4], b: [-7, -2] } },
-    { name: 'Smallest and largest values', in: { a: [-1000000, 1000000], b: [999999] } },
-    { name: 'One list lies around the other', in: { a: [-3], b: [-1000000, 1000000] } },
+  hidden: [
+    { name: 'One number in all', in: { a: [7], b: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One number each', in: { a: [2], b: [5] }, breaks: 'Code that rounds the mean down to a whole number.', catches: ['Takes only one number when the count is even', 'Rounds the mean down to a whole number'] },
+    { name: 'All of a before all of b', in: { a: [1, 2, 3], b: [10, 20, 30, 40] }, breaks: 'Code that takes the mean of the two middles.', catches: ['Takes the mean of the two middles'] },
+    { name: 'All of b before all of a', in: { a: [15, 16, 18], b: [1, 4, 9] }, breaks: 'Code that puts one list behind the other without merging.', catches: ['Takes the mean of the two middles', 'Takes only one number when the count is even', 'Puts one list behind the other without merging'] },
+    { name: 'Everything equal', in: { a: [6, 6, 6], b: [6, 6] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'One small number against many', in: { a: [1], b: [2, 3, 5, 8, 21, 34, 55] }, breaks: 'Code that takes only one number when the count is even.', catches: ['Takes the mean of the two middles', 'Takes only one number when the count is even', 'Rounds the mean down to a whole number'] },
+    { name: 'Two small numbers against many', in: { a: [4, 5, 7, 9, 12, 16, 20, 33], b: [1, 2] }, breaks: 'Code that puts one list behind the other without merging, or that takes the mean of the two middles.', catches: ['Takes the mean of the two middles', 'Takes only one number when the count is even', 'Puts one list behind the other without merging'] },
+    { name: 'Second list empty, even count', in: { a: [3, 8, 9, 20], b: [] }, breaks: 'Code that rounds the mean down to a whole number, or that takes only one number when the count is even.', catches: ['Takes only one number when the count is even', 'Rounds the mean down to a whole number'] },
+    { name: 'Mean below zero', in: { a: [-9, -4], b: [-7, -2] }, breaks: 'Code that rounds the mean down to a whole number, or that takes only one number when the count is even.', catches: ['Takes only one number when the count is even', 'Rounds the mean down to a whole number'] },
+    { name: 'Smallest and largest values', in: { a: [-1000000, 1000000], b: [999999] }, breaks: 'Code that takes the mean of the two middles.', catches: ['Takes the mean of the two middles'] },
+    { name: 'One list lies around the other', in: { a: [-3], b: [-1000000, 1000000] }, breaks: 'Code that puts one list behind the other. Here one lies in the middle of the other.', catches: ['Takes the mean of the two middles', 'Puts one list behind the other without merging'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that puts one list behind the other without merging, or that rounds the mean down to a whole number.', catches: ['Takes the mean of the two middles', 'Takes only one number when the count is even', 'Rounds the mean down to a whole number', 'Puts one list behind the other without merging'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that takes only one number when the count is even, or that rounds the mean down to a whole number.', catches: ['Takes only one number when the count is even', 'Rounds the mean down to a whole number'] },
   ],
-  large: [1000, 100000],
   random(r, n) {
     const reach = n ? 1000000 : 12, make = (k) => r.ints(k, -reach, reach).sort((x, y) => x - y)
     return { a: make(n ?? r.int(0, 6)), b: make(n ?? r.int(1, 6)) }

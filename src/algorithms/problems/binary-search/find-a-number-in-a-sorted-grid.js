@@ -59,20 +59,21 @@ export default {
       yield draw('Minute 52 stands in row 2, column 0, counted from 0. Return [2, 0].', { good: [[2, 0]] }, { answer: '[2, 0]' })
     },
   },
-  cases: [
-    { name: 'One photo, the right one', in: { sheet: [[7]], minute: 7 } },
-    { name: 'One photo, another minute', in: { sheet: [[7]], minute: 8 } },
-    { name: 'A single column', in: { sheet: [[2], [5], [9], [14], [20]], minute: 14 } },
-    { name: 'The very first photo', in: { sheet: [[1, 4, 6, 9], [12, 13, 18, 21]], minute: 1 } },
-    { name: 'The very last photo', in: { sheet: [[1, 4, 6, 9], [12, 13, 18, 21]], minute: 21 } },
-    { name: 'At the end of a row', in: { sheet: [[1, 4, 6], [8, 13, 18], [22, 25, 29], [31, 36, 40]], minute: 18 } },
-    { name: 'Between the end of a row and the next', in: { sheet: [[5, 6, 7, 8, 9], [15, 16, 17, 18, 19]], minute: 12 } },
-    { name: 'Before the first photo', in: { sheet: [[10, 20], [30, 40], [50, 60]], minute: 3 } },
-    { name: 'After the last photo', in: { sheet: [[10, 20], [30, 40], [50, 60]], minute: 61 } },
-    { name: 'Smallest and largest number', in: { sheet: [[0], [1000000]], minute: 1000000 } },
-    { name: 'Minute 0 is on the sheet', in: { sheet: [[0, 4], [7, 9]], minute: 0 } },
+  hidden: [
+    { name: 'One photo, the right one', in: { sheet: [[7]], minute: 7 }, breaks: 'Code that stops when a single place is left, without looking at it.', catches: ['Stops when a single place is left, without looking at it'] },
+    { name: 'One photo, another minute', in: { sheet: [[7]], minute: 8 }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'A single column', in: { sheet: [[2], [5], [9], [14], [20]], minute: 14 }, breaks: 'Code that skips the row that begins with exactly this number.', catches: ['Divides by the number of rows instead of the columns', 'Skips the row that begins with exactly this number'] },
+    { name: 'The very first photo', in: { sheet: [[1, 4, 6, 9], [12, 13, 18, 21]], minute: 1 }, breaks: 'Code that stops when a single place is left, without looking at it.', catches: ['Stops when a single place is left, without looking at it'] },
+    { name: 'The very last photo', in: { sheet: [[1, 4, 6, 9], [12, 13, 18, 21]], minute: 21 }, breaks: 'Code that divides by the number of rows instead of the columns.', catches: ['Divides by the number of rows instead of the columns', 'Stops when a single place is left, without looking at it'] },
+    { name: 'At the end of a row', in: { sheet: [[1, 4, 6], [8, 13, 18], [22, 25, 29], [31, 36, 40]], minute: 18 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Between the end of a row and the next', in: { sheet: [[5, 6, 7, 8, 9], [15, 16, 17, 18, 19]], minute: 12 }, breaks: 'Code that divides by the number of rows instead of the columns.', catches: ['Divides by the number of rows instead of the columns'] },
+    { name: 'Before the first photo', in: { sheet: [[10, 20], [30, 40], [50, 60]], minute: 3 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'After the last photo', in: { sheet: [[10, 20], [30, 40], [50, 60]], minute: 61 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Smallest and largest number', in: { sheet: [[0], [1000000]], minute: 1000000 }, breaks: 'Code that skips the row that begins with exactly this number, or that divides by the number of rows instead of the columns.', catches: ['Divides by the number of rows instead of the columns', 'Skips the row that begins with exactly this number', 'Stops when a single place is left, without looking at it'] },
+    { name: 'Minute 0 is on the sheet', in: { sheet: [[0, 4], [7, 9]], minute: 0 }, breaks: 'Code that takes the 0 it has found for “nothing found”.', catches: ['Stops when a single place is left, without looking at it'] },
+    { name: 'Random, size 300', size: 300, make: 'random', breaks: 'Code that does much more than it has to. This is the largest size there is.' },
+    { name: 'Hardest, size 300', size: 300, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.' },
   ],
-  large: [300],
   random(r, n) {
     const rows = n ?? r.int(1, 4), cols = n ?? r.int(1, 5), sheet = []
     let x = r.int(0, 4)
