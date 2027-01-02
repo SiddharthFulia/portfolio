@@ -63,14 +63,14 @@ export default {
       yield draw('All single beads count, and so does the uncut word. These three ways are the answer.', ['otto'], { good: [0] }, 3, all)
     },
   },
-  cases: [
-    { name: 'One letter', in: { word: 'z' } },
-    { name: 'Two different letters', in: { word: 'ab' } },
-    { name: 'Two palindromes that overlap', in: { word: 'abacab' } },
-    { name: 'Equal ends, different inside', in: { word: 'abcaab' } },
-    { name: 'A palindrome of seven letters', in: { word: 'racecar' } },
-    { name: '14 different letters', in: { word: 'abcdefghijklmz' } },
-    { name: '14 equal letters, 8,192 ways', in: { word: 'aaaaaaaaaaaaaa' } },
+  hidden: [
+    { name: 'One letter', in: { word: 'z' }, breaks: 'Code that forgets the way without a single cut.', catches: ['Forgets the way without a single cut'] },
+    { name: 'Two different letters', in: { word: 'ab' }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'Two palindromes that overlap', in: { word: 'abacab' }, breaks: 'Code that compares only the first and the last letter of a piece.', catches: ['Always cuts off the longest palindrome', 'Compares only the first and the last letter of a piece'] },
+    { name: 'Equal ends, different inside', in: { word: 'abcaab' }, breaks: 'Code that always cuts off the longest palindrome, or that compares only the first and the last letter of a piece.', catches: ['Always cuts off the longest palindrome', 'Compares only the first and the last letter of a piece'] },
+    { name: 'A palindrome of seven letters', in: { word: 'racecar' }, breaks: 'Code that forgets the way without a single cut, or that always cuts off the longest palindrome.', catches: ['Always cuts off the longest palindrome', 'Forgets the way without a single cut'] },
+    { name: '14 different letters', in: { word: 'abcdefghijklmz' }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: '14 equal letters, 8,192 ways', in: { word: 'aaaaaaaaaaaaaa' }, breaks: 'Code that forgets the way without a single cut, or that always cuts off the longest palindrome.', catches: ['Always cuts off the longest palindrome', 'Forgets the way without a single cut'] },
   ],
   same: 'any order',
   random: (r) => ({ word: r.word(r.int(1, 5), r.pick(['ab', 'aab', 'abc'])) }),
