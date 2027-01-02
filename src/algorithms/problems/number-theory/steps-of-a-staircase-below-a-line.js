@@ -74,7 +74,7 @@ export default {
     { in: { n: 4, m: 3, a: 6, b: -9 }, out: '0', why: 'The pillars have -3, -1, 1 and 3 blocks. What is dug out is just enough for the others.' },
   ],
   limits: [
-    { is: 'n and m from 1 to 1,000,000,000,000', so: 'No loop over the pillars and none over the rests ends in time.', met: ({ n, m }) => n === MOST || m === MOST || n * m === 1 },
+    { is: 'n and m from 1 to 1,000,000,000,000', so: 'No loop over the pillars and none over the rests ends in time.', met: ({ n, m }) => n === MOST || m === MOST || n === 1 || m === 1 },
     { is: 'a and b from -1,000,000,000,000 to 1,000,000,000,000', so: '`a · n` has up to 25 digits and the answer up to 36. C++ has `__int128` for that, Java `BigInteger`, JavaScript `BigInt`.', met: ({ a, b }) => Math.abs(a) === MOST || Math.abs(b) === MOST },
   ],
   hints: [
@@ -94,7 +94,8 @@ export default {
     },
   },
   hidden: [
-    { name: 'One pillar, no beam', in: { n: 1, m: 1, a: 0, b: 0 }, breaks: 'Returning an empty text or "-0" for no blocks at all.' },
+    { name: 'One pillar, on the ground', in: { n: 1, m: 5, a: -3, b: 0 }, breaks: 'Returning an empty text or "-0" for no blocks at all. The beam falls, but there is no second pillar.' },
+    { name: 'Whole metres only', in: { n: 4, m: 1, a: 2, b: -5 }, breaks: 'Turning the picture although nothing is left. By 1 every remainder is 0, and the heights are -5, -3, -1 and 1.' },
     { name: 'All of it below the ground', in: { n: 4, m: 3, a: -1, b: -1 }, breaks: 'Rounding towards 0. At -1/3 of a metre one block has to go, not none.', catches: ['Rounds towards the ground'] },
     { name: 'From above to below', in: { n: 7, m: 5, a: -4, b: 9 }, breaks: 'Remainders below 0. In most languages -4 by 5 leaves -4, and the beam would fall again after the cut.', catches: ['Rounds towards the ground'] },
     { name: 'Touching everywhere', in: { n: 5, m: 2, a: 4, b: 6 }, breaks: 'Leaving out the block that just touches the beam. Here that happens at every pillar.', catches: ['Leaves out blocks that touch the beam'] },
