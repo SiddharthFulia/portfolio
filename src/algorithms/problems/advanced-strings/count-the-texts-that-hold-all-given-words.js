@@ -132,8 +132,9 @@ export default {
   hidden: [
     { name: 'One box', in: { boxes: 1, words: ['x'] }, breaks: 'A start or an end that is off by one box. Only the strip “x” counts.' },
     { name: 'Too long for the strip', in: { boxes: 3, words: ['snow'] }, breaks: 'Counting before asking whether the word fits. It needs four boxes, and there are three: 0.' },
-    { name: 'At the end of another word', in: { boxes: 4, words: ['card', 'rd'] }, breaks: 'Looking only at the longest word that ends here. With the last letter of “card” the word “rd” is complete too.', catches: ['Misses a word that ends inside another'] },
-    { name: 'In the middle of another word', in: { boxes: 5, words: ['plane', 'la', 'an'] }, breaks: 'Looking for words only where a word of the list ends. After “pla” and “plan” a shorter one is complete.', catches: ['Misses a word that ends inside another'] },
+    { name: 'At the end of another word', in: { boxes: 4, words: ['card', 'ard', 'rd'] }, breaks: 'Looking only at the longest word that ends here, or only one step further. With the last letter of “card” both “ard” and “rd” are complete too.', catches: ['Misses a word that ends inside another', 'Looks only one step to the shorter beginnings'] },
+    { name: 'In the middle of another word', in: { boxes: 5, words: ['plane', 'lan', 'an'] }, breaks: 'Looking for words only where a word of the list ends. After “plan” two shorter ones are complete.', catches: ['Misses a word that ends inside another', 'Looks only one step to the shorter beginnings'] },
+    { name: 'Four words that end together', in: { boxes: 6, words: ['tuned', 'ned', 'ed', 'd'] }, breaks: 'Going only one step to the shorter beginnings. The last letter of “tuned” completes four words.', catches: ['Looks only one step to the shorter beginnings'] },
     { name: 'The same letter again', in: { boxes: 3, words: ['a', 'b'] }, breaks: 'Counting how many words were complete. “aab” has both, “aaa” has one of them three times.', catches: ['Counts finished words, not which ones'] },
     { name: 'One word, many places', in: { boxes: 4, words: ['ee'] }, breaks: 'Adding up the strips for each place of the word. “eeee” has it at three places and counts once.', catches: ['Puts the words side by side and fills the gaps'] },
     { name: 'A wrong letter that still helps', in: { boxes: 4, words: ['aab'] }, breaks: 'Beginning from nothing after a letter that does not fit. In “aaab” the third a is wrong, but the last two still count.', catches: ['Begins again after a letter that does not fit'] },
@@ -588,6 +589,7 @@ int countStrips(int boxes, const vector<string>& words) {
   ],
   wrong: [
     { name: 'Misses a word that ends inside another', js: SOLUTION({ inherit: '' }) },
+    { name: 'Looks only one step to the shorter beginnings', js: SOLUTION({ inherit: '(link.own ??= [...seen]); seen[kid] |= link.own[via];' }) },
     { name: 'Begins again after a letter that does not fit', js: SOLUTION({ via: '0' }) },
     { name: 'Begins again after a complete word', js: SOLUTION({ move: 'seen[to] ? 0 : to' }) },
     { name: 'Counts finished words, not which ones', js: SOLUTION({ set: 'have + seen[to].toString(2).replace(/0/g, "").length', full: 'have >= words.length' }) },
