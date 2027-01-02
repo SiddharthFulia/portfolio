@@ -78,6 +78,8 @@ export const HEARD_LANGUAGES = [
 
 // The most usable of Bark's voices (it takes any "v2/<language>_speaker_<n>").
 const voice = (id, label) => ({ value: `v2/${id}`, label })
+// Chosen until somebody picks another. Some voices, en_speaker_0 above all, like to say half a sentence of their own first.
+export const USUAL_VOICE = 'v2/en_speaker_6'
 export const VOICES = [
   { label: 'English', options: [
     voice('en_speaker_0', 'English, male, neutral'),

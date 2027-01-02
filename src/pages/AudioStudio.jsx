@@ -19,7 +19,7 @@ import Studio, { Bench, Choices, Dial, Heading, More, bringUp, nudge } from '../
 import PcOff from '../components/ai/PcOff'
 import { Button, WorkerPulse } from '../components/ui'
 import {
-  CLONE_LANGUAGES, GROUPS, HEARD_LANGUAGES, KINDS, SAMPLES, VOICES, durationRange, kindOf, kindsIn,
+  CLONE_LANGUAGES, GROUPS, HEARD_LANGUAGES, KINDS, SAMPLES, USUAL_VOICE, VOICES, durationRange, kindOf, kindsIn,
 } from '../data/audioStudio'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
@@ -47,7 +47,7 @@ export default function AudioStudio() {
   const [model, setModel]       = useQueryState('model', 'musicgen')
   const [prompt, setPrompt]     = useState('')
   const [duration, setDuration] = useQueryState('dur',   10, { parse: Number })
-  const [voice, setVoice]       = useQueryState('voice', VOICES[0].options[0].value)
+  const [voice, setVoice]       = useQueryState('voice', USUAL_VOICE)
   const [working, setWorking] = useState(null) // the kind that is being made
   const [job, setJob] = useState(null)
   const [done, setDone] = useState({}) // the last result of each kind
