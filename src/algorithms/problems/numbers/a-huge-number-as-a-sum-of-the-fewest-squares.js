@@ -861,7 +861,7 @@ function sheets(atoms) {
     { name: 'Multiplies without room', js: full({ times: 'a * b % m', large: 'return [];' }) },
   ],
   mistakes: [
-    { title: 'Laying the largest sheet each time', text: 'It sounds like the fewest sheets, but the rest can be a bad one. For 12 it gives 9 + 1 + 1 + 1, and 4 + 4 + 4 is one sheet less.', wrong: 'Always lays the largest sheet', shows: { atoms: [12] } },
+    { title: 'Laying the largest sheet each time', text: 'It sounds like the fewest sheets, but the rest can be a bad one. For 41 it gives 36 + 4 + 1, and 25 + 16 is one sheet less.', wrong: 'Always lays the largest sheet', shows: { atoms: [41] } },
     { title: 'The remainder by 8 alone', text: '28 leaves 4 by 8, and still it needs four sheets, because it is 4 · 7. Take out every 4 before you look at the remainder.', wrong: 'Forgets the fours in front of a seven', shows: { atoms: [28] } },
     { title: 'No pair as soon as a 3 or a 7 is in the number', text: 'Such a prime is only forbidden when it is left alone. 49 · 2 = 98 is 49 + 49.', wrong: 'Turns down every prime that leaves 3', shows: { atoms: [98] } },
     { title: 'Products in 64 bits', text: 'The factors have up to 15 digits, so the product has up to 30. Use `__int128` in C++, and `BigInt` in JavaScript. In Java the quotient from a `double` is exact enough to correct it by 1.' },
