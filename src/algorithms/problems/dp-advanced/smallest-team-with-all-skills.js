@@ -81,18 +81,19 @@ export default {
       yield draw('Persons 2 and 3 have all four skills too, and they are only two. Nobody has all four alone, so return 2.', [1, 2], 'good')
     },
   },
-  cases: [
-    { name: 'One skill, one person', in: { needed: 'C', people: ['C'] } },
-    { name: 'Everybody can do one thing only', in: { needed: 'CDMR', people: ['R', 'C', 'M', 'D'] } },
-    { name: 'The best of all stays at home', in: { needed: 'ABCDEF', people: ['ABCD', 'ABE', 'CDF'] } },
-    { name: 'Two people share two skills', in: { needed: 'CDMR', people: ['CDM', 'DMR'] } },
-    { name: 'Somebody can do everything', in: { needed: 'CDMR', people: ['CD', 'MR', 'CDMR', 'D'] } },
-    { name: 'The same person applied three times', in: { needed: 'CDM', people: ['CD', 'CD', 'CD'] } },
-    { name: 'Three in a ring', in: { needed: 'ABCDEF', people: ['ABC', 'CDE', 'EFA', 'B', 'D'] } },
-    { name: 'Six skills, three pairs', in: { needed: 'ABCDEF', people: ['BC', 'DE', 'AB', 'CD', 'EF', 'FA'] } },
-    { name: 'One skill is missing among eight', in: { needed: 'ABCDEFGH', people: ['ABC', 'BCD', 'CDE', 'DEF', 'EFG', 'AG'] } },
+  hidden: [
+    { name: 'One skill, one person', in: { needed: 'C', people: ['C'] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Everybody can do one thing only', in: { needed: 'CDMR', people: ['R', 'C', 'M', 'D'] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The best of all stays at home', in: { needed: 'ABCDEF', people: ['ABCD', 'ABE', 'CDF'] }, breaks: 'Code that always takes the person who brings the most missing skills.', catches: ['Always takes the person who brings the most missing skills'] },
+    { name: 'Two people share two skills', in: { needed: 'CDMR', people: ['CDM', 'DMR'] }, breaks: 'Code that allows no skill to come up twice in the team.', catches: ['Allows no skill to come up twice in the team'] },
+    { name: 'Somebody can do everything', in: { needed: 'CDMR', people: ['CD', 'MR', 'CDMR', 'D'] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'The same person applied three times', in: { needed: 'CDM', people: ['CD', 'CD', 'CD'] }, breaks: 'Code that returns the size of the largest set when a skill is missing.', catches: ['Returns the size of the largest set when a skill is missing'] },
+    { name: 'Three in a ring', in: { needed: 'ABCDEF', people: ['ABC', 'CDE', 'EFA', 'B', 'D'] }, breaks: 'Code that allows no skill to come up twice in the team.', catches: ['Allows no skill to come up twice in the team'] },
+    { name: 'Six skills, three pairs', in: { needed: 'ABCDEF', people: ['BC', 'DE', 'AB', 'CD', 'EF', 'FA'] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'One skill is missing among eight', in: { needed: 'ABCDEFGH', people: ['ABC', 'BCD', 'CDE', 'DEF', 'EFG', 'AG'] }, breaks: 'Code that returns the size of the largest set when a skill is missing.', catches: ['Returns the size of the largest set when a skill is missing'] },
+    { name: 'Random, size 60', size: 60, make: 'random', breaks: 'Code that always takes the person who brings the most missing skills, or that allows no skill to come up twice in the team.', catches: ['Always takes the person who brings the most missing skills', 'Allows no skill to come up twice in the team'] },
+    { name: 'Hardest, size 60', size: 60, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every team, small ones first” runs out of time here.', catches: ['every-team'] },
   ],
-  large: [12, 60],
   random: (r, n) => {
     const all = 'ABCDEFGHIJKLMN', needed = all.slice(0, n ? Math.min(14, 6 + Math.floor(n / 3)) : r.pick([3, 4, 4])), size = n ?? r.int(1, 6)
     return { needed, people: r.list(size, () => r.shuffle([...needed]).slice(0, n ? r.int(1, 4) : r.pick([1, 2, 2, 3])).sort().join('')) }

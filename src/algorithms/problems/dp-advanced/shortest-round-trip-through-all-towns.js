@@ -79,19 +79,20 @@ export default {
       yield { say: 'The same round the other way takes just as long. Return only the number, 28.', ...country(minutes, [0, 2, 3, 1, 0]) }
     },
   },
-  cases: [
-    { name: 'Two towns, there and back', in: { minutes: both([6]) } },
-    { name: 'All roads are equally long', in: { minutes: both([5, 5, 5], [5, 5], [5]) } },
-    { name: 'The last way home is expensive', in: { minutes: both([1, 2, 9], [1, 2], [1]) } },
-    { name: 'Five towns in a circle', in: { minutes: both([2, 9, 9, 3], [2, 9, 9], [2, 9], [2]) } },
-    { name: 'Two groups far apart', in: { minutes: both([1, 30, 31, 2], [32, 33, 3], [1, 34], [35]) } },
-    { name: 'A detour would be shorter', in: { minutes: both([2, 50, 3], [2, 60], [40]) } },
-    { name: 'Some roads take no time', in: { minutes: both([0, 4, 7], [3, 0], [0]) } },
-    { name: 'The dearest road of all', in: { minutes: both([1000, 1], [2]) } },
-    { name: 'One town far away', in: { minutes: both([3, 4, 20, 5], [2, 21, 6], [19, 3], [22]) } },
-    { name: 'Town by town is not enough', in: { minutes: both([6, 1, 8, 3], [7, 2, 9], [9, 8], [1]) } },
+  hidden: [
+    { name: 'Two towns, there and back', in: { minutes: both([6]) }, breaks: 'Code that forgets the way home: that would be 6.' },
+    { name: 'All roads are equally long', in: { minutes: both([5, 5, 5], [5, 5], [5]) }, breaks: 'Code that drives one road too few: a round through four towns takes four roads.' },
+    { name: 'The last way home is expensive', in: { minutes: both([1, 2, 9], [1, 2], [1]) }, breaks: 'Code that adds the way home only after the choice.', catches: ['Always drives to the nearest town that is open', 'Adds the way home only after the choice'] },
+    { name: 'Five towns in a circle', in: { minutes: both([2, 9, 9, 3], [2, 9, 9], [2, 9], [2]) }, breaks: 'Code that counts on a cheap way home: four roads of this round take 2 minutes, the last one takes 3.' },
+    { name: 'Two groups far apart', in: { minutes: both([1, 30, 31, 2], [32, 33, 3], [1, 34], [35]) }, breaks: 'Code that always drives to the nearest town that is open.', catches: ['Always drives to the nearest town that is open', 'Drives through towns that were visited before'] },
+    { name: 'A detour would be shorter', in: { minutes: both([2, 50, 3], [2, 60], [40]) }, breaks: 'Code that drives through towns that were visited before.', catches: ['Drives through towns that were visited before'] },
+    { name: 'Some roads take no time', in: { minutes: both([0, 4, 7], [3, 0], [0]) }, breaks: 'Code that drives through towns that were visited before.', catches: ['Drives through towns that were visited before'] },
+    { name: 'The dearest road of all', in: { minutes: both([1000, 1], [2]) }, breaks: 'Code that drives through towns that were visited before.', catches: ['Drives through towns that were visited before'] },
+    { name: 'One town far away', in: { minutes: both([3, 4, 20, 5], [2, 21, 6], [19, 3], [22]) }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Town by town is not enough', in: { minutes: both([6, 1, 8, 3], [7, 2, 9], [9, 8], [1]) }, breaks: 'Code that puts each town in where it costs least at that moment.', catches: ['Puts each town in where it costs least at that moment'] },
+    { name: 'Random, size 13', size: 13, make: 'random', breaks: 'Ways that are right but too slow. “Try every order of the towns” runs out of time here.', catches: ['every-order', 'Always drives to the nearest town that is open', 'Adds the way home only after the choice', 'Drives through towns that were visited before', 'Puts each town in where it costs least at that moment'] },
+    { name: 'Hardest, size 13', size: 13, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every order of the towns” runs out of time here.', catches: ['every-order', 'Puts each town in where it costs least at that moment'] },
   ],
-  large: [9, 13],
   random: (r, n) => {
     const size = n ?? r.pick([3, 4, 4, 5, 5]), most = n ? 100 : r.pick([9, 20])
     return { minutes: both(...upTo(size - 1).map((a) => r.ints(size - 1 - a, 1, most))) }

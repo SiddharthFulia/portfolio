@@ -67,18 +67,19 @@ export default {
       yield draw('There are 5 ways in all. Return only this number, 5.')
     },
   },
-  cases: [
-    { name: 'Nobody shares a hat', in: { likes: [[1, 2], [3, 4], [5]] } },
-    { name: 'Three people, two hats', in: { likes: [[1, 2], [1, 2], [1, 2]] } },
-    { name: 'One hat decides everything', in: { likes: [[5], [5, 6], [5, 6, 9]] } },
-    { name: 'Ten in a row, two hats each', in: { likes: upTo(10).map((i) => [i + 1, i + 2]) } },
-    { name: 'Eight people, the same eight hats', in: { likes: upTo(8).map(() => upTo(8).map((h) => 40 - h)) } },
-    { name: 'Two people like all forty', in: { likes: [upTo(40).map((h) => h + 1), upTo(40).map((h) => h + 1)] } },
-    { name: 'The first and the last hook', in: { likes: [[1, 40], [40, 1], [20]] } },
-    { name: 'Two groups that do not meet', in: { likes: [[1, 2, 3], [2, 3], [11, 12], [12, 13], [11, 13]] } },
-    { name: 'A ring of four', in: { likes: [[1, 2], [2, 3], [3, 4], [4, 1]] } },
+  hidden: [
+    { name: 'Nobody shares a hat', in: { likes: [[1, 2], [3, 4], [5]] }, breaks: 'Code that takes one hat off each longer list and multiplies.', catches: ['Takes one hat off each longer list and multiplies'] },
+    { name: 'Three people, two hats', in: { likes: [[1, 2], [1, 2], [1, 2]] }, breaks: 'Code that multiplies the lengths of the lists.', catches: ['Multiplies the lengths of the lists', 'Fills the one row from the front'] },
+    { name: 'One hat decides everything', in: { likes: [[5], [5, 6], [5, 6, 9]] }, breaks: 'Code that fills the one row from the front.', catches: ['Multiplies the lengths of the lists', 'Fills the one row from the front'] },
+    { name: 'Ten in a row, two hats each', in: { likes: upTo(10).map((i) => [i + 1, i + 2]) }, breaks: 'Code that takes one hat off each longer list and multiplies, or that multiplies the lengths of the lists.', catches: ['Multiplies the lengths of the lists', 'Takes one hat off each longer list and multiplies', 'Fills the one row from the front'] },
+    { name: 'Eight people, the same eight hats', in: { likes: upTo(8).map(() => upTo(8).map((h) => 40 - h)) }, breaks: 'Code that counts which hats are worn, not who wears them.', catches: ['Multiplies the lengths of the lists', 'Fills the one row from the front', 'Counts which hats are worn, not who wears them'] },
+    { name: 'Two people like all forty', in: { likes: [upTo(40).map((h) => h + 1), upTo(40).map((h) => h + 1)] }, breaks: 'Code that counts which hats are worn, not who wears them.', catches: ['Multiplies the lengths of the lists', 'Fills the one row from the front', 'Counts which hats are worn, not who wears them'] },
+    { name: 'The first and the last hook', in: { likes: [[1, 40], [40, 1], [20]] }, breaks: 'Code that fills the one row from the front, or that takes one hat off each longer list and multiplies.', catches: ['Multiplies the lengths of the lists', 'Takes one hat off each longer list and multiplies', 'Fills the one row from the front', 'Counts which hats are worn, not who wears them'] },
+    { name: 'Two groups that do not meet', in: { likes: [[1, 2, 3], [2, 3], [11, 12], [12, 13], [11, 13]] }, breaks: 'Code that counts which hats are worn, not who wears them.', catches: ['Multiplies the lengths of the lists', 'Takes one hat off each longer list and multiplies', 'Fills the one row from the front', 'Counts which hats are worn, not who wears them'] },
+    { name: 'A ring of four', in: { likes: [[1, 2], [2, 3], [3, 4], [4, 1]] }, breaks: 'Code that multiplies the lengths of the lists, or that fills the one row from the front.', catches: ['Multiplies the lengths of the lists', 'Takes one hat off each longer list and multiplies', 'Fills the one row from the front', 'Counts which hats are worn, not who wears them'] },
+    { name: 'Random, size 40', size: 40, make: 'random', breaks: 'Ways that are right but too slow. “Dress one person after the other” runs out of time here.', catches: ['person-after-person', 'Multiplies the lengths of the lists', 'Takes one hat off each longer list and multiplies', 'Fills the one row from the front'] },
+    { name: 'Hardest, size 40', size: 40, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Dress one person after the other” runs out of time here.', catches: ['person-after-person', 'Multiplies the lengths of the lists', 'Fills the one row from the front'] },
   ],
-  large: [8, 40],
   random: (r, n) => {
     if (n) return { likes: r.list(Math.min(10, Math.max(2, Math.floor(n * 0.75))), () => r.shuffle(upTo(n).map((h) => h + 1)).slice(0, r.int(Math.ceil(n / 4), n))) }
     const size = r.pick([2, 3, 3, 3]), most = r.pick([3, 4, 5])
