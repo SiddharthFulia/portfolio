@@ -94,7 +94,12 @@ function checkWrong(p, tests, bad) {
   // The simplest solution answers the small tests, the last one the large ones.
   const small = tests.filter((t) => !t.make), onSmall = (code, ms, greedy) => { const got = runJsAll(p, code, small.map((t) => t.input), { ms, greedy }); return new Map(small.map((t, i) => [t, got[i]])) }
   const simple = onSmall(first, 1500), wants = tests.map((t) => (t.group === 'sample' ? t.want : t.make ? runJs(p, best, [t.input], { ms: 6000 })[0].out : simple.get(t).out))
-  if (quick) tests.forEach((t, i) => t.make && tooLong(t, wants[i]) && bad(tooLong(t, wants[i]))) // the proof says it as well, but only after minutes
+  if (quick) tests.forEach((t, i) => { // the proof says both as well, but only after minutes
+    if (!t.make || wants[i] === undefined) return
+    if (tooLong(t, wants[i])) bad(tooLong(t, wants[i]))
+    const known = p.hidden.find((h) => h.name === t.name)?.want?.(t.input)
+    if (known !== undefined && !sameAnswer(p, wants[i], known, t.input)) bad(`“${t.name}”: \`want\` says ${spell(known).slice(0, 60)}, the last way gives ${spell(wants[i]).slice(0, 60)}`)
+  })
   const named = new Map(tests.map((t) => [t, new Set()]))
   p.wrong.forEach((w, n) => {
     now(`${p.slug}, wrong answer “${w.name}”`)
