@@ -39,7 +39,7 @@ export default {
     valid: ({ factors, first }) => (factors.length === first.length ? undefined : 'There have to be as many first numbers as factors.'),
   },
   examples: [
-    { in: { factors: [1, 2], first: [3, 1], place: 9 }, out: 681, why: 'The third number is 1 · 1 + 2 · 3 = 7, the next one 1 · 7 + 2 · 1 = 9. It goes on with 23, 41, 87, 169, 343 and 681, which stands at place 9.' },
+    { in: { factors: [1, 2], first: [3, 1], place: 7 }, out: 169, why: 'The third number is 1 · 1 + 2 · 3 = 7, the next one 1 · 7 + 2 · 1 = 9. It goes on with 23, 41, 87 and 169, which stands at place 7.' },
     { in: { factors: [30], first: [7], place: 4 }, out: 0, why: 'With one factor it is 7 · 30 · 30 · 30 · 30 = 5,670,000. The last four digits are all 0.' },
     { in: { factors: [0, 1, 1], first: [5, 2, 4], place: 6 }, out: 13, why: 'The last number does not count, its factor is 0. Behind 5, 2, 4 come 2 + 5 = 7, then 4 + 2 = 6, 7 + 4 = 11 and 6 + 7 = 13.' },
     { in: { factors: [8, 3], first: [9, 6], place: 0 }, out: 9, why: 'Place 0 is the first of the given numbers. Nothing has to be worked out.' },
