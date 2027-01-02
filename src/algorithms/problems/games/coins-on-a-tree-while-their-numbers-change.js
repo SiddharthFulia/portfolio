@@ -96,7 +96,7 @@ export default {
       id: 'play-every-question',
       name: 'Play the game for each question',
       time: 'O(q · p · m · limit)', space: 'O(p · m)', growth: false,
-      cost: 'q is the number of questions, m the number of places above the goal, p the number of ways in which their logs can lie. p grows with every log and every place: 20 logs on 5 places already give 10,626 ways.',
+      cost: 'q is the number of questions, m the number of places above the goal, p the number of ways in which their logs can lie: 20 logs on 5 places already give 10,626. The calls go as deep as the game is long, so on a large river most programs break off early.',
       idea: [
         'A position says how many logs lie at each place above the goal. A move takes 1 to `limit` of them from one place and puts them on the next one. What arrives at the goal is out of the game.',
         'A position is won if one move leads to a position that is lost for the other player. Without any log above the goal there is no move, so it is lost. Each answer is kept.',
