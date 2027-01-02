@@ -47,14 +47,15 @@ export default {
       yield draw('Each level is a list of its own. One long list 7, 4, 9, 5, 8, 11 would not count.', { kept: [0, 1, 2, 4, 5, 6] }, 3)
     },
   },
-  cases: [
-    { name: 'Only the root', in: { root: [5] } },
-    { name: 'Equal values', in: { root: [1, 1, 1, 1, null, null, 1] } },
-    { name: 'Only right children', in: { root: [1, null, 2, null, 3, null, 4] } },
-    { name: 'Smallest and largest', in: { root: [0, -1000, 1000] } },
-    { name: '500 levels', in: { root: [0, ...Array.from({ length: 997 }, (_, i) => (i % 2 ? null : i + 1))] } },
+  hidden: [
+    { name: 'Only the root', in: { root: [5] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Equal values', in: { root: [1, 1, 1, 1, null, null, 1] }, breaks: 'Code that asks for the size of the queue again.', catches: ['Asks for the size of the queue again', 'Lists the gaps as well'] },
+    { name: 'Only right children', in: { root: [1, null, 2, null, 3, null, 4] }, breaks: 'Code that lists the gaps as well.', catches: ['Lists the gaps as well'] },
+    { name: 'Smallest and largest', in: { root: [0, -1000, 1000] }, breaks: 'Code that asks for the size of the queue again.', catches: ['Asks for the size of the queue again'] },
+    { name: '500 levels', in: { root: [0, ...Array.from({ length: 997 }, (_, i) => (i % 2 ? null : i + 1))] }, breaks: 'Code that lists the gaps as well.', catches: ['Lists the gaps as well'] },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Code that asks for the size of the queue again, or that lists the gaps as well.', catches: ['Asks for the size of the queue again', 'Lists the gaps as well'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Code that asks for the size of the queue again, or that lists the gaps as well.', catches: ['Asks for the size of the queue again', 'Lists the gaps as well'] },
   ],
-  large: [500, 10000],
   random: (r, n = r.int(0, 12)) => ({ root: r.tree(n, -9, 40) }),
   worst: (n) => ({ root: Array.from({ length: n }, (_, i) => i % 1000) }),
 

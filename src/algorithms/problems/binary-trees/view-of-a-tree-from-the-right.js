@@ -69,17 +69,18 @@ export default {
       yield draw('The 5 is a left child and still the last one of its level. The answer is 6, 9, 7, 5.', { good: [0, 2, 4, 9], gone: [1, 3] }, [6, 9, 7, 5])
     },
   },
-  cases: [
-    { name: 'Only the root', in: { root: [7] } },
-    { name: 'A branch to the left', in: { root: [1, 2, null, 3, null, 4] } },
-    { name: 'A branch to the right', in: { root: [1, null, 2, null, 3, null, 4] } },
-    { name: 'The left part goes deeper', in: { root: [10, 20, 30, 40, null, null, null, 50, 60, null, null, 70] } },
-    { name: 'The right part turns to the left', in: { root: [1, 2, 3, null, 4, 5, null, 6] } },
-    { name: 'Only equal values', in: { root: [2, 2, 2, 2, null, null, 2] } },
-    { name: 'Smallest and largest value', in: { root: [0, 1000, -1000] } },
-    { name: 'All places taken', in: { root: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] } },
+  hidden: [
+    { name: 'Only the root', in: { root: [7] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A branch to the left', in: { root: [1, 2, null, 3, null, 4] }, breaks: 'Code that only walks down on the right.', catches: ['Only walks down on the right'] },
+    { name: 'A branch to the right', in: { root: [1, null, 2, null, 3, null, 4] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The left part goes deeper', in: { root: [10, 20, 30, 40, null, null, null, 50, 60, null, null, 70] }, breaks: 'Code that takes the left child only where there is no right one.', catches: ['Only walks down on the right', 'Takes the left child only where there is no right one', 'Goes to the left first and gives the view from the left'] },
+    { name: 'The right part turns to the left', in: { root: [1, 2, 3, null, 4, 5, null, 6] }, breaks: 'Code that counts every node without a right neighbour below the same parent.', catches: ['Only walks down on the right', 'Takes the left child only where there is no right one', 'Goes to the left first and gives the view from the left', 'Counts every node without a right neighbour below the same parent'] },
+    { name: 'Only equal values', in: { root: [2, 2, 2, 2, null, null, 2] }, breaks: 'Code that counts every node without a right neighbour below the same parent.', catches: ['Counts every node without a right neighbour below the same parent'] },
+    { name: 'Smallest and largest value', in: { root: [0, 1000, -1000] }, breaks: 'Code that goes to the left first and gives the view from the left.', catches: ['Goes to the left first and gives the view from the left'] },
+    { name: 'All places taken', in: { root: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] }, breaks: 'Code that goes to the left first and gives the view from the left, or that counts every node without a right neighbour below the same parent.', catches: ['Goes to the left first and gives the view from the left', 'Counts every node without a right neighbour below the same parent'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that takes the left child only where there is no right one, or that only walks down on the right.', catches: ['Only walks down on the right', 'Takes the left child only where there is no right one', 'Goes to the left first and gives the view from the left', 'Counts every node without a right neighbour below the same parent'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that takes the left child only where there is no right one, or that only walks down on the right.', catches: ['Only walks down on the right', 'Takes the left child only where there is no right one', 'Goes to the left first and gives the view from the left', 'Counts every node without a right neighbour below the same parent'] },
   ],
-  large: [1000, 100000],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, n > 11 ? 999 : 30) }),
   worst: (n) => ({ root: deep(n) }),
 
