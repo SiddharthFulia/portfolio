@@ -360,5 +360,5 @@ function redWins(row) {
     { q: 'By how much does the winner win?', a: 'Red wins with as many spare moves as the difference of the two numbers minus one, because one more is needed for going first. Blue wins with the full difference to spare.' },
     { q: 'Is this a fair game?', a: 'With a row that looks the same for both colours the one who begins loses. Going first is a burden when everybody has a fixed supply of moves.' },
   ],
-  related: ['copy-your-opponent', 'break-the-bar-of-chocolate', 'two-tokens-on-a-strip', 'remove-equal-neighbours'],
+  related: ['copy-your-opponent', 'break-the-bar-of-chocolate', 'two-window-cleaners-on-one-ledge', 'remove-equal-neighbours'],
 }
