@@ -77,6 +77,8 @@ export async function getCare() {
   return care
 }
 export const getJobs = () => once('GET', '/jobs').then((d) => (Array.isArray(d) ? d : d.jobs ?? d.items ?? []))
+/** The code runner: what is there, and what its setup could put there. Each question lets a script look on the server. */
+export const getJudge = () => once('GET', '/judge', undefined, LOOKS)
 export const getHome = () => patiently((left) => wanted('GET', '/home', undefined, left), { most: MEASURES })
 /** The second key. Was the vault closed meanwhile, the same password opens that too: nobody types it twice. */
 export async function openCare(password) {

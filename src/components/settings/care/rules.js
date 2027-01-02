@@ -177,6 +177,20 @@ export const emptyOrder = (trash) => ({
 })
 
 /* ── Jobs ── */
+/** The orders for the code runner (room.js): while it is at work, how it ended, when it didn't, and in the list. */
+const RUNNER = {
+  plan: ['Looking what the code runner needs', 'Nothing was changed', 'That couldn\'t be found out', 'Look what the code runner needs'],
+  install: ['Setting up the code runner', 'The code runner is ready', 'The setup didn\'t finish', 'Set up the code runner'],
+  check: ['Checking the code runner', 'The check is done', 'The check didn\'t finish', 'Check the code runner'],
+  look: ['Trying the code runner', 'The code runner answers', 'The code runner didn\'t answer', 'Try the code runner'],
+  renew: ['Renewing the code runner', 'The code runner is up to date', 'The code runner wasn\'t renewed', 'Renew the code runner'],
+  'switch-on': ['Switching on the daily renewal', 'It renews itself once a day now', 'The daily renewal wasn\'t switched on', 'Switch on the daily renewal'],
+  'switch-off': ['Switching off the daily renewal', 'It no longer renews itself', 'The daily renewal wasn\'t switched off', 'Switch off the daily renewal'],
+  undo: ['Removing the code runner', 'The code runner is removed', 'The code runner wasn\'t removed', 'Remove the code runner'],
+}
+RUNNER.clock = [...RUNNER.renew.slice(0, 3), 'Renew the code runner, by itself']
+const runner = (job) => (Object.hasOwn(RUNNER, job.ids?.[0] ?? '') ? RUNNER[job.ids[0]] : ['Working on the code runner', 'Done', 'That didn\'t work', 'Code runner'])
+const RUNNER_CODE = { WALL: 'A wall doesn\'t hold, so no program runs', MISSING: 'Something is missing on the server', NO_ROOM: 'Nothing was changed, the disk is too full', NOT_READY: 'Nothing was changed, its setup is already at work' }
 const nameOf = (id, items) => NAME[id] ?? items?.find((i) => i.id === id)?.label
 /** Does this job do just what was asked for? */
 const modeOf = (x) => x.mode ?? 'normal'
@@ -193,6 +207,7 @@ export function jobTitle(job, items) {
     case 'trash': return 'Moving to the trash'
     case 'untrash': return 'Putting back'
     case 'empty-trash': return 'Emptying the trash'
+    case 'judge': return runner(job)[0]
     default: return 'A job'
   }
 }
@@ -204,7 +219,7 @@ const BY_CODE = {
 }
 /** A deploy or a restart that changed nothing. */
 const UNTOUCHED = { NOT_READY: '', NO_ROOM: ', the disk is too full' }
-const byCode = ({ code, kind }) => (Object.hasOwn(UNTOUCHED, code) && ['deploy', 'restart'].includes(kind) ? `Nothing was ${kind}ed${UNTOUCHED[code]}` : Object.hasOwn(BY_CODE, code) ? BY_CODE[code] : null)
+const byCode = ({ code, kind }) => (kind === 'judge' ? (Object.hasOwn(RUNNER_CODE, code ?? '') ? RUNNER_CODE[code] : null) : Object.hasOwn(UNTOUCHED, code) && ['deploy', 'restart'].includes(kind) ? `Nothing was ${kind}ed${UNTOUCHED[code]}` : Object.hasOwn(BY_CODE, code) ? BY_CODE[code] : null)
 /** Did it end in the middle, and not by coming to an end that is bad? */
 export const brokeOff = (job) => ['DIED', 'TOO_LONG', 'STOPPED'].includes(job.code) || (job.code === 'BROKE' && job.kind !== 'deploy') // there it means: the way back didn't work out whole
 /** The one sentence over a job that is over. */
@@ -219,10 +234,11 @@ export function jobEnd(job, items) {
       case 'deploy': return 'The deploy is done'
       case 'trash': return 'It is in the trash'
       case 'untrash': return 'It is back in the home folder'
+      case 'judge': return runner(job)[1]
       default: return 'Done'
     }
   }
-  const sad = { clean: 'The cleaning didn\'t finish', 'empty-trash': 'The trash isn\'t empty', restart: 'The restart didn\'t work', deploy: 'The deploy didn\'t work', trash: 'It wasn\'t moved', untrash: 'It wasn\'t put back' }[job.kind] ?? 'That didn\'t work'
+  const sad = job.kind === 'judge' ? runner(job)[2] : { clean: 'The cleaning didn\'t finish', 'empty-trash': 'The trash isn\'t empty', restart: 'The restart didn\'t work', deploy: 'The deploy didn\'t work', trash: 'It wasn\'t moved', untrash: 'It wasn\'t put back' }[job.kind] ?? 'That didn\'t work'
   return got ? `${sad}, ${got}` : sad
 }
 const PC = { comfyui: 'ComfyUI', pictures: 'Pictures and videos', sound: 'Sound', downloads: 'Downloads', sentinel: 'Live video', learning: 'Machine learning', all: 'all programs' }
@@ -239,6 +255,7 @@ export function jobDid(job, items) {
     case 'trash': return 'Move to the trash'
     case 'untrash': return 'Put back from the trash'
     case 'empty-trash': return 'Empty the trash'
+    case 'judge': return runner(job)[3]
     default: return 'A job'
   }
 }
