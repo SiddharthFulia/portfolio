@@ -47,7 +47,7 @@
 .pl-row[data-level="warn"] { --tone: color-mix(in srgb, #f59e0b 72%, rgb(var(--ink-1-c))); }
 .pl-row[data-level="error"] { --tone: var(--cr-bad); }
 .pl-row:is([data-level="warn"], [data-level="error"]) { background: color-mix(in srgb, var(--tone) 9%, transparent); box-shadow: inset 3px 0 0 var(--tone); }
-.pl-mark { margin-right: 9px; font-family: var(--font-sans); font-size: 0.78125rem; font-weight: 600; color: var(--tone); }
+.pl-mark { margin-right: 9px; white-space: nowrap; font-family: var(--font-sans); font-size: 0.78125rem; font-weight: 600; color: var(--tone); }
 .pl-mark svg { display: inline; margin: -2px 5px 0 0; vertical-align: middle; }
 .pl-row mark { border-radius: 3px; background: rgb(var(--accent-c) / 0.34); color: inherit; }
 .pl-row[data-lit] { background: rgb(var(--accent-c) / 0.16); }
