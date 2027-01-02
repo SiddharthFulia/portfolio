@@ -48,17 +48,18 @@ export default {
       yield draw('No other two cards make more. Return the points, 29, and not the cards.', [9, 20, 29], [9, 20, 'points'], { good: line(2, range(0, 5)) })
     },
   },
-  cases: [
-    { name: 'A card without stripes', in: { cards: [0, 5, 2] } },
-    { name: 'All cards the same', in: { cards: [12, 12, 12, 12] } },
-    { name: 'Neighbours that share nothing', in: { cards: [8, 7, 12] } },
-    { name: 'The highest card is not needed', in: { cards: [33, 31, 32, 2] } },
-    { name: 'One stripe on each card', in: { cards: [1, 2, 4, 8, 16] } },
-    { name: 'The best pair is in the middle', in: { cards: [40, 41, 23, 44, 47] } },
-    { name: 'Equal at the start, different at the end', in: { cards: [1000, 1001, 1003, 1006] } },
-    { name: 'The largest numbers', in: { cards: [1000000000, 999999999, 536870911, 0] } },
+  hidden: [
+    { name: 'A card without stripes', in: { cards: [0, 5, 2] }, breaks: 'Code that takes the highest and the lowest card.', catches: ['Takes the highest and the lowest card'] },
+    { name: 'All cards the same', in: { cards: [12, 12, 12, 12] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Neighbours that share nothing', in: { cards: [8, 7, 12] }, breaks: 'Code that looks for a partner for the highest card only.', catches: ['Takes the two highest cards', 'Takes the highest and the lowest card', 'Looks for a partner for the highest card only'] },
+    { name: 'The highest card is not needed', in: { cards: [33, 31, 32, 2] }, breaks: 'Code that takes the two highest cards.', catches: ['Takes the two highest cards', 'Takes the highest and the lowest card', 'Looks for a partner for the highest card only'] },
+    { name: 'One stripe on each card', in: { cards: [1, 2, 4, 8, 16] }, breaks: 'Code that decides each place without the others.', catches: ['Takes the highest and the lowest card', 'Decides each place without the others'] },
+    { name: 'The best pair is in the middle', in: { cards: [40, 41, 23, 44, 47] }, breaks: 'Code that looks for a partner for the highest card only, or that takes the two highest cards.', catches: ['Takes the two highest cards', 'Takes the highest and the lowest card', 'Looks for a partner for the highest card only'] },
+    { name: 'Equal at the start, different at the end', in: { cards: [1000, 1001, 1003, 1006] }, breaks: 'Code that takes the highest and the lowest card, or that takes the two highest cards.', catches: ['Takes the two highest cards', 'Takes the highest and the lowest card'] },
+    { name: 'The largest numbers', in: { cards: [1000000000, 999999999, 536870911, 0] }, breaks: 'Code that decides each place without the others, or that takes the two highest cards.', catches: ['Takes the two highest cards', 'Decides each place without the others'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Try every pair” runs out of time here in Python.', catches: ['every-pair: python', 'Takes the two highest cards', 'Takes the highest and the lowest card', 'Looks for a partner for the highest card only'], near: ['every-pair: js, java, cpp'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every pair” runs out of time here in Python.', catches: ['every-pair: python', 'Takes the two highest cards', 'Takes the highest and the lowest card', 'Looks for a partner for the highest card only', 'Decides each place without the others'], near: ['every-pair: js, java, cpp'] },
   ],
-  large: [1000, 50000],
   random: (r, n) => ({ cards: r.ints(n ?? r.int(2, 6), 0, n ? 1000000000 : 63) }),
   worst: (n) => ({ cards: range(0, n).map((i) => (i * 19993) % 1000000000) }),
 

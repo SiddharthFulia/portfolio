@@ -51,16 +51,19 @@ export default {
       yield draw('4 + 2 + 1 is 7. Return the number 7.', bitsOf(out, worths), { good: range(0, 3).map((c) => [6, c]) })
     },
   },
-  cases: [
-    { name: 'Two numbers', in: { n: 2 } },
-    { name: 'The first group of four is full', in: { n: 3 } },
-    { name: 'All switches on', in: { n: 255 } },
-    { name: 'One after a power of two', in: { n: 257 } },
-    { name: 'Two over', in: { n: 1022 } },
-    { name: 'A multiple of four', in: { n: 100 } },
-    { name: 'A million and one', in: { n: 1000001 } },
+  hidden: [
+    { name: 'Two numbers', in: { n: 2 }, breaks: 'Code that gives n for every even n.', catches: ['Gives n for every even n', 'Lets the groups of four begin at 1'] },
+    { name: 'The first group of four is full', in: { n: 3 }, breaks: 'Code that adds the numbers up.', catches: ['Adds the numbers up', 'Lets the groups of four begin at 1'] },
+    { name: 'All switches on', in: { n: 255 }, breaks: 'Code that lets the groups of four begin at 1.', catches: ['Adds the numbers up', 'Lets the groups of four begin at 1'] },
+    { name: 'One after a power of two', in: { n: 257 }, breaks: 'Code that adds the numbers up, or that lets the groups of four begin at 1.', catches: ['Adds the numbers up', 'Lets the groups of four begin at 1'] },
+    { name: 'Two over', in: { n: 1022 }, breaks: 'Code that gives n for every even n, or that adds the numbers up.', catches: ['Gives n for every even n', 'Adds the numbers up', 'Lets the groups of four begin at 1'] },
+    { name: 'A multiple of four', in: { n: 100 }, breaks: 'Code that lets the groups of four begin at 1, or that adds the numbers up.', catches: ['Adds the numbers up', 'Lets the groups of four begin at 1'] },
+    { name: 'A million and one', in: { n: 1000001 }, breaks: 'Code that lets the groups of four begin at 1, or that adds the numbers up.', catches: ['Adds the numbers up', 'Lets the groups of four begin at 1'] },
+    { name: 'Four after 2 to the power of 35', size: 34359738372, make: () => ({ n: 34359738372 }), want: () => 34359738372, breaks: 'Code that looks at 32 switches only. Switch number 36 is on at the end.', catches: ['one-after-the-other', 'Looks at 32 switches only'] },
+    { name: 'Forty switches', size: 1099511627776, make: () => ({ n: 1099511627776 }), want: () => 1099511627776, breaks: 'Code that looks at 32 switches only. Only the 41st one is on at the end.', catches: ['one-after-the-other', 'Looks at 32 switches only'] },
+    { name: 'Random, size 1,000,000,000,000,000', size: 1000000000000000, make: 'random', breaks: 'Ways that are right but too slow. “Combine one after the other” runs out of time here.', catches: ['one-after-the-other', 'Adds the numbers up', 'Lets the groups of four begin at 1'] },
+    { name: 'Hardest, size 1,000,000,000,000,000', size: 1000000000000000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Combine one after the other” runs out of time here.', catches: ['one-after-the-other', 'Adds the numbers up', 'Lets the groups of four begin at 1', 'Looks at 32 switches only'] },
   ],
-  large: [1000, 1000000000000, 1000000000000000],
   random: (r, n) => ({ n: n ? r.int(Math.ceil(n / 2), n) : r.int(1, 15) }),
   worst: (n) => ({ n }),
 
