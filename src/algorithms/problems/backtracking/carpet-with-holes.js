@@ -58,7 +58,7 @@ export default {
       out: ['##.##....', '#.##.#...', '######...', '##....##.', '#.#...#.#', '###...###', '##.##.##.', '#.##.##.#', '#########'],
       why: 'After one round the carpet is the pattern itself. In the second round its 7 fields with wool become 7 small patterns, and its 2 holes become holes of 3 by 3.',
     },
-    { in: { pattern: ['#.', '##'], rounds: 3 }, out: ['#.......', '##......', '#.#.....', '####....', '#...#...', '##..##..', '#.#.#.#.', '########'], why: 'The side doubles three times, from 1 to 8. The quarter at the top right is one large hole.' },
+    { in: { pattern: ['##', '.#'], rounds: 2 }, out: ['####', '.#.#', '..##', '...#'], why: 'The side doubles two times, from 1 to 4. The quarter at the bottom left is one large hole.' },
     { in: { pattern: ['.#', '.#'], rounds: 0 }, out: ['#'], why: 'No round was woven, so the carpet is still the single field from the beginning. The pattern has not been used yet.' },
   ],
   limits: [
