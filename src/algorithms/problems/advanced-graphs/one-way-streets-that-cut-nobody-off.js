@@ -58,7 +58,7 @@ export default {
   },
   examples: [
     { in: { wards: 7, corridors: [[0, 4], [2, 5], [4, 1], [0, 2], [5, 6], [4, 2], [3, 1], [5, 1], [6, 3]] }, out: [[0, 4], [5, 2], [4, 1], [2, 0], [6, 5], [2, 4], [1, 3], [5, 1], [3, 6]], why: 'Seven of them make a round trip: 0, 4, 1, 3, 6, 5, 2 and back to 0. It passes all wards, so the two others may lead any way.' },
-    { in: { wards: 6, corridors: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 5], [5, 4], [4, 3]] }, out: [], why: 'Between 2 and 3 there is one corridor only. Whichever way it leads, nobody comes back.' },
+    { in: { wards: 7, corridors: [[1, 0], [0, 2], [2, 1], [2, 5], [5, 3], [3, 6], [6, 4], [4, 5]] }, out: [], why: 'Between 2 and 5 there is one corridor only. Whichever way it leads, nobody comes back.' },
     { in: { wards: 3, corridors: [[1, 0], [0, 1], [1, 2], [2, 1]] }, out: [[1, 0], [0, 1], [1, 2], [2, 1]], why: 'There are always two corridors side by side, so one can lead there and the other one back.' },
   ],
   limits: [
