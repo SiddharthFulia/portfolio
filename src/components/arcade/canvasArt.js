@@ -1,7 +1,7 @@
 // What the canvas games share when they draw: words, light, still pictures,
 // pixel art and sparks.
 //
-// A board is drawn at the size it has on screen (sharpCanvas.js), so all sizes
+// A board is drawn at the size it has on screen (stageCanvas.js), so all sizes
 // here are in the units of the game. Anything that is the same in every frame
 // is painted once and then copied: a big board has to stay at 60 frames.
 

@@ -1,6 +1,6 @@
 // A drawing kept as a picture, so gradients and soft edges cost nothing while
 // the game runs. `draw(ctx)` paints around 0,0 in the units of the game; `k` is
-// the scale of the canvas (sharpCanvas leaves it in canvas.dataset.k).
+// the scale of the canvas (each board leaves it in canvas.dataset.k).
 export function sprite(k, w, h, draw) {
   const img = document.createElement('canvas')
   img.width = Math.max(1, Math.ceil(w * k))
