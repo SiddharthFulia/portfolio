@@ -47,7 +47,7 @@ export default {
   examples: [
     { in: { gates: [[4, 0], [1, 4], [0, 2], [6, 4], [5, 2], [3, 6], [6, 7]] }, out: 14, why: 'Two sheep go through 1 gate, three go through 2 gates, and the two from 3 and 7 go through 3. That makes 2 + 6 + 6 = 14 clicks.' },
     { in: { gates: [[2, 1], [0, 2]] }, out: 3, why: 'From 2 it is one gate, from 1 it is two: first to 2, then to the barn.' },
-    { in: { gates: [] }, out: 0, why: 'There is only the pasture with the barn, and its sheep is at home.' },
+    { in: { gates: [[0, 2], [2, 3], [1, 2]] }, out: 5, why: 'From 2 it is one gate. The sheep from 1 and 3 both go through it as well, after the gate of their own pasture. That makes 1 + 2 + 2.' },
   ],
   limits: [
     { is: '0 to 99,999 gates', so: 'If all pastures lie in one row, there are almost 5 billion clicks. That does not fit into 32 bits, and following each sheep by itself takes too long.' },
@@ -68,7 +68,7 @@ export default {
     },
   },
   hidden: [
-    { name: 'One gate', in: { gates: [[1, 0]] }, breaks: 'Counting the sheep at the barn as well. It is at home, and only the other one makes a click.' },
+    { name: 'No gate at all', in: { gates: [] }, breaks: 'Reading the first gate without looking whether there is one. The only sheep is at home already, so nothing clicks.' },
     { name: 'All in one row', in: { gates: [[0, 1], [1, 2], [2, 3], [3, 4]] }, breaks: 'Counting each gate once. The gate at the barn clicks for all four sheep that come from outside.', catches: ['Counts each gate once'] },
     { name: 'All around the barn', in: { gates: [[0, 1], [0, 2], [3, 0], [0, 4]] }, breaks: 'Adding each distance only once, however many pastures have it. Here four sheep come through one gate each.', catches: ['Counts each distance once'] },
     { name: 'The far end first', in: { gates: [[3, 1], [2, 1], [0, 2]] }, breaks: 'Going through the list once and giving the second pasture 1 more than the first. The list does not begin at the barn.', catches: ['Reads the gates once in their order'] },
