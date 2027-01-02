@@ -61,18 +61,19 @@ export default {
       yield draw('Asked for is this number: 5 generations, the height of the tree.', { good: [1, 4, 3, 5, 6] }, { 1: 1, 4: 2, 3: 3, 5: 4, 6: 5 })
     },
   },
-  cases: [
-    { name: 'Mother and calf', in: { motherOf: [1, -1] } },
-    { name: 'One long line, founder first', in: { motherOf: [-1, 0, 1, 2, 3, 4] } },
-    { name: 'One long line, founder last', in: { motherOf: [1, 2, 3, 4, 5, -1] } },
-    { name: 'Two lines of different length', in: { motherOf: [-1, 0, 1, 2, 0, 4] } },
-    { name: 'The longest line ends in the middle', in: { motherOf: [3, 3, 4, -1, 5, 0, 1] } },
-    { name: 'Everybody has two calves', in: { motherOf: [-1, 0, 0, 1, 1, 2, 2, 3, 3] } },
-    { name: 'Many calves, one of them a mother', in: { motherOf: [5, 5, 5, 2, 5, -1, 5, 5] } },
-    { name: 'Meets the known way far up', in: { motherOf: [2, 6, 4, 1, 3, 0, -1] } },
-    { name: '2,000 generations', in: { motherOf: range(1, 2001).map((m) => (m < 2000 ? m : -1)) } },
+  hidden: [
+    { name: 'Mother and calf', in: { motherOf: [1, -1] }, breaks: 'Code that goes through the list once from the front.', catches: ['Goes through the list once from the front', 'Climbs up from the last elephant only'] },
+    { name: 'One long line, founder first', in: { motherOf: [-1, 0, 1, 2, 3, 4] }, breaks: 'Code that counts the steps between people instead of the people: that would be 5.' },
+    { name: 'One long line, founder last', in: { motherOf: [1, 2, 3, 4, 5, -1] }, breaks: 'Code that climbs up from the last elephant only.', catches: ['Goes through the list once from the front', 'Climbs up from the last elephant only'] },
+    { name: 'Two lines of different length', in: { motherOf: [-1, 0, 1, 2, 0, 4] }, breaks: 'Code that counts how many of them are mothers.', catches: ['Climbs up from the last elephant only', 'Counts how many of them are mothers'] },
+    { name: 'The longest line ends in the middle', in: { motherOf: [3, 3, 4, -1, 5, 0, 1] }, breaks: 'Code that counts how many of them are mothers, or that goes through the list once from the front.', catches: ['Goes through the list once from the front', 'Climbs up from the last elephant only', 'Counts how many of them are mothers'] },
+    { name: 'Everybody has two calves', in: { motherOf: [-1, 0, 0, 1, 1, 2, 2, 3, 3] }, breaks: 'Code that counts how many of them are mothers.', catches: ['Counts how many of them are mothers'] },
+    { name: 'Many calves, one of them a mother', in: { motherOf: [5, 5, 5, 2, 5, -1, 5, 5] }, breaks: 'Code that gives the same number to all on the way.', catches: ['Goes through the list once from the front', 'Climbs up from the last elephant only', 'Gives the same number to all on the way'] },
+    { name: 'Meets the known way far up', in: { motherOf: [2, 6, 4, 1, 3, 0, -1] }, breaks: 'Code that climbs up from the last elephant only, or that goes through the list once from the front.', catches: ['Goes through the list once from the front', 'Climbs up from the last elephant only'] },
+    { name: '2,000 generations', in: { motherOf: range(1, 2001).map((m) => (m < 2000 ? m : -1)) }, breaks: 'Code that climbs up from the last elephant only, or that goes through the list once from the front.', catches: ['Goes through the list once from the front', 'Climbs up from the last elephant only'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Climb up from every elephant” runs out of time here in some languages.', catches: ['climb-from-each: python, cpp', 'Goes through the list once from the front', 'Climbs up from the last elephant only', 'Counts how many of them are mothers', 'Gives the same number to all on the way'], near: ['climb-from-each: js, java'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Climb up from every elephant” runs out of time here in Python.', catches: ['climb-from-each: python', 'Goes through the list once from the front', 'Climbs up from the last elephant only'], near: ['climb-from-each: js, java, cpp'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(1, 10)) {
     const near = n > 10 || r.chance(0.6), names = r.shuffle(range(0, n)), motherOf = Array(n).fill(-1)
     for (let i = 1; i < n; i++) motherOf[names[i]] = names[r.int(near ? Math.max(0, i - 3) : 0, i - 1)]

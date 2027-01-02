@@ -54,16 +54,17 @@ export default {
       yield draw('Count the nodes on it, not the three lines between them. The depth is 4.', { good: [0, 1, 4, 7] }, { 0: '1', 1: '2', 4: '3', 7: '4' })
     },
   },
-  cases: [
-    { name: 'Only the root', in: { root: [5] } },
-    { name: 'Two full levels', in: { root: [2, 1, 3] } },
-    { name: 'One branch to the left', in: { root: [1, 2, null, 3, null, 4] } },
-    { name: 'One branch to the right', in: { root: [1, null, 2, null, 3, null, 4, null, 5] } },
-    { name: 'Short on the left, long on the right', in: { root: [1, 2, 3, null, null, 4, null, 5, null, 6] } },
-    { name: 'Smallest and largest value', in: { root: [0, -1000, 1000] } },
-    { name: '500 levels', in: { root: zigzag(500) } },
+  hidden: [
+    { name: 'Only the root', in: { root: [5] }, breaks: 'Code that counts the lines between the nodes.', catches: ['Counts the lines between the nodes'] },
+    { name: 'Two full levels', in: { root: [2, 1, 3] }, breaks: 'Code that adds both sides together.', catches: ['Counts the lines between the nodes', 'Adds both sides together'] },
+    { name: 'One branch to the left', in: { root: [1, 2, null, 3, null, 4] }, breaks: 'Code that counts the lines between the nodes.', catches: ['Counts the lines between the nodes'] },
+    { name: 'One branch to the right', in: { root: [1, null, 2, null, 3, null, 4, null, 5] }, breaks: 'Code that follows only the left children.', catches: ['Counts the lines between the nodes', 'Follows only the left children'] },
+    { name: 'Short on the left, long on the right', in: { root: [1, 2, 3, null, null, 4, null, 5, null, 6] }, breaks: 'Code that stops at the first leaf.', catches: ['Counts the lines between the nodes', 'Follows only the left children', 'Adds both sides together', 'Stops at the first leaf'] },
+    { name: 'Smallest and largest value', in: { root: [0, -1000, 1000] }, breaks: 'Code that adds both sides together, or that counts the lines between the nodes.', catches: ['Counts the lines between the nodes', 'Adds both sides together'] },
+    { name: '500 levels', in: { root: zigzag(500) }, breaks: 'Code that follows only the left children, or that counts the lines between the nodes.', catches: ['Counts the lines between the nodes', 'Follows only the left children'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that stops at the first leaf, or that follows only the left children.', catches: ['Counts the lines between the nodes', 'Follows only the left children', 'Adds both sides together', 'Stops at the first leaf'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that stops at the first leaf, or that adds both sides together.', catches: ['Counts the lines between the nodes', 'Adds both sides together', 'Stops at the first leaf'] },
   ],
-  large: [1000, 100000],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, 99) }),
   worst: (n) => ({ root: Array.from({ length: n }, (_, i) => i % 1000) }),
 
