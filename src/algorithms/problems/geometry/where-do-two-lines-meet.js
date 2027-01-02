@@ -34,6 +34,7 @@ export default {
   also: ['intersection of two lines', 'line intersection as fractions', 'solve two linear equations'],
   level: 'medium',
   sections: ['numbers'],
+  parts: { geometry: 'points-and-lines', numbers: 'divisors-and-gcd' },
   tags: ['geometry', 'maths'],
   topics: [],
   about: 'Two lines are given by two points each. Return the exact place where they meet as two fractions in lowest terms.',
