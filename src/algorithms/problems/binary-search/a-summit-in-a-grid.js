@@ -38,7 +38,7 @@ export default {
 
   task: [
     'A hilly park is divided into squares. `heights[r][c]` is the height of the square in row `r` and column `c`, in centimetres. Two squares that share a side are never equally high.',
-    'Many groups come to play. Each gets a rectangle of squares as its area, written as `[top, left, bottom, right]`: its first row, its first column, its last row and its last column. All four belong to it, and counting begins with 0. Areas may overlap.',
+    'Many groups come to play, and each gets a rectangle of squares as its area. `[1, 2, 4, 6]` means rows 1 to 4 and columns 2 to 6, where the first row and the first column have the number 0. Two groups may share squares.',
     'Each group puts up its flag on a summit, a square higher than those above, below, left and right of it. Only squares of its own area count. Return `[row, column]` of a summit for every area, in the order of `areas`. If an area has several, any of them is right.',
   ],
   call: {
