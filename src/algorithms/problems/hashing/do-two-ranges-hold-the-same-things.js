@@ -89,12 +89,17 @@ export default {
     { name: 'Exchanged for the same kind', in: { shelf: [4, 4, 4], orders: [[1, 4], [0, 0, 1, 1], [1, 2, 0, 1]] }, breaks: 'Adding the new number without taking the old one away. The second tin then counts twice.', catches: ['Leaves the old tin in the sum'] },
     { name: 'A new kind comes late', in: { shelf: [1000000000, 1], orders: [[1, 999999999], [0, 1, 0, 1], [0, 999999999], [0, 0, 1, 1], [1, 1, 0, 1]] }, breaks: 'Rolling numbers only for the kinds that stand on the shelf at the start. 999,999,999 arrives with an order.', catches: ['Forgets the exchanges'] },
     { name: 'Backwards', in: { shelf: [1, 2, 3, 3, 2, 1], orders: [[0, 2, 3, 5], [0, 4, 1, 5], [0, 5, 0, 2]] }, breaks: 'Comparing the tins place by place. 1, 2, 3 and 3, 2, 1 are the same tins.', catches: ['Compares place by place'] },
-    { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Sorting both ranges for each question: 50,000 questions with up to 200,000 tins each.', catches: ['sort-both', 'totals-anew'] },
+    { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Sorting both ranges for each question: 50,000 questions with up to 200,000 tins each.', catches: ['totals-anew: js, python', 'sort-both'], near: ['totals-anew: java, cpp'] },
     { name: 'Largest size, two halves like a mirror', size: 100000, make: (r, n) => {
       const h = Math.floor(n / 2), half = r.ints(h, 1, 500000000), orders = []
       for (let k = 0; orders.length + 4 <= n; k++) { const p = r.int(0, h - 1), a = r.int(0, p), b = r.int(p, h - 1), ask = [a, b, 2 * h - 1 - b, 2 * h - 1 - a]; orders.push([p, 1000000000 - k], ask, [2 * h - 1 - p, 1000000000 - k], ask) }
       return { shelf: [...half, ...[...half].reverse()], orders }
-    }, want: ({ orders }) => orders.filter((o) => o.length === 4).map((_, i) => i % 2 === 1), breaks: 'Working all totals out anew after each exchange. There are 50,000 exchanges, and each one is asked about at once.', catches: ['sort-both', 'totals-anew', 'Compares place by place'] },
+    }, want: ({ orders }) => orders.filter((o) => o.length === 4).map((_, i) => i % 2 === 1), breaks: 'Working all totals out anew after each exchange. There are 50,000 exchanges, and each one is asked about at once.', catches: ['totals-anew: js, python', 'sort-both', 'Compares place by place'], near: ['totals-anew: java, cpp'] },
+    { name: 'Largest size, all exchanges at the front', size: 100000, make: (r, n) => {
+      const shelf = r.ints(n, 1, 500000000), m = Math.max(1, Math.min(10, n >> 1)), end = shelf.slice(n - m), orders = []
+      for (let k = 0; orders.length + m < n; k++) orders.push(...range(0, m).map((j) => [j, k % 2 && !j ? 1000000000 - k : end[(j + k) % m]]), [0, m - 1, n - m, n - 1])
+      return { shelf, orders }
+    }, want: ({ orders }) => orders.filter((o) => o.length === 4).map((_, i) => i % 2 === 0), breaks: 'Working all totals out anew after each exchange. More than 90,000 exchanges lie in the first ten places, so nearly all totals change every time.', catches: ['totals-anew', 'Compares place by place'] },
     { name: 'Largest size, one kind only', size: 100000, make: (r, n) => ({ shelf: Array(n).fill(1000000000), orders: r.list(n, () => { const long = r.int(1, n), a = r.int(0, n - long), c = r.int(0, n - long); return [a, a + long - 1, c, c + long - (c && r.chance(0.5) ? 0 : 1)].map((x) => Math.min(x, n - 1)) }) }), want: ({ orders }) => orders.map(([a, b, c, d]) => b - a === d - c), breaks: 'XOR once more: 1,000 equal tins cancel out just like 2 do, and only the length tells these ranges apart.', catches: ['sort-both'] },
   ],
   random: (r, n = 0) => {
