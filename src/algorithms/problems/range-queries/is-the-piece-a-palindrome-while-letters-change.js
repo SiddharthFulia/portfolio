@@ -75,6 +75,7 @@ export default {
     { name: 'Painted there and back', in: { planks: 'abcba', calls: [['paint', 0, 'c'], ['paint', 4, 'c'], ['alike', 0, 4], ['paint', 0, 'a'], ['alike', 0, 4], ['paint', 0, 'c'], ['alike', 0, 4]] }, breaks: 'Adding a new colour without taking the old one out. After a few rounds the sums no longer belong to the planks.' },
     { name: 'Painted in the colour it had', in: { planks: 'aza', calls: [['paint', 1, 'z'], ['alike', 0, 2], ['paint', 0, 'z'], ['alike', 0, 2], ['alike', 0, 1]] }, breaks: 'Sums that change although nothing did. Also the first and the last letter of the alphabet are in here.', catches: ['Forgets the new colours'] },
     { name: 'Five hundred planks, painted in pairs', size: 500, make: 'random', breaks: 'Any slip with the weights, at any place of the fence.', catches: ['Forgets the new colours', 'Looks only at the two ends'] },
+    { name: 'A fence made to fool 64 bits', size: 2048, make: (r, n) => { const k = 2 ** (2 * Math.floor((Math.log2(n) - 1) / 2) + 1); return { planks: range(0, k).map((i) => 'ab'[(i.toString(2).split('1').length - 1) % 2]).join(''), calls: [['alike', 0, k - 1], ['alike', 0, k / 2 - 1], ['alike', 0, Math.max(0, k / 4 - 1)]] } }, want: () => [false, true, false], breaks: 'Leaving out the prime because the numbers run over by themselves. For this row of a and b the sums agree then, with every odd base.', catches: ['Lets the numbers run over'] },
     { name: 'Largest size, all planks equal', size: 200000, make: (r, n) => ({ planks: 'a'.repeat(n), calls: range(0, Math.min(n, 100000)).map((i) => ['alike', i % Math.min(50, n >> 1), n - 1 - (i % Math.min(50, n >> 1))]) }), want: ({ calls }) => calls.map(() => true), breaks: 'Comparing from both ends. Nothing ever differs, so each question takes all 100,000 pairs.', catches: ['from-both-ends'] },
     { name: 'Largest size, one odd plank inside', size: 200000, make: (r, n) => ({ planks: 'z'.repeat(n), calls: range(0, Math.min(n, 100000)).map((i) => (i % 2 ? ['alike', 0, n - 1] : ['paint', (n >> 1) + 1, i % 4 ? 'z' : 'a'])) }), want: ({ calls }) => calls.map((c, i) => (i % 2 ? i % 4 === 3 : null)), breaks: 'Comparing from both ends, where the difference comes last. And working out new fingerprints after each brush.', catches: ['from-both-ends: js, python, java'], near: ['from-both-ends: cpp'] },
     { name: 'Largest size, painted in pairs', size: 200000, make: 'random', breaks: 'Sums that grow beyond 64 bits, or beyond the 53 bits of JavaScript, after many calls.', near: ['from-both-ends'] },
@@ -222,7 +223,7 @@ class Fence {
         'A piece that begins at `first` has the factor base^first in its first sum, and the factor base^(n − 1 − last) in the second. Multiply each sum with the factor of the other one. Now both start at the same weight, and they agree if the piece is the same from both sides.',
         'These numbers would have 200,000 digits, so only their remainders by a large prime are kept. And because planks get new colours, the sums live in a Fenwick tree: each cell holds both sums for the planks it covers. A new colour adds the difference, times the weight, to at most 18 cells.',
       ],
-      right: 'If the piece is a mirror image of itself, both numbers are equal, and so are their remainders. If not, the numbers differ, and the remainders could agree only by bad luck. With two primes near a billion, or one near 2^61, this chance is about one in 10^18 for a question.',
+      right: 'If the piece is a mirror image of itself, both numbers are equal, and so are their remainders. If not, the numbers differ, and the remainders could agree only by bad luck. With two primes near a billion, or one near 2^61, that hardly ever happens: for numbers that look as if drawn by chance, once in 10^18 questions.',
       use: 'For comparing pieces of any text that changes: a piece with its mirror image, or two pieces with each other.',
       views: { planks: PLANKS, cells: { type: 'intervals', label: 'cells of the tree, each with two sums' }, prints: { type: 'grid', label: 'the digits of both sums (base 100 here)' } },
       *steps({ planks: given, calls }) {
@@ -564,6 +565,41 @@ class Fence {
 }
 `,
     },
+    {
+      name: 'Lets the numbers run over',
+      why: 'For ordinary fences 32 bits are enough by luck. Only a row built like this one brings it to light.',
+      js: `
+class Fence {
+  constructor(planks) {
+    const n = planks.length;
+    this.digits = new Int32Array(n);
+    this.power = new Int32Array(n).fill(1);
+    for (let i = 1; i < n; i++) this.power[i] = Math.imul(this.power[i - 1], 31);
+    this.left = new Int32Array(n + 1);
+    this.right = new Int32Array(n + 1);
+    for (let i = 0; i < n; i++) this.paint(i, planks[i]);
+  }
+  paint(i, colour) {
+    const n = this.power.length, digit = colour.charCodeAt(0) - 96, more = digit - this.digits[i];
+    this.digits[i] = digit;
+    for (let cell = i + 1; cell <= n; cell += cell & -cell) {
+      this.left[cell] += Math.imul(more, this.power[i]);
+      this.right[cell] += Math.imul(more, this.power[n - 1 - i]);
+    }
+  }
+  alike(first, last) {
+    const sum = (tree, k) => {
+      let total = 0;
+      for (; k > 0; k -= k & -k) total = (total + tree[k]) | 0;
+      return total;
+    };
+    const ahead = (sum(this.left, last + 1) - sum(this.left, first)) | 0;
+    const back = (sum(this.right, last + 1) - sum(this.right, first)) | 0;
+    return Math.imul(ahead, this.power[this.power.length - 1 - last]) === Math.imul(back, this.power[first]);
+  }
+}
+`,
+    },
   ],
   mistakes: [
     { title: 'Comparing sums that start at different weights', text: 'The sum over planks 3 to 5 contains the factor base^3, the one from the other side a different power. They only agree after each has been multiplied with the factor of the other. Dividing would work too, but it needs an inverse.' },
@@ -571,10 +607,11 @@ class Fence {
     { title: 'Mirroring around the wrong middle', text: 'The partner of plank i is `first + last − i`. With `n − 1 − i` only pieces in the middle of the fence are judged correctly.', wrong: 'Mirrors around the middle of the whole fence', shows: { planks: 'aab', calls: [['alike', 0, 1]] } },
     { title: 'Stopping when the fingers are neighbours', text: 'In a piece with an even number of planks the last pair are two neighbours. Move on while `first < last`.', wrong: 'Leaves out the two planks in the middle', shows: { planks: 'cabc', calls: [['alike', 0, 3]] } },
     { title: 'Adding the new colour on top', text: 'The cells still contain the old colour. What goes in is the difference between new and old, times the weight of the plank.' },
+    { title: 'Letting the numbers run over', text: 'In Java and C++ 64 bits run over by themselves, and that is a remainder by 2^64 for free. But 2^64 is no prime. There is a row of 2,048 planks in two colours for which it fails with every odd base, and with an even base the weights soon become 0.' },
   ],
   questions: [
     { q: 'Can the answer be wrong?', a: 'A false is always right. A true could be wrong if two different numbers leave the same remainder. For a fence nobody has built on purpose, two primes near a billion make that about one chance in 10^18 per question.' },
-    { q: 'What if somebody knows the code and wants to break it?', a: 'With a fixed base that is possible. Draw the base by chance when the program starts, then no fence can be prepared for it.' },
+    { q: 'What if somebody knows the code and wants to break it?', a: 'With a fixed base that is possible. Draw the base by chance when the program starts, then no fence can be prepared for it. What can be proven then, even for the worst fence of 200,000 planks and two primes, is a chance of at most 4 in 100 million per question.' },
     { q: 'Why two primes in one language and a single one in another?', a: 'The product of two remainders has to fit into a number. With primes near a billion it has 60 bits, which 64 bit numbers hold. Python has numbers of any length, so one prime near 2^61 does the same job with half the sums.' },
     { q: 'Would a segment tree do as well?', a: 'Yes. Each part keeps its print from the left and from the right, and two parts are joined with one multiplication for each. That is needed when whole ranges are painted at once. For single planks the Fenwick tree is shorter.' },
   ],
