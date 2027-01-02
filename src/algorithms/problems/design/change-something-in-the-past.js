@@ -84,8 +84,8 @@ export default {
     { name: 'A day played from the start', size: 1000, make: 'random', breaks: 'Any slip in joining two parts of the day. Here every second call is a question about some moment, with many empty lines on the way.', catches: ['Counts every serving', 'Looks for an empty line only at the end', 'Lines people up in the order of the notes', 'Keeps who was served when the note was written', 'Stops just before the moment'] },
     { name: 'Largest size, who is in front now', size: 100000, make: 'worst', breaks: 'Playing the day again. 50,000 questions about the last of 100,000 moments make 5 billion steps.', catches: ['play-again'] },
     { name: 'Largest size, idle hours filled later', size: 100000, make: (r, n) => {
-      const q = Math.max(1, Math.floor(n / 5)), idle = range(1, q + 1)
-      return { moments: n, calls: [...idle.map((t) => ['served', t]), ...idle.map((t) => ['came', q + t, t]), ...idle.flatMap((j) => [['came', q + 1 - j, q + j], ['front', n]]), ...Array(n - 4 * q).fill(['front', n])] }
+      const q = Math.max(1, Math.floor(n / 5)), idle = range(1, q + 1), at = range(0, 2 * q + 1).map((t) => 2 * t - r.int(0, 1))
+      return { moments: n, calls: [...idle.map((t) => ['served', at[t]]), ...idle.map((t) => ['came', at[q + t], t]), ...idle.flatMap((j) => [['came', at[q + 1 - j], q + j], ['front', n]]), ...Array(n - 4 * q).fill(['front', n])] }
     }, want: ({ calls, moments }) => calls.map(([verb], k) => (verb === 'front' ? Math.min((k + 1) >> 1, 2 * Math.floor(moments / 5)) : null)), breaks: 'Playing the day again, or counting every serving. 20,000 notes serve nobody at first, and one after the other a customer takes their place.', catches: ['play-again'] },
     { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Playing the day again, or keeping what was found out before a correction. Every note can change all that comes after it.', catches: ['play-again'] },
   ],
@@ -96,7 +96,10 @@ export default {
       return verb === 'came' ? [verb, time, small ? r.int(1, 9) : r.int(0, MOST)] : [verb, time]
     }) }
   },
-  worst: (n) => ({ moments: n, calls: range(0, n).map((i) => (i < n >> 1 ? (i % 3 === 2 ? ['served', 2 * i + 1] : ['came', 2 * i + 1, i]) : ['front', n])) }),
+  worst: (n) => ({ moments: n, calls: range(0, n).map((i) => {
+    const time = 1 + ((i * 48271 + ((i * i) % 65537)) % n)
+    return i >= n >> 1 ? ['front', n] : (i * i + (i >> 3)) % 7 < 3 ? ['served', time] : ['came', time, i]
+  }) }),
 
   approaches: [
     {
