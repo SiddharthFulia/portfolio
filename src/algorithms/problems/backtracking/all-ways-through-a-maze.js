@@ -88,17 +88,17 @@ export default {
       yield draw('Four ways lead to the cheese. Return all of them as rows of letters, in any order.', null, 'now', 4, all)
     },
   },
-  cases: [
-    { name: 'Mouse and cheese in one cell', in: { maze: ['.'] } },
-    { name: 'A corridor', in: { maze: ['.....'] } },
-    { name: 'A shaft', in: { maze: ['.', '.', '.'] } },
-    { name: 'A square without walls', in: { maze: ['..', '..'] } },
-    { name: 'A room of three by three', in: { maze: ['...', '...', '...'] } },
-    { name: 'Only to the left goes on', in: { maze: ['...', '##.', '...', '.##', '...'] } },
-    { name: 'The mouse is walled in', in: { maze: ['.#..', '#...', '....'] } },
-    { name: 'The cheese is walled in', in: { maze: ['....', '...#', '..#.'] } },
-    { name: 'Four by five without walls', in: { maze: ['....', '....', '....', '....', '....'] } },
-    { name: 'Five by five with two walls', in: { maze: ['.....', '.#...', '.....', '...#.', '.....'] } },
+  hidden: [
+    { name: 'Mouse and cheese in one cell', in: { maze: ['.'] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'A corridor', in: { maze: ['.....'] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'A shaft', in: { maze: ['.', '.', '.'] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'A square without walls', in: { maze: ['..', '..'] }, breaks: 'Code that forgets to close the first cell.', catches: ['Forgets to close the first cell'] },
+    { name: 'A room of three by three', in: { maze: ['...', '...', '...'] }, breaks: 'Code that never opens a cell again.', catches: ['Never opens a cell again', 'Runs only right and down', 'Forgets to close the first cell', 'Lists only the shortest ways'] },
+    { name: 'Only to the left goes on', in: { maze: ['...', '##.', '...', '.##', '...'] }, breaks: 'Code that runs only right and down.', catches: ['Runs only right and down'] },
+    { name: 'The mouse is walled in', in: { maze: ['.#..', '#...', '....'] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'The cheese is walled in', in: { maze: ['....', '...#', '..#.'] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Four by five without walls', in: { maze: ['....', '....', '....', '....', '....'] }, breaks: 'Code that lists only the shortest ways.', catches: ['Never opens a cell again', 'Runs only right and down', 'Forgets to close the first cell', 'Lists only the shortest ways'] },
+    { name: 'Five by five with two walls', in: { maze: ['.....', '.#...', '.....', '...#.', '.....'] }, breaks: 'Code that never opens a cell again, or that lists only the shortest ways.', catches: ['Never opens a cell again', 'Runs only right and down', 'Forgets to close the first cell', 'Lists only the shortest ways'] },
   ],
   same: 'any order',
   random: (r) => {

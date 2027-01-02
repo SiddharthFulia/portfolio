@@ -80,17 +80,17 @@ export default {
       yield draw('These five tiles spell COCOA, each of them used once. The answer is true.', [[1, 2], [2, 2], [2, 3], [1, 3], [0, 3]], 'good')
     },
   },
-  cases: [
-    { name: 'One tile, the right letter', in: { grid: ['A'], word: 'A' } },
-    { name: 'A second one is there, but too far away', in: { grid: ['ABXA'], word: 'ABA' } },
-    { name: 'Longer than there are tiles', in: { grid: ['AB'], word: 'ABAB' } },
-    { name: 'Two neighbours fit, one leads on', in: { grid: ['XBX', 'XAX', 'XBC'], word: 'ABC' } },
-    { name: 'A wrong turn uses tiles needed later', in: { grid: ['ABC', 'BAA'], word: 'ABABC' } },
-    { name: 'Another wrong turn', in: { grid: ['BBB', 'ABD', 'BCD'], word: 'ABCBD' } },
-    { name: 'A spiral over all tiles', in: { grid: ['SPI', 'LAR', 'SDE'], word: 'SPIREDSLA' } },
-    { name: 'Only a corner away', in: { grid: ['AXX', 'XBX', 'XXC'], word: 'ABC' } },
-    { name: '36 equal tiles, the last letter missing', in: { grid: Array(6).fill('AAAAAA'), word: 'AAAAAAAAAB' } },
-    { name: '36 tiles, the only B in the last corner', in: { grid: [...Array(5).fill('AAAAAA'), 'AAAAAB'], word: 'AAAAAAAAAB' } },
+  hidden: [
+    { name: 'One tile, the right letter', in: { grid: ['A'], word: 'A' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'A second one is there, but too far away', in: { grid: ['ABXA'], word: 'ABA' }, breaks: 'Code that steps on the same tile twice.', catches: ['Steps on the same tile twice'] },
+    { name: 'Longer than there are tiles', in: { grid: ['AB'], word: 'ABAB' }, breaks: 'Code that steps on the same tile twice.', catches: ['Steps on the same tile twice'] },
+    { name: 'Two neighbours fit, one leads on', in: { grid: ['XBX', 'XAX', 'XBC'], word: 'ABC' }, breaks: 'Code that follows only the first neighbour that fits.', catches: ['Follows only the first neighbour that fits'] },
+    { name: 'A wrong turn uses tiles needed later', in: { grid: ['ABC', 'BAA'], word: 'ABABC' }, breaks: 'Code that leaves the marks on when it goes back.', catches: ['Leaves the marks on when it goes back', 'Follows only the first neighbour that fits'] },
+    { name: 'Another wrong turn', in: { grid: ['BBB', 'ABD', 'BCD'], word: 'ABCBD' }, breaks: 'Code that leaves the marks on when it goes back, or that follows only the first neighbour that fits.', catches: ['Leaves the marks on when it goes back', 'Follows only the first neighbour that fits'] },
+    { name: 'A spiral over all tiles', in: { grid: ['SPI', 'LAR', 'SDE'], word: 'SPIREDSLA' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Only a corner away', in: { grid: ['AXX', 'XBX', 'XXC'], word: 'ABC' }, breaks: 'Code that hops diagonally as well.', catches: ['Hops diagonally as well'] },
+    { name: '36 equal tiles, the last letter missing', in: { grid: Array(6).fill('AAAAAA'), word: 'AAAAAAAAAB' }, breaks: 'Code that hops diagonally as well.', catches: ['Hops diagonally as well'] },
+    { name: '36 tiles, the only B in the last corner', in: { grid: [...Array(5).fill('AAAAAA'), 'AAAAAB'], word: 'AAAAAAAAAB' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
   ],
   random(r) {
     const cols = r.int(1, 4), letters = r.pick(['AB', 'AB', 'ABC'])

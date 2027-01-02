@@ -86,17 +86,17 @@ export default {
       yield draw('Return the three words that can be walked, in any order.', [], 'now', { good: ['TEN', 'TENT', 'TOE'] })
     },
   },
-  cases: [
-    { name: 'One tile, one letter', in: { grid: ['Q'], words: ['Q'] } },
-    { name: 'No word fits', in: { grid: ['AB', 'CD'], words: ['AD', 'BC', 'ABC'] } },
-    { name: 'A word inside a longer one', in: { grid: ['CARD'], words: ['CAR', 'CARD', 'ARC', 'A'] } },
-    { name: 'One word, many ways', in: { grid: ['AAA', 'AAA'], words: ['AA', 'AAAAAA', 'AAAAAAA'] } },
-    { name: 'A wrong turn uses a tile needed later', in: { grid: ['ABC', 'BAA'], words: ['ABABC', 'ABAA', 'CBAA'] } },
-    { name: 'The same tile twice', in: { grid: ['WOL'], words: ['WOW', 'LOL', 'OWL', 'LOW', 'OW'] } },
-    { name: 'Dead ends between equal letters', in: { grid: ['TET', 'LTA', 'ETT'], words: ['ETTATE', 'TETL', 'LATE'] } },
-    { name: 'The right way comes last', in: { grid: ['AEA', 'ATL', 'LLL'], words: ['LATLA', 'TALL', 'ALLLTA'] } },
-    { name: 'Words with the same end', in: { grid: ['STONE', 'KCOLB'], words: ['STONE', 'ONE', 'BONE', 'TONE', 'CLOCK', 'LOCK', 'BLOCK'] } },
-    { name: '64 equal tiles, 30 words', in: { grid: Array(8).fill('AAAAAAAA'), words: ['A', 'AAAAAAAA', ...upTo(7).flatMap((k) => ['B', 'C', 'D', 'E'].map((x) => 'A'.repeat(7 - k) + x))] } },
+  hidden: [
+    { name: 'One tile, one letter', in: { grid: ['Q'], words: ['Q'] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'No word fits', in: { grid: ['AB', 'CD'], words: ['AD', 'BC', 'ABC'] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'A word inside a longer one', in: { grid: ['CARD'], words: ['CAR', 'CARD', 'ARC', 'A'] }, breaks: 'Code that turns back as soon as a word ends.', catches: ['Turns back as soon as a word ends'] },
+    { name: 'One word, many ways', in: { grid: ['AAA', 'AAA'], words: ['AA', 'AAAAAA', 'AAAAAAA'] }, breaks: 'Code that steps on the same tile twice within a word.', catches: ['Turns back as soon as a word ends', 'Steps on the same tile twice within a word', 'Lists a word once for each way to walk it'] },
+    { name: 'A wrong turn uses a tile needed later', in: { grid: ['ABC', 'BAA'], words: ['ABABC', 'ABAA', 'CBAA'] }, breaks: 'Code that leaves the marks on after a dead end.', catches: ['Lists a word once for each way to walk it', 'Leaves the marks on after a dead end'] },
+    { name: 'The same tile twice', in: { grid: ['WOL'], words: ['WOW', 'LOL', 'OWL', 'LOW', 'OW'] }, breaks: 'Code that steps on the same tile twice within a word.', catches: ['Steps on the same tile twice within a word'] },
+    { name: 'Dead ends between equal letters', in: { grid: ['TET', 'LTA', 'ETT'], words: ['ETTATE', 'TETL', 'LATE'] }, breaks: 'Code that lists a word once for each way to walk it.', catches: ['Lists a word once for each way to walk it', 'Leaves the marks on after a dead end'] },
+    { name: 'The right way comes last', in: { grid: ['AEA', 'ATL', 'LLL'], words: ['LATLA', 'TALL', 'ALLLTA'] }, breaks: 'Code that leaves the marks on after a dead end.', catches: ['Leaves the marks on after a dead end'] },
+    { name: 'Words with the same end', in: { grid: ['STONE', 'KCOLB'], words: ['STONE', 'ONE', 'BONE', 'TONE', 'CLOCK', 'LOCK', 'BLOCK'] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: '64 equal tiles, 30 words', in: { grid: Array(8).fill('AAAAAAAA'), words: ['A', 'AAAAAAAA', ...upTo(7).flatMap((k) => ['B', 'C', 'D', 'E'].map((x) => 'A'.repeat(7 - k) + x))] }, breaks: 'Code that turns back as soon as a word ends, or that lists a word once for each way to walk it.', catches: ['Turns back as soon as a word ends', 'Lists a word once for each way to walk it'] },
   ],
   same: 'any order',
   random: (r) => {

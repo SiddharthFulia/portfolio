@@ -148,16 +148,17 @@ export default {
       yield draw('Twelve fields, twelve visits. Return this board. Another walk with the same beginning would be just as right.', 12, { good: way })
     },
   },
-  cases: [
-    { name: 'The board standing upright', in: { rows: 4, cols: 3, row: 3, col: 2 } },
-    { name: 'A single row', in: { rows: 1, cols: 5, row: 0, col: 2 } },
-    { name: 'Four by four has no walk', in: { rows: 4, cols: 4, row: 0, col: 0 } },
-    { name: 'An odd board from the wrong colour', in: { rows: 3, cols: 5, row: 0, col: 1 } },
-    { name: 'The rule leads into dead ends here', in: { rows: 3, cols: 7, row: 2, col: 2 } },
-    { name: 'Five by five from the middle', in: { rows: 5, cols: 5, row: 2, col: 2 } },
-    { name: 'Five by six from the edge', in: { rows: 5, cols: 6, row: 0, col: 3 } },
+  hidden: [
+    { name: 'The board standing upright', in: { rows: 4, cols: 3, row: 3, col: 2 }, breaks: 'Code that always begins in the upper left corner.', catches: ['Leaves the numbers standing when it steps back', 'Always begins in the upper left corner', 'Takes any three fields for a jump, also in a straight line'] },
+    { name: 'A single row', in: { rows: 1, cols: 5, row: 0, col: 2 }, breaks: 'Code that returns the half finished board when there is no walk.', catches: ['Returns the half finished board when there is no walk'] },
+    { name: 'Four by four has no walk', in: { rows: 4, cols: 4, row: 0, col: 0 }, breaks: 'Code that takes any three fields for a jump, also in a straight line.', catches: ['Returns the half finished board when there is no walk', 'Takes any three fields for a jump, also in a straight line'] },
+    { name: 'An odd board from the wrong colour', in: { rows: 3, cols: 5, row: 0, col: 1 }, breaks: 'Code that returns the half finished board when there is no walk.', catches: ['Returns the half finished board when there is no walk'] },
+    { name: 'The rule leads into dead ends here', in: { rows: 3, cols: 7, row: 2, col: 2 }, breaks: 'Code that leaves the numbers standing when it steps back.', catches: ['Leaves the numbers standing when it steps back', 'Always begins in the upper left corner', 'Takes any three fields for a jump, also in a straight line'] },
+    { name: 'Five by five from the middle', in: { rows: 5, cols: 5, row: 2, col: 2 }, breaks: 'Code that always begins in the upper left corner, or that leaves the numbers standing when it steps back.', catches: ['Leaves the numbers standing when it steps back', 'Always begins in the upper left corner', 'Takes any three fields for a jump, also in a straight line'] },
+    { name: 'Five by six from the edge', in: { rows: 5, cols: 6, row: 0, col: 3 }, breaks: 'Code that takes any three fields for a jump, also in a straight line.', catches: ['Leaves the numbers standing when it steps back', 'Always begins in the upper left corner', 'Takes any three fields for a jump, also in a straight line'] },
+    { name: 'Random, size 64', size: 64, make: 'random', breaks: 'Ways that are right but too slow. “Jump on, and take back what fails” runs out of time here in Python.', catches: ['jump-and-take-back: python', 'Leaves the numbers standing when it steps back', 'Takes any three fields for a jump, also in a straight line'], near: ['jump-and-take-back: js, java, cpp'] },
+    { name: 'Hardest, size 64', size: 64, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Jump on, and take back what fails” runs out of time here.', catches: ['jump-and-take-back', 'Leaves the numbers standing when it steps back', 'Takes any three fields for a jump, also in a straight line'] },
   ],
-  large: [36, 64],
   random: (r, n) => {
     const [rows, cols, row, col] = n > 60 ? [8, 8, ...r.pick([[0, 4], [3, 0], [3, 7], [5, 4], [2, 1], [1, 2]])]
       : n > 30 ? [6, 6, ...r.pick([[0, 5], [1, 4], [1, 3], [2, 1], [4, 0], [5, 0], [5, 4]])]
