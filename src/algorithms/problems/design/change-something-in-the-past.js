@@ -20,7 +20,7 @@ export default {
   also: ['retroactive data structure', 'queue with insertions in the past', 'fix the history of a queue'],
   level: 'very hard',
   sections: ['offline-methods', 'range-queries'],
-  parts: { design: 'undo-and-versions', 'range-queries': 'sum-minimum-gcd' },
+  parts: { design: 'undo-and-versions', 'range-queries': 'several-facts' },
   tags: ['design', 'segment tree', 'queue', 'prefix sums'],
   topics: ['queues', 'segment-trees'],
   about: 'The notes about a waiting line are corrected long afterwards. Who stood in front at any moment, as the book says now?',

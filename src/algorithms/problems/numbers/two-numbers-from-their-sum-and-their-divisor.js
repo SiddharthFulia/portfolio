@@ -523,5 +523,5 @@ function wallLengths(total, tile) {
     { q: 'Could all pairs be listed instead of counted?', a: 'Only when there are few. With a total of a trillion and a tile of 1 there are 200 billion pairs, and printing them would take days. The closest pair can still be named at once.' },
     { q: 'What if the smallest common multiple is given and not the divisor?', a: 'The product of two numbers is their greatest common divisor times their smallest common multiple. So with the sum s and the multiple v, the divisor is the greatest common divisor of s and v, and then the product is known as well. Two numbers with known sum and product are the solutions of a quadratic equation.' },
   ],
-  related: ['count-numbers-without-common-factor', 'greatest-common-divisor', 'split-a-number-into-primes'],
+  related: ['count-numbers-without-common-factor', 'greatest-common-divisor', 'split-a-number-into-primes', 'largest-common-divisor-of-any-two'],
 }

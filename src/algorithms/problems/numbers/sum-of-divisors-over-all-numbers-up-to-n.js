@@ -400,5 +400,5 @@ function lastSevenDigits(n) {
     { q: 'Can it be done in even fewer steps?', a: 'Yes. The points below the curve x · y = n can be counted along its slope instead of step by step, which needs about the cube root of n. The code is much longer, and for a trillion the stretches are quick enough.' },
     { q: 'Where else does this way of adding help?', a: 'Wherever n / d, rounded down, stands in a sum. To count the divisors of all numbers, leave out the factor d. For the remainders of n by all d, use that the remainder is n minus d times this quotient.' },
   ],
-  related: ['how-many-divisors-has-every-number', 'lamps-switched-in-n-rounds', 'all-divisors-of-a-number'],
+  related: ['how-many-divisors-has-every-number', 'lamps-switched-in-n-rounds', 'all-divisors-of-a-number', 'sum-of-all-primes-up-to-ten-billion'],
 }

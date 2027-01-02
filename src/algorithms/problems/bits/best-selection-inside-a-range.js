@@ -14,7 +14,7 @@ export default {
   also: ['range maximum xor subset', 'maximum subset xor of a subarray', 'prefix linear basis', 'xor basis with latest positions', 'range xor basis queries'],
   level: 'very hard',
   sections: ['offline-methods', 'range-queries'],
-  parts: { bits: 'xor-with-more', 'offline-methods': 'offline-queries', 'range-queries': 'sum-minimum-gcd' },
+  parts: { bits: 'xor-with-more', 'offline-methods': 'offline-queries', 'range-queries': 'several-facts' },
   tags: ['bit tricks', 'maths', 'offline queries', 'greedy'],
   topics: [],
   about: 'Each customer may choose any amulets from a stretch of the shelf. How strong can the choice of each of 150,000 customers be?',
