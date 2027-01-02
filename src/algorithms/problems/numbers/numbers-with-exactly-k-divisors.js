@@ -569,5 +569,5 @@ function fewestChildren(k) {
     { q: 'When does a small answer exist?', a: 'When k itself has many small factors. For k = 720 the answer has 8 digits. For k = 719, a prime, it would be 2 to the power of 718, a number with 217 digits.' },
     { q: 'What are highly composite numbers?', a: 'Numbers with more divisors than any smaller one: 1, 2, 4, 6, 12, 24, 36, 48, 60, 120 and so on. For the counts that belong to them this question and the one with “at least k” have the same answer. That is why old measures and our clock use 12, 24, 60 and 360.' },
   ],
-  related: ['how-many-divisors-has-every-number', 'all-divisors-of-a-number', 'split-a-number-into-primes'],
+  related: ['how-many-divisors-has-every-number', 'all-divisors-of-a-number', 'split-a-number-into-primes', 'largest-number-below-a-limit-made-of-given-factors'],
 }

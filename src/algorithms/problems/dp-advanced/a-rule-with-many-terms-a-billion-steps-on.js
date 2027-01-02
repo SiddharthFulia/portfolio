@@ -19,7 +19,7 @@ export default {
   also: ['n-th term of a linear recurrence', 'kitamasa', 'generating function p over q', 'matrix exponentiation too slow'],
   level: 'very hard',
   sections: ['number-theory'],
-  parts: { 'dp-advanced': 'partitions-and-recurrences', 'number-theory': 'polynomials' },
+  parts: { 'dp-advanced': 'partitions-and-recurrences', 'number-theory': 'modular-arithmetic' },
   tags: ['maths', 'remainders', 'matrix', 'divide and conquer', 'dynamic programming'],
   topics: [],
   about: 'A lottery machine makes each number out of the last 600 by a secret rule. You know the rule. What does it show a billion draws later?',
