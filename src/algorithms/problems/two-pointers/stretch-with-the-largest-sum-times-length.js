@@ -25,6 +25,13 @@ const table = (sums, low, high, seen, tone = {}) => ({
   rows: low.map((a, i) => high.map((b, k) => (seen.has(`${i},${k}`) ? (sums[b] - sums[a]) * (b - a) : ''))),
 })
 
+/** The best worth of all periods up to so many days. Enough for hills of 5 days with long losses between them. */
+const bestOfShort = (profits, days) => Math.max(...profits.slice(0, days), ...range(1, days + 1).map((k) => {
+  let sum = 0, top = -Infinity
+  profits.forEach((x, i) => { sum += x - (i >= k ? profits[i - k] : 0); if (i >= k - 1 && sum > top) top = sum })
+  return top * k
+}))
+
 export default {
   rank: 3020,
   title: 'Stretch with the largest sum times length',
@@ -85,7 +92,7 @@ export default {
     { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Looking at every period. Nobody can say beforehand where the best one lies.', catches: ['every-period', 'Takes the period with the best sum', 'Multiplies in 32 bits'] },
     { name: 'Largest size, every day the most', size: 200000, make: (r, n) => ({ profits: Array(n).fill(10000) }), want: ({ profits }) => 10000 * profits.length ** 2, breaks: 'Multiplying in 32 bits. All days together are worth 400 trillion.', catches: ['every-period', 'Multiplies in 32 bits'] },
     { name: 'Largest size, every day the largest loss', size: 200000, make: (r, n) => ({ profits: Array(n).fill(-10000) }), want: () => -10000, breaks: 'Trying every period although all of them lose, or answering 0.', catches: ['every-period'] },
-    { name: 'Largest size, one day against the trend', size: 200000, make: 'worst', want: () => 1, breaks: 'Trying all starts that are lower than everything before. The line falls nearly every day, so almost every place is a start and an end.', catches: ['every-period', 'only-the-corners'] },
+    { name: 'Largest size, a thousand small hills', size: 200000, make: (r, n) => ({ profits: range(0, n).map((i) => (i % 200 < 5 ? r.int(1, 60) : -30)) }), want: ({ profits }) => bestOfShort(profits, 15), breaks: 'Trying all starts that are lower than everything before: here that is nearly every place. Or climbing to the next top, because each hill has a best period of its own.', catches: ['every-period', 'only-the-corners'] },
     { name: 'Largest size, down, up and down', size: 200000, make: (r, n) => { const up = Math.min(10, n >> 2), all = n >> 1; return { profits: range(0, n).map((i) => (i >= (n - up) >> 1 && i < ((n - up) >> 1) + up ? Math.ceil(all / up) : -1)) } }, want: () => 50005 ** 2, breaks: 'Comparing 100,000 starts with 100,000 ends. Each start has another best end, one step before the last one.', catches: ['every-period', 'only-the-corners', 'Multiplies in 32 bits'] },
   ],
   random(r, n = r.int(1, 8)) {
