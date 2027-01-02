@@ -55,7 +55,7 @@ export default {
   },
   examples: [
     { in: { people: 8, wishes: [[5, 0], [2, 0], [7, 5], [4, 0], [2, 1], [4, 3], [1, 5], [1, 0], [2, 6]] }, out: [[0, 1], [2, 6], [3, 4], [5, 7]], why: 'For 3, 6 and 7 there is one person each: 4, 2 and 5. That leaves 0 and 1, and they would play each other. So everybody gets a game.' },
-    { in: { people: 3, wishes: [[0, 2], [1, 0], [2, 1]] }, out: [[0, 2]], why: 'All three would play each other, but one of them has to watch. Any of the three pairs is right.' },
+    { in: { people: 5, wishes: [[0, 3], [1, 4], [3, 1], [2, 0], [4, 2]] }, out: [[0, 3], [1, 4]], why: 'Five in a ring: 0, 3, 1, 4, 2 and back to 0. Two games are possible, and one of the five has to watch, whoever it is.' },
     { in: { people: 5, wishes: [[2, 0], [1, 2], [2, 3], [4, 2]] }, out: [[0, 2]], why: 'Everybody wants to play 2, and 2 can only sit at one table.' },
   ],
   limits: [
