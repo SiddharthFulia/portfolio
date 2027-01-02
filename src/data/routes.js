@@ -138,6 +138,5 @@ export function matchScore(query, r) {
 export const search = (query, list) =>
   list.map((r) => [matchScore(query, r), r]).filter(([s]) => s).sort((a, b) => b[0] - a[0]).map(([, r]) => r);
 
-export const primaryRoutes = ROUTES.filter((r) => r.primary);
 export const featuredRoutes = ROUTES.filter((r) => r.featured);
 export const byCategory = CATEGORIES.map((c) => ({ ...c, items: toolRoutes.filter((r) => r.cat === c.id) }));

@@ -12,4 +12,3 @@ const FALLBACK = {
   art(c, p) { field(c, p.bg); dot(c, p.b, 50, 31, 25); dot(c, p.hi, 50, 31, 20); star(c, p.a, 50, 32, 15) },
 }
 export const artFor = (slug) => ART[slug] ?? FALLBACK
-export const drawnSlugs = () => Object.keys(ART)

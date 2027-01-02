@@ -109,11 +109,6 @@ export function findClip(doc, id) {
 export const mainTrack = (doc) => doc.tracks.find((t) => t.kind === 'visual') || null;
 export const isMain = (doc, track) => mainTrack(doc)?.id === track.id;
 
-/** The clip right before this one on its track, when the two touch. */
-export function touching(track, clip, fps = 30) {
-  return track.clips.find((c) => c !== clip && near(clipEnd(c), clip.start, 0.6 / fps)) || null;
-}
-
 export const usedMedia = (doc) => new Set([...doc.bin, ...allClips(doc).map((c) => c.mediaId).filter(Boolean)]);
 
 export const frame = (doc, t) => Math.round(t * doc.fps) / doc.fps;

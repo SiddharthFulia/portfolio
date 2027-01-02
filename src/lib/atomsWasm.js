@@ -20,13 +20,12 @@
 // Public JS API, as the UI in Atoms.jsx calls it:
 //
 //   sampleOrbital(n, l, m, N)        → Promise<Float32Array(3·N)>
-//   semiEmpiricalMass(Z, A)          → Promise<number>  (MeV, total B)
 //   alphaDecayQ(Z, A)                → Promise<number>  (MeV, or -1)
 //   bohrRadius(Z, n)                 → Promise<number>  (picometres)
 //   bohrEnergy(Z, n)                 → Promise<number>  (eV)
 //
 // Beta-decay Q values + isotope-telemetry helpers stay pure JS —
-// they're one-liner arithmetic on top of `semiEmpiricalMass`, no
+// they're one-liner arithmetic on top of the binding energy, no
 // point round-tripping through WASM for them.
 
 // ────── Lazy singleton loader ──────
@@ -144,15 +143,6 @@ export async function sampleOrbital(n, l, m, nSamples) {
 // The liquid-drop formula goes negative for the lightest nuclei. A single
 // nucleon has nothing to bind, and Z > A isn't a nucleus at all.
 const binding = (M, Z, A) => (A < 2 || Z < 1 || Z > A ? 0 : Math.max(0, M._bindingEnergy(Z, A)))
-
-/** Total binding energy B (MeV) from Bethe-Weizsäcker in WASM. */
-export async function semiEmpiricalMass(Z, A) {
-  const M = await loadAtomsWasm()
-  const t0 = performance.now()
-  const v = binding(M, Z, A)
-  _emit({ name: 'bindingEnergy', args: [Z, A], result: v, ms: performance.now() - t0 })
-  return v
-}
 
 /** Alpha-decay Q value (MeV) or -1 if energetically forbidden. */
 export async function alphaDecayQ(Z, A) {

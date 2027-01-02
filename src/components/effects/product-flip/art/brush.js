@@ -29,10 +29,6 @@ export const text = (c, col, s, x, y, size, weight = 800) => {
 }
 // Draw fn around (x, y), scaled and turned.
 export const at = (c, x, y, s, rot, fn) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); fn(c); c.restore() }
-// Pixel sprite from strings; '#' = col, 'o' = alt.
-export const pixels = (c, rows, x, y, s, col, alt) => rows.forEach((row, j) => [...row].forEach((ch, i) => {
-  if (ch === '#' || ch === 'o') box(c, ch === '#' ? col : alt, x + i * s, y + j * s, s * 1.04, s * 1.04)
-}))
 export const star = (c, col, x, y, r, n = 5, inner = 0.45, rot = -Math.PI / 2) => {
   const pts = []
   for (let i = 0; i < n * 2; i++) { const k = i % 2 ? r * inner : r, t = rot + (i * Math.PI) / n; pts.push(x + Math.cos(t) * k, y + Math.sin(t) * k) }

@@ -214,12 +214,6 @@ export function addOverlay(doc, clip, { t = 0, prefer, name = 'Text' } = {}) {
   return { doc: mapTrack(room.doc, room.trackId, (x) => putOn(x, { ...clip, start })), ids: [clip.id], trackId: room.trackId };
 }
 
-export function addSound(doc, clip, t) {
-  const start = frame(doc, Math.max(0, t));
-  const room = roomFor(doc, 'audio', start, clipLength(clip), {});
-  return { doc: mapTrack(room.doc, room.trackId, (x) => putOn(x, { ...clip, start })), ids: [clip.id] };
-}
-
 // ── Moving ─────────────────────────────────────────────────────
 
 /**

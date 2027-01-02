@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { notice } from '../lib/notice'
 import { Modal } from 'antd'
 import { bulk } from '../lib/bulk'
-import { DeleteOutlined, CheckOutlined, AppstoreOutlined, ReloadOutlined } from '@ant-design/icons'
+import { DeleteOutlined, AppstoreOutlined, ReloadOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
 import { useVault } from '../contexts/VaultContext'
 import EmptyState from './redesign/studio/EmptyState'
@@ -163,20 +163,5 @@ export default function StudioLibrary({
           control now. The floating bar was duplicating it AND making the
           user scroll past every card to reach it. */}
     </section>
-  )
-}
-
-// Tiny shared select-mode checkbox overlay — drop on top of any media card
-export function SelectCheckbox({ checked, onToggle }) {
-  return (
-    <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggle?.() }}
-      aria-label={checked ? 'Unselect' : 'Select'} aria-pressed={!!checked}
-      className={`absolute top-1.5 right-1.5 w-7 h-7 max-md:w-11 max-md:h-11 rounded-md flex items-center justify-center text-xs font-bold transition-colors z-20 ${
-        checked
-          ? 'bg-accent text-accent-ink'
-          : 'bg-bg/70 text-ink-2 border border-line-strong hover:bg-bg/90 hover:text-ink-1'
-      }`}>
-      {checked ? <CheckOutlined className="mo-pop text-[11px]" /> : ''}
-    </button>
   )
 }
