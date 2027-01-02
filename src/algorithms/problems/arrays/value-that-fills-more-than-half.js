@@ -62,7 +62,7 @@ export default {
     { name: 'Candidate 0 wins', in: { votes: [0, 7, 0] }, breaks: 'Code that takes the middle without sorting.', catches: ['Takes the middle without sorting'] },
     { name: 'The largest number', in: { votes: [1000000, 0, 1000000] }, breaks: 'Code that takes the middle without sorting.', catches: ['Takes the middle without sorting'] },
     { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that takes the middle without sorting.', catches: ['Takes the middle without sorting'] },
-    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Count the votes of each one” runs out of time here.', catches: ['count-each'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Count the votes of each one” runs out of time here in some languages.', catches: ['count-each: python, java, cpp'], near: ['count-each: js'] },
   ],
   random(r, n = r.int(1, 9)) {
     const top = n > 9 ? 1000000 : 8, winner = r.int(0, top), least = Math.floor(n / 2) + 1, more = r.chance(0.6) ? 0 : r.int(0, n - least)
