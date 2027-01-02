@@ -39,7 +39,7 @@ export default {
     { in: { row: [5, 1, 4, 8, 2] }, out: 0, why: 'No three numbers keep the same step. Two numbers always do, but two are not enough.' },
   ],
   limits: [
-    { is: 'The row has 1 to 1,000 numbers', so: 'There are half a million pairs, so you can touch each pair once. Looking at a third number for every pair makes 167 million steps, too many for Python.' },
+    { is: 'The row has 1 to 1,000 numbers', so: 'There are half a million pairs, so you can touch each pair once. Looking at a third number for every pair makes 166 million steps, too many for Python.' },
     { is: 'The numbers fill the whole 32-bit range', so: 'The step between two of them can be twice as large. In Java and C++ take the difference in 64 bits.', met: ({ row }) => row.some((x) => Math.abs(x) > 2000000000) },
   ],
   hints: [
