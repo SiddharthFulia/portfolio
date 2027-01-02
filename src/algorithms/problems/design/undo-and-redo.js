@@ -55,19 +55,20 @@ export default {
       yield draw('The 60 was taken back earlier, but it cannot be repeated now. redo returns false, and the 25 stays.', [[3, 25], [7, 15]], { kept: [3] }, { answer: false })
     },
   },
-  cases: [
-    { name: 'Nothing was ever written', in: { calls: [['undo'], ['redo'], ['read', 4]] } },
-    { name: 'One write, taken back', in: { calls: [['write', 2, 9], ['undo'], ['read', 2], ['undo']] } },
-    { name: 'A zero is a value', in: { calls: [['write', 2, 0], ['read', 2], ['write', 2, 8], ['undo'], ['read', 2], ['undo'], ['read', 2]] } },
-    { name: 'The same value written twice', in: { calls: [['write', 5, 6], ['write', 5, 6], ['undo'], ['read', 5], ['undo'], ['read', 5]] } },
-    { name: 'All the way back and all the way forward', in: { calls: [['write', 1, 10], ['write', 1, 20], ['write', 1, 30], ['undo'], ['undo'], ['undo'], ['read', 1], ['redo'], ['redo'], ['redo'], ['read', 1]] } },
-    { name: 'A new write after two undos', in: { calls: [['write', 1, 10], ['write', 2, 20], ['write', 3, 30], ['undo'], ['undo'], ['write', 4, 40], ['redo'], ['read', 2], ['undo'], ['read', 1]] } },
-    { name: 'Back past a new write', in: { calls: [['write', 1, 10], ['write', 1, 20], ['undo'], ['write', 1, 30], ['undo'], ['read', 1], ['redo'], ['read', 1]] } },
-    { name: 'Redo and undo in turn', in: { calls: [['write', 6, 1], ['write', 6, 2], ['undo'], ['redo'], ['undo'], ['undo'], ['read', 6], ['redo'], ['read', 6]] } },
-    { name: 'Largest numbers', in: { calls: [['write', 1000000000, 1000000000], ['write', 0, 0], ['undo'], ['read', 1000000000], ['read', 0]] } },
-    { name: 'Nothing to bring back', in: { calls: [['redo']] } },
+  hidden: [
+    { name: 'Nothing was ever written', in: { calls: [['undo'], ['redo'], ['read', 4]] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'One write, taken back', in: { calls: [['write', 2, 9], ['undo'], ['read', 2], ['undo']] }, breaks: 'Code that leaves a 0 in a cell that was empty before.', catches: ['Leaves a 0 in a cell that was empty before'] },
+    { name: 'A zero is a value', in: { calls: [['write', 2, 0], ['read', 2], ['write', 2, 8], ['undo'], ['read', 2], ['undo'], ['read', 2]] }, breaks: 'Code that empties the cell instead of bringing back the old value.', catches: ['Empties the cell instead of bringing back the old value', 'Leaves a 0 in a cell that was empty before'] },
+    { name: 'The same value written twice', in: { calls: [['write', 5, 6], ['write', 5, 6], ['undo'], ['read', 5], ['undo'], ['read', 5]] }, breaks: 'Code that empties the cell instead of bringing back the old value, or that leaves a 0 in a cell that was empty before.', catches: ['Empties the cell instead of bringing back the old value', 'Leaves a 0 in a cell that was empty before'] },
+    { name: 'All the way back and all the way forward', in: { calls: [['write', 1, 10], ['write', 1, 20], ['write', 1, 30], ['undo'], ['undo'], ['undo'], ['read', 1], ['redo'], ['redo'], ['redo'], ['read', 1]] }, breaks: 'Code that leaves a 0 in a cell that was empty before.', catches: ['Leaves a 0 in a cell that was empty before'] },
+    { name: 'A new write after two undos', in: { calls: [['write', 1, 10], ['write', 2, 20], ['write', 3, 30], ['undo'], ['undo'], ['write', 4, 40], ['redo'], ['read', 2], ['undo'], ['read', 1]] }, breaks: 'Code that can still repeat after a new write.', catches: ['Can still repeat after a new write', 'Leaves a 0 in a cell that was empty before'] },
+    { name: 'Back past a new write', in: { calls: [['write', 1, 10], ['write', 1, 20], ['undo'], ['write', 1, 30], ['undo'], ['read', 1], ['redo'], ['read', 1]] }, breaks: 'Code that empties the cell instead of bringing back the old value.', catches: ['Empties the cell instead of bringing back the old value'] },
+    { name: 'Redo and undo in turn', in: { calls: [['write', 6, 1], ['write', 6, 2], ['undo'], ['redo'], ['undo'], ['undo'], ['read', 6], ['redo'], ['read', 6]] }, breaks: 'Code that cannot take back a repeated write.', catches: ['Leaves a 0 in a cell that was empty before', 'Cannot take back a repeated write'] },
+    { name: 'Largest numbers', in: { calls: [['write', 1000000000, 1000000000], ['write', 0, 0], ['undo'], ['read', 1000000000], ['read', 0]] }, breaks: 'Code that leaves a 0 in a cell that was empty before.', catches: ['Leaves a 0 in a cell that was empty before'] },
+    { name: 'Nothing to bring back', in: { calls: [['redo']] }, breaks: 'Code that brings back a change without looking whether there is one.' },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that can still repeat after a new write, or that cannot take back a repeated write.', catches: ['Can still repeat after a new write', 'Empties the cell instead of bringing back the old value', 'Leaves a 0 in a cell that was empty before', 'Cannot take back a repeated write'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.', near: ['one-list-of-all-changes: python'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(5, 13)) {
     const cells = n > 13 ? 200 : 3
     return { calls: r.list(n, () => {

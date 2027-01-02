@@ -51,17 +51,18 @@ export default {
       yield draw('After one step back to the 7, back 9 asks for more steps than there are. You stop at the first page.', [10, 25, 7, 40], 0, { good: [0] }, { answer: 10 })
     },
   },
-  cases: [
-    { name: 'Only visits, then back', in: { start: 1, calls: [['visit', 2], ['visit', 3], ['visit', 4], ['back', 3]] } },
-    { name: 'All the way back and all the way forward', in: { start: 1, calls: [['visit', 2], ['visit', 3], ['back', 100000], ['forward', 100000]] } },
-    { name: 'Exactly as many steps as there are', in: { start: 5, calls: [['visit', 6], ['visit', 7], ['back', 2], ['forward', 2], ['back', 2]] } },
-    { name: 'A new page after going back twice', in: { start: 1, calls: [['visit', 2], ['visit', 3], ['visit', 4], ['back', 1], ['back', 1], ['visit', 9], ['back', 1], ['forward', 2]] } },
-    { name: 'New trail shorter than the old one', in: { start: 1, calls: [['visit', 2], ['visit', 3], ['visit', 4], ['visit', 5], ['back', 4], ['visit', 6], ['visit', 7], ['forward', 9], ['back', 1], ['forward', 9]] } },
-    { name: 'Visiting the page you came from', in: { start: 3, calls: [['visit', 8], ['visit', 3], ['back', 1], ['visit', 3], ['forward', 1], ['back', 2]] } },
-    { name: 'Forward without having gone back', in: { start: 100000, calls: [['forward', 1], ['visit', 1], ['forward', 1], ['back', 1]] } },
-    { name: 'Back at the very beginning', in: { start: 1, calls: [['back', 1]] } },
+  hidden: [
+    { name: 'Only visits, then back', in: { start: 1, calls: [['visit', 2], ['visit', 3], ['visit', 4], ['back', 3]] }, breaks: 'Code that goes a single page, whatever the number says.', catches: ['Goes a single page, whatever the number says'] },
+    { name: 'All the way back and all the way forward', in: { start: 1, calls: [['visit', 2], ['visit', 3], ['back', 100000], ['forward', 100000]] }, breaks: 'Code that does not move at all when there are too many steps.', catches: ['Does not move at all when there are too many steps', 'Goes a single page, whatever the number says'] },
+    { name: 'Exactly as many steps as there are', in: { start: 5, calls: [['visit', 6], ['visit', 7], ['back', 2], ['forward', 2], ['back', 2]] }, breaks: 'Code that goes a single page, whatever the number says.', catches: ['Goes a single page, whatever the number says'] },
+    { name: 'A new page after going back twice', in: { start: 1, calls: [['visit', 2], ['visit', 3], ['visit', 4], ['back', 1], ['back', 1], ['visit', 9], ['back', 1], ['forward', 2]] }, breaks: 'Code that puts a new page at the end of the whole trail.', catches: ['Keeps the old way forward after a new visit', 'Puts a new page at the end of the whole trail', 'Does not move at all when there are too many steps'] },
+    { name: 'New trail shorter than the old one', in: { start: 1, calls: [['visit', 2], ['visit', 3], ['visit', 4], ['visit', 5], ['back', 4], ['visit', 6], ['visit', 7], ['forward', 9], ['back', 1], ['forward', 9]] }, breaks: 'Code that keeps the old way forward after a new visit.', catches: ['Keeps the old way forward after a new visit', 'Does not move at all when there are too many steps', 'Goes a single page, whatever the number says'] },
+    { name: 'Visiting the page you came from', in: { start: 3, calls: [['visit', 8], ['visit', 3], ['back', 1], ['visit', 3], ['forward', 1], ['back', 2]] }, breaks: 'Code that puts a new page at the end of the whole trail, or that keeps the old way forward after a new visit.', catches: ['Keeps the old way forward after a new visit', 'Puts a new page at the end of the whole trail', 'Goes a single page, whatever the number says'] },
+    { name: 'Forward without having gone back', in: { start: 100000, calls: [['forward', 1], ['visit', 1], ['forward', 1], ['back', 1]] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Back at the very beginning', in: { start: 1, calls: [['back', 1]] }, breaks: 'Code that goes back to a page before the first one.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that does not move at all when there are too many steps, or that puts a new page at the end of the whole trail.', catches: ['Keeps the old way forward after a new visit', 'Puts a new page at the end of the whole trail', 'Does not move at all when there are too many steps', 'Goes a single page, whatever the number says'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Two stacks, one behind you, one ahead” runs out of time here in Python.', catches: ['two-stacks: python', 'Does not move at all when there are too many steps', 'Goes a single page, whatever the number says'], near: ['two-stacks: js, java, cpp'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(3, 12)) {
     const top = n > 12 ? 1000 : 30, far = n > 12 ? 40 : 3
     return { start: r.int(1, top), calls: r.list(n, () => { const verb = r.pick(['visit', 'visit', 'back', 'forward']); return [verb, r.int(1, verb === 'visit' ? top : far)] }) }

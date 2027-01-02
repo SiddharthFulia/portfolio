@@ -56,18 +56,19 @@ export default {
       yield draw('Day 20 lies behind the last change, so the 95 holds.', 20, 4, 'good', { answer: 95 })
     },
   },
-  cases: [
-    { name: 'A room nobody knows', in: { calls: [['change', 1, 1, 10], ['ask', 2, 1]] } },
-    { name: 'On the very day of the first change', in: { calls: [['change', 1, 5, 10], ['ask', 1, 5], ['ask', 1, 4], ['ask', 1, 6]] } },
-    { name: 'Asked before and after the next change', in: { calls: [['change', 2, 3, 30], ['ask', 2, 9], ['change', 2, 8, 40], ['ask', 2, 9], ['ask', 2, 7]] } },
-    { name: 'Two rooms on the same day', in: { calls: [['change', 1, 4, 11], ['change', 2, 4, 22], ['ask', 1, 4], ['ask', 2, 4], ['ask', 1, 3]] } },
-    { name: 'A room changes more often than the other', in: { calls: [['change', 1, 2, 11], ['change', 2, 1, 20], ['change', 2, 3, 21], ['change', 2, 5, 22], ['ask', 1, 5], ['ask', 2, 4], ['ask', 2, 2]] } },
-    { name: 'The price goes back to an old one', in: { calls: [['change', 7, 1, 50], ['change', 7, 2, 60], ['change', 7, 3, 50], ['ask', 7, 2], ['ask', 7, 3], ['ask', 7, 1]] } },
-    { name: 'All days from the first to the last', in: { calls: [['change', 1, 2, 5], ['change', 1, 4, 6], ['change', 1, 5, 7], ['ask', 1, 1], ['ask', 1, 2], ['ask', 1, 3], ['ask', 1, 4], ['ask', 1, 5]] } },
-    { name: 'Largest numbers', in: { calls: [['change', 1000000, 1000000, 1000000], ['ask', 1000000, 999999], ['ask', 1000000, 1000000]] } },
-    { name: 'No price was ever set', in: { calls: [['ask', 1, 1]] } },
+  hidden: [
+    { name: 'A room nobody knows', in: { calls: [['change', 1, 1, 10], ['ask', 2, 1]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'On the very day of the first change', in: { calls: [['change', 1, 5, 10], ['ask', 1, 5], ['ask', 1, 4], ['ask', 1, 6]] }, breaks: 'Code that knows a price only on the day of a change.', catches: ['Knows a price only on the day of a change', 'Lets a new price hold only from the next day on', 'Gives the first price for the days before it'] },
+    { name: 'Asked before and after the next change', in: { calls: [['change', 2, 3, 30], ['ask', 2, 9], ['change', 2, 8, 40], ['ask', 2, 9], ['ask', 2, 7]] }, breaks: 'Code that always gives the newest price of the room.', catches: ['Always gives the newest price of the room', 'Knows a price only on the day of a change'] },
+    { name: 'Two rooms on the same day', in: { calls: [['change', 1, 4, 11], ['change', 2, 4, 22], ['ask', 1, 4], ['ask', 2, 4], ['ask', 1, 3]] }, breaks: 'Code that gives the first price for the days before it.', catches: ['Lets a new price hold only from the next day on', 'Gives the first price for the days before it'] },
+    { name: 'A room changes more often than the other', in: { calls: [['change', 1, 2, 11], ['change', 2, 1, 20], ['change', 2, 3, 21], ['change', 2, 5, 22], ['ask', 1, 5], ['ask', 2, 4], ['ask', 2, 2]] }, breaks: 'Code that knows a price only on the day of a change, or that always gives the newest price of the room.', catches: ['Always gives the newest price of the room', 'Knows a price only on the day of a change'] },
+    { name: 'The price goes back to an old one', in: { calls: [['change', 7, 1, 50], ['change', 7, 2, 60], ['change', 7, 3, 50], ['ask', 7, 2], ['ask', 7, 3], ['ask', 7, 1]] }, breaks: 'Code that lets a new price hold only from the next day on.', catches: ['Always gives the newest price of the room', 'Lets a new price hold only from the next day on'] },
+    { name: 'All days from the first to the last', in: { calls: [['change', 1, 2, 5], ['change', 1, 4, 6], ['change', 1, 5, 7], ['ask', 1, 1], ['ask', 1, 2], ['ask', 1, 3], ['ask', 1, 4], ['ask', 1, 5]] }, breaks: 'Code that gives the first price for the days before it, or that lets a new price hold only from the next day on.', catches: ['Always gives the newest price of the room', 'Knows a price only on the day of a change', 'Lets a new price hold only from the next day on', 'Gives the first price for the days before it'] },
+    { name: 'Largest numbers', in: { calls: [['change', 1000000, 1000000, 1000000], ['ask', 1000000, 999999], ['ask', 1000000, 1000000]] }, breaks: 'Code that gives the first price for the days before it, or that lets a new price hold only from the next day on.', catches: ['Lets a new price hold only from the next day on', 'Gives the first price for the days before it'] },
+    { name: 'No price was ever set', in: { calls: [['ask', 1, 1]] }, breaks: 'Code that looks into the list of a room that nobody has named before.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that knows a price only on the day of a change, or that always gives the newest price of the room.', catches: ['Always gives the newest price of the room', 'Knows a price only on the day of a change', 'Lets a new price hold only from the next day on', 'Gives the first price for the days before it'], near: ['walk-back-from-the-newest: python'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Walk back from the newest change” runs out of time here in Python.', catches: ['walk-back-from-the-newest: python', 'Always gives the newest price of the room'], near: ['walk-back-from-the-newest: js, java'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(3, 12)) {
     const rooms = n > 12 ? r.int(1, 20) : r.int(1, 2), last = new Map()
     let latest = 1

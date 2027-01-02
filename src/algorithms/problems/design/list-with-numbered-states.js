@@ -60,19 +60,20 @@ export default {
       yield draw('look 0 2 returns 9. The lamp was not changed for photo 2, it kept the level from before.', [4, 0, 8], [[5, 0, 8], [9, 0, 8], [9, 0, 8]], {}, { good: [[2, 0]] }, { answer: 9 })
     },
   },
-  cases: [
-    { name: 'A photo of a dark board', in: { lamps: 1, calls: [['photo'], ['look', 0, 0]] } },
-    { name: 'Changed only after the photo', in: { lamps: 2, calls: [['photo'], ['set', 1, 7], ['look', 1, 0], ['photo'], ['look', 1, 1]] } },
-    { name: 'One change and many photos', in: { lamps: 1, calls: [['set', 0, 6], ['photo'], ['photo'], ['photo'], ['photo'], ['look', 0, 3], ['look', 0, 0]] } },
-    { name: 'Changed three times before one photo', in: { lamps: 1, calls: [['set', 0, 1], ['set', 0, 2], ['set', 0, 3], ['photo'], ['look', 0, 0]] } },
-    { name: 'A new level for every photo', in: { lamps: 1, calls: [['set', 0, 4], ['photo'], ['set', 0, 5], ['photo'], ['set', 0, 6], ['photo'], ['set', 0, 7], ['look', 0, 0], ['look', 0, 1], ['look', 0, 2]] } },
-    { name: 'First change late', in: { lamps: 2, calls: [['photo'], ['photo'], ['set', 0, 9], ['photo'], ['look', 0, 1], ['look', 0, 2], ['look', 1, 2]] } },
-    { name: 'Off and on again', in: { lamps: 1, calls: [['set', 0, 8], ['photo'], ['set', 0, 0], ['photo'], ['set', 0, 8], ['photo'], ['look', 0, 1], ['look', 0, 2]] } },
-    { name: 'Two lamps take turns', in: { lamps: 2, calls: [['set', 0, 1], ['photo'], ['set', 1, 2], ['photo'], ['set', 0, 3], ['photo'], ['look', 0, 1], ['look', 1, 0], ['look', 1, 2], ['look', 0, 2]] } },
-    { name: 'Largest level on the last lamp', in: { lamps: 1000, calls: [['set', 999, 10000], ['photo'], ['look', 999, 0], ['look', 0, 0]] } },
-    { name: 'Only a photo', in: { lamps: 1, calls: [['photo']] } },
+  hidden: [
+    { name: 'A photo of a dark board', in: { lamps: 1, calls: [['photo'], ['look', 0, 0]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Changed only after the photo', in: { lamps: 2, calls: [['photo'], ['set', 1, 7], ['look', 1, 0], ['photo'], ['look', 1, 1]] }, breaks: 'Code that keeps the board itself instead of a copy.', catches: ['Keeps the board itself instead of a copy', 'Counts a change for the photo before it'] },
+    { name: 'One change and many photos', in: { lamps: 1, calls: [['set', 0, 6], ['photo'], ['photo'], ['photo'], ['photo'], ['look', 0, 3], ['look', 0, 0]] }, breaks: 'Code that knows a level only on the photo right after the change.', catches: ['Knows a level only on the photo right after the change'] },
+    { name: 'Changed three times before one photo', in: { lamps: 1, calls: [['set', 0, 1], ['set', 0, 2], ['set', 0, 3], ['photo'], ['look', 0, 0]] }, breaks: 'Code that keeps the first of several changes before one photo.', catches: ['Keeps the first of several changes before one photo'] },
+    { name: 'A new level for every photo', in: { lamps: 1, calls: [['set', 0, 4], ['photo'], ['set', 0, 5], ['photo'], ['set', 0, 6], ['photo'], ['set', 0, 7], ['look', 0, 0], ['look', 0, 1], ['look', 0, 2]] }, breaks: 'Code that counts a change for the photo before it.', catches: ['Keeps the board itself instead of a copy', 'Counts a change for the photo before it'] },
+    { name: 'First change late', in: { lamps: 2, calls: [['photo'], ['photo'], ['set', 0, 9], ['photo'], ['look', 0, 1], ['look', 0, 2], ['look', 1, 2]] }, breaks: 'Code that keeps the board itself instead of a copy, or that counts a change for the photo before it.', catches: ['Keeps the board itself instead of a copy', 'Counts a change for the photo before it'] },
+    { name: 'Off and on again', in: { lamps: 1, calls: [['set', 0, 8], ['photo'], ['set', 0, 0], ['photo'], ['set', 0, 8], ['photo'], ['look', 0, 1], ['look', 0, 2]] }, breaks: 'Code that keeps the board itself instead of a copy, or that counts a change for the photo before it.', catches: ['Keeps the board itself instead of a copy', 'Counts a change for the photo before it'] },
+    { name: 'Two lamps take turns', in: { lamps: 2, calls: [['set', 0, 1], ['photo'], ['set', 1, 2], ['photo'], ['set', 0, 3], ['photo'], ['look', 0, 1], ['look', 1, 0], ['look', 1, 2], ['look', 0, 2]] }, breaks: 'Code that knows a level only on the photo right after the change, or that keeps the board itself instead of a copy.', catches: ['Keeps the board itself instead of a copy', 'Knows a level only on the photo right after the change', 'Counts a change for the photo before it'] },
+    { name: 'Largest level on the last lamp', in: { lamps: 1000, calls: [['set', 999, 10000], ['photo'], ['look', 999, 0], ['look', 0, 0]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Only a photo', in: { lamps: 1, calls: [['photo']] }, breaks: 'Code that counts the photos from 1. The first one has the number 0.' },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that keeps the first of several changes before one photo, or that knows a level only on the photo right after the change.', catches: ['Keeps the board itself instead of a copy', 'Knows a level only on the photo right after the change', 'Counts a change for the photo before it', 'Keeps the first of several changes before one photo'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Code that counts a change for the photo before it, or that keeps the board itself instead of a copy.', catches: ['Keeps the board itself instead of a copy', 'Counts a change for the photo before it'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(5, 13)) {
     const lamps = n > 13 ? r.int(20, 60) : r.int(1, 3)
     let photos = 0
