@@ -61,7 +61,7 @@ export default {
   hidden: [
     { name: 'The same number twice', in: { replyTo: [-1, 0, 1, 2, 2, 1] }, breaks: 'Taking the last message with the largest number. Messages 1 and 2 both have two replies, and 1 wins.', catches: ['Takes the last one among equals'] },
     { name: 'Everybody replies to the last', in: { replyTo: [-1, 0, 1, 2, 3] }, breaks: 'Forgetting the rule for equals. All but the last one have exactly one reply, so message 0 wins.', catches: ['Takes the last one among equals'] },
-    { name: 'The -1 is no reply', in: { replyTo: [-1, 0, 1] }, breaks: 'Counting the -1 as well. In Python, the place -1 of a list is the last one, so message 2 gets a reply that does not exist.' },
+    { name: 'The first one to have three', in: { replyTo: [-1, 0, 1, 1, 1, 0, 0] }, breaks: 'Choosing the winner while counting. Message 1 is the first with three replies, but in the end message 0 has three as well.', catches: ['Takes the first to reach the number'] },
     { name: 'Many further down', in: { replyTo: [-1, 0, 1, 1, 3, 3, 3] }, breaks: 'Counting the replies to replies too. Then message 0 would win with six.', catches: ['Counts replies to replies as well'] },
     { name: 'All the way to message 0', in: { replyTo: [-1, 0, 0, 2, 2, 2] }, breaks: 'Ending the way back one step too early. From message 2 there is still the step to message 0, so its depth is 1.', catches: ['Stops one step before the beginning'] },
     { name: 'Not the deepest one', in: { replyTo: [-1, 0, 0, 0, 1, 4] }, breaks: 'Returning how deep the whole talk is. Asked is only the depth of the message that was found.', catches: ['Returns the depth of the whole talk'] },
@@ -307,6 +307,21 @@ function mostAnswered(replyTo) {
 `,
     })),
     {
+      name: 'Takes the first to reach the number',
+      js: `
+function mostAnswered(replyTo) {
+  const many = replyTo.map(() => 0);
+  let best = 0, depth = 0;
+  for (let i = 1; i < replyTo.length; i++) {
+    many[replyTo[i]]++;
+    if (many[replyTo[i]] > many[best]) best = replyTo[i];
+  }
+  for (let v = best; v > 0; v = replyTo[v]) depth++;
+  return [best, depth];
+}
+`,
+    },
+    {
       name: 'Returns the depth of the whole talk',
       js: `
 function mostAnswered(replyTo) {
@@ -325,7 +340,7 @@ function mostAnswered(replyTo) {
   ],
   mistakes: [
     { title: 'Letting the later one win', text: 'With “at least as many” instead of “more”, each message with the same number takes the place of the one before. Asked is the smallest number.', wrong: 'Takes the last one among equals', shows: { replyTo: [-1, 0, 1] } },
-    { title: 'Counting the -1', text: 'The entry of message 0 is -1, and there is no message with this number. In Python the place -1 is the last one of a list, so a wrong message gets a reply without any error. In the other languages the program stops or the counter gets lost. Begin with message 1.' },
+    { title: 'Counting the -1', text: 'The entry of message 0 is -1, and there is no message with this number. Java stops there, and C++ writes outside the list. In Python the place -1 is the last one, so the last message gets a reply too many. Here that goes well, but only by luck: message 0 never has fewer, and the smaller number wins. Begin with message 1.' },
     { title: 'Counting all that come after', text: 'Only direct replies count. If you also add the replies to replies, message 0 wins every time, because everything hangs on it.', wrong: 'Counts replies to replies as well', shows: { replyTo: [-1, 0, 1, 1] } },
     { title: 'One step too few or too many', text: 'The depth says how many steps it takes back to the beginning of the talk. Message 0 itself has 0, and a direct reply to it has 1. So go on until you are at message 0, not only until the next one would be it.', wrong: 'Stops one step before the beginning', shows: { replyTo: [-1, 0, 1, 1] } },
   ],
