@@ -29,7 +29,7 @@ export default {
   title: 'Digits of a number in base minus two',
   known: ['negabinary'],
   also: ['base -2', 'convert to negabinary', 'add two negabinary numbers', 'negative base representation', 'carry with the other sign'],
-  level: 'hard',
+  level: 'medium',
   sections: ['bits'],
   parts: { numbers: 'digits' },
   tags: ['maths', 'digit by digit', 'remainders', 'bit tricks'],
