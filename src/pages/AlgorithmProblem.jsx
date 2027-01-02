@@ -202,6 +202,8 @@ function Page({ problem, part, related, before, after }) {
     </div>
   )
   const cut = title.lastIndexOf(' ') + 1
+  // "k-th" stays on one line.
+  const front = title.slice(0, cut).split(/(\b\w-\w+)/).map((t, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{t}</span> : t))
   const rest = (
     <>
       <section aria-labelledby="mistakes" className="alg-part alg-two">
@@ -235,7 +237,7 @@ function Page({ problem, part, related, before, after }) {
             <TopicDrawer topic={section.id} name="Other topics" />
           </div>
           <header className="alg-head">
-            <h1 className="text-title xl:text-h1" title={desk ? title : undefined}>{title.slice(0, cut)}<span className="serif-accent text-grad">{title.slice(cut)}</span></h1>
+            <h1 className="text-title xl:text-h1" title={desk ? title : undefined}>{front}<span className="serif-accent text-grad">{title.slice(cut)}</span></h1>
             <p className="mt-5 max-w-[60ch] text-body text-ink-2">{problem.about}</p>
             {problem.known?.length > 0 && <p className="mt-2 text-ink-2">Also known as <b className="font-semibold text-ink-1">{problem.known.join(', ')}</b></p>}
             <div className="alg-facts">
