@@ -33,7 +33,7 @@ export default {
   about: 'In a hall of mirrors a visitor takes any door, again and again. How many doors does he need on average, and when is there no answer?',
 
   task: [
-    'In a hall of mirrors all doors open in one direction only. `doors[i]` tells to which rooms the doors of room `i` lead, with the rooms counted from 0. Two doors may lead to the same room, and a door may lead back into its own room. The last room has no doors, because there is the exit.',
+    'In a hall of mirrors all doors open in one direction only. `doors[i]` tells to which rooms the doors of room `i` lead, with the rooms counted from 0. Two doors may lead to the same room, and a door may lead back into its own room. The last room has no doors, because there is the exit. Another room can have no doors as well, and whoever gets in there is stuck.',
     'A visitor has no plan. In each room he takes one of its doors, all with the same chance, until he stands in the last room. Return for every room through how many doors he goes on average when he starts there. If he can get into a room from which no way leads to the exit, there is no average, so the answer for such a start is -1. A deviation of a millionth is accepted.',
   ],
   call: {
