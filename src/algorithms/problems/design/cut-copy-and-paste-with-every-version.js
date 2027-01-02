@@ -135,7 +135,7 @@ export default {
     { name: 'A cut across a pasted piece', in: { notes: 'abcdefg', calls: [['copy', 1, 3, 5], ['cut', 4, 3], ['play', 0, 9], ['copy', 2, 5, 4], ['cut', 1, 9], ['play', 0, 9]] }, breaks: 'Losing notes where pieces meet. Both cuts begin in one piece and end in another.', catches: ['Moves the piece and does not copy it'] },
     { name: 'Played over the end', in: { notes: 'cdefab', calls: [['cut', 3, 3], ['play', 1, 9], ['copy', 0, 2, 3], ['play', 2, 20], ['play', 5, 1]] }, breaks: 'Reading on in the first song. Behind the last note of version 1 comes nothing, although version 0 goes on there.' },
     { name: 'A thousand calls, by chance', size: 1000, make: 'random', breaks: 'Any slip in a long life of a song: hundreds of versions, and each step back goes to some other one.', catches: ['Forgets later versions when going back', 'Counts going back as a version', 'Keeps the same list for all versions'] },
-    { name: 'Largest size, cut and copied in turn', size: 10000, make: 'worst', breaks: 'Writing out each version. 7,500 versions with about 100,000 notes do not fit into the memory.', catches: ['whole-songs'] },
+    { name: 'Largest size, cut and copied in turn', size: 10000, make: 'worst', breaks: 'Writing out each version. 7,500 versions with about 1,600,000 notes do not fit into the memory.', catches: ['whole-songs'] },
     { name: 'Largest size, a billion notes', size: 10000, make(r, n) {
       const calls = [], sizes = [10 * n]
       let size = 10 * n
@@ -148,7 +148,10 @@ export default {
       let now = notes.length
       return calls.map(([verb, a, b]) => { if (verb === 'copy') { sizes.push(now += b); return now } if (verb === 'back') { now = sizes[a]; return null } return range(a, Math.min(now, a + b)).map((i) => notes[i % notes.length]).join('') })
     }, breaks: 'Keeping the song as a text. The whole song is copied behind itself 14 times, and then it has a billion notes.', catches: ['whole-songs'] },
-    { name: 'Largest size, one note after the other', size: 10000, make: (r, n) => ({ notes: r.word(10 * n, NOTES), calls: range(0, n).map((i) => (i === n - 1 ? ['play', 10 * n - 5, 20] : ['copy', r.int(0, 10 * n + i - 1), 1, 10 * n + i])) }), breaks: 'A tree that is not kept low. Each call hangs one more note on the right, and without turning nodes round that is a branch of 10,000 nodes.', catches: ['whole-songs'] },
+    { name: 'Largest size, one note after the other', size: 10000, make(r, n) {
+      const size = 10 * n, twice = Math.min(4, n >> 2), full = (size << twice) - twice
+      return { notes: r.word(size, NOTES), calls: range(0, n).map((i) => (i === n - 1 ? ['play', full + twice - 5, 20] : i < twice ? ['copy', 0, size << i, size << i] : ['copy', r.int(0, full + i - 1), 1, full + i])) }
+    }, breaks: 'A tree that is not kept low. Each call hangs one more note on the right, and without turning nodes round that is a branch of almost 10,000 nodes.', catches: ['whole-songs'] },
     { name: 'Largest size, by chance', size: 10000, make: 'random', breaks: 'Writing out each version, or sharing one list between them. Cuts and copies of all lengths, and steps back to one of the last 50 versions.', catches: ['whole-songs'] },
   ],
   random(r, n = r.int(4, 10)) {
@@ -167,8 +170,8 @@ export default {
     return { notes, calls }
   },
   worst(n) {
-    const size = Math.max(4, 10 * n), piece = Math.max(1, size >> 3)
-    return { notes: range(0, size).map((i) => NOTES[(i * i) % 7]).join(''), calls: range(0, n).map((i) => (i % 4 === 3 ? ['play', (i * 977) % (size >> 1), 20] : i % 4 === 1 ? ['cut', (i * 7919) % (size >> 1), piece] : ['copy', ...(i % 4 ? [(i * 104729) % (size >> 1), 1, 0] : [(i * 31) % (size >> 1), piece, (i * 613) % (size >> 1)])])) }
+    const size = Math.max(4, 10 * n), twice = Math.min(4, n >> 2), full = size << twice, piece = Math.max(1, full >> 3)
+    return { notes: range(0, size).map((i) => NOTES[(i * i) % 7]).join(''), calls: range(0, n).map((i) => (i < twice ? ['copy', 0, size << i, size << i] : i % 4 === 3 ? ['play', (i * 977) % (full >> 1), 20] : i % 4 === 1 ? ['cut', (i * 7919) % (full >> 1), piece] : ['copy', ...(i % 4 ? [(i * 104729) % (full >> 1), 1, 0] : [(i * 31) % (full >> 1), piece, (i * 613) % (full >> 1)])])) }
   },
 
   approaches: [
