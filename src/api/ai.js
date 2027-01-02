@@ -330,8 +330,8 @@ export async function submitAudio(payload = {}) {
   } catch (err) { return { data: null, error: err.message }; }
 }
 
-// Speech-to-Text — synchronous, returns transcript directly. Whisper via HF
-// Inference. dataUrl: 'data:audio/...;base64,…', language: optional ISO-639-1.
+// Speech to text: the words come back in the same answer. The server asks Groq, then Cloudflare.
+// dataUrl: 'data:audio/...;base64,…', language: optional ISO-639-1.
 export async function transcribeAudio({ dataUrl, language = '' } = {}) {
   try {
     const data = await post(ENDPOINTS.STT, { dataUrl, language }, { timeout: 120000 });
