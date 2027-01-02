@@ -56,18 +56,19 @@ export default {
       yield draw('Only the 8 has no partner on either side. Return its number, 8, and not its place.', { good: [4] }, { answer: 8 })
     },
   },
-  cases: [
-    { name: 'A single card', in: { cards: [5] } },
-    { name: 'Three cards, the first alone', in: { cards: [0, 7, 7] } },
-    { name: 'Three cards, the last alone', in: { cards: [1, 1, 2] } },
-    { name: 'Between two pairs', in: { cards: [2, 2, 3, 4, 4] } },
-    { name: 'Second place from the front', in: { cards: [1, 1, 5, 6, 6, 7, 7, 8, 8, 9, 9] } },
-    { name: 'Just before the last pair', in: { cards: [1, 1, 2, 2, 3, 3, 4, 4, 6, 9, 9] } },
-    { name: 'Behind three of four pairs', in: { cards: [1, 1, 3, 3, 4, 4, 6, 8, 8] } },
-    { name: 'Thirteen cards, the last alone', in: { cards: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7] } },
-    { name: 'Smallest and largest number', in: { cards: [0, 0, 1000000] } },
+  hidden: [
+    { name: 'A single card', in: { cards: [5] }, breaks: 'Code that forgets that the last card can be the single one.', catches: ['Forgets that the last card can be the single one'] },
+    { name: 'Three cards, the first alone', in: { cards: [0, 7, 7] }, breaks: 'Code that compares the middle with its right neighbour, at odd places too.', catches: ['Compares the middle with its right neighbour, at odd places too'] },
+    { name: 'Three cards, the last alone', in: { cards: [1, 1, 2] }, breaks: 'Code that takes the first card that differs from the next one.', catches: ['Takes the first card that differs from the next one', 'Forgets that the last card can be the single one'] },
+    { name: 'Between two pairs', in: { cards: [2, 2, 3, 4, 4] }, breaks: 'Code that takes the first card that differs from the next one.', catches: ['Takes the first card that differs from the next one'] },
+    { name: 'Second place from the front', in: { cards: [1, 1, 5, 6, 6, 7, 7, 8, 8, 9, 9] }, breaks: 'Code that compares the middle with its right neighbour, at odd places too.', catches: ['Compares the middle with its right neighbour, at odd places too', 'Takes the first card that differs from the next one'] },
+    { name: 'Just before the last pair', in: { cards: [1, 1, 2, 2, 3, 3, 4, 4, 6, 9, 9] }, breaks: 'Code that compares the middle with its right neighbour, at odd places too.', catches: ['Compares the middle with its right neighbour, at odd places too', 'Takes the first card that differs from the next one'] },
+    { name: 'Behind three of four pairs', in: { cards: [1, 1, 3, 3, 4, 4, 6, 8, 8] }, breaks: 'Code that takes the first card that differs from the next one.', catches: ['Compares the middle with its right neighbour, at odd places too', 'Takes the first card that differs from the next one'] },
+    { name: 'Thirteen cards, the last alone', in: { cards: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7] }, breaks: 'Code that forgets that the last card can be the single one, or that takes the first card that differs from the next one.', catches: ['Takes the first card that differs from the next one', 'Forgets that the last card can be the single one'] },
+    { name: 'Smallest and largest number', in: { cards: [0, 0, 1000000] }, breaks: 'Code that forgets that the last card can be the single one, or that takes the first card that differs from the next one.', catches: ['Takes the first card that differs from the next one', 'Forgets that the last card can be the single one'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that compares the middle with its right neighbour, at odd places too.', catches: ['Compares the middle with its right neighbour, at odd places too', 'Takes the first card that differs from the next one'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that forgets that the last card can be the single one.', catches: ['Compares the middle with its right neighbour, at odd places too', 'Takes the first card that differs from the next one', 'Forgets that the last card can be the single one'] },
   ],
-  large: [1000, 100000],
   random(r, n = 2 * r.int(0, 6) + 1) {
     const pairs = Math.floor((n - 1) / 2), alone = r.int(0, pairs), cards = []
     let x = r.int(0, 3)

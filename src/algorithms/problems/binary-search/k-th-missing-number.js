@@ -56,18 +56,19 @@ export default {
       yield draw('The empty fields are 3, 4, 8, 9 and so on. The fourth one is 9: return 9.', { kept: have, now: [3, 4, 8].map(field), good: [field(9)] }, { answer: 9 })
     },
   },
-  cases: [
-    { name: 'No stickers at all', in: { owned: [], k: 6 } },
-    { name: 'One sticker, right on the answer', in: { owned: [3], k: 3 } },
-    { name: 'One sticker, just behind the answer', in: { owned: [4], k: 3 } },
-    { name: 'Nothing missing until the end', in: { owned: [1, 2, 3, 4, 5, 6], k: 1 } },
-    { name: 'Just as many missing as asked for', in: { owned: [2, 4, 7, 8, 12], k: 4 } },
-    { name: 'Every second number', in: { owned: [2, 4, 6, 8, 10, 12], k: 5 } },
-    { name: 'A run that pushes on and on', in: { owned: [3, 4, 5, 6, 7, 8], k: 3 } },
-    { name: 'All of them far away', in: { owned: [1000, 1001, 1002], k: 20 } },
-    { name: 'A sticker with the largest number', in: { owned: [1, 1000000000], k: 7 } },
+  hidden: [
+    { name: 'No stickers at all', in: { owned: [], k: 6 }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One sticker, right on the answer', in: { owned: [3], k: 3 }, breaks: 'Code that counts the gaps between the stickers, but not the one in front.', catches: ['Counts the gaps between the stickers, but not the one in front'] },
+    { name: 'One sticker, just behind the answer', in: { owned: [4], k: 3 }, breaks: 'Code that goes past a sticker with exactly k missing before it.', catches: ['Counts the gaps between the stickers, but not the one in front', 'Goes past a sticker with exactly k missing before it'] },
+    { name: 'Nothing missing until the end', in: { owned: [1, 2, 3, 4, 5, 6], k: 1 }, breaks: 'Code that adds the stickers up to k once and stops there.', catches: ['Adds the stickers up to k once and stops there'] },
+    { name: 'Just as many missing as asked for', in: { owned: [2, 4, 7, 8, 12], k: 4 }, breaks: 'Code that goes past a sticker with exactly k missing before it.', catches: ['Counts the gaps between the stickers, but not the one in front', 'Goes past a sticker with exactly k missing before it'] },
+    { name: 'Every second number', in: { owned: [2, 4, 6, 8, 10, 12], k: 5 }, breaks: 'Code that adds the stickers up to k once and stops there.', catches: ['Adds the stickers up to k once and stops there', 'Counts the gaps between the stickers, but not the one in front', 'Goes past a sticker with exactly k missing before it'] },
+    { name: 'A run that pushes on and on', in: { owned: [3, 4, 5, 6, 7, 8], k: 3 }, breaks: 'Code that counts the gaps between the stickers, but not the one in front.', catches: ['Adds the stickers up to k once and stops there', 'Counts the gaps between the stickers, but not the one in front'] },
+    { name: 'All of them far away', in: { owned: [1000, 1001, 1002], k: 20 }, breaks: 'Code that takes the number right before the sticker with enough missing.', catches: ['Counts the gaps between the stickers, but not the one in front', 'Takes the number right before the sticker with enough missing'] },
+    { name: 'A sticker with the largest number', in: { owned: [1, 1000000000], k: 7 }, breaks: 'Code that takes the number right before the sticker with enough missing.', catches: ['Takes the number right before the sticker with enough missing'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that takes the number right before the sticker with enough missing, or that adds the stickers up to k once and stops there.', catches: ['Adds the stickers up to k once and stops there', 'Counts the gaps between the stickers, but not the one in front', 'Takes the number right before the sticker with enough missing'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Count up, number by number” runs out of time here in some languages.', catches: ['count-up: js, python'], near: ['count-up: java, cpp'] },
   ],
-  large: [1000, 100000],
   random(r, n) {
     const size = n ?? r.int(0, 8), owned = []
     let x = 0

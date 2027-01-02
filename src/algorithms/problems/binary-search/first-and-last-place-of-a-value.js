@@ -49,18 +49,19 @@ export default {
       yield draw('Nobody came in minute 12. For it the answer is -1 twice.', { tone: { gone: range(0, 9) } }, [-1, -1])
     },
   },
-  cases: [
-    { name: 'Empty list', in: { nums: [], target: 3 } },
-    { name: 'One entry, found', in: { nums: [5], target: 5 } },
-    { name: 'All equal', in: { nums: [6, 6, 6, 6, 6, 6, 6], target: 6 } },
-    { name: 'Run at the beginning', in: { nums: [0, 0, 0, 2, 7, 8], target: 0 } },
-    { name: 'Run at the end', in: { nums: [3, 4, 9, 9, 9], target: 9 } },
-    { name: 'Two of them', in: { nums: [1, 3, 3, 6, 8, 12], target: 3 } },
-    { name: 'Earlier than all', in: { nums: [4, 4, 6], target: 1 } },
-    { name: 'Later than all', in: { nums: [4, 4, 6], target: 20 } },
-    { name: 'The largest minute', in: { nums: [0, 999999, 1000000, 1000000], target: 1000000 } },
+  hidden: [
+    { name: 'Empty list', in: { nums: [], target: 3 }, breaks: 'Code that gives the place where a missing value would belong.', catches: ['Gives the place where a missing value would belong'] },
+    { name: 'One entry, found', in: { nums: [5], target: 5 }, breaks: 'Code that gives the first place and the number of copies.', catches: ['Gives the first place and the number of copies', 'Takes the place behind the run for the last one'] },
+    { name: 'All equal', in: { nums: [6, 6, 6, 6, 6, 6, 6], target: 6 }, breaks: 'Code that looks only at the direct neighbours of the hit.', catches: ['Looks only at the direct neighbours of the hit', 'Gives the first place and the number of copies', 'Takes the place behind the run for the last one'] },
+    { name: 'Run at the beginning', in: { nums: [0, 0, 0, 2, 7, 8], target: 0 }, breaks: 'Code that takes the place behind the run for the last one.', catches: ['Looks only at the direct neighbours of the hit', 'Gives the first place and the number of copies', 'Takes the place behind the run for the last one'] },
+    { name: 'Run at the end', in: { nums: [3, 4, 9, 9, 9], target: 9 }, breaks: 'Code that looks only at the direct neighbours of the hit, or that gives the first place and the number of copies.', catches: ['Looks only at the direct neighbours of the hit', 'Gives the first place and the number of copies', 'Takes the place behind the run for the last one'] },
+    { name: 'Two of them', in: { nums: [1, 3, 3, 6, 8, 12], target: 3 }, breaks: 'Code that takes the place behind the run for the last one.', catches: ['Takes the place behind the run for the last one'] },
+    { name: 'Earlier than all', in: { nums: [4, 4, 6], target: 1 }, breaks: 'Code that gives the place where a missing value would belong.', catches: ['Gives the place where a missing value would belong'] },
+    { name: 'Later than all', in: { nums: [4, 4, 6], target: 20 }, breaks: 'Code that gives the place where a missing value would belong.', catches: ['Gives the place where a missing value would belong'] },
+    { name: 'The largest minute', in: { nums: [0, 999999, 1000000, 1000000], target: 1000000 }, breaks: 'Code that gives the first place and the number of copies, or that takes the place behind the run for the last one.', catches: ['Gives the first place and the number of copies', 'Takes the place behind the run for the last one'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that looks only at the direct neighbours of the hit, or that gives the first place and the number of copies.', catches: ['Looks only at the direct neighbours of the hit', 'Gives the first place and the number of copies', 'Takes the place behind the run for the last one'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that looks only at the direct neighbours of the hit, or that takes the place behind the run for the last one.', catches: ['Looks only at the direct neighbours of the hit', 'Gives the first place and the number of copies', 'Takes the place behind the run for the last one'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(0, 11)) {
     const nums = r.ints(n, 0, n > 11 ? Math.ceil(n / 50) : 5).sort((x, y) => x - y)
     return { nums, target: n && r.chance(0.8) ? r.pick(nums) : r.int(0, 7) }

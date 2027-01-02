@@ -51,18 +51,19 @@ export default {
       yield draw('Return the answers in the order of the questions: 4, 1, 7, 0.', {}, [4, 1, 7, 0], { good: range(0, 4).map((i) => [1, i]) })
     },
   },
-  cases: [
-    { name: 'No runners', in: { times: [], asked: [5, 0] } },
-    { name: 'One runner, asked before, at and after', in: { times: [8], asked: [7, 8, 9] } },
-    { name: 'All with the same time', in: { times: [6, 6, 6, 6, 6], asked: [6, 5, 7] } },
-    { name: 'The same question twice', in: { times: [4, 1, 9, 3], asked: [4, 4] } },
-    { name: 'Sorted from slow to fast', in: { times: [90, 70, 50, 30, 10], asked: [50, 20, 95] } },
-    { name: 'Questions from large to small', in: { times: [5, 12, 7, 12, 3], asked: [13, 12, 7, 3, 1] } },
-    { name: 'Between two equal groups', in: { times: [2, 8, 2, 8, 2, 8], asked: [5, 8, 2] } },
-    { name: 'Smallest and largest time', in: { times: [1000000, 0, 500], asked: [0, 1000000] } },
-    { name: 'A single question', in: { times: [5, 3, 8], asked: [8] } },
+  hidden: [
+    { name: 'No runners', in: { times: [], asked: [5, 0] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One runner, asked before, at and after', in: { times: [8], asked: [7, 8, 9] }, breaks: 'Code that counts equal times as faster.', catches: ['Counts equal times as faster'] },
+    { name: 'All with the same time', in: { times: [6, 6, 6, 6, 6], asked: [6, 5, 7] }, breaks: 'Code that takes any place at which the time stands.', catches: ['Counts equal times as faster', 'Takes any place at which the time stands'] },
+    { name: 'The same question twice', in: { times: [4, 1, 9, 3], asked: [4, 4] }, breaks: 'Code that counts equal times as faster.', catches: ['Counts equal times as faster'] },
+    { name: 'Sorted from slow to fast', in: { times: [90, 70, 50, 30, 10], asked: [50, 20, 95] }, breaks: 'Code that gives the answers in the order of the sorted questions.', catches: ['Counts equal times as faster', 'Halves a list that is not sorted', 'Gives the answers in the order of the sorted questions'] },
+    { name: 'Questions from large to small', in: { times: [5, 12, 7, 12, 3], asked: [13, 12, 7, 3, 1] }, breaks: 'Code that halves a list that is not sorted.', catches: ['Counts equal times as faster', 'Halves a list that is not sorted', 'Gives the answers in the order of the sorted questions'] },
+    { name: 'Between two equal groups', in: { times: [2, 8, 2, 8, 2, 8], asked: [5, 8, 2] }, breaks: 'Code that takes any place at which the time stands, or that gives the answers in the order of the sorted questions.', catches: ['Counts equal times as faster', 'Halves a list that is not sorted', 'Takes any place at which the time stands', 'Gives the answers in the order of the sorted questions'] },
+    { name: 'Smallest and largest time', in: { times: [1000000, 0, 500], asked: [0, 1000000] }, breaks: 'Code that halves a list that is not sorted, or that counts equal times as faster.', catches: ['Counts equal times as faster', 'Halves a list that is not sorted'] },
+    { name: 'A single question', in: { times: [5, 3, 8], asked: [8] }, breaks: 'Code that counts equal times too: only 5 and 3 are smaller than 8.', catches: ['Counts equal times as faster'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Count anew for each question” runs out of time here in some languages.', catches: ['count-each-time: js, python, java', 'Counts equal times as faster', 'Halves a list that is not sorted', 'Takes any place at which the time stands', 'Gives the answers in the order of the sorted questions'], near: ['count-each-time: cpp'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Count anew for each question” runs out of time here in Python.', catches: ['count-each-time: python', 'Counts equal times as faster', 'Halves a list that is not sorted', 'Gives the answers in the order of the sorted questions'], near: ['count-each-time: js, java, cpp'] },
   ],
-  large: [1000, 50000],
   random(r, n) {
     const top = n ? 1000000 : 15
     return { times: r.ints(n ?? r.int(0, 9), 0, top), asked: r.ints(n ?? r.int(1, 5), 0, top) }

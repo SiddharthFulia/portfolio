@@ -56,20 +56,21 @@ export default {
       yield draw('At place 10 stands 46. The place is asked for: return 10. If 46 were not there, return -1.', [[3, 12], [5, 21], [40, NOTHING], [10, 46]], { good: [10] }, { answer: 10 })
     },
   },
-  cases: [
-    { name: 'An empty cellar', in: { binders: [], wanted: 5 } },
-    { name: 'One binder, the right one', in: { binders: [4], wanted: 4 } },
-    { name: 'One binder, a smaller one is wanted', in: { binders: [4], wanted: 1 } },
-    { name: 'Larger than all binders', in: { binders: [2, 4, 6, 8, 10], wanted: 99 } },
-    { name: 'Smaller than all binders', in: { binders: [20, 24, 26, 28], wanted: 7 } },
-    { name: 'Exactly where the reach stops', in: { binders: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], wanted: 17 } },
-    { name: 'Right behind a place that was asked', in: { binders: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], wanted: 11 } },
-    { name: 'The last binder', in: { binders: [2, 3, 5, 8, 13, 21], wanted: 21 } },
-    { name: 'A gap where it should be', in: { binders: [10, 20, 30, 40, 50, 60, 70, 80, 90], wanted: 65 } },
-    { name: 'Smallest and largest number', in: { binders: [0, 1000000000], wanted: 1000000000 } },
-    { name: 'Number 0 stands at the front', in: { binders: [0, 3, 8], wanted: 0 } },
+  hidden: [
+    { name: 'An empty cellar', in: { binders: [], wanted: 5 }, breaks: 'Code that names the place where the binder should stand if it is missing.', catches: ['Names the place where the binder should stand if it is missing'] },
+    { name: 'One binder, the right one', in: { binders: [4], wanted: 4 }, breaks: 'Code that never asks for place 0.', catches: ['Never asks for place 0'] },
+    { name: 'One binder, a smaller one is wanted', in: { binders: [4], wanted: 1 }, breaks: 'Code that names the place where the binder should stand if it is missing.', catches: ['Names the place where the binder should stand if it is missing'] },
+    { name: 'Larger than all binders', in: { binders: [2, 4, 6, 8, 10], wanted: 99 }, breaks: 'Code that names the place where the binder should stand if it is missing.', catches: ['Names the place where the binder should stand if it is missing'] },
+    { name: 'Smaller than all binders', in: { binders: [20, 24, 26, 28], wanted: 7 }, breaks: 'Code that names the place where the binder should stand if it is missing.', catches: ['Names the place where the binder should stand if it is missing'] },
+    { name: 'Exactly where the reach stops', in: { binders: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], wanted: 17 }, breaks: 'Code that leaves out the place where the doubling stopped.', catches: ['Leaves out the place where the doubling stopped'] },
+    { name: 'Right behind a place that was asked', in: { binders: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], wanted: 11 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The last binder', in: { binders: [2, 3, 5, 8, 13, 21], wanted: 21 }, breaks: 'Code that takes an empty tube for a number that is too small.', catches: ['Takes an empty tube for a number that is too small'] },
+    { name: 'A gap where it should be', in: { binders: [10, 20, 30, 40, 50, 60, 70, 80, 90], wanted: 65 }, breaks: 'Code that names the place where the binder should stand if it is missing.', catches: ['Names the place where the binder should stand if it is missing'] },
+    { name: 'Smallest and largest number', in: { binders: [0, 1000000000], wanted: 1000000000 }, breaks: 'Code that leaves out the place where the doubling stopped.', catches: ['Leaves out the place where the doubling stopped'] },
+    { name: 'Number 0 stands at the front', in: { binders: [0, 3, 8], wanted: 0 }, breaks: 'Code that begins to double at place 1 and never looks at place 0.', catches: ['Never asks for place 0'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that names the place where the binder should stand if it is missing.', catches: ['Names the place where the binder should stand if it is missing'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that takes an empty tube for a number that is too small.', catches: ['Takes an empty tube for a number that is too small'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(0, 24)) {
     const binders = []
     let x = r.int(0, 5)
