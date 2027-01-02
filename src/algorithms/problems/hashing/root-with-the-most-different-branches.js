@@ -222,7 +222,7 @@ export default {
   },
   examples: [
     { in: { threads: [[0, 6], [3, 0], [1, 5], [6, 7], [3, 2], [1, 3], [4, 1]] }, out: 2, why: 'Hung by ring 2 there are 6 kinds: a ring alone, a ring with one below it, a chain of three, a ring with two below it, the branch of ring 3, and the whole. Rings 4, 5 and 7 give 6 as well, but 2 is the smallest.' },
-    { in: { threads: [[0, 3], [1, 0], [0, 2], [4, 0]] }, out: 1, why: 'By ring 0 four equal rings hang side by side, which makes 2 kinds with the whole. By any other ring there are 3. The smallest of those is 1.' },
+    { in: { threads: [[2, 5], [3, 4], [1, 4], [2, 1], [0, 1]] }, out: 3, why: 'By ring 1, in the middle, there are only 3 kinds: a ring alone, a ring with one below it, and the whole. By ring 3 there are 5, as the branches of 4 and 1 are new kinds. Ring 5 gives 5 as well, but 3 is smaller.' },
     { in: { threads: [] }, out: 0, why: 'There is a single ring, and its branch is the whole.' },
   ],
   limits: [
@@ -248,7 +248,7 @@ export default {
   hidden: [
     { name: 'Two rings', in: { threads: [[1, 0]] }, breaks: 'Returning the last ring that reaches the most. Both give 2 kinds, and 0 is smaller.', catches: ['Takes the last of several'] },
     { name: 'Three in a row', in: { threads: [[1, 0], [2, 0]] }, breaks: 'Going back to ring 0 without taking the exchange back. Ring 2 then seems to give more kinds than ring 1.', catches: ['Does not take the exchange back'] },
-    { name: 'Four rings', in: { threads: [[3, 0], [0, 1], [0, 2]] }, breaks: 'Joining the numbers with XOR. Hung by ring 1, ring 0 holds two equal branches, and they cancel each other.', catches: ['Joins the random numbers with XOR'] },
+    { name: 'Two equal ends and a chain', in: { threads: [[3, 2], [2, 4], [0, 1], [5, 2], [4, 0]] }, breaks: 'Joining the numbers with XOR. Hung by ring 1, ring 2 holds two equal branches, and they cancel each other.', catches: ['Joins the random numbers with XOR'] },
     { name: 'One and one is not two', in: { threads: [[0, 4], [2, 3], [1, 3], [3, 0]] }, breaks: 'Adding up small numbers of the kinds. Two branches of kind 1 make 2, and so does a single one of kind 2.', catches: ['Adds up the numbers of the kinds'] },
     { name: 'The ends of the longest way', in: { threads: [[6, 1], [5, 1], [2, 1], [3, 6], [4, 3], [0, 6]] }, breaks: 'Believing that a long way down means many kinds. Ring 0 lies on no longest way, and it is the best one.', catches: ['Takes an end of a longest way'] },
     { name: 'A short end is better', in: { threads: [[4, 2], [0, 1], [5, 6], [0, 4], [6, 3], [6, 0]] }, breaks: 'Taking an end of a longest way. Ring 1 gives as many kinds as ring 2 and has the smaller number.', catches: ['Takes an end of a longest way'] },
@@ -1189,7 +1189,7 @@ function bestRing(threads) {
   mistakes: [
     { title: 'Counting rings instead of shapes', text: 'A chain of three and a ring with two below it have the same size. The size of a branch is a fingerprint too, but one that many shapes share.', wrong: 'Compares only how many rings a branch has', shows: { threads: [[0, 3], [7, 3], [7, 4], [2, 6], [7, 1], [3, 5], [6, 5]] } },
     { title: 'Small numbers for the kinds', text: 'If the kinds are numbered 1, 2, 3 and these numbers are added up, two branches of kind 1 look like one of kind 2. The numbers have to be so large and so mixed that no such sum comes out by chance.', wrong: 'Adds up the numbers of the kinds', shows: { threads: [[3, 2], [4, 3], [0, 3], [1, 0]] } },
-    { title: 'XOR instead of a sum', text: 'XOR can be taken back like a sum, but two equal branches cancel each other. A ring with two equal branches then looks like a ring with none.', wrong: 'Joins the random numbers with XOR', shows: { threads: [[2, 0], [0, 1], [0, 3]] } },
+    { title: 'XOR instead of a sum', text: 'XOR can be taken back like a sum, but two equal branches cancel each other. A ring with two equal branches then looks like a ring with none.', wrong: 'Joins the random numbers with XOR', shows: { threads: [[2, 0], [3, 0], [1, 0], [2, 4], [5, 2]] } },
     { title: 'Leaving the walk as it is', text: 'After a branch of the walk is done, the top goes back over the same threads. Each exchange has to be taken back then, or the counters belong to a mobile that does not exist.', wrong: 'Does not take the exchange back', shows: { threads: [[1, 0], [2, 0]] } },
   ],
   questions: [
