@@ -69,19 +69,20 @@ export default {
       yield draw('A move to the right would hit [1, 1], which is in the middle of the body. It does not become free in time.', [[1, 2], [1, 1], [0, 1], [0, 0], [1, 0]], null, { bad: [[1, 1]] }, { answer: -1 })
     },
   },
-  cases: [
-    { name: 'A field with a single cell', in: { rows: 1, cols: 1, food: [], calls: [['go', 'R'], ['go', 'L']] } },
-    { name: 'Up from the corner', in: { rows: 3, cols: 3, food: [[1, 1]], calls: [['go', 'U'], ['go', 'D']] } },
-    { name: 'Along all four edges without food', in: { rows: 2, cols: 3, food: [[0, 0]], calls: [['go', 'R'], ['go', 'R'], ['go', 'D'], ['go', 'L'], ['go', 'L'], ['go', 'U'], ['go', 'U']] } },
-    { name: 'Turning back with three cells', in: { rows: 1, cols: 4, food: [[0, 1], [0, 2]], calls: [['go', 'R'], ['go', 'R'], ['go', 'L'], ['go', 'R']] } },
-    { name: 'Four cells going round and round', in: { rows: 2, cols: 2, food: [[0, 1], [1, 1], [1, 0]], calls: [['go', 'R'], ['go', 'D'], ['go', 'L'], ['go', 'U'], ['go', 'R'], ['go', 'D'], ['go', 'L']] } },
-    { name: 'Food under its own tail', in: { rows: 2, cols: 2, food: [[0, 1], [1, 1], [1, 0], [0, 0]], calls: [['go', 'R'], ['go', 'D'], ['go', 'L'], ['go', 'U'], ['go', 'R']] } },
-    { name: 'Over the right edge', in: { rows: 3, cols: 2, food: [[0, 1]], calls: [['go', 'R'], ['go', 'R'], ['go', 'L']] } },
-    { name: 'Over the left edge', in: { rows: 3, cols: 3, food: [[1, 0]], calls: [['go', 'D'], ['go', 'L'], ['go', 'R']] } },
-    { name: 'The second food is passed too early', in: { rows: 2, cols: 4, food: [[0, 2], [0, 1], [1, 1]], calls: [['go', 'R'], ['go', 'R'], ['go', 'D'], ['go', 'L'], ['go', 'U'], ['go', 'R'], ['go', 'D'], ['go', 'L']] } },
-    { name: 'A field with a single square', in: { rows: 1, cols: 1, food: [], calls: [['go', 'R']] } },
+  hidden: [
+    { name: 'A field with a single cell', in: { rows: 1, cols: 1, food: [], calls: [['go', 'R'], ['go', 'L']] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Up from the corner', in: { rows: 3, cols: 3, food: [[1, 1]], calls: [['go', 'U'], ['go', 'D']] }, breaks: 'Code that goes on after a crash as if nothing had happened.', catches: ['Goes on after a crash as if nothing had happened'] },
+    { name: 'Along all four edges without food', in: { rows: 2, cols: 3, food: [[0, 0]], calls: [['go', 'R'], ['go', 'R'], ['go', 'D'], ['go', 'L'], ['go', 'L'], ['go', 'U'], ['go', 'U']] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Turning back with three cells', in: { rows: 1, cols: 4, food: [[0, 1], [0, 2]], calls: [['go', 'R'], ['go', 'R'], ['go', 'L'], ['go', 'R']] }, breaks: 'Code that only looks at the edges and not at its own body.', catches: ['Only looks at the edges and not at its own body', 'Goes on after a crash as if nothing had happened'] },
+    { name: 'Four cells going round and round', in: { rows: 2, cols: 2, food: [[0, 1], [1, 1], [1, 0]], calls: [['go', 'R'], ['go', 'D'], ['go', 'L'], ['go', 'U'], ['go', 'R'], ['go', 'D'], ['go', 'L']] }, breaks: 'Code that lets the tail leave only after the head has arrived.', catches: ['Lets the tail leave only after the head has arrived'] },
+    { name: 'Food under its own tail', in: { rows: 2, cols: 2, food: [[0, 1], [1, 1], [1, 0], [0, 0]], calls: [['go', 'R'], ['go', 'D'], ['go', 'L'], ['go', 'U'], ['go', 'R']] }, breaks: 'Code that only looks at the edges and not at its own body.', catches: ['Only looks at the edges and not at its own body'] },
+    { name: 'Over the right edge', in: { rows: 3, cols: 2, food: [[0, 1]], calls: [['go', 'R'], ['go', 'R'], ['go', 'L']] }, breaks: 'Code that goes on after a crash as if nothing had happened.', catches: ['Goes on after a crash as if nothing had happened'] },
+    { name: 'Over the left edge', in: { rows: 3, cols: 3, food: [[1, 0]], calls: [['go', 'D'], ['go', 'L'], ['go', 'R']] }, breaks: 'Code that goes on after a crash as if nothing had happened.', catches: ['Goes on after a crash as if nothing had happened'] },
+    { name: 'The second food is passed too early', in: { rows: 2, cols: 4, food: [[0, 2], [0, 1], [1, 1]], calls: [['go', 'R'], ['go', 'R'], ['go', 'D'], ['go', 'L'], ['go', 'U'], ['go', 'R'], ['go', 'D'], ['go', 'L']] }, breaks: 'Code that eats every piece of food, whether it is its turn or not.', catches: ['Eats every piece of food, whether it is its turn or not'] },
+    { name: 'A field with a single square', in: { rows: 1, cols: 1, food: [], calls: [['go', 'R']] }, breaks: 'Code that only looks at the wall after the move, or that lets the snake come back in on the other side.' },
+    { name: 'Random, size 40,000', size: 40000, make: 'random', breaks: 'Code that eats every piece of food, whether it is its turn or not.', catches: ['Only looks at the edges and not at its own body', 'Eats every piece of food, whether it is its turn or not'] },
+    { name: 'Hardest, size 40,000', size: 40000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.', near: ['compare-with-the-whole-body: python'] },
   ],
-  large: [1000, 40000],
   random(r, n = r.int(4, 12)) {
     const big = n > 12, rows = big ? r.int(20, 40) : r.int(2, 4), cols = big ? r.int(20, 40) : r.int(2, 5)
     const body = [0], food = [], calls = [], covered = new Set([0])

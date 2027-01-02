@@ -67,18 +67,19 @@ export default {
       yield draw('erase 2 takes the two letters before the cursor away and returns 2. The text can be long, and each call should still be quick.', 'seahor', '', {}, { answer: 2 })
     },
   },
-  cases: [
-    { name: 'Nothing typed yet', in: { calls: [['show'], ['erase', 3], ['move', -1], ['move', 1], ['show']] } },
-    { name: 'Exactly five letters', in: { calls: [['write', 'stone'], ['show'], ['write', 's'], ['show']] } },
-    { name: 'All erased and typed again', in: { calls: [['write', 'abc'], ['erase', 3], ['show'], ['write', 'de'], ['show']] } },
-    { name: 'Always at the front', in: { calls: [['write', 'c'], ['move', -1], ['write', 'b'], ['move', -1], ['write', 'a'], ['show'], ['move', 2], ['show']] } },
-    { name: 'Erase in the middle', in: { calls: [['write', 'abcdefgh'], ['move', -3], ['erase', 2], ['show'], ['move', 3], ['show'], ['erase', 4], ['show']] } },
-    { name: 'To and fro over many letters', in: { calls: [['write', 'abcdefghij'], ['move', -10], ['move', 4], ['show'], ['move', -2], ['show'], ['move', 7], ['show'], ['move', 10], ['show']] } },
-    { name: 'Not a single step', in: { calls: [['write', 'ab'], ['move', 0], ['show'], ['move', -1], ['move', 0], ['show']] } },
-    { name: 'Letters behind the cursor stay', in: { calls: [['write', 'xyz'], ['move', -2], ['erase', 10], ['write', 'ab'], ['show'], ['move', 10], ['show']] } },
-    { name: 'One look at an empty text', in: { calls: [['show']] } },
+  hidden: [
+    { name: 'Nothing typed yet', in: { calls: [['show'], ['erase', 3], ['move', -1], ['move', 1], ['show']] }, breaks: 'Code that only knows a text after the first word was typed.' },
+    { name: 'Exactly five letters', in: { calls: [['write', 'stone'], ['show'], ['write', 's'], ['show']] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'All erased and typed again', in: { calls: [['write', 'abc'], ['erase', 3], ['show'], ['write', 'de'], ['show']] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Always at the front', in: { calls: [['write', 'c'], ['move', -1], ['write', 'b'], ['move', -1], ['write', 'a'], ['show'], ['move', 2], ['show']] }, breaks: 'Code that moves several letters to the other stack as one piece.', catches: ['Shows the end of the text, not what stands before the cursor', 'Leaves the cursor in front of what was typed', 'Moves several letters to the other stack as one piece'] },
+    { name: 'Erase in the middle', in: { calls: [['write', 'abcdefgh'], ['move', -3], ['erase', 2], ['show'], ['move', 3], ['show'], ['erase', 4], ['show']] }, breaks: 'Code that shows the end of the text, not what stands before the cursor.', catches: ['Shows the end of the text, not what stands before the cursor'] },
+    { name: 'To and fro over many letters', in: { calls: [['write', 'abcdefghij'], ['move', -10], ['move', 4], ['show'], ['move', -2], ['show'], ['move', 7], ['show'], ['move', 10], ['show']] }, breaks: 'Code that lets the cursor run out of the text.', catches: ['Shows the end of the text, not what stands before the cursor', 'Moves several letters to the other stack as one piece', 'Lets the cursor run out of the text'] },
+    { name: 'Not a single step', in: { calls: [['write', 'ab'], ['move', 0], ['show'], ['move', -1], ['move', 0], ['show']] }, breaks: 'Code that shows the end of the text, not what stands before the cursor.', catches: ['Shows the end of the text, not what stands before the cursor'] },
+    { name: 'Letters behind the cursor stay', in: { calls: [['write', 'xyz'], ['move', -2], ['erase', 10], ['write', 'ab'], ['show'], ['move', 10], ['show']] }, breaks: 'Code that leaves the cursor in front of what was typed.', catches: ['Shows the end of the text, not what stands before the cursor', 'Leaves the cursor in front of what was typed', 'Lets the cursor run out of the text'] },
+    { name: 'One look at an empty text', in: { calls: [['show']] }, breaks: 'Code that only knows a text after the first word was typed.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that moves several letters to the other stack as one piece, or that lets the cursor run out of the text.', catches: ['Shows the end of the text, not what stands before the cursor', 'Leaves the cursor in front of what was typed', 'Moves several letters to the other stack as one piece', 'Lets the cursor run out of the text'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Code that leaves the cursor in front of what was typed.', catches: ['Shows the end of the text, not what stands before the cursor', 'Leaves the cursor in front of what was typed'], near: ['one-long-text: js'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(5, 12)) {
     let room = n > 12 ? Infinity : 11
     return { calls: r.list(n, (i) => {

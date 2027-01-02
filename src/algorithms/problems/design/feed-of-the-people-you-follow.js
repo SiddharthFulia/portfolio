@@ -68,20 +68,21 @@ export default {
       yield draw('Member 2 follows nobody and gets their own two notes. The list may be shorter than three.', 5, [[1, '3']], { good: [1, 3] }, { answer: [33, 75] })
     },
   },
-  cases: [
-    { name: 'Nobody has written anything', in: { show: 3, calls: [['newest', 1], ['follow', 1, 2], ['newest', 1]] } },
-    { name: 'Only own notes, more than are shown', in: { show: 2, calls: [['post', 4, 9], ['post', 4, 5], ['post', 4, 7], ['newest', 4]] } },
-    { name: 'Followed twice, ended once', in: { show: 2, calls: [['post', 2, 6], ['follow', 1, 2], ['follow', 1, 2], ['newest', 1], ['unfollow', 1, 2], ['newest', 1]] } },
-    { name: 'Ended without having followed', in: { show: 2, calls: [['post', 1, 8], ['post', 2, 6], ['unfollow', 1, 2], ['newest', 1], ['follow', 1, 2], ['newest', 1]] } },
-    { name: 'Followed again later', in: { show: 3, calls: [['follow', 1, 2], ['post', 2, 30], ['unfollow', 1, 2], ['post', 2, 20], ['newest', 1], ['follow', 1, 2], ['newest', 1]] } },
-    { name: 'One member wrote all the newest ones', in: { show: 3, calls: [['post', 3, 1], ['post', 2, 9], ['post', 2, 4], ['post', 2, 6], ['post', 2, 2], ['follow', 1, 2], ['follow', 1, 3], ['newest', 1]] } },
-    { name: 'A single note is shown', in: { show: 1, calls: [['post', 1, 50], ['post', 2, 20], ['follow', 1, 2], ['newest', 1], ['post', 1, 10], ['newest', 1]] } },
-    { name: 'Strangers write in between', in: { show: 2, calls: [['follow', 1, 2], ['post', 2, 11], ['post', 3, 12], ['post', 4, 13], ['post', 2, 14], ['post', 3, 15], ['newest', 1]] } },
-    { name: 'Two members follow each other', in: { show: 4, calls: [['follow', 1, 2], ['follow', 2, 1], ['post', 1, 5], ['post', 2, 3], ['post', 1, 4], ['newest', 1], ['newest', 2]] } },
-    { name: 'A feed without any note', in: { show: 1, calls: [['newest', 1]] } },
-    { name: 'Highest person, highest note', in: { show: 1, calls: [['post', 100, 100000], ['newest', 100]] } },
+  hidden: [
+    { name: 'Nobody has written anything', in: { show: 3, calls: [['newest', 1], ['follow', 1, 2], ['newest', 1]] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Only own notes, more than are shown', in: { show: 2, calls: [['post', 4, 9], ['post', 4, 5], ['post', 4, 7], ['newest', 4]] }, breaks: 'Code that leaves out what the person has written.', catches: ['Leaves out what the person has written', 'Takes only the last note of each member', 'Takes the right notes but the oldest first'] },
+    { name: 'Followed twice, ended once', in: { show: 2, calls: [['post', 2, 6], ['follow', 1, 2], ['follow', 1, 2], ['newest', 1], ['unfollow', 1, 2], ['newest', 1]] }, breaks: 'Code that hands a note only to those who follow at that moment.', catches: ['Hands a note only to those who follow at that moment'] },
+    { name: 'Ended without having followed', in: { show: 2, calls: [['post', 1, 8], ['post', 2, 6], ['unfollow', 1, 2], ['newest', 1], ['follow', 1, 2], ['newest', 1]] }, breaks: 'Code that takes the right notes but the oldest first.', catches: ['Leaves out what the person has written', 'Hands a note only to those who follow at that moment', 'Takes the right notes but the oldest first'] },
+    { name: 'Followed again later', in: { show: 3, calls: [['follow', 1, 2], ['post', 2, 30], ['unfollow', 1, 2], ['post', 2, 20], ['newest', 1], ['follow', 1, 2], ['newest', 1]] }, breaks: 'Code that takes only the last note of each member.', catches: ['Hands a note only to those who follow at that moment', 'Takes only the last note of each member', 'Takes the right notes but the oldest first'] },
+    { name: 'One member wrote all the newest ones', in: { show: 3, calls: [['post', 3, 1], ['post', 2, 9], ['post', 2, 4], ['post', 2, 6], ['post', 2, 2], ['follow', 1, 2], ['follow', 1, 3], ['newest', 1]] }, breaks: 'Code that hands a note only to those who follow at that moment, or that takes only the last note of each member.', catches: ['Hands a note only to those who follow at that moment', 'Takes only the last note of each member', 'Takes the right notes but the oldest first'] },
+    { name: 'A single note is shown', in: { show: 1, calls: [['post', 1, 50], ['post', 2, 20], ['follow', 1, 2], ['newest', 1], ['post', 1, 10], ['newest', 1]] }, breaks: 'Code that leaves out what the person has written, or that hands a note only to those who follow at that moment.', catches: ['Leaves out what the person has written', 'Hands a note only to those who follow at that moment'] },
+    { name: 'Strangers write in between', in: { show: 2, calls: [['follow', 1, 2], ['post', 2, 11], ['post', 3, 12], ['post', 4, 13], ['post', 2, 14], ['post', 3, 15], ['newest', 1]] }, breaks: 'Code that takes the right notes but the oldest first, or that takes only the last note of each member.', catches: ['Takes only the last note of each member', 'Takes the right notes but the oldest first'] },
+    { name: 'Two members follow each other', in: { show: 4, calls: [['follow', 1, 2], ['follow', 2, 1], ['post', 1, 5], ['post', 2, 3], ['post', 1, 4], ['newest', 1], ['newest', 2]] }, breaks: 'Code that leaves out what the person has written, or that takes the right notes but the oldest first.', catches: ['Leaves out what the person has written', 'Takes only the last note of each member', 'Takes the right notes but the oldest first'] },
+    { name: 'A feed without any note', in: { show: 1, calls: [['newest', 1]] }, breaks: 'Code that reads the notes of somebody who has never written one.' },
+    { name: 'Highest person, highest note', in: { show: 1, calls: [['post', 100, 100000], ['newest', 100]] }, breaks: 'Lists that end one place too early: the highest person and the highest note have to fit.', catches: ['Leaves out what the person has written'] },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Code that leaves out what the person has written, or that hands a note only to those who follow at that moment.', catches: ['Leaves out what the person has written', 'Hands a note only to those who follow at that moment', 'Takes only the last note of each member', 'Takes the right notes but the oldest first'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Code that takes the right notes but the oldest first.', catches: ['Takes the right notes but the oldest first'], near: ['gather-and-sort: js, python, cpp'] },
   ],
-  large: [1000, 10000],
   random(r, n = r.int(5, 13)) {
     const people = n > 13 ? 60 : 3, a = n > 13 ? 7919 : 31
     return { show: n > 13 ? r.int(3, 10) : r.int(1, 3), calls: r.list(n, (i) => {

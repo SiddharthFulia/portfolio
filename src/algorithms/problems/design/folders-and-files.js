@@ -65,17 +65,18 @@ export default {
       yield draw('The way /trips/go.txt does not exist any more. read returns an empty text.', { bad: [0] }, { answer: '“”' }, later)
     },
   },
-  cases: [
-    { name: 'Nothing there', in: { calls: [['names', '/'], ['names', '/a'], ['read', '/x.txt'], ['rename', '/a', 'b'], ['names', '/']] } },
-    { name: 'Names that begin alike', in: { calls: [['write', '/sea/x.txt', 'one'], ['write', '/seal/y.txt', 'two'], ['names', '/sea'], ['rename', '/sea', 'lake'], ['names', '/'], ['read', '/seal/y.txt']] } },
-    { name: 'The same name twice', in: { calls: [['write', '/a/a/a.txt', 'deep'], ['write', '/a/a.txt', 'flat'], ['rename', '/a/a', 'b'], ['names', '/a'], ['read', '/a/b/a.txt'], ['read', '/a/a.txt']] } },
-    { name: 'The old name is free again', in: { calls: [['write', '/a/x.txt', 'one'], ['rename', '/a', 'b'], ['write', '/a/x.txt', 'two'], ['read', '/b/x.txt'], ['read', '/a/x.txt'], ['rename', '/b', 'a'], ['names', '/']] } },
-    { name: 'Its own name', in: { calls: [['write', '/a/x.txt', 'one'], ['rename', '/a', 'a'], ['read', '/a/x.txt'], ['names', '/a']] } },
-    { name: 'Four folders deep', in: { calls: [['write', '/a/b/c/winter/x.txt', 'snow'], ['rename', '/a/b', 'd'], ['names', '/a/d/c'], ['read', '/a/d/c/winter/x.txt'], ['names', '/a']] } },
-    { name: 'In alphabetical order', in: { calls: [['write', '/c.txt', 'one'], ['write', '/b/x.txt', 'two'], ['write', '/a.txt', 'six'], ['write', '/a/x.txt', 'ten'], ['names', '/']] } },
-    { name: 'Nothing is there yet', in: { calls: [['names', '/']] } },
+  hidden: [
+    { name: 'Nothing there', in: { calls: [['names', '/'], ['names', '/a'], ['read', '/x.txt'], ['rename', '/a', 'b'], ['names', '/']] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'Names that begin alike', in: { calls: [['write', '/sea/x.txt', 'one'], ['write', '/seal/y.txt', 'two'], ['names', '/sea'], ['rename', '/sea', 'lake'], ['names', '/'], ['read', '/seal/y.txt']] }, breaks: 'Code that compares paths without the slash behind them.', catches: ['Keeps the old name when a folder is renamed', 'Compares paths without the slash behind them', 'Names everything below, not only what lies in the folder'] },
+    { name: 'The same name twice', in: { calls: [['write', '/a/a/a.txt', 'deep'], ['write', '/a/a.txt', 'flat'], ['rename', '/a/a', 'b'], ['names', '/a'], ['read', '/a/b/a.txt'], ['read', '/a/a.txt']] }, breaks: 'Code that keeps the old name when a folder is renamed.', catches: ['Keeps the old name when a folder is renamed', 'Compares paths without the slash behind them'] },
+    { name: 'The old name is free again', in: { calls: [['write', '/a/x.txt', 'one'], ['rename', '/a', 'b'], ['write', '/a/x.txt', 'two'], ['read', '/b/x.txt'], ['read', '/a/x.txt'], ['rename', '/b', 'a'], ['names', '/']] }, breaks: 'Code that pushes away a folder that has the new name already.', catches: ['Keeps the old name when a folder is renamed', 'Names everything below, not only what lies in the folder', 'Pushes away a folder that has the new name already'] },
+    { name: 'Its own name', in: { calls: [['write', '/a/x.txt', 'one'], ['rename', '/a', 'a'], ['read', '/a/x.txt'], ['names', '/a']] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'Four folders deep', in: { calls: [['write', '/a/b/c/winter/x.txt', 'snow'], ['rename', '/a/b', 'd'], ['names', '/a/d/c'], ['read', '/a/d/c/winter/x.txt'], ['names', '/a']] }, breaks: 'Code that names everything below, not only what lies in the folder.', catches: ['Keeps the old name when a folder is renamed', 'Names everything below, not only what lies in the folder'] },
+    { name: 'In alphabetical order', in: { calls: [['write', '/c.txt', 'one'], ['write', '/b/x.txt', 'two'], ['write', '/a.txt', 'six'], ['write', '/a/x.txt', 'ten'], ['names', '/']] }, breaks: 'Code that names everything below, not only what lies in the folder.', catches: ['Names everything below, not only what lies in the folder'] },
+    { name: 'Nothing is there yet', in: { calls: [['names', '/']] }, breaks: 'Code that only knows the first folder once something has been written.' },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Code that pushes away a folder that has the new name already, or that compares paths without the slash behind them.', catches: ['Keeps the old name when a folder is renamed', 'Compares paths without the slash behind them', 'Names everything below, not only what lies in the folder', 'Pushes away a folder that has the new name already'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “One map from the full path to the text” runs out of time here in some languages.', catches: ['one-map-of-full-paths: js, cpp', 'Keeps the old name when a folder is renamed'], near: ['one-map-of-full-paths: python, java'] },
   ],
-  large: [1000, 10000],
   random(r, n = r.int(4, 7)) {
     const big = n > 10, folders = big ? r.list(24, () => r.word(r.int(1, 6), 'abcdefghij')) : ['a', 'b'], ends = big ? r.list(60, () => r.word(r.int(1, 6), 'abcdefghij')) : ['x', 'y']
     const way = (least) => { let s = ''; for (let k = r.int(least, big ? 4 : 2); k > 0; k--) s += `/${r.pick(folders)}`; return s }
