@@ -12,7 +12,7 @@ const joined = (xs) => xs.reduce((a, b) => a ^ b, 0)
 
 export default {
   rank: 23044,
-  title: 'Coins on a tree while their numbers change',
+  title: 'Logs on a river while their numbers change',
   known: ['staircase Nim', 'Fenwick tree'],
   also: ['logs on a river while their numbers change', 'staircase Nim on subtrees with updates', 'Euler tour and xor by depth parity', 'Nim with a limit on a rooted tree', 'subtree queries with point updates'],
   level: 'very hard',
