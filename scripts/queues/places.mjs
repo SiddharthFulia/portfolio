@@ -107,7 +107,7 @@ export function placesIn(files) {
 const plain = (way) => way.replace(/:\w+/g, ':x')
 const KEYED = new Set(Object.keys(ORDERS).map(plain))
 /** Places whose address nobody can read off the source, and what they are. */
-const KNOWN = { 'src/components/settings/apis/ApiDetailPane.jsx': 'the owner tries any address', 'src/api/request.js': 'post() itself', 'src/api/order.js': 'sendLoud() itself' }
+const KNOWN = { 'src/components/settings/agents/askOracle.js': 'a question of the owner, answered at once', 'src/components/settings/apis/ApiDetailPane.jsx': 'the owner tries any address', 'src/api/request.js': 'post() itself', 'src/api/order.js': 'sendLoud() itself' }
 
 export function wrongWith(places) {
   const wrong = []
