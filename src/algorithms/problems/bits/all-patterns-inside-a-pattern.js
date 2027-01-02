@@ -54,17 +54,19 @@ export default {
       yield draw('Three lamps can each be on or off, so there are 8 signals. Return them from the largest down to 0, where all is dark.', null, 'now', [38, 36, 34, 32, 6, 4, 2, 0])
     },
   },
-  cases: [
-    { name: 'One lamp at the right end', in: { working: 1 } },
-    { name: 'One lamp further left', in: { working: 16 } },
-    { name: 'Only the lamp 1 is broken', in: { working: 14 } },
-    { name: 'Every second lamp works', in: { working: 42 } },
-    { name: 'Two lamps far apart', in: { working: 33 } },
-    { name: 'All six lamps work', in: { working: 63 } },
-    { name: 'A gap in the middle', in: { working: 51 } },
-    { name: 'Four lamps far to the left', in: { working: 3840 } },
+  hidden: [
+    { name: 'One lamp at the right end', in: { working: 1 }, breaks: 'Code that forgets the dark mast.', catches: ['Forgets the dark mast', 'Returns the signals from small to large'] },
+    { name: 'One lamp further left', in: { working: 16 }, breaks: 'Code that lists every number up to the largest signal.', catches: ['Forgets the dark mast', 'Lists every number up to the largest signal', 'Returns the signals from small to large'] },
+    { name: 'Only the lamp 1 is broken', in: { working: 14 }, breaks: 'Code that puts out one lamp after the other.', catches: ['Puts out one lamp after the other', 'Forgets the dark mast', 'Lists every number up to the largest signal', 'Returns the signals from small to large'] },
+    { name: 'Every second lamp works', in: { working: 42 }, breaks: 'Code that returns the signals from small to large.', catches: ['Puts out one lamp after the other', 'Forgets the dark mast', 'Lists every number up to the largest signal', 'Returns the signals from small to large'] },
+    { name: 'Two lamps far apart', in: { working: 33 }, breaks: 'Code that lists every number up to the largest signal, or that puts out one lamp after the other.', catches: ['Puts out one lamp after the other', 'Forgets the dark mast', 'Lists every number up to the largest signal', 'Returns the signals from small to large'] },
+    { name: 'All six lamps work', in: { working: 63 }, breaks: 'Code that forgets the dark mast, or that returns the signals from small to large.', catches: ['Puts out one lamp after the other', 'Forgets the dark mast', 'Returns the signals from small to large'] },
+    { name: 'A gap in the middle', in: { working: 51 }, breaks: 'Code that lists every number up to the largest signal, or that puts out one lamp after the other.', catches: ['Puts out one lamp after the other', 'Forgets the dark mast', 'Lists every number up to the largest signal', 'Returns the signals from small to large'] },
+    { name: 'Four lamps far to the left', in: { working: 3840 }, breaks: 'Code that forgets the dark mast, or that returns the signals from small to large.', catches: ['Puts out one lamp after the other', 'Forgets the dark mast', 'Lists every number up to the largest signal', 'Returns the signals from small to large'] },
+    { name: 'The first 14 lamps work', in: { working: 16383 }, breaks: 'Code that puts out one lamp after the other. Here every number below 16,384 is a signal.', catches: ['Puts out one lamp after the other', 'Forgets the dark mast', 'Returns the signals from small to large'] },
+    { name: 'Random, size 1,000,000,000', size: 1000000000, make: 'random', breaks: 'Ways that are right but too slow. “Test every number on the way down” runs out of time here in Python.', catches: ['test-every-number: python', 'Puts out one lamp after the other', 'Forgets the dark mast', 'Lists every number up to the largest signal', 'Returns the signals from small to large'] },
+    { name: 'Hardest, size 1,000,000,000', size: 1000000000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Test every number on the way down” runs out of time here in Python.', catches: ['test-every-number: python', 'Puts out one lamp after the other', 'Forgets the dark mast', 'Lists every number up to the largest signal', 'Returns the signals from small to large'], near: ['test-every-number: js, java, cpp'] },
   ],
-  large: [1000, 1000000, 1000000000],
   random(r, n) {
     if (!n) return { working: r.int(0, 63) }
     let working = r.int(Math.ceil(n / 2), n)

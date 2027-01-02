@@ -57,18 +57,19 @@ export default {
       yield draw('No other two words make a larger rug. Return 24, the number of squares, and not the words.', 'lens', 'potato', { good: ['potato', 'lens'] }, 'good')
     },
   },
-  cases: [
-    { name: 'A single word', in: { words: ['alone'] } },
-    { name: 'The same word twice', in: { words: ['sun', 'sun'] } },
-    { name: 'Two double letters', in: { words: ['noon', 'pet'] } },
-    { name: 'One letter each', in: { words: ['a', 'b', 'c'] } },
-    { name: 'The first and the last letter of all', in: { words: ['azaz', 'fun', 'by'] } },
-    { name: 'Many equal letters', in: { words: ['mmmmmmm', 'mmmm', 'mn'] } },
-    { name: 'Two shorter words win', in: { words: ['marmalade', 'salt', 'pie'] } },
-    { name: 'Only the letter a in common', in: { words: ['banana', 'pal'] } },
-    { name: 'All 26 letters in one word', in: { words: ['abcdefghijklmnopqrstuvwxyz', 'zoo', 'ivy', 'a', 'b', 'c', 'd'] } },
+  hidden: [
+    { name: 'A single word', in: { words: ['alone'] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'The same word twice', in: { words: ['sun', 'sun'] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Two double letters', in: { words: ['noon', 'pet'] }, breaks: 'Code that adds the lamps instead of switching them on.', catches: ['Multiplies the numbers of different letters', 'Adds the lamps instead of switching them on'] },
+    { name: 'One letter each', in: { words: ['a', 'b', 'c'] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'The first and the last letter of all', in: { words: ['azaz', 'fun', 'by'] }, breaks: 'Code that multiplies the numbers of different letters.', catches: ['Multiplies the numbers of different letters'] },
+    { name: 'Many equal letters', in: { words: ['mmmmmmm', 'mmmm', 'mn'] }, breaks: 'Code that adds the lamps instead of switching them on.', catches: ['Adds the lamps instead of switching them on'] },
+    { name: 'Two shorter words win', in: { words: ['marmalade', 'salt', 'pie'] }, breaks: 'Code that looks only for a partner of the longest word, or that compares only letters at the same place.', catches: ['Looks only for a partner of the longest word', 'Compares only letters at the same place'] },
+    { name: 'Only the letter a in common', in: { words: ['banana', 'pal'] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'All 26 letters in one word', in: { words: ['abcdefghijklmnopqrstuvwxyz', 'zoo', 'ivy', 'a', 'b', 'c', 'd'] }, breaks: 'Code that looks only for a partner of the longest word, or that compares only letters at the same place.', catches: ['Looks only for a partner of the longest word', 'Multiplies the numbers of different letters', 'Compares only letters at the same place'] },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Code that multiplies the numbers of different letters.', catches: ['Multiplies the numbers of different letters'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Code that multiplies the numbers of different letters.', catches: ['Multiplies the numbers of different letters'] },
   ],
-  large: [100, 1000],
   random(r, n) {
     if (!n) return { words: range(0, r.int(1, 6)).map(() => r.word(r.int(1, 6), r.shuffle([...'abcdefgh']).slice(0, r.int(1, 4)).join(''))) }
     return { words: range(0, n).map(() => r.word(r.int(1, 40), r.shuffle([...ABC]).slice(0, r.int(1, 12)).join(''))) }
