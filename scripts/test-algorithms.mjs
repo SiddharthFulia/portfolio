@@ -45,7 +45,8 @@ import { powerOf } from '../src/algorithms/cost.js'
 import { MOST_STEPS, runSteps } from '../src/algorithms/scene/run.js'
 import { spell } from '../src/algorithms/scene/words.js'
 import { arrange, beside } from '../src/algorithms/ui/fit.js'
-import { checkText, holeIn, sameSamples, twins } from './algorithms/check-text.mjs'
+import { checkText, holeIn } from './algorithms/check-text.mjs'
+import { beside as besideOthers, compare } from './algorithms/compare.mjs'
 import { allProblems, problemFiles } from './algorithms/files.mjs'
 import { NO_ROOM, TRIES, noRoom, roomAgain } from './algorithms/full.mjs'
 import { FIXTURES, LOUD, WIDE } from './algorithms/fixtures.mjs'
@@ -60,19 +61,16 @@ const fail = (slug, text) => problems.push([slug, text])
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 const isNamed = (p) => names.some((n) => n === p.slug || n === p.section || p.file.endsWith(n.replaceAll('\\', '/').replace(/^.*problems\//, '/')))
-// Opening a thousand files takes ten seconds here. A quick look opens its own only, and compares them with no others.
-const all = await allProblems((quick || onlyRest) && names.length ? problemFiles().filter(isNamed) : problemFiles())
-const slugs = new Set(problemFiles().map((p) => p.slug))
+const files = problemFiles(), slugs = new Set(files.map((p) => p.slug))
 const changed = flags.has('--changed') ? execFileSync('git', ['status', '--porcelain', '-uall', 'src/algorithms/problems'], { cwd: root, encoding: 'utf8' }).split('\n').map((l) => l.slice(3).trim()) : null
-const asked = all.filter((p) => changed ? changed.some((f) => p.file.endsWith(f) && f) : !names.length || isNamed(p))
+// A thousand files and more take ten seconds to open and several hundred MB. So only those that are asked for are open here,
+// and another process compares them with the others. A quick look compares them with none.
+const asked = await allProblems(files.filter((p) => changed ? changed.some((f) => p.file.endsWith(f) && f) : !names.length || isNamed(p)))
 for (const n of names) if (!asked.some((p) => p.slug === n || p.section === n || n.includes(p.slug))) fail(n, 'there is no such problem or section')
 if (!asked.length) { console.log('Nothing to check.'); process.exit(problems.length ? 1 : 0) }
 
-/* ── Names that may exist once ── */
-for (const [what, of] of [['address', (p) => p.slug], ['title', (p) => p.title.toLowerCase()], ['rank', (p) => p.rank], ['sentence', (p) => p.about]]) {
-  const seen = new Map()
-  for (const p of all) { const k = of(p); if (seen.has(k) && (asked.includes(p) || asked.includes(seen.get(k)))) fail(p.slug, `has the same ${what} as ${seen.get(k).slug}`); seen.set(k, p) }
-}
+const others = asked.length === files.length || ((quick || onlyRest) && names.length) ? null : compare(asked.map((p) => p.slug))
+others?.catch(() => {}) // said where it is waited for
 
 /* ── A file on its own: it is served as it is (algorithms/plugin.mjs) ── */
 for (const p of asked) if (/^import\b/m.test(readFileSync(p.file, 'utf8').split('export default')[0])) fail(p.slug, 'imports something. A problem file has to stand alone')
@@ -85,8 +83,7 @@ for (const { id } of SECTIONS) {
 
 /* ── The fields and the texts ── */
 const sound = asked.filter((p) => { const found = checkText(p, slugs); found.forEach((t) => fail(p.slug, t)); return p.approaches?.every((a) => a.marks && a.steps) && p.call && p.examples })
-for (const p of all) if (!asked.includes(p)) checkText(p, slugs)
-for (const [slug, t] of [...twins(all, new Set(asked.map((p) => p.slug))), ...sameSamples(all, new Set(asked.map((p) => p.slug)))]) fail(slug, t)
+for (const [slug, t] of others ? await others : besideOthers(asked, new Set(asked.map((p) => p.slug)))) fail(slug, t)
 
 /* ── Wrong answers have to fail ── */
 // By three tests or more, the first one by a sample, and each by a hidden test, which
@@ -95,7 +92,7 @@ const ENOUGH = 3
 function checkWrong(p, tests, bad) {
   const first = p.approaches[0].code.js, best = p.approaches.at(-1).code.js, seen = new Map()
   // The simplest solution answers the small tests, the last one the large ones.
-  const small = tests.filter((t) => !t.make), onSmall = (code, ms) => { const got = runJsAll(p, code, small.map((t) => t.input), { ms }); return new Map(small.map((t, i) => [t, got[i]])) }
+  const small = tests.filter((t) => !t.make), onSmall = (code, ms, greedy) => { const got = runJsAll(p, code, small.map((t) => t.input), { ms, greedy }); return new Map(small.map((t, i) => [t, got[i]])) }
   const simple = onSmall(first, 1500), wants = tests.map((t) => (t.group === 'sample' ? t.want : t.make ? runJs(p, best, [t.input], { ms: 6000 })[0].out : simple.get(t).out))
   const named = new Map(tests.map((t) => [t, new Set()]))
   p.wrong.forEach((w, n) => {
@@ -105,7 +102,7 @@ function checkWrong(p, tests, bad) {
     if (/SyntaxError|is not defined|is not a function/.test(broken.error)) return say(`the code does not run: ${broken.error}`)
     // One that never ends is not run on all of them. Too slow for a large test is not wrong.
     let late = 0
-    const ran = onSmall(w.js, 500), got = [], found = tests.filter((t, i) => {
+    const ran = onSmall(w.js, 500, true), got = [], found = tests.filter((t, i) => {
       if (late === ENOUGH || (t.make && late)) return false
       const r = t.make ? runJs(p, w.js, [t.input], { ms: 1500, greedy: true })[0] : ran.get(t), slow = /timed out/.test(r.error)
       late += slow
@@ -482,7 +479,7 @@ for (const [lang, run] of Object.entries(runners)) for (const job of jobs[lang])
 ;(await turn)?.()
 
 const left = STANDARD.filter((l) => l !== 'js' && !runners[l])
-console.log(`${asked.length} of ${all.length} problems, ${asked.reduce((n, p) => n + (p.approaches?.length ?? 0), 0)} approaches, ${counts.answers} answers compared, ${counts.steps} steps drawn, ${((Date.now() - began) / 1000).toFixed(1)} s (${Object.entries(took).map(([l, ms]) => `${l} ${(ms / 1000).toFixed(1)}`).join(', ')})`)
+console.log(`${asked.length} of ${files.length} problems, ${asked.reduce((n, p) => n + (p.approaches?.length ?? 0), 0)} approaches, ${counts.answers} answers compared, ${counts.steps} steps drawn, ${((Date.now() - began) / 1000).toFixed(1)} s (${Object.entries(took).map(([l, ms]) => `${l} ${(ms / 1000).toFixed(1)}`).join(', ')})`)
 if (counts.unproved.length) console.log(thorough ? `Too long for the simplest approach, compared between the faster ones: ${counts.unproved.join('; ')}` : `${counts.unproved.length} large tests without the simplest approach. Name the files to have them proved.`)
 if (left.length && !quick) console.log(`NOT RUN: ${left.join(' and ')}. ${compile ? 'Set COMPILERS to the folder with jdk/ and gcc/.' : ''}`)
 if (compile && process.env.COMPILERS && !existsSync(process.env.COMPILERS)) fail('COMPILERS', 'is no folder')
