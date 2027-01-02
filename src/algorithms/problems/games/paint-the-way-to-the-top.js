@@ -70,7 +70,7 @@ export default {
     { name: 'Many short branches', size: 100000, make: 'random', breaks: 'Keeping all positions. Every mix of painted branches can turn up.', catches: ['try-all-positions', 'Forgets the branches beside the way', 'Forgets to turn the numbers'] },
     { name: 'One path with 100,000 posts', size: 100000, make: 'worst', breaks: 'Going over all lower posts again at each post. Here that makes five billion steps.', catches: ['try-all-positions', 'collect-all-moves-of-a-branch'] },
     { name: 'A path with a side post at each fork', size: 100000, make: (r, n) => ({ up: upTo(n).map((i) => (i ? (i % 2 ? i - 1 : i - 2) : -1)), painted: upTo(n).filter((i) => i % 6 === 3) }), breaks: 'Turning all numbers one by one at each fork. The long collection is turned 50,000 times here.', catches: ['try-all-positions', 'collect-all-moves-of-a-branch: python, js'], near: ['collect-all-moves-of-a-branch: java, cpp'] },
-    { name: 'Each post with two below it', size: 100000, make: (r, n) => ({ up: upTo(n).map((i) => (i ? (i - 1) >> 1 : -1)), painted: upTo(n).filter(() => !r.int(0, 9)) }), breaks: 'Pouring the larger collection into the smaller one. Two of the same size meet at each fork.', catches: ['try-all-positions', 'Adds 1 for each post'] },
+    { name: 'Each post with two below it', size: 100000, make: (r, n) => ({ up: upTo(n).map((i) => (i ? (i - 1) >> 1 : -1)), painted: upTo(n).filter(() => !r.int(0, 9)) }), breaks: 'Counting on one large and many small branches. At each fork two collections of about the same size meet here.', catches: ['try-all-positions', 'Adds 1 for each post'] },
   ],
   random: (r, n) => {
     const many = n || r.int(1, 6)
@@ -423,7 +423,7 @@ vector<int> picks(const vector<int>& up, const vector<int>& painted) {
         const left = Array(n).fill(0)
         for (let v = 1; v < n; v++) left[v] = left[up[v]] ^ rest[up[v]] ^ worth[v]
         const out = upTo(n).filter((v) => !marks.has(v) && left[v] === rest[v])
-        if (n > 1) yield { at: 'left', say: `Now go down once. Beside the ways to the posts 0 to ${n - 1} stay ${sayAll(left)}.`, vars: {}, hill: hill(up, painted, {}, Object.fromEntries(left.map((x, v) => [v, `${x} / ${rest[v]}`]))), blocks: blocks(bags[0]) }
+        if (n > 1) yield { at: 'left', say: `Now go down once. Each post shows what stays beside its way, and after the stroke what is below it.`, vars: {}, hill: hill(up, painted, {}, Object.fromEntries(left.map((x, v) => [v, `${x} / ${rest[v]}`]))), blocks: blocks(bags[0]) }
         yield { at: 'end', say: out.length ? `For ${posts(out)} what stays beside the way equals what is below. Return [${out.join(', ')}].` : 'For no post without a mark both are equal. Return an empty list.', vars: {}, hill: hill(up, painted, { good: out }, Object.fromEntries(left.map((x, v) => [v, `${x} / ${rest[v]}`]))), blocks: blocks(bags[0]) }
         return out
       },
