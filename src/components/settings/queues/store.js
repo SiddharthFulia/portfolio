@@ -35,7 +35,7 @@ async function run() {
     } catch (error) { if (mine === round && !open.signal.aborted && !answered) set({ live: false, error }) }
     if (mine !== round) return
     const { code } = now.error ?? {}
-    await rest(answered ? 300 : code === 'OLD' ? 60_000 : code === 'VAULT' ? 30_000 : now.error?.retryAfterMs ?? 2000)
+    await rest(answered ? 300 : code === 'OLD' ? 60_000 : code === 'VAULT' ? 2 ** 31 - 1 /* until it is open: again() */ : now.error?.retryAfterMs ?? 2000)
   }
 }
 const stop = () => { round += 1; clearTimeout(turn); open?.abort(); wake?.() }
