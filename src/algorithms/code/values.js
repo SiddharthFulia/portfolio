@@ -173,7 +173,7 @@ export function dice(seed) {
   const r = {
     int,
     chance: (p) => next() < p,
-    pick: (list) => list[int(0, list.length - 1)],
+    pick: (list, ...more) => { if (more.length) throw new Error('pick takes one list: r.pick([a, b])'); return list[int(0, list.length - 1)] },
     list: (n, f) => Array.from({ length: n }, (_, i) => f(i)),
     ints: (n, a, b) => Array.from({ length: n }, () => int(a, b)),
     word: (n, letters = 'abc') => Array.from({ length: n }, () => letters[int(0, letters.length - 1)]).join(''),
