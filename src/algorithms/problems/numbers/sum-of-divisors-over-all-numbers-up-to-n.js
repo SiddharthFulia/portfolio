@@ -42,7 +42,7 @@ export default {
   task: [
     'On a wall hang cards with the numbers from 1 to `n`. On the back of each card stand all numbers that divide it without a rest, 1 and the number itself included. Card 6 has 1, 2, 3 and 6 on its back.',
     'You get `n`. Add up everything that stands on the backs of all cards. For a large `n` that is a very long number, so return only its last seven digits, as a number from 0 to 9,999,999.',
-    'With 4,000 cards the sum is 13,162,383, and the answer is 3162383. Zeros in front are left out: 0000087 is 87.',
+    'With 4,000 cards the sum is 13,162,383, and the answer is 3162383. Zeros in front are left out: 0000056 is 56.',
   ],
   call: {
     name: 'lastSevenDigits',
@@ -50,8 +50,8 @@ export default {
     gives: 'int',
   },
   examples: [
-    { in: { n: 10 }, out: 87, why: 'The cards 1 to 10 have the sums 1, 3, 4, 7, 6, 12, 8, 15, 13 and 18. Together that is 87.' },
-    { in: { n: 14 }, out: 165, why: 'To the 87 come 12 for card 11, 28 for card 12, 14 for card 13 and 24 for card 14.' },
+    { in: { n: 8 }, out: 56, why: 'The cards 1 to 8 have the sums 1, 3, 4, 7, 6, 12, 8 and 15. Together that is 56.' },
+    { in: { n: 14 }, out: 165, why: 'To the 56 come 13, 18, 12, 28, 14 and 24 for the cards 9 to 14. These are 109 more.' },
     { in: { n: 1 }, out: 1, why: 'There is one card, and only the 1 stands on its back.' },
   ],
   limits: [
@@ -66,17 +66,17 @@ export default {
   asks: {
     views: { wall: { type: 'grid', label: 'all cards, and under each its divisors' } },
     *steps() {
-      yield { say: 'Ten cards hang on the wall.', vars: { n: 10 }, wall: wall(10, {}, () => false) }
-      yield { say: 'On the back of card 6 stand 1, 2, 3 and 6. Their sum is 12.', vars: { n: 10, card: 6 }, wall: wall(10, { now: (d, i) => i === 6 }, (d, i) => i === 6) }
-      yield { say: 'On card 7 there are only 1 and 7. 7 is a prime.', vars: { n: 10, card: 7 }, wall: wall(10, { now: (d, i) => i === 7, kept: (d, i) => i === 6 }, (d, i) => i === 6 || i === 7) }
-      yield { say: 'The same number can stand on several cards, like the 3 on the cards 3, 6 and 9. It counts each time.', vars: { n: 10 }, wall: wall(10, { pair: (d) => d === 3 }) }
-      yield { say: 'All 27 numbers together are 87. Seven digits are more than enough for it, so return 87.', vars: { answer: 87 }, wall: wall(10, { good: () => true }) }
+      yield { say: 'Eight cards hang on the wall.', vars: { n: 8 }, wall: wall(8, {}, () => false) }
+      yield { say: 'On the back of card 6 stand 1, 2, 3 and 6. Their sum is 12.', vars: { n: 8, card: 6 }, wall: wall(8, { now: (d, i) => i === 6 }, (d, i) => i === 6) }
+      yield { say: 'On card 7 there are only 1 and 7. 7 is a prime.', vars: { n: 8, card: 7 }, wall: wall(8, { now: (d, i) => i === 7, kept: (d, i) => i === 6 }, (d, i) => i === 6 || i === 7) }
+      yield { say: 'The same number can stand on several cards, like the 2 on the cards 2, 4, 6 and 8. It counts each time.', vars: { n: 8 }, wall: wall(8, { pair: (d) => d === 2 }) }
+      yield { say: 'All 20 numbers together are 56. Seven digits are more than enough for it, so return 56.', vars: { answer: 56 }, wall: wall(8, { good: () => true }) }
     },
   },
   hidden: [
-    { name: 'Two cards', in: { n: 2 }, breaks: 'Going only up to the root of n. The root of 2 is rounded down to 1, and the 2 on the second card is lost.', catches: ['Stops at the root of n'] },
+    { name: 'Three cards', in: { n: 3 }, breaks: 'Going only up to the root of n. The root of 3 is rounded down to 1, and the 2 and the 3 on their own cards are lost.', catches: ['Stops at the root of n'] },
     { name: 'A square number of cards', in: { n: 9 }, breaks: 'Counting the 3 with the small divisors and again with the large ones. At 9 the two halves meet in the same number.', catches: ['Counts the middle stretch twice', 'Stops at the root of n'] },
-    { name: 'One less than a square', in: { n: 35 }, breaks: 'Adding how many divisors there are, not the divisors. The 35 cards carry 119 numbers, and their sum is 989.', catches: ['Counts the divisors, does not add them'] },
+    { name: 'One less than a square', in: { n: 35 }, breaks: 'Adding how many divisors there are, not the divisors. The 35 cards carry 131 numbers, and their sum is 1,007.', catches: ['Counts the divisors, does not add them'] },
     { name: 'The middle is used once', in: { n: 29 }, breaks: 'Going through small divisors and small counts up to 5 each. 29 / 5 is 5 as well, so the 5 belongs to both lists.', catches: ['Counts the middle stretch twice'] },
     { name: 'The middle is a gap', in: { n: 30 }, breaks: 'Leaving the divisor at the root out to be safe. 30 / 5 is 6, so here 5 is in one list only.', catches: ['Leaves the middle stretch out'] },
     { name: 'More than seven digits', in: { n: 6000 }, breaks: 'Returning the whole sum. It is 29,615,145, and only the last seven digits are asked for.', catches: ['Stops at the root of n'] },
@@ -396,7 +396,7 @@ function lastSevenDigits(n) {
   ],
   questions: [
     { q: 'What is the sum of the divisors of one number called?', a: 'It is written σ(n), the Greek letter sigma. σ(6) is 1 + 2 + 3 + 6 = 12. This question adds σ(1) up to σ(n).' },
-    { q: 'How large is the sum roughly?', a: 'Close to 0.8225 · n², and this number is π² / 12. For 10 cards that gives 82 instead of 87, and for a million cards the first six digits are right.' },
+    { q: 'How large is the sum roughly?', a: 'Close to 0.8225 · n², and this number is π² / 12. For 14 cards that gives 161 instead of 165, and for a million cards the first five digits are right.' },
     { q: 'Can it be done in even fewer steps?', a: 'Yes. The points below the curve x · y = n can be counted along its slope instead of step by step, which needs about the cube root of n. The code is much longer, and for a trillion the stretches are quick enough.' },
     { q: 'Where else does this way of adding help?', a: 'Wherever n / d, rounded down, stands in a sum. To count the divisors of all numbers, leave out the factor d. For the remainders of n by all d, use that the remainder is n minus d times this quotient.' },
   ],
