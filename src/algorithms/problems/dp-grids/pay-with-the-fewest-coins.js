@@ -66,19 +66,20 @@ export default {
       yield draw('One coin alone is not enough, so 2 is the smallest number. Return 2.', [4, 4], 'good')
     },
   },
-  cases: [
-    { name: 'Nothing to pay', in: { coins: [5, 2], amount: 0 } },
-    { name: 'Exactly one coin', in: { coins: [2, 7, 9], amount: 7 } },
-    { name: 'Every coin is too large', in: { coins: [5, 9], amount: 4 } },
-    { name: 'Only one value', in: { coins: [3], amount: 9 } },
-    { name: 'One value, and it does not fit', in: { coins: [3], amount: 8 } },
-    { name: 'Large and middle coins together', in: { coins: [1, 7, 10], amount: 24 } },
-    { name: 'Three middle ones beat the largest', in: { coins: [2, 5, 6], amount: 15 } },
-    { name: 'All three values are needed', in: { coins: [4, 6, 9], amount: 19 } },
-    { name: 'The largest is useless', in: { coins: [2, 6, 9], amount: 10 } },
-    { name: 'A coin as large as the amount', in: { coins: [10000, 3], amount: 10000 } },
+  hidden: [
+    { name: 'Nothing to pay', in: { coins: [5, 2], amount: 0 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Exactly one coin', in: { coins: [2, 7, 9], amount: 7 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Every coin is too large', in: { coins: [5, 9], amount: 4 }, breaks: 'Code that returns the marker for “no way” instead of -1.', catches: ['Returns the marker for “no way” instead of -1'] },
+    { name: 'Only one value', in: { coins: [3], amount: 9 }, breaks: 'Code that uses each coin only once.', catches: ['Uses each coin only once'] },
+    { name: 'One value, and it does not fit', in: { coins: [3], amount: 8 }, breaks: 'Code that returns the marker for “no way” instead of -1.', catches: ['Returns the marker for “no way” instead of -1'] },
+    { name: 'Large and middle coins together', in: { coins: [1, 7, 10], amount: 24 }, breaks: 'Code that leaves out the largest coins one by one and then takes the largest.', catches: ['Always takes the largest coin that still fits', 'Uses each coin only once', 'Leaves out the largest coins one by one and then takes the largest'] },
+    { name: 'Three middle ones beat the largest', in: { coins: [2, 5, 6], amount: 15 }, breaks: 'Code that always takes the largest coin that still fits.', catches: ['Always takes the largest coin that still fits', 'Uses each coin only once'] },
+    { name: 'All three values are needed', in: { coins: [4, 6, 9], amount: 19 }, breaks: 'Code that leaves out the largest coins one by one and then takes the largest, or that always takes the largest coin that still fits.', catches: ['Always takes the largest coin that still fits', 'Leaves out the largest coins one by one and then takes the largest'] },
+    { name: 'The largest is useless', in: { coins: [2, 6, 9], amount: 10 }, breaks: 'Code that uses each coin only once, or that always takes the largest coin that still fits.', catches: ['Always takes the largest coin that still fits', 'Uses each coin only once'] },
+    { name: 'A coin as large as the amount', in: { coins: [900, 4], amount: 900 }, breaks: 'A loop that ends just before the amount and never tries the coin that pays it alone.' },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Ways that are right but too slow. “Try every coin as the next one” runs out of time here.', catches: ['try-every-coin', 'Always takes the largest coin that still fits', 'Uses each coin only once', 'Leaves out the largest coins one by one and then takes the largest'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every coin as the next one” runs out of time here.', catches: ['try-every-coin', 'Uses each coin only once'] },
   ],
-  large: [500, 10000],
   random: (r, n) => (n
     ? { coins: r.shuffle(upTo(Math.floor(n / 3) + 12)).slice(0, 12).map((x) => x + 2), amount: n }
     : { coins: r.shuffle(upTo(r.pick([4, 7, 9]))).slice(0, r.int(1, 4)).map((x) => x + 1), amount: r.int(0, 9) }),
