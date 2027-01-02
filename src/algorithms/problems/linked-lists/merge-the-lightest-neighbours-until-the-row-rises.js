@@ -114,8 +114,8 @@ export default {
     { name: 'All lines alike', in: { lines: [3, 3, 3, 3] }, breaks: 'Joining equal neighbours. A line has to be smaller than the one before it, equal is not smaller.', catches: ['Takes equal neighbours for a fall'] },
     { name: 'Equal after one join', in: { lines: [5, 2, 3, 9] }, breaks: 'Going on although nothing falls. 2 and 3 become 5, and 5, 5, 9 is in order.', catches: ['Takes equal neighbours for a fall', 'Counts only the fall inside the pair'] },
     { name: 'The smallest pair does not fall', in: { lines: [3, 4, 9, 8] }, breaks: 'Joining the two that are out of order, here 9 and 8. The pair with the smallest sum is 3 and 4, and it comes first.', catches: ['Joins the smallest pair that falls'] },
-    { name: 'Two pairs with one sum', in: { lines: [8, -2, 8, 9] }, breaks: 'Taking the lower one of two pairs with the same sum. Joined with the 8 above, the -2 leaves 6, 8, 9 and all is done.', catches: ['Takes the last of several smallest pairs'] },
-    { name: 'The same sum on both sides', in: { lines: [-1, -3, -1, 6] }, breaks: 'A heap that compares only the sums. The -3 could go with either -1, and only the upper one leaves a book in order.', catches: ['Takes the last of several smallest pairs'] },
+    { name: 'Three pairs with one sum', in: { lines: [2, 1, 3, 2, 1, 2, 2, 2] }, breaks: 'Taking a lower one of several pairs with the same sum. Three pairs have the sum 3, and the one at the very top goes first.', catches: ['Takes the last of several smallest pairs', 'Compares only the sums in the heap'] },
+    { name: 'Equal sums after a join', in: { lines: [4, 2, 3, 3, 3, 3, 3, 3] }, breaks: 'A heap that compares only the sums and gives equal ones in any order. After the first join four pairs have the sum 6.', catches: ['Takes the last of several smallest pairs', 'Compares only the sums in the heap'] },
     { name: 'Both lines still there, one has grown', in: { lines: [7, 4, 2, 5] }, breaks: 'An old sum in the heap. 7 and 4 had the sum 11, but the 4 is a 6 by then, and the pair below really has 11.', catches: ['Uses old sums as long as the line is there'] },
     { name: 'A new fall above the join', in: { lines: [2, 6, 8, -5] }, breaks: 'Counting only the fall between the two joined lines. 8 and -5 become 3, and now the 6 above is larger.', catches: ['Counts only the fall inside the pair'] },
     { name: 'Zeros in between', in: { lines: [7, 0, 0, -3, 0, 2] }, breaks: 'Believing that a join always makes a line larger. With zeros and negative numbers the sum can stay the same or sink.', catches: ['Counts only the fall inside the pair'] },
@@ -748,6 +748,7 @@ function joinsUntilRising(lines) {
 }
 ` },
     { name: 'Takes the last of several smallest pairs', js: but(['x[1] < y[1]', 'x[1] > y[1]']) },
+    { name: 'Compares only the sums in the heap', js: but([' || (x[0] === y[0] && x[1] < y[1])', '']) },
     { name: 'Takes equal neighbours for a fall', js: but(['value[a] > value[b]', 'value[a] >= value[b]']) },
     { name: 'Uses old sums as long as the line is there', js: but(['if (pair[a] !== total) continue;', 'if (gone[a] || after[a] >= n) continue;'], ['value[a] = total;', 'value[a] += value[b];']) },
     { name: 'Counts only the fall inside the pair', js: but(['falls -= fall(p, a) + fall(a, b) + fall(b, q);', 'falls -= fall(a, b);'], ['falls += fall(p, a) + fall(a, q);', '']) },
