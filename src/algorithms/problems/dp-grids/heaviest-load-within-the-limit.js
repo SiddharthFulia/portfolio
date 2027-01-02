@@ -65,18 +65,19 @@ export default {
       yield draw('Three times the 3 would be 9, but this truck is there only once. So return 8.', { good: [1, 2] })
     },
   },
-  cases: [
-    { name: 'Nothing may drive on', in: { trucks: [4, 2], limit: 0 } },
-    { name: 'One truck that just fits', in: { trucks: [6], limit: 6 } },
-    { name: 'One truck, one tonne too heavy', in: { trucks: [7], limit: 6 } },
-    { name: 'All of them fit', in: { trucks: [1, 2, 3], limit: 9 } },
-    { name: 'Two equal trucks', in: { trucks: [4, 6, 4], limit: 9 } },
-    { name: 'The light ones are in the way', in: { trucks: [2, 3, 8], limit: 8 } },
-    { name: 'One that would have to drive twice', in: { trucks: [2, 9], limit: 5 } },
-    { name: 'One tonne over', in: { trucks: [5, 5], limit: 9 } },
-    { name: 'The heaviest is not part of it', in: { trucks: [8, 6, 3, 2], limit: 9 } },
+  hidden: [
+    { name: 'Nothing may drive on', in: { trucks: [4, 2], limit: 0 }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'One truck that just fits', in: { trucks: [6], limit: 6 }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One truck, one tonne too heavy', in: { trucks: [7], limit: 6 }, breaks: 'Code that takes the load closest to the limit, even if it is above.', catches: ['Takes the load closest to the limit, even if it is above'] },
+    { name: 'All of them fit', in: { trucks: [1, 2, 3], limit: 9 }, breaks: 'Code that adds to the set while going through it, so a truck drives twice.', catches: ['Adds to the set while going through it, so a truck drives twice'] },
+    { name: 'Two equal trucks', in: { trucks: [4, 6, 4], limit: 9 }, breaks: 'Code that lets the heaviest truck on first, then whatever still fits.', catches: ['Lets the heaviest truck on first, then whatever still fits', 'Takes the load closest to the limit, even if it is above'] },
+    { name: 'The light ones are in the way', in: { trucks: [2, 3, 8], limit: 8 }, breaks: 'Code that lets the lightest trucks on first, as many as possible.', catches: ['Lets the lightest trucks on first, as many as possible'] },
+    { name: 'One that would have to drive twice', in: { trucks: [2, 9], limit: 5 }, breaks: 'Code that adds to the set while going through it, so a truck drives twice.', catches: ['Adds to the set while going through it, so a truck drives twice'] },
+    { name: 'One tonne over', in: { trucks: [5, 5], limit: 9 }, breaks: 'Code that takes the load closest to the limit, even if it is above.', catches: ['Takes the load closest to the limit, even if it is above'] },
+    { name: 'The heaviest is not part of it', in: { trucks: [8, 6, 3, 2], limit: 9 }, breaks: 'Code that lets the heaviest truck on first, then whatever still fits.', catches: ['Lets the heaviest truck on first, then whatever still fits', 'Lets the lightest trucks on first, as many as possible'] },
+    { name: 'Random, size 100', size: 100, make: 'random', breaks: 'Ways that are right but too slow. “Decide for each truck: stay or drive on” runs out of time here.', catches: ['stay-or-drive-on', 'Lets the lightest trucks on first, as many as possible'] },
+    { name: 'Hardest, size 100', size: 100, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Decide for each truck: stay or drive on” runs out of time here.', catches: ['stay-or-drive-on', 'Lets the lightest trucks on first, as many as possible'] },
   ],
-  large: [20, 100],
   random: (r, n) => {
     if (!n) return { trucks: upTo(r.int(1, 4)).map(() => r.int(1, 10)), limit: r.int(1, 9) }
     const step = r.pick([1, 3, 7])

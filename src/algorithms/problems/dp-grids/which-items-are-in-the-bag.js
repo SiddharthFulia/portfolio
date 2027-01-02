@@ -73,20 +73,21 @@ export default {
       yield draw('So return the positions 1 and 2.', [1, 2], { good: [[4, 5]] }, { kept: [[1, 0], [1, 1]], good: [[2, 0], [2, 1]] })
     },
   },
-  cases: [
-    { name: 'No kilo allowed', in: plan([[1, 5], [2, 8]], 4, 0) },
-    { name: 'Everything fits', in: plan([[1, 3], [2, 6], [3, 4]], 7, 6) },
-    { name: 'One thing that just fits', in: plan([[4, 9]], 6, 4) },
-    { name: 'Heavier than the table is wide', in: plan([[9, 90], [2, 3]], 5, 5) },
-    { name: 'Only the first thing', in: plan([[5, 20], [3, 7], [2, 6]], 7, 5) },
-    { name: 'Only the last thing', in: plan([[3, 2], [2, 4], [4, 5]], 7, 4) },
-    { name: 'The right worth, but too heavy', in: plan([[5, 9], [2, 5], [1, 4]], 6, 3) },
-    { name: 'Two equal things, room for one', in: plan([[2, 5], [2, 5]], 4, 3) },
-    { name: 'A small case from a large table', in: plan([[6, 30], [1, 2], [2, 3], [3, 8]], 7, 3) },
-    { name: 'A kilo stays free', in: plan([[3, 10], [3, 8], [5, 12]], 7, 7) },
-    { name: 'A hundred things, all in the bag', in: { gear: Array(100).fill([1, 1000]), table: tableOf(Array(100).fill([1, 1000]), 100), limit: 100 } },
+  hidden: [
+    { name: 'No kilo allowed', in: plan([[1, 5], [2, 8]], 4, 0), breaks: 'Code that begins in the last column, whatever the limit is.', catches: ['Begins in the last column, whatever the limit is'] },
+    { name: 'Everything fits', in: plan([[1, 3], [2, 6], [3, 4]], 7, 6), breaks: 'Code that takes the number of the row for the position of the thing.', catches: ['Takes the number of the row for the position of the thing'] },
+    { name: 'One thing that just fits', in: plan([[4, 9]], 6, 4), breaks: 'Code that takes the number of the row for the position of the thing.', catches: ['Takes the number of the row for the position of the thing'] },
+    { name: 'Heavier than the table is wide', in: plan([[9, 90], [2, 3]], 5, 5), breaks: 'Code that takes the number of the row for the position of the thing.', catches: ['Takes the number of the row for the position of the thing'] },
+    { name: 'Only the first thing', in: plan([[5, 20], [3, 7], [2, 6]], 7, 5), breaks: 'Code that begins in the last column, whatever the limit is.', catches: ['Begins in the last column, whatever the limit is', 'Takes the number of the row for the position of the thing'] },
+    { name: 'Only the last thing', in: plan([[3, 2], [2, 4], [4, 5]], 7, 4), breaks: 'Code that stays in the same column after a thing was found.', catches: ['Begins in the last column, whatever the limit is', 'Stays in the same column after a thing was found', 'Takes the number of the row for the position of the thing', 'Goes through the list and packs whatever still fits'] },
+    { name: 'The right worth, but too heavy', in: plan([[5, 9], [2, 5], [1, 4]], 6, 3), breaks: 'Code that begins in the last column, whatever the limit is.', catches: ['Begins in the last column, whatever the limit is', 'Takes the number of the row for the position of the thing'] },
+    { name: 'Two equal things, room for one', in: plan([[2, 5], [2, 5]], 4, 3), breaks: 'Code that begins in the last column, whatever the limit is.', catches: ['Begins in the last column, whatever the limit is'] },
+    { name: 'A small case from a large table', in: plan([[6, 30], [1, 2], [2, 3], [3, 8]], 7, 3), breaks: 'Code that goes through the list and packs whatever still fits.', catches: ['Begins in the last column, whatever the limit is', 'Stays in the same column after a thing was found', 'Takes the number of the row for the position of the thing', 'Goes through the list and packs whatever still fits'] },
+    { name: 'A kilo stays free', in: plan([[3, 10], [3, 8], [5, 12]], 7, 7), breaks: 'Code that takes the number of the row for the position of the thing.', catches: ['Takes the number of the row for the position of the thing'] },
+    { name: 'A hundred things, all in the bag', in: { gear: Array(100).fill([1, 1000]), table: tableOf(Array(100).fill([1, 1000]), 100), limit: 100 }, breaks: 'Code that stops one row too early and leaves out the first thing. Here every single one is in the bag.', catches: ['Takes the number of the row for the position of the thing'] },
+    { name: 'Random, size 100', size: 100, make: 'random', breaks: 'Ways that are right but too slow. “Try selections until the worth is right” runs out of time here.', catches: ['search-for-the-worth', 'Begins in the last column, whatever the limit is', 'Stays in the same column after a thing was found', 'Takes the number of the row for the position of the thing', 'Goes through the list and packs whatever still fits'] },
+    { name: 'Hardest, size 100', size: 100, make: 'worst', breaks: 'Code that stays in the same column after a thing was found, or that goes through the list and packs whatever still fits.', catches: ['Stays in the same column after a thing was found', 'Takes the number of the row for the position of the thing', 'Goes through the list and packs whatever still fits'] },
   ],
-  large: [12, 100],
   random: (r, n) => {
     const gear = r.list(n ?? r.int(1, 4), () => (n ? [r.int(1, 40), r.int(1, 1000)] : [r.int(1, 5), r.int(1, 9)])), widest = n ? n * 10 : r.int(4, 7)
     return plan(gear, widest, r.int(n ? Math.ceil(widest * 0.8) : 1, widest))
