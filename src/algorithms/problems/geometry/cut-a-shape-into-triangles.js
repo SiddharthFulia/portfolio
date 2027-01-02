@@ -133,8 +133,9 @@ export default {
     { name: 'A dent exactly on the cut', in: { corners: [[1, 0], [2, 1], [4, 1], [7, 2], [3, 2], [2, 3], [8, 3], [9, 6], [12, 1]] }, breaks: 'Asking only for corners strictly inside. Here some dents lie on the line between the neighbours of another corner.', catches: ['Forgets corners exactly on the cut'] },
     { name: 'A winding path', in: { corners: [[0, 0], [12, 0], [12, 10], [3, 10], [3, 5], [7, 5], [7, 7], [5, 7], [5, 8], [10, 8], [10, 2], [0, 2]] }, breaks: 'Taking each corner that is not a dent. Most triangles here would cover the gap between two turns of the path.', catches: ['Takes each corner that is not a dent'] },
     { name: 'A saw', in: { corners: [[0, 0], [16, 0], [16, 5], [13, 2], [12, 6], [9, 2], [8, 5], [5, 1], [4, 6], [1, 2], [0, 5]] }, breaks: 'Many ears next to many dents. After the first round the neighbours have changed, and some ears are none any more.', catches: ['Cuts all ears of a round at once'] },
-    { name: 'A ragged edge', in: { corners: [[2, 0], [1, 0], [2, 7], [4, 4], [5, 6], [6, 5], [6, 6], [9, 7], [8, 3], [6, 2]] }, breaks: 'The same with the clock, and with tips that stand close to each other.', catches: ['Cuts all ears of a round at once', 'Takes each corner that is not a dent'] },
-    { name: 'All traps in one shape', in: { corners: [[4, 3], [5, 3], [9, 3], [2, 0], [1, 1], [2, 7], [5, 6], [8, 5]] }, breaks: 'Each of the usual shortcuts. Flat corners, dents and ears are side by side here, so it hardly matters where you begin.', catches: ['Cuts a fan from the first corner', 'Takes each corner that is not a dent', 'Expects the corners against the clock', 'Looks at real dents only', 'Forgets corners exactly on the cut', 'Cuts all ears of a round at once'] },
+    { name: 'A ragged edge', in: { corners: [[6, 2], [2, 0], [1, 0], [2, 7], [4, 4], [5, 6], [6, 5], [6, 6], [9, 7], [8, 3]] }, breaks: 'The same with the clock, and with tips that stand close to each other.', catches: ['Cuts all ears of a round at once', 'Takes each corner that is not a dent'] },
+    { name: 'One corner inside each of four sides', in: { corners: [[7, 2], [10, 0], [5, 0], [0, 0], [0, 5], [0, 10], [2, 7], [4, 4]] }, breaks: 'Cutting off a flat corner. Its triangle has no area, and nothing else lies on its line here to forbid it.', catches: ['Takes flat corners for ears'] },
+    { name: 'All traps in one shape', in: { corners: [[5, 3], [9, 3], [2, 0], [1, 1], [2, 7], [5, 6], [8, 5], [4, 3]] }, breaks: 'Each of the usual shortcuts. Flat corners, dents and ears are side by side here, so it hardly matters where you begin.', catches: ['Cuts a fan from the first corner', 'Takes each corner that is not a dent', 'Expects the corners against the clock', 'Looks at real dents only', 'Forgets corners exactly on the cut', 'Cuts all ears of a round at once', 'Takes flat corners for ears'] },
     { name: 'Forty corners', size: 40, make: (r, n) => ({ corners: turned(r, star(r, n)) }), breaks: 'Long tips and deep dents in any order.', catches: ['Cuts a fan from the first corner'] },
     { name: 'Largest size, two bows', size: 2000, make: (r, n) => ({ corners: bow(n) }), breaks: 'Searching for an ear from the start after each cut. Here only the two tips have one, a thousand corners away.', catches: ['ear-after-ear: cpp, js, python'], near: ['ear-after-ear: java'] },
     { name: 'Largest size, a star', size: 2000, make: (r, n) => ({ corners: turned(r, star(r, n)) }), breaks: 'Hundreds of dents, and triangles that are long and very thin.', catches: ['Cuts a fan from the first corner'] },
@@ -900,6 +901,29 @@ function cutCloth(corners) {
   return out;
 }
 ` },
+    { name: 'Takes flat corners for ears', js: `
+function cutCloth(corners) {
+  const n = corners.length, turn = (a, b, c) => { const p = corners[a], q = corners[b], r = corners[c]; return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); };
+  let before = corners.map((_, i) => (i + n - 1) % n), after = corners.map((_, i) => (i + 1) % n), area = 0, left = n;
+  for (let i = 1; i < n; i++) area += turn(0, i - 1, i);
+  if (area < 0) [before, after] = [after, before];
+  const dents = new Set(corners.map((_, i) => i).filter((i) => turn(before[i], i, after[i]) <= 0)), gone = Array(n).fill(false), out = [];
+  const isEar = (v) => {
+    const a = before[v], c = after[v];
+    if (gone[v] || turn(a, v, c) < 0) return false;
+    for (const p of dents) if (p !== a && p !== v && p !== c && turn(c, a, p) >= 0 && turn(a, v, p) >= 0 && turn(v, c, p) >= 0) return false;
+    return true;
+  };
+  let v = 0, misses = 0;
+  while (left > 2 && misses <= n) {
+    if (!isEar(v)) { v = after[v]; misses++; continue; }
+    const a = before[v], c = after[v]; out.push([a, v, c]); gone[v] = true; left--; after[a] = c; before[c] = a; for (const p of [v, a, c]) if (p === v || turn(before[p], p, after[p]) > 0) dents.delete(p);
+    v = c;
+    misses = 0;
+  }
+  return out;
+}
+` },
     { name: 'Forgets corners exactly on the cut', js: `
 function cutCloth(corners) {
   const n = corners.length, turn = (a, b, c) => { const p = corners[a], q = corners[b], r = corners[c]; return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); };
@@ -949,6 +973,7 @@ function cutCloth(corners) {
     { title: 'No dent is not enough', text: 'A corner can point outwards and still be no ear, because another part of the shape reaches into its triangle. So look at the other corners before you cut.', wrong: 'Takes each corner that is not a dent', shows: { corners: [[0, 0], [9, 0], [8, 7], [4, 2], [2, 8]] } },
     { title: 'Corners on the cut are in the way', text: 'If a corner lies exactly on the line of the cut, the cut runs into it. The rest would touch itself there, or lose its area. So “inside” has to mean inside or on the border.', wrong: 'Forgets corners exactly on the cut', shows: { corners: [[9, 1], [9, 7], [6, 4], [4, 8], [3, 1]] } },
     { title: 'Corners on a straight side count as dents', text: 'If you only look at dents to save time, take the flat corners with them. They can lie on the line of a cut just like a dent.', wrong: 'Looks at real dents only', shows: { corners: [[4, 7], [9, 1], [6, 1], [1, 1]] } },
+    { title: 'A flat corner is no ear', text: 'For a corner in the middle of a straight side the turn is 0. If you only refuse turns below 0, you cut off a “triangle” on a single line. It has no area, and then the other triangles do not fit any more. So the turn has to be above 0.', wrong: 'Takes flat corners for ears', shows: { corners: [[5, 1], [1, 1], [4, 7], [9, 1]] } },
     { title: 'Two ears next to each other', text: 'If you cut off one ear, its neighbour gets another triangle. It may not be an ear any more. So ask for both neighbours again after every cut.', wrong: 'Cuts all ears of a round at once', shows: { corners: [[4, 0], [3, 4], [0, 4], [1, 1], [1, 0]] } },
   ],
   questions: [
