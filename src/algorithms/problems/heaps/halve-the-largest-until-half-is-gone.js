@@ -14,11 +14,11 @@ function sink(heap, i = 0) {
 const short = (x) => +x.toFixed(x < 10 ? 3 : x < 100 ? 2 : 1)
 const flow = (sum, all) => ({ from: 0, to: all, points: [...new Set([all / 2, sum])], at: { half: all / 2, now: sum }, tone: { good: [all / 2], now: [sum] } })
 // The wrong answers are the best way with one place changed
-const turning = ({ sum = 'sum', goal = 'sum / 2', until = 'flowing > goal', saved = 'heap[0] / 2', rest = 'heap[0] / 2', drop = false }) => `
+const turning = ({ sum = 'sum', goal = 'sum / 2', until = 'flowing > goal', saved = 'heap[0] / 2', rest = 'heap[0] / 2', drop = false, start = '[...litres]' }) => `
 function turnsToHalf(litres) {
-  const heap = [...litres].sort((a, b) => b - a);
+  const heap = ${start}.sort((a, b) => b - a);
   let sum = 0;
-  for (const amount of litres) sum = ${sum} + amount;
+  for (const amount of heap) sum = ${sum} + amount;
   let flowing = ${sum}, turns = 0;
   const goal = ${goal};
   while (${until} && heap.length > 0) {
@@ -99,10 +99,13 @@ export default {
     { name: 'One huge fountain', in: { litres: [10000000, 1, 1, 1, 1] }, breaks: 'Believing that one turn of the huge one is half of everything. Two litres are missing, and the 5,000,000 still saves the most.', catches: ['Turns each valve only once', 'Counts a turn as closing the valve'] },
     { name: 'Halves of halves', in: { litres: [6, 1, 1, 1, 1] }, breaks: 'Taking 1 for the half of 3. The 6 becomes 3 and then 1.5, so 5.5 litres flow after two turns, and 5 are allowed.', catches: ['Rounds the halves down', 'Turns each valve only once'] },
     { name: 'Half a litre too much', in: { litres: [11, 9, 7, 5, 3, 1] }, breaks: 'Losing the digits behind the point. With exact halves the sum reaches the goal only with the last turn.', catches: ['Rounds the halves down'] },
+    { name: 'Less than a hundredth too much', in: { litres: [65, ...Array(64).fill(1)] }, breaks: 'Keeping only two digits behind the point. After seven turns 64.5078125 litres flow, and only 64.5 are allowed.', catches: ['Counts in whole hundredths'] },
+    { name: 'A thousandth too much', in: { litres: [513, ...Array(512).fill(1)] }, breaks: 'Comparing with a small tolerance. After ten turns the sum is above the goal by less than a thousandth, so one more turn is needed.', catches: ['Counts in whole hundredths'] },
     { name: 'Largest size, all the same', size: 200000, make: (r, n) => ({ litres: Array(n).fill(9999999) }), want: ({ litres }) => litres.length, breaks: 'Looking through all fountains for each of the 200,000 turns. Adding up in 32 bits fails here as well.', catches: ['search-the-largest', 'Adds up in 32 bits', 'Goes on until less than half is left'] },
     { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Sorting once and turning each valve once in this order. Large fountains need a second turn before small ones get their first.', catches: ['search-the-largest', 'Turns each valve only once', 'Counts a turn as closing the valve'] },
     { name: 'Largest size, a few huge ones', size: 200000, make: (r, n) => ({ litres: range(0, n).map((i) => (i % Math.max(1, n >> 5) ? 1 : 10000000)) }), breaks: 'Turning the tiny fountains before the halves of the huge ones come first again.', catches: ['Turns each valve only once'] },
     { name: 'Largest size, from small to large', size: 200000, make: (r, n) => ({ litres: range(0, n).map((i) => 1 + Math.floor((i * 9999999) / (n - 1))) }), breaks: 'Searching from the front each time. The largest stands at the very end, and its half goes far back into the crowd.', catches: ['search-the-largest', 'Turns each valve only once'] },
+    { name: 'Largest size, next to nothing too much', size: 200000, make: (r, n) => { const ones = 2 ** Math.floor(Math.log2(n - 1)); return { litres: [ones + 1, ...Array(ones).fill(1)] } }, breaks: 'Rounding anything at all. After 18 turns the sum is above the goal by four millionths of a litre.', catches: ['Counts in whole hundredths'] },
   ],
   random: (r, n = r.int(1, 7)) => ({ litres: r.ints(n, 1, n > 7 ? 10000000 : r.pick([6, 20, 99])) }),
   worst: (n) => ({ litres: range(0, n).map((i) => 1000000 + ((i * 7919) % 99991)) }),
@@ -449,11 +452,13 @@ int turnsToHalf(vector<int> litres) {
     { name: 'Rounds the goal down', js: turning({ goal: 'Math.floor(sum / 2)' }) },
     { name: 'Counts a turn as closing the valve', js: turning({ saved: 'heap[0]', drop: true }) },
     { name: 'Adds up in 32 bits', js: turning({ sum: '(sum | 0)' }) },
+    { name: 'Counts in whole hundredths', js: turning({ start: 'litres.map((amount) => amount * 100)', saved: 'heap[0] - Math.floor(heap[0] / 2)', rest: 'Math.floor(heap[0] / 2)' }) },
   ],
   mistakes: [
     { title: 'Forgetting the half', text: 'Whoever takes the largest off the heap has to put its half back. A half of 20 is still larger than a fountain with 19.', wrong: 'Turns each valve only once', shows: { litres: [64, 1, 1, 1] } },
     { title: 'Dividing whole numbers', text: 'In Java and C++ 19 / 2 is 9. Then the sum sinks faster than the water does, and a turn is missing in the end. Keep the halves as `double`.', wrong: 'Rounds the halves down', shows: { litres: [11, 9, 7, 5, 3, 1] } },
     { title: 'Waiting for less than half', text: 'The town is content with exactly half. So the loop runs while the sum is **larger** than the goal.', wrong: 'Goes on until less than half is left', shows: { litres: [4, 4, 4, 4] } },
+    { title: 'Rounding, or comparing with a tolerance', text: 'With 513 litres in one fountain and 1 litre in each of 512 others, ten turns leave less than a thousandth too much. That is still too much. Keep every digit and compare exactly, a `double` can do it here.' },
     { title: 'Adding up again after each turn', text: 'A new sum over all fountains costs as much as searching the largest. One turn changes the sum by exactly the half that was saved, so a single subtraction does it.' },
   ],
   questions: [
