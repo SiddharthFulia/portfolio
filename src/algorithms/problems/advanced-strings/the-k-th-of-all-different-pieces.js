@@ -120,7 +120,7 @@ export default {
   },
   examples: [
     { in: { line: 'oppop', pages: [2, 6, 10, 12] }, out: [[0, 2], [1, 1], [1, 3], [-1, -1]], why: 'The book has 11 pages: o, op, opp, oppo, oppop, p, po, pop, pp, ppo, ppop. Page 2 is “op”. It stands at 3 as well, but first at 0.' },
-    { in: { line: 'eee', pages: [3, 4, 1] }, out: [[0, 3], [-1, -1], [0, 1]], why: 'There are only three different pieces: e, ee and eee.' },
+    { in: { line: 'eeee', pages: [4, 6, 2] }, out: [[0, 4], [-1, -1], [0, 2]], why: 'There are only four different pieces: e, ee, eee and eeee.' },
     { in: { line: 'dab', pages: [4, 6] }, out: [[0, 1], [0, 3]], why: 'The pages are a, ab, b, d, da, dab. All letters are different, so every piece has one place.' },
   ],
   limits: [
