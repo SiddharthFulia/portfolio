@@ -27,7 +27,7 @@ const spelled = ([a, b]) => `${a}-${b}`
 
 // The quick way once more, with one slip in it: what people hand in who know the method and miss a detail
 const slip = ({ circle = 'other === 0', top = '' }) => `
-function longestFestival(n, duels) {
+function longestSeries(n, duels) {
   const parent = Array.from({ length: n }, (_, i) => i), side = new Array(n).fill(0);
   const size = new Array(n).fill(1), log = [];
   const fits = (evening) => {
@@ -89,7 +89,7 @@ export default {
     'You choose the evenings, and then who is good and who is evil. Return the largest number of evenings the series can have.',
   ],
   call: {
-    name: 'longestFestival',
+    name: 'longestSeries',
     takes: {
       n: { type: 'int', label: 'Puppets', min: 2, max: 50000, most: 8 },
       duels: { type: 'int[][]', label: 'Duels, evening by evening', min: 0, max: 49999, least: 1, upTo: 50000, most: 9 },
@@ -183,7 +183,7 @@ export default {
       },
       code: {
         python: `
-def longest_festival(n, duels):
+def longest_series(n, duels):
     best = 0
     for first in range(len(duels)):
         if first + best >= len(duels):
@@ -211,7 +211,7 @@ def longest_festival(n, duels):
     return best                                                   #@ end
 `,
         js: `
-function longestFestival(n, duels) {
+function longestSeries(n, duels) {
   let best = 0;
   for (let first = 0; first + best < duels.length; first++) {
     const parent = Array.from({ length: n }, (_, i) => i);        //@ anew
@@ -239,7 +239,7 @@ function longestFestival(n, duels) {
 import java.util.Arrays;
 
 class Solution {
-  static int longestFestival(int n, int[][] duels) {
+  static int longestSeries(int n, int[][] duels) {
     int best = 0;
     int[] parent = new int[n], side = new int[n], size = new int[n];
     for (int first = 0; first + best < duels.length; first++) {
@@ -272,7 +272,7 @@ class Solution {
 #include <vector>
 using namespace std;
 
-int longestFestival(int n, const vector<vector<int>>& duels) {
+int longestSeries(int n, const vector<vector<int>>& duels) {
   const int m = duels.size();
   int best = 0;
   vector<int> parent(n), side(n), size(n);
@@ -352,7 +352,7 @@ int longestFestival(int n, const vector<vector<int>>& duels) {
       },
       code: {
         python: `
-def longest_festival(n, duels):
+def longest_series(n, duels):
     parent, side, size, log = list(range(n)), [0] * n, [1] * n, []    #@ begin
     best = 0                                                          #@ begin
 
@@ -404,7 +404,7 @@ def longest_festival(n, duels):
     return best                                                       #@ end
 `,
         js: `
-function longestFestival(n, duels) {
+function longestSeries(n, duels) {
   const parent = Array.from({ length: n }, (_, i) => i);              //@ begin
   const side = new Array(n).fill(0), size = new Array(n).fill(1);     //@ begin
   const log = [];                                                     //@ begin
@@ -456,7 +456,7 @@ class Solution {
   static int[] parent, side, size, log;
   static int joins, best;
 
-  static int longestFestival(int n, int[][] programme) {
+  static int longestSeries(int n, int[][] programme) {
     duels = programme;
     parent = new int[n];                                              //@ begin
     for (int i = 0; i < n; i++) parent[i] = i;                        //@ begin
@@ -557,7 +557,7 @@ struct Theatre {
   }
 };
 
-int longestFestival(int n, const vector<vector<int>>& duels) {
+int longestSeries(int n, const vector<vector<int>>& duels) {
   const int m = duels.size();
   Theatre t{duels, vector<int>(n), vector<int>(n), vector<int>(n, 1), {}};  //@ begin
   iota(t.parent.begin(), t.parent.end(), 0);                          //@ begin
@@ -574,7 +574,7 @@ int longestFestival(int n, const vector<vector<int>>& duels) {
     {
       name: 'Goes on from the clash',
       js: `
-function longestFestival(n, duels) {
+function longestSeries(n, duels) {
   let parent, side, first = 0, best = 0;
   const anew = () => { parent = Array.from({ length: n }, (_, i) => i); side = new Array(n).fill(0); };
   const top = (x) => { let s = 0; for (; parent[x] !== x; x = parent[x]) s ^= side[x]; return [x, s]; };
@@ -597,7 +597,7 @@ function longestFestival(n, duels) {
     {
       name: 'Never turns a group over',
       js: `
-function longestFestival(n, duels) {
+function longestSeries(n, duels) {
   let best = 0;
   for (let first = 0; first + best < duels.length; first++) {
     const side = new Map();
@@ -617,7 +617,7 @@ function longestFestival(n, duels) {
     {
       name: 'Knows only rings of three',
       js: `
-function longestFestival(n, duels) {
+function longestSeries(n, duels) {
   let best = 0;
   for (let first = 0; first + best < duels.length; first++) {
     const fought = Array.from({ length: n }, () => new Set());
@@ -637,7 +637,7 @@ function longestFestival(n, duels) {
     {
       name: 'Takes back the latest join',
       js: `
-function longestFestival(n, duels) {
+function longestSeries(n, duels) {
   const parent = Array.from({ length: n }, (_, i) => i), side = new Array(n).fill(0), log = [];
   const top = (x) => { let s = 0; for (; parent[x] !== x; x = parent[x]) s ^= side[x]; return [x, s]; };
   let first = 0, best = 0;
