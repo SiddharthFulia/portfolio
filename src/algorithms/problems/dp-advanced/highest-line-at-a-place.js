@@ -78,19 +78,20 @@ export default {
       yield draw('Over place 3 it is C with 5, and over place 7 it is B with 7. Another place, another beam.', [a, b, c], {}, [[c, 3, 'good'], [b, 7, 'good']], { answer: 7 })
     },
   },
-  cases: [
-    { name: 'No beam yet', in: { last: 3, calls: [['highest', 1], ['highest', 3]] } },
-    { name: 'One place only', in: { last: 1, calls: [['beam', 2, 0], ['highest', 1], ['beam', 1, 3], ['highest', 1], ['beam', 3, 0], ['highest', 1]] } },
-    { name: 'All meet over one place', in: { last: 7, calls: [['beam', 0, 1], ['beam', 4, 0], ['beam', 8, -1], ...range(1, 5).map((p) => ['highest', p])] } },
-    { name: 'The steep one wins at the very end', in: { last: 8, calls: [['beam', 8, 0], ['beam', 1, 1], ['highest', 6], ['highest', 7], ['highest', 8]] } },
-    { name: 'Only at the first place', in: { last: 8, calls: [['beam', 3, 0], ['beam', 5, -1], ['beam', 2, 1], ['highest', 1], ['highest', 2], ['highest', 8]] } },
-    { name: 'Beams that end at the floor', in: { last: 5, calls: [['beam', 0, -1], ['beam', 3, -3], ['highest', 1], ['beam', 2, -1], ['highest', 1], ['highest', 2], ['highest', 5]] } },
-    { name: 'Side by side', in: { last: 6, calls: [['beam', 1, 1], ['beam', 3, 1], ['beam', 2, 1], ['beam', 3, 1], ['highest', 1], ['highest', 3], ['highest', 6]] } },
-    { name: 'Six beams, asked everywhere', in: { last: 8, calls: [['beam', 9, -2], ['beam', 1, 1], ['beam', 5, 0], ['beam', 0, 2], ['beam', 7, -1], ['beam', 3, 1], ...range(1, 8).map((p) => ['highest', p])] } },
-    { name: 'The largest numbers', in: { last: 100000, calls: [['beam', 1000000, -1000], ['beam', 0, 1000], ['highest', 1], ['highest', 500], ['highest', 501], ['highest', 100000], ['beam', 1000000, 1000], ['highest', 100000]] } },
-    { name: 'No beam is switched on', in: { last: 1, calls: [['highest', 1]] } },
+  hidden: [
+    { name: 'No beam yet', in: { last: 3, calls: [['highest', 1], ['highest', 3]] }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'One place only', in: { last: 1, calls: [['beam', 2, 0], ['highest', 1], ['beam', 1, 3], ['highest', 1], ['beam', 3, 0], ['highest', 1]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'All meet over one place', in: { last: 7, calls: [['beam', 0, 1], ['beam', 4, 0], ['beam', 8, -1], ...range(1, 5).map((p) => ['highest', p])] }, breaks: 'Code that forgets a beam that is equally high over the middle.', catches: ['Keeps one beam only, the one that is higher over the middle', 'Sends the lower beam into the wrong half', 'Reads only the note of the place itself', 'Forgets a beam that is equally high over the middle'] },
+    { name: 'The steep one wins at the very end', in: { last: 8, calls: [['beam', 8, 0], ['beam', 1, 1], ['highest', 6], ['highest', 7], ['highest', 8]] }, breaks: 'Code that keeps one beam only, the one that is higher over the middle.', catches: ['Keeps one beam only, the one that is higher over the middle', 'Sends the lower beam into the wrong half', 'Reads only the note of the place itself'] },
+    { name: 'Only at the first place', in: { last: 8, calls: [['beam', 3, 0], ['beam', 5, -1], ['beam', 2, 1], ['highest', 1], ['highest', 2], ['highest', 8]] }, breaks: 'Code that sends the lower beam into the wrong half.', catches: ['Keeps one beam only, the one that is higher over the middle', 'Sends the lower beam into the wrong half', 'Reads only the note of the place itself'] },
+    { name: 'Beams that end at the floor', in: { last: 5, calls: [['beam', 0, -1], ['beam', 3, -3], ['highest', 1], ['beam', 2, -1], ['highest', 1], ['highest', 2], ['highest', 5]] }, breaks: 'Code that reads only the note of the place itself.', catches: ['Reads only the note of the place itself'] },
+    { name: 'Side by side', in: { last: 6, calls: [['beam', 1, 1], ['beam', 3, 1], ['beam', 2, 1], ['beam', 3, 1], ['highest', 1], ['highest', 3], ['highest', 6]] }, breaks: 'Code that reads only the note of the place itself.', catches: ['Reads only the note of the place itself'] },
+    { name: 'Six beams, asked everywhere', in: { last: 8, calls: [['beam', 9, -2], ['beam', 1, 1], ['beam', 5, 0], ['beam', 0, 2], ['beam', 7, -1], ['beam', 3, 1], ...range(1, 8).map((p) => ['highest', p])] }, breaks: 'Code that keeps one beam only, the one that is higher over the middle.', catches: ['Keeps one beam only, the one that is higher over the middle', 'Sends the lower beam into the wrong half', 'Reads only the note of the place itself'] },
+    { name: 'The largest numbers', in: { last: 100000, calls: [['beam', 1000000, -1000], ['beam', 0, 1000], ['highest', 1], ['highest', 500], ['highest', 501], ['highest', 100000], ['beam', 1000000, 1000], ['highest', 100000]] }, breaks: 'Code that sends the lower beam into the wrong half.', catches: ['Keeps one beam only, the one that is higher over the middle', 'Sends the lower beam into the wrong half', 'Reads only the note of the place itself'] },
+    { name: 'No beam is switched on', in: { last: 1, calls: [['highest', 1]] }, breaks: 'Code that begins with the height of a beam that is not there.' },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Ways that are right but too slow. “Keep the highest number of each place” runs out of time here in Python.', catches: ['highest-so-far-at-each-place: python', 'Keeps one beam only, the one that is higher over the middle', 'Sends the lower beam into the wrong half', 'Reads only the note of the place itself'], near: ['look-at-every-beam: python', 'highest-so-far-at-each-place: js, cpp'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Keep the highest number of each place” runs out of time here in Python.', catches: ['highest-so-far-at-each-place: python', 'Keeps one beam only, the one that is higher over the middle', 'Sends the lower beam into the wrong half', 'Reads only the note of the place itself', 'Forgets a beam that is equally high over the middle'], near: ['look-at-every-beam: python', 'highest-so-far-at-each-place: js, cpp'] },
   ],
-  large: [1000, 20000],
   random(r, n) {
     if (n) {
       const last = 5 * n
