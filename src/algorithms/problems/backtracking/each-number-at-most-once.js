@@ -64,20 +64,21 @@ export default {
       yield draw('There are no other ways. Return both, in any order.', {}, 2, all)
     },
   },
-  cases: [
-    { name: 'One voucher, exactly the price', in: { vouchers: [9], price: 9 } },
-    { name: 'One voucher, too small', in: { vouchers: [9], price: 10 } },
-    { name: 'Every voucher is too large', in: { vouchers: [20, 15, 30], price: 12 } },
-    { name: 'All together are needed', in: { vouchers: [6, 1, 2], price: 9 } },
-    { name: 'All together are not enough', in: { vouchers: [5, 5, 4], price: 15 } },
-    { name: 'Four alike, three needed', in: { vouchers: [7, 7, 7, 7], price: 21 } },
-    { name: 'Two pairs', in: { vouchers: [1, 2, 1, 2], price: 3 } },
-    { name: 'Values with one and two digits', in: { vouchers: [12, 3, 9, 10, 2], price: 12 } },
-    { name: 'Large values, high price', in: { vouchers: [50, 50, 50, 50, 50, 50, 50, 50, 50, 49], price: 400 } },
-    { name: 'The smallest price', in: { vouchers: [1, 1, 2], price: 1 } },
+  hidden: [
+    { name: 'One voucher, exactly the price', in: { vouchers: [9], price: 9 }, breaks: 'Code that stops although the rest is just enough.', catches: ['Stops although the rest is just enough'] },
+    { name: 'One voucher, too small', in: { vouchers: [9], price: 10 }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Every voucher is too large', in: { vouchers: [20, 15, 30], price: 12 }, breaks: 'Code that takes a voucher before it looks whether it still fits.' },
+    { name: 'All together are needed', in: { vouchers: [6, 1, 2], price: 9 }, breaks: 'Code that hands the same voucher over several times.', catches: ['Hands the same voucher over several times', 'Stops although the rest is just enough'] },
+    { name: 'All together are not enough', in: { vouchers: [5, 5, 4], price: 15 }, breaks: 'Code that hands the same voucher over several times.', catches: ['Hands the same voucher over several times'] },
+    { name: 'Four alike, three needed', in: { vouchers: [7, 7, 7, 7], price: 21 }, breaks: 'Code that never puts two equal vouchers together.', catches: ['Lists a way again for each equal voucher', 'Never puts two equal vouchers together'] },
+    { name: 'Two pairs', in: { vouchers: [1, 2, 1, 2], price: 3 }, breaks: 'Code that lists a way again for each equal voucher.', catches: ['Lists a way again for each equal voucher', 'Hands the same voucher over several times'] },
+    { name: 'Values with one and two digits', in: { vouchers: [12, 3, 9, 10, 2], price: 12 }, breaks: 'Code that stops although the rest is just enough, or that hands the same voucher over several times.', catches: ['Hands the same voucher over several times', 'Stops although the rest is just enough'] },
+    { name: 'Large values, high price', in: { vouchers: [50, 50, 50, 50, 50, 50, 50, 50, 50, 49], price: 400 }, breaks: 'Code that never puts two equal vouchers together, or that lists a way again for each equal voucher.', catches: ['Lists a way again for each equal voucher', 'Never puts two equal vouchers together'] },
+    { name: 'The smallest price', in: { vouchers: [1, 1, 2], price: 1 }, breaks: 'Code that lists the same way twice, once for each of the two equal vouchers.', catches: ['Lists a way again for each equal voucher'] },
+    { name: 'Random, size 16', size: 16, make: 'random', breaks: 'Code that never puts two equal vouchers together, or that lists a way again for each equal voucher.', catches: ['Lists a way again for each equal voucher', 'Hands the same voucher over several times', 'Never puts two equal vouchers together', 'Stops although the rest is just enough'] },
+    { name: 'Hardest, size 16', size: 16, make: 'worst', breaks: 'Code that stops although the rest is just enough.', catches: ['Stops although the rest is just enough'] },
   ],
   same: 'any order inside too',
-  large: [12, 16],
   random: (r, n = r.int(1, 6)) => {
     const vouchers = r.ints(n, 1, n > 8 ? 30 : r.pick([4, 9])), sum = vouchers.reduce((a, b) => a + b)
     return { vouchers, price: r.chance(0.2) ? sum : r.int(1, Math.max(1, sum - 1)) }

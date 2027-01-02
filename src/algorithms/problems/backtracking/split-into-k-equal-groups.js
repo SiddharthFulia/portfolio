@@ -68,22 +68,23 @@ export default {
       yield draw('No other way of loading works either, so the answer is false. You do not have to say why.', [[], [], []])
     },
   },
-  cases: [
-    { name: 'One cart takes everything', in: { crates: [4, 9, 2], carts: 1 } },
-    { name: 'One crate for each cart', in: { crates: [5, 5, 5, 5], carts: 4 } },
-    { name: 'More carts than crates', in: { crates: [2, 2], carts: 4 } },
-    { name: 'One crate is too heavy', in: { crates: [10, 1, 1], carts: 3 } },
-    { name: 'The first cart with room is wrong', in: { crates: [2, 6, 3, 4, 3, 4], carts: 2 } },
-    { name: 'The heaviest pair does not go together', in: { crates: [8, 2, 6, 3, 2, 3], carts: 2 } },
-    { name: 'All even but the share', in: { crates: [4, 2, 6, 2], carts: 2 } },
-    { name: 'One group fits, the rest does not', in: { crates: [6, 6, 5, 1], carts: 3 } },
-    { name: 'The largest weights', in: { crates: [100, 60, 40, 100, 30, 70], carts: 4 } },
-    { name: 'Eight carts', in: { crates: [8, 1, 7, 8, 2, 6, 8, 8, 8, 8], carts: 8 } },
-    { name: 'A single crate on a single cart', in: { crates: [100], carts: 1 } },
-    { name: 'Two heavy ones against three', in: { crates: [6, 6, 5, 4, 3], carts: 2 } },
-    { name: 'The seven goes with the five', in: { crates: [6, 7, 9, 4, 5, 7], carts: 2 } },
+  hidden: [
+    { name: 'One cart gets its share, no other', in: { crates: [8, 3, 8, 8, 9], carts: 4 }, breaks: 'Code that is content when one cart gets its share. 9 kilograms are right for one, but 3 and 8 make 11.', catches: ['Is content when one cart gets its share'] },
+    { name: 'One cart takes everything', in: { crates: [4, 9, 2], carts: 1 }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'One crate for each cart', in: { crates: [5, 5, 5, 5], carts: 4 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'More carts than crates', in: { crates: [2, 2], carts: 4 }, breaks: 'Code that only looks whether the sum can be divided. It can, but each crate is heavier than the share of a cart.' },
+    { name: 'One crate is too heavy', in: { crates: [10, 1, 1], carts: 3 }, breaks: 'Code that only looks whether the sum can be divided: 12 makes 4 for each cart, but one crate alone weighs 10.' },
+    { name: 'The first cart with room is wrong', in: { crates: [2, 6, 3, 4, 3, 4], carts: 2 }, breaks: 'Code that uses the first cart with room and never steps back.', catches: ['Uses the first cart with room and never steps back'] },
+    { name: 'The heaviest pair does not go together', in: { crates: [8, 2, 6, 3, 2, 3], carts: 2 }, breaks: 'Code that always puts the next crate on the lightest cart.', catches: ['Always puts the next crate on the lightest cart', 'Uses the first cart with room and never steps back'] },
+    { name: 'All even but the share', in: { crates: [4, 2, 6, 2], carts: 2 }, breaks: 'Code that only checks that the sum can be divided.', catches: ['Only checks that the sum can be divided'] },
+    { name: 'The largest weights', in: { crates: [100, 60, 40, 100, 30, 70], carts: 4 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Eight carts', in: { crates: [8, 1, 7, 8, 2, 6, 8, 8, 8, 8], carts: 8 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A single crate on a single cart', in: { crates: [100], carts: 1 }, breaks: 'Code that looks for a second cart before it is finished.' },
+    { name: 'Two heavy ones against three', in: { crates: [6, 6, 5, 4, 3], carts: 2 }, breaks: 'Code that always puts the next crate on the lightest cart.', catches: ['Always puts the next crate on the lightest cart'] },
+    { name: 'The seven goes with the five', in: { crates: [6, 7, 9, 4, 5, 7], carts: 2 }, breaks: 'Code that uses the first cart with room and never steps back.', catches: ['Uses the first cart with room and never steps back'] },
+    { name: 'Random, size 16', size: 16, make: 'random', breaks: 'Code that does much more than it has to. This is the largest size there is.', near: ['every-placement: python'] },
+    { name: 'Hardest, size 16', size: 16, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Put every crate on every cart” runs out of time here.', catches: ['every-placement', 'Only checks that the sum can be divided', 'Is content when one cart gets its share'] },
   ],
-  large: [10, 16],
   random: (r, n = r.int(1, 7)) => {
     const carts = Math.min(n, n > 8 ? r.int(3, 6) : r.int(1, 4))
     if (r.chance(0.5)) {

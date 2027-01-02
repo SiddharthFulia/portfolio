@@ -65,16 +65,16 @@ export default {
       yield draw('Seven sets use up 5 bricks. Return all of them.', [1, 1, 1, 1, 1], 'good', 7, all)
     },
   },
-  cases: [
-    { name: 'Two bricks', in: { bricks: 2 } },
-    { name: 'Four bricks', in: { bricks: 4 } },
-    { name: 'Six bricks', in: { bricks: 6 } },
-    { name: 'Seven bricks', in: { bricks: 7 } },
-    { name: 'Nine bricks', in: { bricks: 9 } },
-    { name: 'Twelve bricks', in: { bricks: 12 } },
+  hidden: [
+    { name: 'Two bricks', in: { bricks: 2 }, breaks: 'Code that never builds two towers of the same height.', catches: ['Never builds two towers of the same height', 'Forgets the single tower'] },
+    { name: 'Four bricks', in: { bricks: 4 }, breaks: 'Code that lists every order of the same towers.', catches: ['Lists every order of the same towers', 'Never builds two towers of the same height', 'Forgets the single tower', 'Rebuilds with towers of 1 only'] },
+    { name: 'Six bricks', in: { bricks: 6 }, breaks: 'Code that rebuilds with towers of 1 only.', catches: ['Lists every order of the same towers', 'Never builds two towers of the same height', 'Forgets the single tower', 'Rebuilds with towers of 1 only'] },
+    { name: 'Seven bricks', in: { bricks: 7 }, breaks: 'Code that forgets the single tower.', catches: ['Lists every order of the same towers', 'Never builds two towers of the same height', 'Forgets the single tower', 'Rebuilds with towers of 1 only'] },
+    { name: 'Nine bricks', in: { bricks: 9 }, breaks: 'Code that lists every order of the same towers, or that rebuilds with towers of 1 only.', catches: ['Lists every order of the same towers', 'Never builds two towers of the same height', 'Forgets the single tower', 'Rebuilds with towers of 1 only'] },
+    { name: 'Twelve bricks', in: { bricks: 12 }, breaks: 'Code that never builds two towers of the same height, or that forgets the single tower.', catches: ['Lists every order of the same towers', 'Never builds two towers of the same height', 'Forgets the single tower', 'Rebuilds with towers of 1 only'] },
+    { name: 'Random, size 30', size: 30, make: 'random', breaks: 'Ways that are right but too slow. “Cut a row of bricks in every way” runs out of time here.', catches: ['every-row', 'Never builds two towers of the same height', 'Forgets the single tower', 'Rebuilds with towers of 1 only'] },
   ],
   same: 'any order inside too',
-  large: [15, 30],
   random: (r, n = r.int(1, 6)) => ({ bricks: n }),
 
   approaches: [
