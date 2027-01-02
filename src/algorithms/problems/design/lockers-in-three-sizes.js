@@ -1,7 +1,6 @@
-const MOST = 100000
+const MOST = 150000
 const SIZES = ['S', 'M', 'L']
 const WORD = { S: 'small', M: 'middle', L: 'large' }
-const many = (k, call) => Array.from({ length: k }, () => call)
 
 export default {
   rank: 31001,
@@ -36,8 +35,8 @@ export default {
     { in: { small: 0, middle: 1, large: 2, calls: [['fetch', 'M'], ['bring', 'M'], ['bring', 'M'], ['bring', 'S']] }, out: [false, true, false, false], why: 'The fetch at the beginning changes nothing, so there is still one middle locker and not two. This station has no small lockers at all.' },
   ],
   limits: [
-    { is: 'Up to 200,000 calls', so: 'Looking through 100,000 lockers for each of them makes 20 billion looks.' },
-    { is: '0 to 100,000 lockers of each size', so: 'A size may be missing completely. Then every piece of that size is turned away.' },
+    { is: 'Up to 200,000 calls', so: 'Looking through 150,000 lockers for each of them makes 30 billion looks.' },
+    { is: '0 to 150,000 lockers of each size', so: 'A size may be missing completely. Then every piece of that size is turned away.' },
   ],
   hints: [
     'Nobody asks which locker a piece lies in. What is the least you have to know to say yes or no?',
@@ -66,22 +65,22 @@ export default {
     { name: 'Turned away three times', in: { small: 0, middle: 0, large: 2, calls: [['bring', 'L'], ['bring', 'L'], ['bring', 'L'], ['bring', 'L'], ['bring', 'L'], ['fetch', 'L'], ['bring', 'L'], ['bring', 'L']] }, breaks: 'The same slip, three pieces deep. One locker was emptied, so exactly one more piece goes in.', catches: ['Counts pieces that were turned away'] },
     { name: 'Fetched once too often', in: { small: 2, middle: 0, large: 0, calls: [['bring', 'S'], ['fetch', 'S'], ['fetch', 'S'], ['bring', 'S'], ['bring', 'S'], ['bring', 'S']] }, breaks: 'Adding a free locker for somebody at the wrong station. Two small lockers would become three.', catches: ['Opens a locker although none is in use'] },
     { name: 'Fetch a size that is not there', in: { small: 1, middle: 1, large: 1, calls: [['bring', 'S'], ['fetch', 'M'], ['bring', 'M'], ['bring', 'M'], ['fetch', 'S']] }, breaks: 'Looking only whether anything at all is in use. A small piece lies there, but the person wants a middle one.', catches: ['Opens a locker although none is in use', 'Counts all free lockers together'] },
-    { name: 'Largest size, all lockers full', size: 200000, make: 'worst', breaks: 'Searching for a free locker one by one. 100,000 times all 100,000 small lockers are looked at, and none is free.', catches: ['mark-each-locker'] },
-    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'A number that is wrong by one somewhere. After many thousand pieces in all sizes it gives a wrong answer.', catches: ['mark-each-locker', 'Takes a larger locker when its own size is full', 'Counts pieces that were turned away', 'Counts all free lockers together'] },
+    { name: 'Largest size, nothing to fetch', size: 200000, make: 'worst', breaks: 'Searching for a full locker one by one. 190,000 times all 150,000 middle lockers are looked at, and none is in use.', catches: ['mark-each-locker'] },
+    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'A number that is wrong by one somewhere. Here the sizes are full and empty again many times.', catches: ['Takes a larger locker when its own size is full', 'Counts pieces that were turned away', 'Counts all free lockers together'] },
   ],
   random(r, n = r.int(3, 11)) {
-    const room = n > 11 ? () => Math.min(MOST, Math.max(1, Math.floor(n / 5)) + r.int(0, 9)) : () => r.int(0, 2)
-    const call = (i) => (n > 11 && i < (n * 3) / 4 ? ['bring', r.pick(SIZES)] : [r.chance(0.6) ? 'bring' : 'fetch', r.pick(SIZES)])
+    const room = n > 11 ? () => r.int(30, 70) : () => r.int(0, 2)
+    const call = () => [r.chance(n > 11 ? 0.5 : 0.6) ? 'bring' : 'fetch', r.pick(SIZES)]
     return { small: room(), middle: room(), large: room(), calls: r.list(n, call) }
   },
-  worst: (n) => ({ small: Math.min(MOST, n >> 1), middle: Math.min(MOST, n >> 1), large: Math.min(MOST, n >> 1), calls: many(n, ['bring', 'S']) }),
+  worst: (n) => ({ small: Math.min(MOST, n), middle: Math.min(MOST, n), large: Math.min(MOST, n), calls: Array.from({ length: n }, (_, i) => (i % 20 ? ['fetch', 'M'] : ['bring', 'S'])) }),
 
   approaches: [
     {
       id: 'mark-each-locker',
       name: 'Mark every single locker',
       time: 'O(n · m)', space: 'O(m)',
-      cost: 'For n calls and m lockers of each size. A piece that is turned away was compared with every locker of its size: 200,000 calls and 100,000 lockers make 20 billion looks.',
+      cost: 'For n calls and m lockers of each size. A piece that is turned away was compared with every locker of its size: 200,000 calls and 150,000 lockers make 30 billion looks.',
       idea: [
         'Build the station as it stands there: for each size a row of lockers, and each one is full or empty.',
         'For a piece that comes, go along the row of its size and take the first empty locker. For one that is fetched, go along the same row and empty the first full one. If you reach the end of the row, the answer is `false`.',
@@ -237,7 +236,7 @@ class Lockers {
       id: 'count-the-free-ones',
       name: 'Count the free ones of each size',
       time: 'O(n)', space: 'O(1)',
-      cost: 'For n calls in total. Each call compares two numbers and changes one, whether the station has ten lockers or 300,000.',
+      cost: 'For n calls in total. Each call compares two numbers and changes one, whether the station has ten lockers or 450,000.',
       idea: [
         'Ask what the answers need. “Is a small one free?” needs the number of free small lockers, and nothing about where they are. So three numbers take the place of three rows.',
         'A piece goes in: one less is free. A piece is fetched: one more. A call that is refused changes nothing at all.',
