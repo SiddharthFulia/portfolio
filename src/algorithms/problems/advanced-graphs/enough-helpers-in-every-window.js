@@ -54,7 +54,7 @@ export default {
   limits: [
     { is: '1 to 1,000 days', so: 'All choices together are 2 to the power of 1,000. Some hundred passes over all days are no problem.' },
     { is: '`k` from 1 to 100, and never more than the days', so: 'A table with every pattern of the last `k` days would be endless.' },
-    { is: '`most` from 1 to 50, `least` from 0 to `most`', so: 'Work for each single watering of a stretch is fine: 50 rounds over the whole river.' },
+    { is: '`most` from 1 to 50 and never more than `k`, `least` from 0 to `most`', so: 'Work for each single watering of a stretch is fine: 50 rounds over all days.' },
     { is: 'Prices from 1 to 1,000,000', so: 'The total is a billion at most, so it fits into 32 bits.' },
   ],
   hints: [
