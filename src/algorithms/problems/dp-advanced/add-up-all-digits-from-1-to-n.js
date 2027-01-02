@@ -38,7 +38,7 @@ export default {
     gives: 'int[]',
   },
   examples: [
-    { in: { books: [12, 5, 23] }, out: [51, 15, 114], why: 'The book with 5 pages needs 1 + 2 + 3 + 4 + 5 = 15 strokes. With 12 pages it is 45 for the pages 1 to 9, then 1, 2 and 3 for the pages 10, 11 and 12.' },
+    { in: { books: [14, 6, 23] }, out: [60, 21, 114], why: 'The book with 6 pages needs 1 + 2 + 3 + 4 + 5 + 6 = 21 strokes. With 14 pages it is 45 for the pages 1 to 9, then 1 + 2 + 3 + 4 + 5 = 15 for the pages 10 to 14.' },
     { in: { books: [20, 8] }, out: [102, 36], why: 'Page 20 has only 2 strokes, for the 0 needs none.' },
   ],
   limits: [
@@ -56,8 +56,8 @@ export default {
       const show = (say, x, done = 0) => ({ say, page: { cells: [...String(x)] }, strokes: { cells: [...String(x)].map((d) => 'I'.repeat(Number(d))) }, books: { cells: books.map((n, i) => (i < done ? strokes(n) : '')), tone: { good: range(0, done) } } })
       yield show('A page number is written in strokes. The 2 gets two and the 3 gets three, so page 23 has 5.', 23)
       yield show('A 0 gets no stroke. Page 10 has only one.', 10)
-      yield show(`Book 1 has ${books[1]} pages: 1 + 2 + 3 + 4 + 5 = ${strokes(books[1])} strokes.`, 5)
-      yield show(`Book 0 has ${books[0]} pages. 45 strokes up to page 9, then 1, 2 and 3: ${strokes(books[0])}.`, 12)
+      yield show(`Book 1 has ${books[1]} pages: 1 + 2 + 3 + 4 + 5 + 6 = ${strokes(books[1])} strokes.`, 6)
+      yield show(`Book 0 has ${books[0]} pages. 45 strokes up to page 9, then 15 for the pages 10 to 14: ${strokes(books[0])}.`, 14)
       yield show(`For the last book it is ${strokes(books[2])}. Return ${spoken(books.map(strokes))}, in the order of the books.`, 23, 3)
     },
   },
