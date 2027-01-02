@@ -5,7 +5,7 @@ const join = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and $
 const some = (n, one) => (n === 1 ? `1 ${one}` : `${n} ${one}s`)
 const stairs = (h) => (h * (h + 1)) / 2
 const paint = (rows, cols, whole) => range(0, rows).map((r) => range(0, cols).map((c) => (whole(r, c) ? '1' : '0')).join(''))
-const shapeOf = (n) => [Math.max(1, Math.min(600, n >> 2)), n]
+const shapeOf = (n) => [Math.max(1, Math.min(300, n >> 2)), n]
 // The largest photo without a broken dot: every crop is a choice of two edges, twice
 const allOfThem = ({ photo }) => {
   const r = photo.length, c = photo[0].length, sizes = (n) => (BigInt(n) * BigInt(n + 1) * BigInt(n + 2)) / 6n
@@ -58,12 +58,12 @@ export default {
   ],
   call: {
     name: 'allCrops',
-    takes: { photo: { type: 'string[]', label: 'Rows of the photo', least: 1, upTo: 600, most: 5 } },
+    takes: { photo: { type: 'string[]', label: 'Rows of the photo', least: 1, upTo: 300, most: 5 } },
     gives: 'long[]',
     valid({ photo }) {
       const cols = photo[0].length
       if (!cols || photo.some((row) => row.length !== cols)) return 'Photo: all rows need the same number of dots, at least one.'
-      if (cols > 2500) return 'Photo: at most 2,500 dots in a row.'
+      if (cols > 5000) return 'Photo: at most 5,000 dots in a row.'
       if (photo.some((row) => /[^01]/.test(row))) return 'Photo: use 1 for a good dot and 0 for a broken one.'
     },
   },
@@ -73,9 +73,9 @@ export default {
     { in: { photo: ['10110'] }, out: [4, 5], why: 'Three single dots and the pair in the middle. The broken dot keeps the first one apart from it.' },
   ],
   limits: [
-    { is: '1 to 600 rows', so: 'A file can begin and end in any row. That alone makes 180,300 choices.' },
-    { is: '1 to 2,500 dots in a row', met: ({ photo }) => photo[0].length === 2500, so: 'With both sides there are up to 1.5 million dots and more than 560 billion files. They have to be counted without being touched one by one.' },
-    { is: 'The number of files has up to 12 digits', met: ({ photo }) => photo.length === 600 && photo[0].length === 2500 && !photo.some((row) => row.includes('0')), so: 'It needs 64 bits. All dots together can have 17 digits, which a JavaScript number no longer holds exactly.' },
+    { is: '1 to 300 rows', so: 'A file can begin and end in any row. That alone makes 45,150 choices.' },
+    { is: '1 to 5,000 dots in a row', met: ({ photo }) => photo[0].length === 5000, so: 'With both sides there are up to 1.5 million dots and more than 560 billion files. They have to be counted without being touched one by one.' },
+    { is: 'The number of files has up to 12 digits', met: ({ photo }) => photo.length === 300 && photo[0].length === 5000 && !photo.some((row) => row.includes('0')), so: 'It needs 64 bits. All dots together can have 17 digits, which a JavaScript number no longer holds exactly.' },
   ],
   hints: [
     'Every rectangle has exactly one lower right corner. How many files end at a given dot, if you know how many good dots stand on top of each other in each column?',
@@ -102,11 +102,11 @@ export default {
     { name: 'One step up', in: { photo: ['0011', '1111'] }, breaks: 'Carrying the dots over as they are. The flat files of row 1 get wider on the way to the last column, and each gains a dot for every column.', catches: ['Forgets that the carried files get wider'] },
     { name: 'A tower in the middle', in: { photo: ['01010', '01110', '11111'] }, breaks: 'Taking the stairs of the neighbour when it is higher. In row 2 the heights are 1, 3, 2, 3, 1, so they rise and fall twice.', catches: ['Starts anew when the heights fall', 'Forgets that the carried files get wider'] },
     { name: 'Forty rows by chance', size: 60, make: (r, n) => ({ photo: paint(Math.max(1, Math.min(n, 40)), n, () => r.chance(0.8)) }), breaks: 'Any step that is right only for single rows or for full rectangles. One dot in five is broken, so stairs of all shapes turn up.', catches: ['Passes over a broken dot and keeps the stack', 'Adds only the highest file of each width', 'Starts anew when the heights fall', 'Forgets that the carried files get wider'] },
-    { name: 'Largest size, half is broken', size: 2500, make: 'random', breaks: 'Reaching back over a broken dot. Here every second one is broken, so about 750,000 gaps lie between the files.', catches: ['Passes over a broken dot and keeps the stack', 'Adds only the highest file of each width'] },
-    { name: 'Largest size, all good', size: 2500, make: 'worst', want: allOfThem, breaks: 'Walking left from every dot. Nothing stops the walk before the edge, so that makes 1.9 billion looks.', catches: ['walk-left'] },
-    { name: 'Largest size, five broken dots', size: 2500, make: (r, n) => { const [rows, cols] = shapeOf(n), broken = new Set(r.list(5, () => r.int(0, rows * cols - 1))); return { photo: paint(rows, cols, (i, j) => !broken.has(i * cols + j)) } }, breaks: 'Letting the sum grow to the end. It has 17 digits here, and a JavaScript number keeps only about 15 to 16 of them.', catches: ['walk-left', 'Takes the remainder only at the end'] },
-    { name: 'Largest size, one broken dot', size: 2500, make: (r, n) => { const [rows, cols] = shapeOf(n); return { photo: paint(rows, cols, (i, j) => i !== rows >> 1 || j !== cols >> 1) } }, breaks: 'Adding up first and dividing at the end. The sum passes 9,007,199,254,740,992, and from there on a JavaScript number leaves out single dots.', catches: ['walk-left', 'Takes the remainder only at the end'] },
-    { name: 'Largest size, a long slope', size: 2500, make: (r, n) => { const [rows, cols] = shapeOf(n); return { photo: paint(rows, cols, (i, j) => rows - 1 - i <= j) } }, breaks: 'Walking down the stairs for every dot. Near the lower edge they have 600 steps, each one dot high.', catches: ['walk-left', 'Takes the remainder only at the end'] },
+    { name: 'Largest size, half is broken', size: 5000, make: 'random', breaks: 'Reaching back over a broken dot. Here every second one is broken, so about 750,000 gaps lie between the files.', catches: ['Passes over a broken dot and keeps the stack', 'Adds only the highest file of each width'] },
+    { name: 'Largest size, all good', size: 5000, make: 'worst', want: allOfThem, breaks: 'Walking left from every dot. Nothing stops the walk before the edge, so that makes 3.8 billion looks.', catches: ['walk-left'] },
+    { name: 'Largest size, five broken dots', size: 5000, make: (r, n) => { const [rows, cols] = shapeOf(n), broken = new Set(r.list(5, () => r.int(0, rows * cols - 1))); return { photo: paint(rows, cols, (i, j) => !broken.has(i * cols + j)) } }, breaks: 'Letting the sum grow to the end. It has 17 digits here, and a JavaScript number keeps only about 15 to 16 of them.', catches: ['walk-left', 'Takes the remainder only at the end'] },
+    { name: 'Largest size, one broken dot', size: 5000, make: (r, n) => { const [rows, cols] = shapeOf(n); return { photo: paint(rows, cols, (i, j) => i !== rows >> 1 || j !== cols >> 1) } }, breaks: 'Adding up first and dividing at the end. The sum passes 9,007,199,254,740,992, and from there on a JavaScript number leaves out single dots.', catches: ['walk-left', 'Takes the remainder only at the end'] },
+    { name: 'Largest size, a long slope', size: 5000, make: (r, n) => { const [rows, cols] = shapeOf(n); return { photo: paint(rows, cols, (i, j) => rows - 1 - i <= j) } }, breaks: 'Walking down the stairs for every dot. Near the lower edge they have 300 steps, each one dot high.', catches: ['walk-left', 'Takes the remainder only at the end'] },
   ],
   random(r, n) {
     if (n) { const [rows, cols] = shapeOf(n); return { photo: paint(rows, cols, () => r.chance(0.5)) } }
@@ -120,7 +120,7 @@ export default {
       id: 'walk-left',
       name: 'Walk left from every dot',
       time: 'O(r · c²)', space: 'O(c)', growth: false,
-      cost: 'For each of the r · c dots up to c columns are looked at. In a photo of 600 by 2,500 good dots that makes 1.9 billion looks.',
+      cost: 'For each of the r · c dots up to c columns are looked at. In a photo of 300 by 5,000 good dots that makes 3.8 billion looks.',
       idea: [
         'Sort the files by their lower right corner. Each has exactly one, so no file is counted twice.',
         'For each column keep the height: how many good dots stand on top of each other from the current row upwards. From the corner walk to the left and remember the lowest height on the way. If it is 3, then three files of this width end here, with one, two and three rows.',
