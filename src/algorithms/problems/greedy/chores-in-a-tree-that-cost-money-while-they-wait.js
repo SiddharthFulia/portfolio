@@ -9,6 +9,22 @@ function treeOf(r, n, pick) {
   for (let k = 1; k < n; k++) after[at[k]] = at[pick(r, k)]
   return { at, after }
 }
+// One chain that gets more and more urgent. Behind its last chore wait many single dull ones and a few dull chains
+function behindOne(r, n) {
+  const half = n >> 1, chains = n - Math.floor(n / 10), long = Math.max(1, Math.floor(n / 200)), minutes = Array(n).fill(1), price = Array(n).fill(1)
+  const { at, after } = treeOf(r, n, (_, k) => (k < half || (k > chains && (k - chains) % long) ? k - 1 : half - 1))
+  at.forEach((i, k) => {
+    if (k < half) price[i] = 1 + Math.ceil((999 * k) / half)
+    else if (k >= chains) { minutes[i] = r.int(500, 1000); price[i] = 1 + Math.floor((r.int(300, 499) * ((k - chains) % long)) / long) }
+  })
+  return { minutes, price, after }
+}
+// Chains side by side below chore 0. Each gets more urgent towards its end, some faster than others
+function manyChains(r, n) {
+  const c = Math.round(Math.sqrt(n)), { at, after } = treeOf(r, n, (_, k) => Math.max(0, k - c)), price = Array(n)
+  at.forEach((i, k) => { price[i] = 1 + Math.floor(((400 + ((k * 7) % c)) * k) / n) })
+  return { minutes: r.ints(n, 1, 1000), price, after }
+}
 const TREE = { type: 'tree', label: 'chores, each below the one it waits for' }
 const PLAN = { type: 'intervals', label: 'plan in minutes' }
 const planOf = (minutes, order, tone = {}) => { let t = 0; return { bars: order.map((i) => { t += minutes[i]; return [t - minutes[i], t, nameOf(i)] }), row: order.map(() => 0), tone } }
@@ -57,7 +73,7 @@ export default {
   ],
   limits: [
     { is: '1 to 100,000 chores', so: 'Looking through all chores for the next one each time would be 5 billion steps.' },
-    { is: 'Minutes and prices from 1 to 1,000', so: 'The loss can reach 5 · 10 to the power of 15. That needs 64 bits, and a number in JavaScript still holds it exactly.' },
+    { is: 'Minutes and prices from 1 to 1,000', so: 'The loss can reach 5 · 10 to the power of 15, and products on the way half of that. Both need 64 bits, and a number in JavaScript still holds them.' },
   ],
   hints: [
     'Without the waiting, which of two chores that follow each other should come first? Work out what changes when they swap. You only need their minutes and prices.',
@@ -86,9 +102,10 @@ export default {
     { name: 'Urgent, but locked in', in: { minutes: [1, 2, 9], price: [1, 5, 1], after: [-1, 2, 0] }, breaks: 'Sorting all chores and not looking at who waits for whom. The urgent chore 1 has to wait for the 9 minutes of chore 2.', catches: ['Sorts as if nobody had to wait'] },
     { name: 'All equally urgent', in: { minutes: [2, 4, 1, 3, 5], price: [4, 8, 2, 6, 10], after: [-1, 0, 1, 0, 3] }, breaks: 'A comparison that gets stuck when prices for each minute are equal. Every order costs the same here.' },
     { name: 'A few hundred chores', size: 300, make: 'random', breaks: 'Whatever is right only for small trees. The chains and the heap have to agree here.', catches: ['every-order', 'The most urgent of those that may begin', 'Counts everything that waits behind', 'Divides without the part after the point', 'Forgets that the chore before has melted'] },
-    { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Trying the orders, or searching the most urgent chore among all of them in each step.', catches: ['every-order'] },
+    { name: 'Largest size, by chance', size: 100000, make: (r, n) => ({ minutes: r.ints(n, 1, 1000), price: r.ints(n, 1, 1000), after: treeOf(r, n, (q, k) => (q.chance(0.995) ? k - 1 : q.int(0, k - 1))).after }), breaks: 'Trying the orders, or searching the most urgent chore among all of them in each step.', catches: ['every-order', 'Compares products in 32 bits'] },
     { name: 'Largest size, one long chain', size: 100000, make(r, n) { const { after } = treeOf(r, n, (_, k) => k - 1); return { minutes: Array(n).fill(1000), price: Array(n).fill(1000), after } }, want: ({ after }) => { const n = after.length; return (1000000 * n * (n + 1)) / 2 }, breaks: 'A function that calls itself for each chore below, and sums in 32 bits. The loss is 5,000,050,000,000,000.', catches: ['every-order'] },
-    { name: 'Largest size, urgent at the far end', size: 100000, make(r, n) { const { at, after } = treeOf(r, n, (_, k) => k - 1), price = Array(n); at.forEach((i, k) => { price[i] = 1 + Math.floor((999 * k) / n) }); return { minutes: r.ints(n, 1, 1000), price, after } }, breaks: 'Handing a melted chore on from one to the next without a shortcut. In this chain almost everything melts from the far end.', catches: ['every-order'] },
+    { name: 'Largest size, many behind a chain', size: 100000, make: behindOne, breaks: 'Handing a melted chore on from one to the next without a shortcut. Half of all chores form one chain, and most of the others walk up the whole of it: 2 billion steps.', catches: ['every-order', 'Compares products in 32 bits'] },
+    { name: 'Largest size, many chains', size: 100000, make: manyChains, breaks: 'Comparing price times minutes in 32 bits. Each of the 316 chains melts into one block, and for two blocks such a product passes 10,000,000,000.', catches: ['every-order', 'Compares products in 32 bits'] },
     { name: 'Largest size, all wait for the first', size: 100000, make: (r, n) => ({ minutes: r.ints(n, 1, 1000), price: r.ints(n, 1, 1000), after: range(0, n).map((i) => (i ? 0 : -1)) }), want({ minutes, price }) { const o = range(1, minutes.length).sort((a, b) => price[b] * minutes[a] - price[a] * minutes[b]); let t = minutes[0], all = t * price[0]; for (const i of o) { t += minutes[i]; all += t * price[i] } return all }, breaks: 'Going through all chores that may begin in each step. After the first one that is every chore there is.', catches: ['every-order'] },
   ],
   random(r, n = r.int(1, 7)) {
@@ -829,12 +846,69 @@ function lowestLoss(minutes, price, after) {
 }
 `,
     },
+    {
+      name: 'Compares products in 32 bits',
+      js: `
+function lowestLoss(minutes, price, after) {
+  const n = minutes.length, time = [...minutes], worth = [...price], group = minutes.map((_, i) => i), heap = [];
+  let loss = 0;
+  for (let i = 0; i < n; i++) loss += minutes[i] * price[i];
+  for (let i = 1; i < n; i++) add(heap, [worth[i], time[i], i]);
+  while (heap.length > 0) {
+    const [, size, i] = take(heap);
+    if (group[i] !== i || time[i] !== size) continue;
+    let boss = after[i];
+    while (group[boss] !== boss) {
+      group[boss] = group[group[boss]];
+      boss = group[boss];
+    }
+    loss += worth[i] * time[boss];
+    time[boss] += time[i];
+    worth[boss] += worth[i];
+    group[i] = boss;
+    if (boss > 0) add(heap, [worth[boss], time[boss], boss]);
+  }
+  return loss;
+}
+
+function over(a, b) {
+  return Math.imul(a[0], b[1]) > Math.imul(b[0], a[1]);
+}
+
+function add(heap, entry) {
+  let i = heap.length;
+  heap.push(entry);
+  while (i > 0) {
+    const up = (i - 1) >> 1;
+    if (!over(entry, heap[up])) break;
+    heap[i] = heap[up];
+    i = up;
+  }
+  heap[i] = entry;
+}
+
+function take(heap) {
+  const top = heap[0], last = heap.pop(), n = heap.length;
+  if (n === 0) return top;
+  let i = 0;
+  while (2 * i + 1 < n) {
+    let kid = 2 * i + 1;
+    if (kid + 1 < n && over(heap[kid + 1], heap[kid])) kid++;
+    if (!over(heap[kid], last)) break;
+    heap[i] = heap[kid];
+    i = kid;
+  }
+  heap[i] = last;
+  return top;
+}
+`,
+    },
   ],
   mistakes: [
     { title: 'Seeing only what may begin now', text: 'A dull chore can be the door to an urgent one. Whoever compares only the chores that may begin leaves it for the end, and the urgent one behind it waits all that time.', wrong: 'The most urgent of those that may begin', shows: { minutes: [1, 2, 3, 2], price: [1, 4, 2, 2], after: [-1, 2, 0, 0] } },
     { title: 'Judging by everything behind', text: 'The average over all that waits for a chore says too little. After the urgent ones something else may come in between, so the dull rest does not belong to the block.', wrong: 'Counts everything that waits behind', shows: { minutes: [1, 3, 1, 2], price: [5, 1, 4, 3], after: [-1, 2, 0, 0] } },
     { title: 'Melting into a chore that is gone', text: 'The chore before may have melted long ago. Then its block counts, with all its minutes. Union-find leads from a chore to its block in a few steps.', wrong: 'Forgets that the chore before has melted', shows: { minutes: [1, 4, 3], price: [3, 2, 1], after: [-1, 0, 1] } },
-    { title: 'Dividing whole numbers', text: 'In Java and C++ 1 / 4 and 2 / 3 are both 0. Divide as `double`, or compare the two products, price of one times minutes of the other.', wrong: 'Divides without the part after the point', shows: { minutes: [1, 4, 3], price: [2, 1, 2], after: [-1, 0, 0] } },
+    { title: 'Dividing whole numbers', text: 'In Java and C++ 1 / 4 and 2 / 3 are both 0. Divide as `double`, or compare the two products, price of one times minutes of the other. For whole blocks these need 64 bits.', wrong: 'Divides without the part after the point', shows: { minutes: [1, 4, 3], price: [2, 1, 2], after: [-1, 0, 0] } },
   ],
   questions: [
     { q: 'Is a `double` exact enough here?', a: 'Yes, within these limits. Two different fractions differ by at least one part in the product of a price and the minutes of the other, and that product stays below 2.5 · 10 to the power of 15. A `double` tells parts of 4.5 · 10 to the power of 15 apart. With larger numbers compare products in 128 bits.' },
