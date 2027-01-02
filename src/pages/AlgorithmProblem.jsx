@@ -285,6 +285,7 @@ function Page({ problem, part, related, before, after }) {
                     </figure>
                   ))}
                 </section>
+                {problem.sections?.length > 0 && <p className="alg-lessons">This question also belongs to {problem.sections.map((id, i, all) => <span key={id}>{i > 0 && (i === all.length - 1 ? ' and ' : ', ')}<Link to={sectionPath(id)}>{SECTION_BY_ID[id].name}</Link></span>)}.</p>}
               </div>
 
               <section {...pane('hints')} className="alg-part alg-stuck">

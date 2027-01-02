@@ -30,6 +30,7 @@ const say = (p, all) => ({
   level: levelOf(p.level).name,
   tags: p.tags,
   section: { title: SECTION_BY_ID[p.section].title, path: sectionPath(p.section) },
+  also: (p.sections ?? []).map((id) => ({ title: SECTION_BY_ID[id].name, path: sectionPath(id) })),
   task: p.task,
   asked: runSteps(p.asks, p.examples[0].in).frames.map((f) => f.say),
   examples: p.examples.map((e) => ({ input: spoken(p, e.in), output: spell(e.out), why: e.why })),
