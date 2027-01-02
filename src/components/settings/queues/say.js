@@ -2,11 +2,12 @@
 // it. Nothing of the browser in here, so that node can test it (scripts/test-queues-owner.mjs).
 //
 //   Line     { queue, label, at: [names at the broker], where: 'PC' | 'server', kind: its name in `pc.runs` or null, waiting, working, places, finishedToday,
-//              failedToday, typicalMs, oldestAt, broker: { ready, unacked, total, consumers } | null }
+//              failedToday, typicalMs, oldestAt, broker: { ready, unacked, total, consumers } | null, can: ['empty'] or [],
+//              keptMs: so long its messages are kept, null: 14 days, apart: its messages are not in the list of all }
 //   pc       { on, lastSeenAt, runs: { picture, video, … } }: the PC that fetches its orders from here, and which of its
 //            programs run (the kinds of lib/pcWork.js)
 //   Message  { id, queue, label, job, state, attempt, worker, queuedAt, startedAt, finishedAt, tookMs, error, can },
-//            with its content, when it is fetched alone: order { kind, model, size, seconds, text }, body { … }
+//            with its content, when it is fetched alone: order { kind, language, model, size, seconds, text }, body { … }
 import { clock, count, trouble } from '../care/rules.js'
 
 /* ── What the stream brings ── */
@@ -130,7 +131,18 @@ export function wayOf(m, now = Date.now()) {
   ]
 }
 /** What was ordered, as facts and as the words of whoever ordered it. */
-export const factsOf = (order) => (!order ? [] : [['Kind', order.kind], ['Model', order.model], ['Size', order.size], ['Length', order.seconds ? span(order.seconds * 1000) : null]].filter(([, v]) => v))
+export const factsOf = (order) => (!order ? [] : [['Kind', order.kind], ['Language', order.language], ['Model', order.model], ['Size', order.size], ['Length', order.seconds ? span(order.seconds * 1000) : null]].filter(([, v]) => v))
+
+/** Nothing in the list. `keptMs`: so long the line keeps its messages, without it they stay for 14 days. */
+export const nothing = (state, keptMs) => {
+  const hours = Math.max(1, Math.round((keptMs ?? 0) / (60 * MIN))), last = !keptMs ? '14 days' : hours === 1 ? 'hour' : hours < 48 ? `${hours} hours` : `${Math.round(hours / 24)} days`
+  return { queued: 'Nothing waits.', processing: 'Nothing is at work.', finished: `Nothing was finished in the last ${last}.`, failed: `Nothing has failed in the last ${last}.`, stopped: `Nothing was stopped in the last ${last}.` }[state] ?? (keptMs ? `Nothing came in the last ${last}.` : 'There are no messages.')
+}
+/** Lines with so many short jobs that they would fill the list of all (`apart`): that says whose are missing. */
+export const apartSays = (lines) => {
+  const names = lines.filter((l) => l.apart).map((l) => l.label)
+  return !names.length ? null : `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]} ${names.length > 1 ? 'aren\'t in here. Choose one of them' : 'aren\'t in here. Choose that queue'} to see them.`
+}
 
 /** Is this message waiting or at work for longer than the line usually needs? */
 export const isLong = (m, line, now = Date.now(), pc = null) => (m.state === 'processing' ? since(m.startedAt, now) > Math.max(30 * MIN, 6 * (line?.typicalMs ?? 0)) : m.state === 'queued' && !!line && since(m.queuedAt, now) >= PATIENCE[line.where === 'PC' ? 'PC' : 'server'] && standing(line, now, pc).tone === 'bad')

@@ -10,6 +10,7 @@
 //   pc        what the pages hear of the PC: { on, runs }. false: a server from before, which only says that it is on
 //   press     'broken' | 'gone' | 'lost' (done, but the answer breaks off) | 'quiet' (done, but the broker said nothing): what the owner's next buttons meet     log   'none': there is no log
 //   tell      ms: so long after the press the stream speaks of an emptied line (900)     late   ms: so long the answer to it takes (0)
+//   programs  true: a line like that of the visitors' programs, with its messages apart from the others, for an hour
 //   queues    'old' no such page, 'vault' the vault is closed, 'none' the table isn't there yet, 'silent' nobody answers
 import { createServer } from 'node:http'
 
@@ -48,12 +49,19 @@ function world() {
   messages.sort((a, b) => Date.parse(b.queuedAt) - Date.parse(a.queuedAt))
   return { lines, messages, pc: { on: true, lastSeenAt: iso(4000), runs: { video: true, picture: true, sound: true, lipsync: true, model3d: true, face: true, room: true, download: true, live: true, training: true } } }
 }
+/** Short and many: the runs of the code that visitors write (services/judge/ownerLine.js in sid-be). */
+function programs({ lines, messages }) {
+  lines.push({ queue: 'program', label: 'Programs of visitors', at: ['code_runs'], where: 'server', kind: null, own: true, can: [], waiting: 1, working: 1, places: 2, finishedToday: 412, failedToday: 1, typicalMs: 1800, oldestAt: iso(4000), lastError: null, broker: null, keptMs: HOUR, apart: true })
+  const add = (n, state, ago, order, more = {}) => messages.push({ id: `program-run_${n}`, own: true, queue: 'program', label: 'Programs of visitors', job: `run_${n}c41e7`, state, attempt: state === 'queued' ? 0 : 1, worker: null, queuedAt: iso(ago), startedAt: state === 'queued' ? null : iso(ago - 300), finishedAt: ['queued', 'processing'].includes(state) ? null : iso(ago - 2100), tookMs: state === 'finished' ? 1800 : null, error: null, can: [], order, ...more })
+  add(5, 'queued', 4000, { text: 'Missing number from zero to n', language: 'C++23, GCC 15' }); add(4, 'processing', 5000, { text: 'Two numbers that add up', language: 'Java 25' }); add(3, 'finished', 2 * MIN, { text: 'Missing number from zero to n', language: 'C++23, GCC 15' })
+  add(2, 'finished', 9 * MIN, { text: null, language: 'Python 3.14' }); add(1, 'failed', 31 * MIN, { text: 'Shortest way out of a maze', language: 'JavaScript, Node 24' }, { error: 'The server could not run this program.' })
+}
 /** What the broker says itself, the only thing a server from before can show. */
 const broker = () => [['image_enhance_queue', 3, 1], ['video_quality_queue', 1, 0], ...['agent_runs', 'audio_queue', 'deepfake_queue', 'keep_alive', 'lipsync_queue', 'mesh_queue', 'yt_queue'].map((name) => [name, 0, 1])].map(([name, messageCount, consumerCount]) => ({ name, messageCount, consumerCount }))
 const ALL = ['video', 'picture', 'sound', 'lipsync', 'model3d', 'face', 'room', 'download', 'live', 'training']
 const content = (m) => {
   const WIDE = { image: '1024 x 1024', video: '832 x 480' }
-  return { ...m, order: { ...m.order, kind: { image: 'Picture from text', video: 'Video from text', agents: 'Message', download: 'Video', export: 'MP4' }[m.queue] ?? null, model: { image: 'flux-schnell', video: 'wan-2.2', agents: 'gpt-oss-120b' }[m.queue] ?? null, size: WIDE[m.queue] ?? null, seconds: m.queue === 'video' ? 5 : null }, body: m.queue === 'agents' ? { runId: m.job } : { [m.queue === 'video' ? 'videoId' : 'jobId']: m.job, type: 'generate', engine: 'local', presetId: null } }
+  return { ...m, order: { ...m.order, kind: { image: 'Picture from text', video: 'Video from text', agents: 'Message', download: 'Video', export: 'MP4', program: m.order.text ? 'Submit' : 'Own program' }[m.queue] ?? null, model: { image: 'flux-schnell', video: 'wan-2.2', agents: 'gpt-oss-120b' }[m.queue] ?? null, size: WIDE[m.queue] ?? null, seconds: m.queue === 'video' ? 5 : null }, body: m.queue === 'agents' ? { runId: m.job } : { [m.queue === 'video' ? 'videoId' : 'jobId']: m.job, type: 'generate', engine: 'local', presetId: null } }
 }
 const logOf = (m) => {
   const lines = [], say = (at, step, text, more) => at && lines.push({ n: lines.length + 1, at, step, say: text, ...more })
@@ -68,7 +76,7 @@ export function standIn(port) {
   let goneUntil = 0
   const head = (req) => ({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] ?? '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Max-Age': '600', 'Cache-Control': 'no-store' })
   const send = (req, res, status, body) => { if (!res.headersSent) { res.writeHead(status, { ...head(req), 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)) } }
-  const fits = (m, q) => (!q.get('queue') || m.queue === q.get('queue')) && (!q.get('state') || m.state === q.get('state')) && (!q.get('q') || m.job.startsWith(q.get('q')))
+  const fits = (m, q) => (q.get('queue') ? m.queue === q.get('queue') : q.get('q') || !s.world.lines.find((l) => l.queue === m.queue)?.apart) && (!q.get('state') || m.state === q.get('state')) && (!q.get('q') || m.job.startsWith(q.get('q')))
   const page = (q) => { const all = s.world.messages.filter((m) => fits(m, q)), from = Number(q.get('before') ?? 0), items = all.slice(from, from + 50); return { items, next: from + 50 < all.length ? String(from + 50) : null } }
   const frame = (o, f) => o.res.write(`data: ${JSON.stringify(f)}\n\n`)
   /** One message becomes something else, and everybody who looks hears it. */
@@ -81,7 +89,7 @@ export function standIn(port) {
   s.add = (m) => { s.world.messages.unshift(m); for (const o of streams) if (fits(m, o.q)) frame(o, { items: [m] }) }
   s.line = (queue, patch) => { const l = s.world.lines.find((x) => x.queue === queue); Object.assign(l, patch); for (const o of streams) frame(o, { lines: [l] }) }
   s.pc = (pc) => { s.world.pc = pc; for (const o of streams) frame(o, { pc }) }
-  s.set = (how) => { s.how = { ...s.how, ...how }; if (how.queues) for (const o of [...streams]) o.res.destroy() }
+  s.set = (how) => { s.how = { ...s.how, ...how }; if (how.programs) programs(s.world); if (how.queues) for (const o of [...streams]) o.res.destroy() }
   s.fresh = () => { s.how = {}; s.world = world(); s.broker = broker(); s.seen = []; s.orders = []; kept.clear(); s.jobs.clear(); goneUntil = 0; for (const o of [...streams]) o.res.destroy() }
   s.watching = () => streams.size
 

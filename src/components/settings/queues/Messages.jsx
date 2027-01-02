@@ -9,12 +9,11 @@ import { Bone, Button } from '../../ui'
 import { trouble } from '../care/rules'
 import Beside from '../house/Beside'
 import Message from './Message'
-import { STATES, brokerSays, canEmpty, isLong, numberOf, stateOf, timesOf } from './say'
+import { STATES, apartSays, brokerSays, canEmpty, isLong, nothing, numberOf, stateOf, timesOf } from './say'
 import { again, older, show } from './store'
 
 const FEW = 12 // on a phone the list stands in the page, and the way down stays short
 const ONLY = [{ key: '', label: 'All' }, ...STATES.map(([key, label]) => ({ key, label }))]
-const NONE = { queued: 'Nothing waits.', processing: 'Nothing is at work.', finished: 'Nothing was finished in the last 14 days.', failed: 'Nothing has failed in the last 14 days.', stopped: 'Nothing was stopped in the last 14 days.' }
 
 function Row({ m, line, pc, now, on, onPick }) {
   const { word, tone } = stateOf(m), { brief, long, tries } = timesOf(m, now), over = m.finishedAt && m.state !== 'stopped', slow = isLong(m, line, now, pc)
@@ -42,12 +41,12 @@ export default function Messages({ box, state, now, wide, chosen, said, onChoose
   const one = found ?? (last.current?.id === id ? last.current : null) // it doesn't fit the filter any more, but somebody is reading it
   const [many, setMany] = useState(FEW), rest = !wide && items?.length > many, seen = rest ? items.slice(0, many) : items
   useEffect(() => setMany(FEW), [key])
-  const filtered = filter.q || filter.state || filter.queue
+  const filtered = filter.q || filter.state || filter.queue, about = line ? brokerSays(line.broker) : filter.q ? null : apartSays(lines)
   return (
     <div className="hs-two">
       <section ref={box} tabIndex={-1} aria-label={line ? `Messages of ${line.label}` : 'Messages'} className="hs-panel hs-side qu-side">
         <div className="hs-tools">
-          <div className="qu-title"><div><h3>{line ? line.label : 'All messages'}</h3>{line?.broker && <p>{brokerSays(line.broker)}</p>}</div>{line && canEmpty(line) && <Button className="!min-h-11" onClick={() => onEmpty(line)}>Empty this queue</Button>}</div>
+          <div className="qu-title"><div><h3>{line ? line.label : 'All messages'}</h3>{about && <p>{about}</p>}</div>{line && canEmpty(line) && <Button className="!min-h-11" onClick={() => onEmpty(line)}>Empty this queue</Button>}</div>
           <div className="qu-find">
             <Select size="large" aria-label="Queue" value={filter.queue} onChange={(queue) => show({ queue })} options={[{ value: '', label: 'Every queue' }, ...lines.map((l) => ({ value: l.queue, label: l.label }))]} />
             <Input allowClear size="large" className="hs-find" prefix={<SearchOutlined aria-hidden />} placeholder="Number" aria-label="Find a message by the beginning of its number" value={text} onChange={(e) => setText(e.target.value)} />
@@ -59,7 +58,7 @@ export default function Messages({ box, state, now, wide, chosen, said, onChoose
           {!messages ? <p className="hs-none hs-center">The server hasn't made its list of messages yet. That happens by itself with the next copy of the database.</p>
             : !items ? (live ? <div aria-busy>{[0, 1, 2, 3].map((i) => <Bone key={i} className="my-2 h-14" />)}</div> : <div className="hs-none hs-center"><p>{trouble(error)}</p><Button className="mt-3 !min-h-11" onClick={again}>Try again</Button></div>)
               : items.length ? <ul aria-label="Messages">{seen.map((m) => <Row key={m.id} m={m} line={lines.find((l) => l.queue === m.queue)} pc={pc} now={now} on={m.id === id} onPick={onChoose} />)}</ul>
-                : <p className="hs-none hs-center">{filter.q ? `No number begins with "${filter.q}".` : NONE[filter.state] ?? 'There are no messages.'}</p>}
+                : <p className="hs-none hs-center">{filter.q ? `No number begins with "${filter.q}".` : nothing(filter.state, line?.keptMs)}</p>}
           {rest ? <Button className="qu-more" onClick={() => setMany(many + 25)}>Show more</Button> : items && messages && (next || (next === undefined && items.length >= 50)) && <Button className="qu-more" loading={more === 'busy'} onClick={() => { setMany(many + 25); older() }}>Show older ones</Button>}
           {more && more !== 'busy' && <p role="alert" className="cr-wrong">{trouble(more)}</p>}
           {items?.length === 0 && filtered && <Button className="qu-more" onClick={() => { setText(''); show({ queue: '', state: '', q: '' }) }}>Show all messages</Button>}

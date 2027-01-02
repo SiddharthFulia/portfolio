@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { addLines, followLog, nowSays } from '../src/components/order/log.js'
-import { addOne, addPage, applyFrame, brokerSays, canEmpty, dayStart, emptied, emptyFails, emptyOrder, emptySays, fits, isIdle, isLong, numberOf, outOrder, overall, pressSays, short, span, standing, timesOf, wayOf, whoSays } from '../src/components/settings/queues/say.js'
+import { addOne, addPage, apartSays, applyFrame, brokerSays, canEmpty, dayStart, emptied, emptyFails, emptyOrder, emptySays, factsOf, fits, isIdle, isLong, nothing, numberOf, outOrder, overall, pressSays, short, span, standing, timesOf, wayOf, whoSays } from '../src/components/settings/queues/say.js'
 
 const NOW = new Date(2027, 0, 2, 15, 0).getTime(), MIN = 60_000, ago = (ms) => new Date(NOW - ms).toISOString()
 const line = (more) => ({ queue: 'image', label: 'Pictures', where: 'PC', kind: 'picture', waiting: 0, working: 0, finishedToday: 0, failedToday: 0, typicalMs: 60_000, oldestAt: null, ...more })
@@ -45,6 +45,13 @@ test('the small print of a line and of a log', () => {
   assert.equal(fits(msg(1), { q: '41' }), true); assert.equal(fits(msg(1), { q: '1' }), false, 'the beginning of a number, as the server looks for it')
   assert.equal(nowSays('queued', [{ n: 2, step: 'line', before: 0 }]).word, 'Waiting in line'); assert.equal(nowSays('processing', [{ n: 4, step: 'work', part: 1 }]).word, 'Being made')
   assert.deepEqual(addLines([{ n: 1 }, { n: 4 }], [{ n: 2 }]).map((l) => l.n), [1, 2, 4])
+})
+test('a line that keeps its messages for a short time says so, and one that stands apart is named', () => {
+  const HOUR = 60 * MIN; assert.equal(nothing('finished'), 'Nothing was finished in the last 14 days.'); assert.equal(nothing('failed', null), 'Nothing has failed in the last 14 days.'); assert.equal(nothing(''), 'There are no messages.')
+  assert.deepEqual([HOUR, 6 * HOUR, 72 * HOUR].map((ms) => nothing('stopped', ms)), ['Nothing was stopped in the last hour.', 'Nothing was stopped in the last 6 hours.', 'Nothing was stopped in the last 3 days.']); assert.equal(nothing('', HOUR), 'Nothing came in the last hour.'); assert.equal(nothing('queued', HOUR), 'Nothing waits.')
+  assert.equal(apartSays([line(), line({ apart: false })]), null); assert.equal(apartSays([line(), line({ label: 'Programs of visitors', apart: true })]), 'Programs of visitors aren\'t in here. Choose that queue to see them.')
+  assert.equal(apartSays([line({ label: 'A', apart: true }), line({ label: 'B', apart: true }), line({ label: 'C', apart: true })]), 'A, B and C aren\'t in here. Choose one of them to see them.')
+  assert.deepEqual(factsOf({ kind: 'Submit', language: 'Python 3.14', model: null, size: null, seconds: null }), [['Kind', 'Submit'], ['Language', 'Python 3.14']]); assert.deepEqual(factsOf({ model: 'wan-2.2' }), [['Model', 'wan-2.2']])
 })
 test('a long number is shown by its end', () => { assert.equal(numberOf('41899'), 'Number 41899'); assert.equal(numberOf('mesh_1798837813855_e50f11c6'), 'Number …e50f11c6') })
 test('who works there is never "nobody" for the PC', () => {
