@@ -93,8 +93,10 @@ export function stepOf(id, job, lines = []) {
 }
 /** What didn't go because something uses it again: id -> { at, say }. */
 export const refusals = (lines = []) => new Map(lines.filter((l) => l.step && l.ok === false && l.used).map((l) => [l.step, { at: l.at, say: l.say }]))
+/** What a cleaning has removed: id -> { at }. It is gone until the sizes are newer than that. */
+export const departures = (job, lines = []) => new Map(job?.kind !== 'clean' ? [] : lines.filter((l) => l.ok === true && job.ids?.includes(l.step)).map((l) => [l.step, { at: l.at }]))
 /** Those of them the server hasn't looked at again since. Until then its recommendation is older than what happened. */
-export const stillIn = (stayed, lookedAt) => new Set([...stayed].filter(([, { at }]) => !(Date.parse(lookedAt) > Date.parse(at))).map(([id]) => id))
+export const stillIn = (stayed, since) => new Set([...stayed].filter(([, { at }]) => !(new Date(since ?? NaN).getTime() > Date.parse(at))).map(([id]) => id))
 
 /* ── Sentences ── */
 // Of what fills up again only the copies are loaded again. An old log or an uploaded video is gone for good, and that is said.

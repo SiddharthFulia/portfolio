@@ -20,7 +20,7 @@
 //   advice and what belongs to it: stand-in-advice.mjs
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
-import { advised, advisedHome, emptying, heldTrash, MORE, moreDisk } from './stand-in-advice.mjs'
+import { advised, advisedHome, emptying, heldTrash, MORE, moreDisk, noted, oddOrder, USED_SINCE } from './stand-in-advice.mjs'
 import { freshScript, scriptWork, standInLogs } from './stand-in-logs.mjs'
 import { isOrder, judgeState, roomAnswer, roomEnd, roomSteps } from './stand-in-room.mjs'
 import { freshPc, freshWork, pcTitle, pcWork, restartWork } from './stand-in-work.mjs'
@@ -46,7 +46,7 @@ function fresh() {
       { key: 'h3', name: 'models', sizeBytes: 0.38 * GB, changedAt: ago(60 * 24 * 9), folder: true, can: false, why: 'A process is using it.' },
       { key: 'h4', name: 'notes und Bilder (2025).zip', sizeBytes: 96 * MB, changedAt: ago(60 * 24 * 400), folder: false, can: true, why: null },
     ],
-    looked: new Date().toISOString(), trash: [], jobs: [], sizes: null, measure: { startedAt: null, result: null }, began: Date.now() - 300 * 60_000, version: COMMIT.now, keys: new Map(), wrong: 0, n: 0, asked: [],
+    looked: new Date().toISOString(), trash: [], jobs: [], said: new Set(), sizes: null, measure: { startedAt: null, result: null }, began: Date.now() - 300 * 60_000, version: COMMIT.now, keys: new Map(), wrong: 0, n: 0, asked: [],
   }
 }
 
@@ -99,12 +99,15 @@ export async function standIn(port = 3171) {
   /* ── Jobs ── lines come by the clock, also while nobody can read them */
   const NAMES = ['sid-be', 'sid-be-consumer', 'sid-be-editor', 'face-service']
   const offNet = () => { server.close(); for (const c of sockets) c.destroy(); setTimeout(() => server.listen(port, '127.0.0.1'), s.set.away) }
+  const usedSince = (job) => job.ids.includes(s.set.touched) && !(Date.parse(job.by) > s.touchedAt)
   function steps(job) {
     if (job.kind === 'judge') return roomSteps(job, s.room, s.set)
     const fail = s.set.fail === job.kind, away = [0, null, offNet], back = s.set.away
     const clean = { 'pip-cache': 'pip', 'npm-cache': 'npm', 'apt-cache': 'apt', 'old-logs': 'oldLogs', 'site-logs': 'site', 'join-uploads': 'uploads', ollama: 'ollama', 'old-snaps': 'snaps', ...Object.fromEntries(Object.entries(MORE).map(([id, [at]]) => [id, at])) }
     switch (job.kind) {
-      case 'clean': return [[300, { step: 'start', say: 'Cleaning begins.' }], ...job.ids.flatMap((id, i) => {
+      // With one that was used after the page has shown it, nothing of the whole order goes.
+      case 'clean': return [[300, { step: 'start', say: 'Cleaning begins.' }], ...(usedSince(job) ? [[700, { step: s.set.touched, say: USED_SINCE, ok: false, used: true }]] : job.ids).flatMap((id, i) => {
+        if (Array.isArray(id)) return [id]
         if (fail && i === job.ids.length - 1) return [[900, { step: id, say: 'It is being cleaned.' }], [900, { step: id, say: 'A program began to use it, so it stays', ok: false }]]
         if (s.set.begins === id) return [[700, { step: id, say: 'It is looked at once more.' }], [700, () => { s.set.inUse = id; return { step: id, say: 'open-webui uses it since a moment, so it stays.', ok: false, used: true } }]]
         if (id === 'site-logs' && s.set.tight) return [[700, { step: id, say: TIGHT, ok: false }]]
@@ -124,7 +127,7 @@ export async function standIn(port = 3171) {
         ...(fail ? [[back, { step: 'back', say: 'The new version does not answer. The version before is put back.', ok: false }, null, true], [1800, { step: 'sid-be', say: 'It answers, after 4 seconds.', ok: true }]]
           : [[back, () => { s.version = COMMIT.next; s.began = Date.now(); s.set.behind = 0; return { step: 'sid-be', say: `It answers, after ${Math.round(back / 1000)} seconds.`, ok: true } }, null, true], [700, { step: 'sid-be-consumer', say: 'It runs.', ok: true }], [700, { step: 'sid-be-editor', say: 'It runs.', ok: true }]]),
       ]
-      case 'trash': return [[500, () => { const f = s.home.find((x) => x.key === job.ids[0]); s.home = s.home.filter((x) => x !== f); s.trash.unshift({ ...f, key: `t-${f.key}`, at: iso() }); return { step: 'trash', say: 'Moved into the trash', ok: true } }]]
+      case 'trash': if (usedSince(job)) return [[500, { step: 'trash', say: USED_SINCE, ok: false, used: true }]]; return [[500, () => { const f = s.home.find((x) => x.key === job.ids[0]); s.home = s.home.filter((x) => x !== f); s.trash.unshift({ ...f, key: `t-${f.key}`, at: iso() }); return { step: 'trash', say: 'Moved into the trash', ok: true } }]]
       case 'untrash': return [[500, () => { const f = s.trash.find((x) => x.key === job.ids[0]); s.trash = s.trash.filter((x) => x !== f); s.home.push({ ...f, key: f.key.slice(2) }); return { step: 'untrash', say: 'Put back into the home folder', ok: true } }]]
       default: if (s.set.held) return emptying(s, said).lines; return [[800, { step: 'empty', say: 'Deleting what lies in the trash' }], [1500, () => { const bytes = s.trash.reduce((n, f) => n + f.sizeBytes, 0); s.trash = []; return { step: 'empty', say: `Done: ${said(bytes)}.`, bytes, ok: true } }]]
     }
@@ -144,7 +147,7 @@ export async function standIn(port = 3171) {
       if (i === all.length || (s.set.dies && i === 2)) {
         const died = i < all.length, own = kind === 'judge' && !died ? roomEnd(job, s.set) : null, bad = own ? own.end === 'failed' : died || s.set.fail === kind || lines.some((l) => l.ok === false)
         job.end = bad ? 'failed' : 'done'; job.endedAt = iso(); job.freedBytes = ['clean', 'empty-trash'].includes(kind) ? lines.reduce((n, l) => n + (l.bytes ?? 0), 0) : null
-        const used = bad && !own && !died && lines.every((l) => l.ok !== false || l.used); if (s.set.advice) s.looked = iso()
+        const used = bad && !own && !died && lines.every((l) => l.ok !== false || l.used); if (s.set.advice) s.looked = new Date(Date.now() + 1).toISOString() // the next look begins after the last line
         tell({ ...(used && { used }), end: job.end, freedBytes: job.freedBytes, code: own ? own.code : died ? 'DIED' : bad ? { deploy: 'WENT_BACK', restart: 'NOT_UP' }[kind] ?? (ids.length > 1 ? 'NOT_ALL' : 'NOT_DONE') : null, say: own ? own.say : died ? 'It broke off without a word about how. What stands above was done.' : bad ? 'Not everything worked.' : 'Done.', ...words }); return
       }
       const [ms, line, act, real] = all[i]
@@ -172,7 +175,7 @@ export async function standIn(port = 3171) {
     if (req.method === 'OPTIONS') { res.writeHead(204, { ...open, 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] ?? '' }); return res.end() }
     let text = ''; for await (const part of req) text += part
     const body = text ? JSON.parse(text) : {}
-    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if (body.advice) { s.measure.result = picture(); s.measure.result.measuredAt = ago(26) } if (body.looks || body.notSeen) { s.looked = null; if (body.looks > 0 && body.looks !== true) { const mine = s; setTimeout(() => { mine.looked = iso() }, body.looks) } } if ('room' in body) s.room = { kind: body.room, state: body.room && !['never', 'unknown'].includes(body.room) ? judgeState(body.room) : null }; if (body.pc) { s.pc = freshPc(body.pc); s.pc.script = freshScript(body.pc) } if ('watcher' in body && s.pc) s.pc.watcher = body.watcher; if ('script' in body && s.pc) s.pc.script = body.script && { ...s.pc.script, ...body.script }; if ('windows' in body) s.pc.startsWithWindows = body.windows; if (body.keyOver) s.keys.clear(); if ('pcOn' in body) s.pc.on = body.pcOn; if (body.calm) s.work.items = [], s.work.waiting = [], s.work.requests = { open: 0, slowest: [] }; if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
+    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if (body.advice) { s.measure.result = picture(); s.measure.result.measuredAt = ago(26) } if (body.touched) s.touchedAt = Date.now(); if (body.looks || body.notSeen) { s.looked = null; if (body.looks > 0 && body.looks !== true) { const mine = s; setTimeout(() => { mine.looked = iso() }, body.looks) } } if ('room' in body) s.room = { kind: body.room, state: body.room && !['never', 'unknown'].includes(body.room) ? judgeState(body.room) : null }; if (body.pc) { s.pc = freshPc(body.pc); s.pc.script = freshScript(body.pc) } if ('watcher' in body && s.pc) s.pc.watcher = body.watcher; if ('script' in body && s.pc) s.pc.script = body.script && { ...s.pc.script, ...body.script }; if ('windows' in body) s.pc.startsWithWindows = body.windows; if (body.keyOver) s.keys.clear(); if ('pcOn' in body) s.pc.on = body.pcOn; if (body.calm) s.work.items = [], s.work.waiting = [], s.work.requests = { open: 0, slowest: [] }; if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
     if (at === 'POST /__logs') { logs.change(body); return good(null) }
     if (at === 'GET /__logs') return good(logs.count())
     if (at === 'GET /__asked') return good(s.asked)
@@ -202,7 +205,7 @@ export async function standIn(port = 3171) {
         processes: NAMES.map((name, i) => ({ name, status: s.set.stopped === name ? 'stopped' : s.set.down === name ? 'errored' : 'online', since: i === 3 ? ago(60 * 24 * 21) : up, restarts: [41, 38, 12, 3][i], memory: s.set.down === name ? 0 : [286, 143, 97, 412][i] * MB, cpu: [3.2, 0.4, 0, 0.1][i] })),
         playing: s.set.playing, bootsByItself: true, hidden: s.set.hidden ? HIDDEN : null, items: items(), open: key ? new Date(key).toISOString() : null,
       }
-      return good(s.set.advice ? advised(whole, { set: s.set, disk: s.sizes, looked: s.looked }) : whole)
+      return good(s.set.advice ? noted({ ...advised(whole, { set: s.set, disk: s.sizes, looked: s.looked, touchedAt: s.touchedAt }), at: iso() }, s.said) : whole)
     }
     if (care === '/open') {
       if (s.wrong >= 5) return bad(429, 'TOO_MANY', 'Too many tries', { retryAfterMs: 11 * 60_000 })
@@ -212,7 +215,7 @@ export async function standIn(port = 3171) {
       return good({ key: k, until: new Date(good15).toISOString() })
     }
     if (care === '/judge') return s.room.kind === null ? bad(404, undefined, 'Not found') : good(roomAnswer(s.room, s.set, s.set.left == null ? { freeBytes: picture().freeBytes, sizeBytes: 96.7 * GB } : { freeBytes: s.set.left, sizeBytes: 96.7 * GB }, s.jobs.find(holds) ?? null))
-    if (care === '/home') return key ? good({ items: s.set.advice ? advisedHome(s.home) : s.home, trash: heldTrash(s.trash, s.set.held) }) : bad(403, 'CARE_KEY', 'The password is needed once more')
+    if (care === '/home') return key ? good(noted({ items: s.set.advice ? advisedHome(s.home) : s.home, trash: heldTrash(s.trash, s.set.held), ...(s.set.advice && { lookedAt: iso() }) }, s.said)) : bad(403, 'CARE_KEY', 'The password is needed once more')
     if (care === '/jobs' && req.method === 'GET') return good({ jobs: s.jobs })
     if (care === '/jobs') {
       if (!key) return bad(403, 'CARE_KEY', 'The password is needed once more')
@@ -221,7 +224,8 @@ export async function standIn(port = 3171) {
       if (running) return bad(409, 'BUSY', 'Another job is at work', { data: { job: running } })
       if (body.mode && !s.set.live) return bad(400, 'REFUSED', 'This server can only restart the normal way so far.')
       if (body.kind === 'judge' && !isOrder(body.ids ?? [])) return bad(400, 'REFUSED', 'The server does not know this order.')
-      const job = start(body.kind, body.ids ?? [], body.mode && { mode: body.mode })
+      const odd = s.set.advice && oddOrder(body, s.said); if (odd) return bad(400, ...odd)
+      const job = start(body.kind, body.ids ?? [], { ...(body.mode && { mode: body.mode }), ...(body.lookedAt && { by: body.lookedAt }) })
       if (s.set.lose) { s.set.lose = false; return req.socket.destroy() }
       return good({ job }, 202)
     }

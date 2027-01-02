@@ -15,7 +15,7 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
   const shut = () => !order.free && !hasKey() // `free`: the vault is enough for it
   const [locked, setLocked] = useState(shut), [password, setPassword] = useState(''), [word, setWord] = useState('')
   const [busy, setBusy] = useState(false), [wrong, setWrong] = useState(order.wrong ?? null)
-  const id = useId(), first = useRef(null), secret = useRef(null), on = useRef(true)
+  const id = useId(), first = useRef(null), secret = useRef(null), back = useRef(null), on = useRef(true)
   const { list = [], none, modes, after, ok, look } = order
   // What is at work comes and goes while the question is open. Its list keeps its height, so no button moves under a hand.
   const steady = (el) => { if (el && modes && !el.style.length) el.style.setProperty('--tall', `${Math.max(el.offsetHeight, 92)}px`) }

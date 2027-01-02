@@ -8,8 +8,8 @@ import { looked } from './unused'
 import { Edge } from './Advice'
 import Dock from './Dock'
 import Question from './Question'
-import { canGo, cleanOrder, count, free, goneSince, measureAfter, size, trouble, worth } from './rules'
-import useCare, { isTaken, look, put } from './store'
+import { begun, canGo, cleanOrder, count, free, goneSince, measureAfter, size, trouble, worth } from './rules'
+import useCare, { isTaken, look, lookAnew, put } from './store'
 import useAdvice from './useAdvice'
 
 function Pick({ items, all, chosen, setChosen, onGo }) {
@@ -48,18 +48,23 @@ export default function useCleaning({ usage, onAsk }) {
   }, [wanted])
   // New numbers of the disk are new sizes of what can go.
   const measured = result?.measuredAt, known = useRef(measured)
-  useEffect(() => { if (known.current !== measured) { known.current = measured; look() } }, [measured])
+  useEffect(() => { if (known.current !== measured) { known.current = measured; lookAnew() } }, [measured])
+  // Until they are here, the sizes on show are those of the measurement before, so what went since then is still gone.
+  const news = useRef({ result, at: 0, before: null })
+  if (news.current.result?.measuredAt !== measured) news.current = { result, at: Date.now(), before: news.current.result }
+  const basis = state.askedAt >= news.current.at ? result : news.current.before ?? result
 
-  const gone = goneSince(result, jobs ?? []), items = (on && care.items) || [], all = canGo(items).filter((i) => !gone.has(i.id))
+  const gone = goneSince(basis, jobs ?? []), items = (on && care.items) || [], all = canGo(items).filter((i) => !gone.has(i.id))
   const busy = isTaken(state)
   // Where the server says what nobody uses, that is chosen already (useAdvice.jsx). On an older one nothing is.
-  const advice = useAdvice({ state, all, gone, busy, ask: (some) => ask(cleanOrder(some)) }), chosen = advice.on ? advice.chosen : old
+  const advice = useAdvice({ state, all, gone, since: basis ? begun(basis) : care?.advice?.lookedAt, busy, ask: (some) => clean(some) }), chosen = advice.on ? advice.chosen : old
   const choose = (id, yes) => { if (job?.end) put(); if (advice.on) advice.choose(id, yes); else setChosen((was) => { const next = new Set(was); if (yes) next.add(id); else next.delete(id); return next }) }
   const ask = (next) => { setMine(false); setOrder(next) }
+  const clean = (some) => ask(cleanOrder(some, care)) // what stands on the page now counts, however long the question is open
   const foot = (
     <>
       <Dock care={state} mine={mine}>
-        {advice.on ? !advice.sight && advice.picked.length > 0 && <Edge picked={advice.picked} free={free(advice.picked)} onGo={() => ask(cleanOrder(advice.picked))} /> : on ? <Pick items={items} all={all} chosen={chosen} setChosen={setChosen} onGo={(picked) => ask(cleanOrder(picked))} /> : care || error?.code === 'OLD' ? null : <Without error={error} />}
+        {advice.on ? !advice.sight && advice.picked.length > 0 && <Edge picked={advice.picked} free={free(advice.picked)} onGo={() => clean(advice.picked)} /> : on ? <Pick items={items} all={all} chosen={chosen} setChosen={setChosen} onGo={(picked) => clean(picked)} /> : care || error?.code === 'OLD' ? null : <Without error={error} />}
       </Dock>
       <Question order={order} onDone={() => { setMine(true); setChosen(new Set()); advice.clear() }} onClose={() => setOrder(null)} />
     </>

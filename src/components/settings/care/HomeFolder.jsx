@@ -65,14 +65,14 @@ export default function HomeFolder({ ask, busy, turn }) {
                   <li key={f.key}>
                     <Sign folder={f.folder} />
                     <span className="cr-file"><b>{f.name}</b><span>{[f.folder ? 'Folder' : 'File', size(f.sizeBytes), f.changedAt && `changed ${day(f.changedAt)}`].filter(Boolean).join(', ')}</span>{f.advice && <span className="ad-under"><Mark mark={markOf(f.advice)} /></span>}{f.advice?.why ? <span>{f.advice.why}{lastUsed(f.advice) && ` ${lastUsed(f.advice)}.`}</span> : !f.can && <span>{f.why || 'This has to stay where it is.'}</span>}</span>
-                    {f.can && <Button disabled={busy} className="!min-h-11" aria-label={`To the trash: ${f.name}`} onClick={() => ask(trashOrder(f))}>To the trash</Button>}
+                    {f.can && <Button disabled={busy} className="!min-h-11" aria-label={`To the trash: ${f.name}`} onClick={() => ask(trashOrder(f, home))}>To the trash</Button>}
                   </li>
                 ))}
               </ul>
             ) : <p className="cr-why">Nothing large lies there.</p>}
             <div className="cr-trash">
               <h4><Trash2 aria-hidden size={17} />Trash{trash.length > 0 && `, ${size(trash.reduce((n, f) => n + (f.sizeBytes ?? 0), 0))}`}</h4>
-              {trash.length > 0 && <Button variant="danger" disabled={busy || !goesOf(trash).length} className="!min-h-11" onClick={() => ask(emptyOrder(trash))}>Empty the trash</Button>}
+              {trash.length > 0 && <Button variant="danger" disabled={busy || !goesOf(trash).length} className="!min-h-11" onClick={() => ask(emptyOrder(trash, home))}>Empty the trash</Button>}
             </div>
             {trash.length ? (
               <ul className="cr-files">

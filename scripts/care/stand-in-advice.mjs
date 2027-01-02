@@ -4,6 +4,7 @@
 //   looks 8000       it has just been started and looks for the first time, that long. true: for ever     notSeen true   it couldn't look
 //   rights 'own'     it may only remove what is its own     inUse 'ollama'   a program uses that
 //   begins 'ollama'  a program begins to use it after it was recommended, and the job finds that out
+//   touched 'pip-cache'   something used it just now (also a key of the home folder): an order that goes by an older look is refused
 //   held 1           so many things in the trash are in use, and stay when it is emptied
 //   rest 'old-packages'   90 MB of it are still there afterwards
 //   odd true         what a server should never say: no reason, a dozen names, times from nowhere, an id nobody knows
@@ -30,7 +31,7 @@ const SYSTEM = new Set(['apt-cache', 'journal', 'old-logs', 'old-snaps', 'docker
 const say = ([verdict, why, lastUsedAt, usedBy = []], regrows = verdict === 'fine') => ({ verdict, why, usedBy, lastUsedAt, regrows })
 
 /** The answer of GET /admin/care with what nobody uses. `looked`: when the look was over, null: it isn't. */
-export function advised(answer, { set, disk, looked }) {
+export function advised(answer, { set, disk, looked, touchedAt }) {
   const own = set.rights === 'own'
   let items = [...answer.items, ...Object.entries(MORE).map(([id, [at, label]]) => ({ id, label, sizeBytes: disk[at], can: disk[at] > 0, why: disk[at] > 0 ? null : 'There is nothing to clean.', command: null }))]
   if (!looked) {
@@ -43,7 +44,7 @@ export function advised(answer, { set, disk, looked }) {
     if (set.inUse === i.id) return { ...i, can: false, why: 'open-webui uses it.', advice: say(['keep', 'open-webui uses it.', TEN_OLD, ['open-webui']]) }
     if (own && i.id === 'ollama') return { ...i, sizeBytes: 4.1 * GB, can: true, why: null, command: null, advice: say(['look', 'Its models can go. The program itself stays, because removing it needs administrator rights. Nothing of this user uses it, and programs of other users could not be seen.', null]) }
     if (own && SYSTEM.has(i.id)) return { ...i, can: false, why: RIGHTS, command: 'sudo something', ...(i.id === 'docker-unused' && { sizeBytes: null }), advice: WHY[i.id][0] === 'fine' ? say(WHY[i.id]) : say(['look', 'Nothing of this user uses it. Programs of other users could not be looked at without administrator rights.', null]) }
-    return { ...i, advice: say(WHY[i.id]) }
+    return { ...i, advice: { ...say(WHY[i.id]), ...(set.touched === i.id && Date.parse(looked) > touchedAt && { lastUsedAt: new Date(touchedAt).toISOString() }) } }
   })
   const good = items.filter((i) => ['remove', 'fine'].includes(i.advice?.verdict) && i.sizeBytes > MB), sum = (list) => ({ ids: list.map((i) => i.id), bytes: list.reduce((n, i) => n + i.sizeBytes, 0) })
   const whole = { ...sum(good.filter((i) => i.can)), locked: sum(own ? good.filter((i) => !i.can) : []), lookedAt: looked, looking: !!set.again }
@@ -60,6 +61,22 @@ export const heldTrash = (trash, held) => (held === undefined ? trash : trash.ma
 export function emptying(s, said) {
   const stay = s.trash.slice(0, s.set.held), goes = s.trash.slice(s.set.held), bytes = goes.reduce((n, f) => n + f.sizeBytes, 0), end = stay.length === 1 ? 'One thing stays, because it is in use.' : `${stay.length} things stay, because they are in use.`
   return { lines: [[300, { step: 'trash', say: 'It is being emptied.' }], ...stay.map(() => [200, { step: 'trash', say: 'One thing stays: node uses it right now.', ok: false }]), [500, () => { s.trash = stay; return { step: 'trash', say: 'What nobody uses is gone.', bytes } }]], end: { code: goes.length ? 'NOT_ALL' : 'NOT_DONE', say: `${end} ${goes.length ? `${said(bytes)} got free.` : 'Nothing was deleted.'}` } }
+}
+export const USED_SINCE = 'It was used after this page has shown it, so it stays. Look at it again, then you can press again.'
+const on = (i) => `${i.id ?? i.key} ${JSON.stringify([i.advice?.verdict ?? null, i.advice?.lastUsedAt ?? null])}`
+/** Writes down what an answer has said, with its time. An order has to bring back just that. */
+export function noted(answer, said) {
+  const at = answer.advice ? answer.advice.lookedAt ?? answer.at : answer.lookedAt
+  if (at) { said.add(at); for (const i of answer.items) said.add(`${at} ${on(i)}`) }
+  return answer
+}
+/** → [code, message] when an order doesn't say what the page has shown, or says something that was never in an answer. */
+export function oddOrder({ kind, ids = [], lookedAt, shown }, said) {
+  if (!['clean', 'trash', 'empty-trash'].includes(kind)) return lookedAt || shown ? ['REFUSED', `${kind} says what was shown`] : null
+  if (!lookedAt) return ['OLD_LOOK', 'This page does not say what it has shown. Load it again, then press again.']
+  if (kind === 'empty-trash' ? shown : Object.keys(shown ?? {}).sort().join() !== [...ids].sort().join()) return ['REFUSED', `not one of each: ${Object.keys(shown ?? {})}`]
+  const wrong = [!said.has(lookedAt) && lookedAt, ...Object.entries(shown ?? {}).map(([id, { verdict, lastUsedAt }]) => !said.has(`${lookedAt} ${id} ${JSON.stringify([verdict, lastUsedAt])}`) && id)].filter(Boolean)
+  return wrong.length ? ['REFUSED', `never said: ${wrong}`] : null
 }
 /** The list of the home folder with the same. */
 export function advisedHome(items) {

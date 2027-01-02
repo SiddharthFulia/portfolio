@@ -62,7 +62,8 @@ export function look() {
   asking ??= (async () => {
     try {
       const [fresh, jobs] = await Promise.all([getCare().then(withNames), getJobs().catch(() => now.jobs)]), care = withoutEnded(fresh, over, jobs)
-      set({ care, jobs, error: null, ...(!following && { away: null }) })
+    const askedAt = Date.now()
+      set({ care, jobs, askedAt, error: null, ...(!following && { away: null }) })
       // Its lines can't be read: the end of it stands in the list, too.
       const end = follows() && now.held && jobs?.find((j) => j.id === now.job.id && j.end)
       if (end) finish(end)
@@ -77,6 +78,8 @@ export function look() {
 }
 function tick() {
   clearTimeout(timer)
+/** An answer that is still on its way may not know yet what has just happened. */
+export const lookAnew = async () => { await asking; return look() }
   if (!ears.size) return
   timer = setTimeout(async () => { if (!document.hidden && (now.away === null || !following) && now.error?.code !== 'VAULT') await look(); tick() }, now.error?.code === 'OLD' ? RARELY : theirs() || now.held ? SOON : EVERY)
 }

@@ -3,7 +3,7 @@
 // page: what is ticked in the card is ticked in its row too, and there is one sum.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Advice from './Advice'
-import { afterJob, barOf, chosenOf, knows, lastCleaned, looksSays, picksOf, refusals, rightsSays, seenWith, standOf, stepOf, stillIn } from './unused'
+import { afterJob, barOf, chosenOf, departures, knows, lastCleaned, looksSays, picksOf, refusals, rightsSays, seenWith, standOf, stepOf, stillIn } from './unused'
 import { canGo, free } from './rules'
 import { look } from './store'
 
@@ -17,20 +17,26 @@ function useLate(on) {
 }
 
 //   state   what useCare() says    all   what can be cleaned right now    gone   the ids that went since the disk was measured
+//   since   when the sizes on show were found
 //   ask(items)   opens the question
 // → { card, wait, on, chosen, picked, sight, choose, clear, gone }
-export default function useAdvice({ state, all, gone: measured, busy, ask }) {
+export default function useAdvice({ state, all, gone: measured, since: fresh, busy, ask }) {
   const { care, error, jobs, job, lines } = state
-  const [touched, setTouched] = useState(() => new Map()), [sight, setSight] = useState(false), [stayed, setStayed] = useState(() => new Map())
+  const [touched, setTouched] = useState(() => new Map()), [sight, setSight] = useState(false), [stayed, setStayed] = useState(() => new Map()), [left, setLeft] = useState(() => new Map())
   const on = knows(care), late = useLate(!care && !error), asking = !care && !error
   const looking = on && !!care.advice.looking
 
   // While it looks, it is asked again soon. That costs the server nothing.
   useEffect(() => { if (!looking) return undefined; const t = setInterval(() => { if (!document.hidden) look() }, SOON); return () => clearInterval(t) }, [looking])
   // What something began to use in the last moment isn't recommended until the server has looked again.
-  useEffect(() => { const now = refusals(lines); if (now.size) setStayed((was) => new Map([...was, ...now])) }, [lines])
+  // What went isn't offered again until its size is newer, also when something else stayed and the job is put away.
+  useEffect(() => {
+    const back = refusals(lines), off = departures(job, lines)
+    if (back.size) setStayed((was) => new Map([...was, ...back]))
+    if (off.size) setLeft((was) => new Map([...was, ...off]))
+  }, [job, lines])
 
-  const went = new Set(job ? (job.ids ?? []).filter((id) => stepOf(id, job, lines) === 'gone') : []), gone = new Set([...measured, ...went])
+  const went = new Set(job ? (job.ids ?? []).filter((id) => stepOf(id, job, lines) === 'gone') : []), gone = new Set([...measured, ...went, ...stillIn(left, fresh)])
   const inUse = stillIn(stayed, care?.advice?.lookedAt), picks = picksOf(care, new Set([...gone, ...inUse]))
   const here = all.filter((i) => !gone.has(i.id)), chosen = chosenOf(here, picks, touched), picked = here.filter((i) => chosen.has(i.id)).sort((a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0))
 

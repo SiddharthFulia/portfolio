@@ -94,7 +94,8 @@ export async function openCare(password) {
     return ask()
   })).key
 }
-export const newJob = ({ kind, ids, again, mode }) => wanted('POST', '/jobs', { kind, ids, ...(again && { again: true }), ...(mode && { mode }) }, BEGIN).then((d) => d.job)
+/** `lookedAt` and `shown`: what stood on the page when the owner decided (rules.js). What isn't like that any more stays. */
+export const newJob = ({ kind, ids, again, mode, lookedAt, shown }) => wanted('POST', '/jobs', { kind, ids, ...(again && { again: true }), ...(mode && { mode }), ...(lookedAt && { lookedAt }), ...(shown && { shown }) }, BEGIN).then((d) => d.job)
 /** A normal restart that still waits for its work stops waiting. It stays the same job. */
 export const forceJob = (id) => wanted('POST', `/jobs/${encodeURIComponent(id)}/force`, {}, BEGIN)
 /** The PC with the graphics card, and an order for it: { do, program, mode }. */

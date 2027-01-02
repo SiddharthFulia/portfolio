@@ -127,7 +127,7 @@ export function free(items) {
 
 const CLEANS = new Set(['clean', 'empty-trash'])
 /** When the measurement on show began: what was cleaned after that is still in its numbers. */
-const begun = (result) => Date.parse(result.measuredAt) - (result.tookMs ?? 0)
+export const begun = (result) => Date.parse(result.measuredAt) - (result.tookMs ?? 0)
 /** The ids that are gone since the disk was measured. */
 export const goneSince = (result, jobs = []) => new Set(!result ? [] : jobs.filter((j) => j.kind === 'clean' && j.end === 'done' && Date.parse(j.endedAt) > begun(result)).flatMap((j) => j.ids ?? []))
 /** The job after which the disk has to be measured again, or null. `seen`: one that ended before the eyes of the owner. */
@@ -146,8 +146,12 @@ export const playingSays = (n) => (n == null ? null : people(n) ?? 'Nobody is pl
 const OLLAMA = 'The server found no service, timer, container or planned job that uses Ollama. A program of yours that uses it in another way isn\'t found. Its models can\'t be brought back.'
 /** What goes. Where only the owner can tell, also why: the list that says it lies behind the question. */
 const inList = (i) => { const why = (i.advice?.verdict === 'look' && i.advice.why) || null; return { key: i.id, name: i.label, note: i.what ? (why ? null : i.what) : WHAT[i.id], why, value: size(i.sizeBytes) } }
-export const cleanOrder = (items) => ({
-  kind: 'clean', ids: items.map((i) => i.id), look: 'danger', ok: free(items),
+/** What the owner saw when he decided goes back to the server with the order, as it came: the time of the look, and of each
+    thing what was said of it. Was something used since, or is it no longer so, it stays. An older server says no time. */
+const asShown = (lookedAt, things) => (lookedAt ? { lookedAt, ...(things && { shown: Object.fromEntries(things.map((i) => [i.id ?? i.key, { verdict: i.advice?.verdict ?? null, lastUsedAt: i.advice?.lastUsedAt ?? null }])) }) } : {})
+/** `care`, `home`: the answer on show when the question is opened. */
+export const cleanOrder = (items, care) => ({
+  kind: 'clean', ids: items.map((i) => i.id), ...asShown(care?.advice?.lookedAt ?? care?.at, items), look: 'danger', ok: free(items),
   title: items.length === 1 ? `Clean ${inText(items[0].label)}?` : `Clean these ${items.length} things?`,
   list: items.map(inList),
   after: !items.some((i) => i.id === 'ollama') ? 'This can\'t be undone.' : items.length === 1 ? OLLAMA : `This can't be undone. ${OLLAMA}`,
@@ -177,16 +181,16 @@ export function restartOrder(names, processes, playing) {
     ok: 'Restart',
   }
 }
-export const trashOrder = (f) => ({
-  kind: 'trash', ids: [f.key], look: 'danger', word: null, title: 'Move this to the trash?', list: [{ key: f.key, name: f.name, note: f.folder ? 'A folder with everything in it' : 'A file', value: size(f.sizeBytes) }],
+export const trashOrder = (f, home) => ({
+  kind: 'trash', ids: [f.key], ...asShown(home?.lookedAt, [f]), look: 'danger', word: null, title: 'Move this to the trash?', list: [{ key: f.key, name: f.name, note: f.folder ? 'A folder with everything in it' : 'A file', value: size(f.sizeBytes) }],
   after: 'It can be put back until the trash is emptied. Only emptying the trash gives the room back.', ok: 'Move to the trash',
 })
 export const untrashOrder = (f) => ({ kind: 'untrash', ids: [f.key], look: 'primary', word: null, title: 'Put this back?', list: [{ key: f.key, name: f.name, note: 'It goes back into the home folder.', value: size(f.sizeBytes) }], after: null, ok: 'Put it back' })
 /** What something still uses stays in the trash: the server says so with a `why`. */
 export const goesOf = (trash) => trash.filter((f) => !f.why)
 const staySays = (n) => (!n ? null : n === 1 ? 'One thing stays, because it is in use.' : `${n} things stay, because they are in use.`)
-export const emptyOrder = (trash, goes = goesOf(trash)) => ({
-  kind: 'empty-trash', ids: [], look: 'danger', word: 'empty', title: 'Empty the trash?', list: goes.map((f) => ({ key: f.key, name: f.name, value: size(f.sizeBytes) })),
+export const emptyOrder = (trash, home, goes = goesOf(trash)) => ({
+  kind: 'empty-trash', ids: [], ...asShown(home?.lookedAt), look: 'danger', word: 'empty', title: 'Empty the trash?', list: goes.map((f) => ({ key: f.key, name: f.name, value: size(f.sizeBytes) })),
   after: [`${goes.length === 1 ? 'It is' : 'They are'} deleted for good. This can't be undone.`, staySays(trash.length - goes.length)].filter(Boolean).join(' '), ok: free(goes),
 })
 
@@ -246,7 +250,7 @@ const bare = (say) => say.replace(/\.$/, '')
 export function jobEnd(job, items) {
   const got = job.freedBytes > 0 ? `${size(job.freedBytes)} got free` : null, one = job.ids?.length === 1 && job.ids[0] !== 'all'
   if (job.kind === 'empty-trash' && job.say && (endOf(job) === 'used' || job.code === 'REFUSED')) return bare(job.say)
-  if (endOf(job) === 'used') return got ? `${got}, what is in use stays` : `${job.ids?.length > 1 ? 'These are' : 'It is'} in use again, so nothing was removed` // found out right before it would have gone
+  if (endOf(job) === 'used') return got ? `${got}, what may be in use stays` : job.kind === 'trash' ? 'It may be in use, so it stays where it is' : `${job.ids?.length > 1 ? 'Some of it' : 'It'} may be in use, so nothing was removed` // found out right before it would have gone: in use again, used since the page has shown it, or not certain any more
   const code = byCode(job)
   if (code) return got ? `${code}, ${got}` : code
   if (job.end === 'done') {
