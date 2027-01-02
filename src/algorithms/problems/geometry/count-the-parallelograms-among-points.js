@@ -33,7 +33,7 @@ export default {
   also: ['number of parallelograms from points', 'parallelograms in a set of points'],
   level: 'medium',
   sections: ['hashing'],
-  parts: { geometry: 'rectangles', hashing: 'frequency-counting' },
+  parts: { geometry: 'rectangles', hashing: 'two-sum' },
   tags: ['geometry', 'hash map', 'counting', 'sorting'],
   topics: ['hash-tables'],
   about: 'How many sets of four among up to 1,000 points are the corners of a parallelogram? Comparing pairs is enough.',
