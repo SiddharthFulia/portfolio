@@ -33,7 +33,7 @@ const Loader = ({ s, name, ...rest }) => { const l = loader(s); return <><style>
 /** The same loader where people meet it: smaller, beside words, on a dark page. Pressing one takes its size. */
 const USES = [["In a button", 20, 3], ["While a picture loads", 40, 5], ["On a dark page", 64, 7]];
 function InUse({ s, set }) {
-  const kind = LOADERS[s.kind][0], long = s.kind === "skeleton", at = (n, w) => ({ size: long ? round(n * 0.6) : s.kind === "words" ? n + 8 : n, line: w });
+  const long = s.kind === "skeleton", at = (n, w) => ({ size: long ? round(n * 0.6) : s.kind === "words" ? n + 8 : n, line: w });
   return (
     <Group title="In use">
       <div className="ds-inuse">{USES.map(([name, n, w], i) => {

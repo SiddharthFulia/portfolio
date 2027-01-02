@@ -171,7 +171,7 @@ export const aspectRatio = studio({
     );
   },
   Controls: ({ s, set }) => {
-    const a = num(s.a), b = num(s.b), r = a && b ? a / b : null, w = num(s.w), h = num(s.h), known = r && nearest(r);
+    const a = num(s.a), b = num(s.b), r = a && b ? a / b : null, w = num(s.w), known = r && nearest(r);
     // two sides and a ratio: the side that was typed last stays, the other follows
     const side = (v) => { if (v.w !== s.w) set({ w: v.w, ...(r && num(v.w) ? { h: String(round(num(v.w) / r, 2)) } : {}) }); else if (v.h !== s.h) set({ h: v.h, ...(r && num(v.h) ? { w: String(round(num(v.h) * r, 2)) } : {}) }); };
     const parts = (v) => { const r2 = num(v.a) && num(v.b) ? num(v.a) / num(v.b) : null; set({ a: v.a, b: v.b, ...(r2 && w ? { h: String(round(w / r2, 2)) } : {}) }); };

@@ -143,7 +143,7 @@ const PICTURE = new Set(["Type", "Subtype", "Width", "Height", "ColorSpace", "Bi
 
 /** Everything that can be reached from some objects, but not through other pages. */
 async function reach(c, todo) {
-  const { PDFName, PDFDict, PDFArray, PDFStream, PDFPageLeaf, PDFPageTree } = await import("@cantoo/pdf-lib"), seen = new Set();
+  const { PDFDict, PDFArray, PDFStream, PDFPageLeaf, PDFPageTree } = await import("@cantoo/pdf-lib"), seen = new Set();
   todo = todo.filter(Boolean);
   while (todo.length) {
     const o = c.lookup(todo.pop()), d = o instanceof PDFStream ? o.dict : o;

@@ -27,7 +27,7 @@ function letters(v, at) {
 function create(bytes) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), tables = {};
   for (let i = 0; i < v.getUint16(4); i++) { const p = 12 + i * 16; tables[tag(v, p)] = { at: v.getUint32(p + 8), size: v.getUint32(p + 12) }; }
-  const { head, hhea, hmtx, loca, glyf, maxp, cmap, post } = tables, os2 = tables["OS/2"];
+  const { head, hhea, hmtx, loca, glyf, cmap, post } = tables, os2 = tables["OS/2"];
   const wide = v.getUint16(hhea.at + 34), long = v.getInt16(head.at + 50) === 1, map = letters(v, cmap.at);
   const advance = (g) => v.getUint16(hmtx.at + Math.min(g, wide - 1) * 4);
   const bearing = (g) => (g < wide ? v.getInt16(hmtx.at + g * 4 + 2) : v.getInt16(hmtx.at + wide * 4 + (g - wide) * 2));
