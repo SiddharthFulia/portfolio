@@ -36,7 +36,7 @@
   .as-levels[data-figures='few'] button { display: flex; gap: 10px; min-height: 52px; padding-block: 8px 10px; }
   .as-levels[data-figures='few'] small { margin-left: auto; }
 }
-@container levels (min-width: 880px) {
+@container levels (min-width: 840px) {
   .as-levels[data-figures='many'] button { display: flex; gap: 10px; min-height: 52px; padding-block: 8px 10px; }
   .as-levels[data-figures='many'] small { margin-left: auto; }
 }
@@ -44,14 +44,18 @@
   .as-levels[data-figures='most'] button { display: flex; gap: 10px; min-height: 52px; padding-block: 8px 10px; }
   .as-levels[data-figures='most'] small { margin-left: auto; }
 }
-/* Too narrow for four: two and two. */
+/* Too narrow for four: two and two, and then there is room for the bars again. */
 @container levels (max-width: 319px) {
   .as-levels > div { grid-template-columns: 1fr 1fr; }
   .as-levels button { padding-inline: 10px; }
   .as-levels[data-figures='few'] button { display: flex; min-height: 46px; }
   .as-levels[data-figures='few'] small { margin-left: auto; }
+  .as-levels[data-figures='many'] button > .alg-stair { display: inline-flex; }
+  .as-levels[data-figures='many'] small { grid-column: auto; }
 }
 @container levels (max-width: 389px) {
   .as-levels[data-figures='most'] > div { grid-template-columns: 1fr 1fr; }
+  .as-levels[data-figures='most'] button > .alg-stair { display: inline-flex; }
+  .as-levels[data-figures='most'] small { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .as-levels button { transition: none; } }
