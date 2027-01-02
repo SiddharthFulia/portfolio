@@ -74,20 +74,21 @@ export default {
       yield draw('In the last chamber you pay 5. Ten coins are left, and here is a ladder: true.', { good: [0, 2, 6] }, { target, coins: 10 })
     },
   },
-  cases: [
-    { name: 'No chamber', in: { root: [], target: 0 } },
-    { name: 'Only the hall, right', in: { root: [4], target: 4 } },
-    { name: 'Only the hall, wrong', in: { root: [4], target: 5 } },
-    { name: 'Right too early', in: { root: [2, 3, 4, 1, 5, 6, 7], target: 5 } },
-    { name: 'A chamber with one passage', in: { root: [5, null, 8, 2], target: 13 } },
-    { name: 'All values negative', in: { root: [-2, -3, -4, null, -5], target: -10 } },
-    { name: 'Down to zero', in: { root: [3, -3, 1, 0, 2], target: 0 } },
-    { name: 'More than wanted on the way', in: { root: [1, 20, 30, -9, -8, -25, 4], target: 6 } },
-    { name: 'One passage with 500 levels', in: { root: line(500, 1000), target: 500000 } },
-    { name: '80 levels with tolls only', in: { root: line(80, -1000), target: -80000 } },
-    { name: '500 levels down to -500,000', in: { root: Array.from({ length: 999 }, (_, i) => (i % 2 ? null : -1000)), target: -500000 } },
+  hidden: [
+    { name: 'No chamber', in: { root: [], target: 0 }, breaks: 'Code that takes a missing passage for an exit.', catches: ['Takes a missing passage for an exit'] },
+    { name: 'Only the hall, right', in: { root: [4], target: 4 }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'Only the hall, wrong', in: { root: [4], target: 5 }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Right too early', in: { root: [2, 3, 4, 1, 5, 6, 7], target: 5 }, breaks: 'Code that is content with any chamber, not only a leaf.', catches: ['Is content with any chamber, not only a leaf'] },
+    { name: 'A chamber with one passage', in: { root: [5, null, 8, 2], target: 13 }, breaks: 'Code that is content with any chamber, not only a leaf.', catches: ['Is content with any chamber, not only a leaf', 'Takes a missing passage for an exit'] },
+    { name: 'All values negative', in: { root: [-2, -3, -4, null, -5], target: -10 }, breaks: 'Code that turns round as soon as there are more coins than wanted.', catches: ['Turns round as soon as there are more coins than wanted'] },
+    { name: 'Down to zero', in: { root: [3, -3, 1, 0, 2], target: 0 }, breaks: 'Code that looks only at the richer of two passages.', catches: ['Turns round as soon as there are more coins than wanted', 'Looks only at the richer of two passages'] },
+    { name: 'More than wanted on the way', in: { root: [1, 20, 30, -9, -8, -25, 4], target: 6 }, breaks: 'Code that looks only at the richer of two passages, or that turns round as soon as there are more coins than wanted.', catches: ['Turns round as soon as there are more coins than wanted', 'Looks only at the richer of two passages'] },
+    { name: 'One passage with 500 levels', in: { root: line(500, 1000), target: 500000 }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: '80 levels with tolls only', in: { root: line(80, -1000), target: -80000 }, breaks: 'Code that turns round as soon as there are more coins than wanted.', catches: ['Turns round as soon as there are more coins than wanted'] },
+    { name: '500 levels down to -500,000', in: { root: Array.from({ length: 999 }, (_, i) => (i % 2 ? null : -1000)), target: -500000 }, breaks: 'Code that gives up as soon as the sum falls below the goal or below 0.', catches: ['Turns round as soon as there are more coins than wanted'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that looks only at the richer of two passages, or that turns round as soon as there are more coins than wanted.', catches: ['Turns round as soon as there are more coins than wanted', 'Looks only at the richer of two passages'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.' },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(0, 11)) {
     const cells = r.tree(n, n > 11 ? -99 : -4, n > 11 ? 99 : 9), kids = kidsOf(cells)
     if (!n) return { root: [], target: r.int(-1, 1) }

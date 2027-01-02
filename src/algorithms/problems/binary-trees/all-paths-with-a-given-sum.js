@@ -74,19 +74,20 @@ export default {
       yield draw('6, 5, 3, 9 has 23 pages too. So the answer has two ways.', { bad: [10], good: [3, 9], pair: [0, 1, 4] }, [[6, 5, 10], [6, 5, 3, 7]])
     },
   },
-  cases: [
-    { name: 'No chapter', in: { root: [], pages: 5 } },
-    { name: 'One chapter that fits', in: { root: [5], pages: 5 } },
-    { name: 'One chapter, too short', in: { root: [5], pages: 6 } },
-    { name: 'Every way fits', in: { root: [1, 2, 2, 3, 3, 3, 3], pages: 6 } },
-    { name: 'Right number, but no end', in: { root: [3, 4, 4, 2, null, null, 5], pages: 7 } },
-    { name: 'Two ends side by side', in: { root: [4, 6, 9, 2, 2, 1, 1], pages: 12 } },
-    { name: 'Chapters with a single choice', in: { root: [1, null, 2, 3, null, null, 4], pages: 10 } },
-    { name: 'A fit on the far right only', in: { root: [2, 8, 3, 9, 1, 7, 5], pages: 10 } },
-    { name: '500 chapters with 1,000 pages', in: { root: [1000, ...Array.from({ length: 997 }, (_, i) => (i % 2 ? null : 1000))], pages: 500000 } },
-    { name: 'A book with one page', in: { root: [1], pages: 1 } },
+  hidden: [
+    { name: 'No chapter', in: { root: [], pages: 5 }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One chapter that fits', in: { root: [5], pages: 5 }, breaks: 'Code that puts the list itself into the answer, not a copy.', catches: ['Puts the list itself into the answer, not a copy'] },
+    { name: 'One chapter, too short', in: { root: [5], pages: 6 }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Every way fits', in: { root: [1, 2, 2, 3, 3, 3, 3], pages: 6 }, breaks: 'Code that turns back at an end that fits without crossing it out.', catches: ['Puts the list itself into the answer, not a copy', 'Turns back at an end that fits without crossing it out', 'Stops after the first way that fits'] },
+    { name: 'Right number, but no end', in: { root: [3, 4, 4, 2, null, null, 5], pages: 7 }, breaks: 'Code that takes every chapter where the pages are used up.', catches: ['Takes every chapter where the pages are used up'] },
+    { name: 'Two ends side by side', in: { root: [4, 6, 9, 2, 2, 1, 1], pages: 12 }, breaks: 'Code that stops after the first way that fits.', catches: ['Puts the list itself into the answer, not a copy', 'Turns back at an end that fits without crossing it out', 'Stops after the first way that fits'] },
+    { name: 'Chapters with a single choice', in: { root: [1, null, 2, 3, null, null, 4], pages: 10 }, breaks: 'Code that puts the list itself into the answer, not a copy.', catches: ['Puts the list itself into the answer, not a copy'] },
+    { name: 'A fit on the far right only', in: { root: [2, 8, 3, 9, 1, 7, 5], pages: 10 }, breaks: 'Code that takes every chapter where the pages are used up.', catches: ['Puts the list itself into the answer, not a copy', 'Takes every chapter where the pages are used up'] },
+    { name: '500 chapters with 1,000 pages', in: { root: [1000, ...Array.from({ length: 997 }, (_, i) => (i % 2 ? null : 1000))], pages: 500000 }, breaks: 'Code that puts the list itself into the answer, not a copy.', catches: ['Puts the list itself into the answer, not a copy'] },
+    { name: 'A book with one page', in: { root: [1], pages: 1 }, breaks: 'Code that only looks at chapters that have another one before them.', catches: ['Puts the list itself into the answer, not a copy'] },
+    { name: 'Random, size 5,000', size: 5000, make: 'random', breaks: 'Code that does much more than it has to. This is the largest size there is.' },
+    { name: 'Hardest, size 5,000', size: 5000, make: 'worst', breaks: 'Code that turns back at an end that fits without crossing it out, or that stops after the first way that fits.', catches: ['Puts the list itself into the answer, not a copy', 'Turns back at an end that fits without crossing it out', 'Takes every chapter where the pages are used up', 'Stops after the first way that fits'] },
   ],
-  large: [500, 5000],
   random(r, n = r.int(0, 11)) {
     const cells = r.tree(n, 1, n > 11 ? 60 : 5), sums = sumsOf(cells)
     return { root: cells, pages: n && r.chance(0.8) ? sums[r.pick(ends(cells))] : r.int(1, 20) }
