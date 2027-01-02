@@ -66,7 +66,7 @@ export default {
     name: 'cheapestHike',
     takes: {
       prices: { type: 'int[]', label: 'Prices', min: 1, max: 10000, least: 1, upTo: 1000, most: 6 },
-      paths: { type: 'int[][]', label: 'Paths (two huts, kilometres)', min: 0, max: 999, least: 0, upTo: 10000, most: 8 },
+      paths: { type: 'int[][]', label: 'Paths (two huts, kilometres)', min: 0, max: 999, least: 0, upTo: 30000, most: 8 },
       bottle: { type: 'int', label: 'Bottle', min: 1, max: 100, most: 6 },
       start: { type: 'int', label: 'Start', min: 0, max: 999 },
       goal: { type: 'int', label: 'Goal', min: 0, max: 999 },
@@ -89,7 +89,7 @@ export default {
     { in: { prices: [3, 3, 3], paths: [[0, 1, 2], [1, 2, 5]], bottle: 4, start: 0, goal: 2 }, out: -1, why: 'The path from 1 to 2 needs 5 sips, and the bottle holds only 4.' },
   ],
   limits: [
-    { is: '1 to 1,000 huts, 0 to 10,000 paths', so: 'Trying out all hikes is hopeless, even without the question of how much to buy.' },
+    { is: '1 to 1,000 huts, 0 to 30,000 paths', so: 'Trying out all hikes is hopeless, even without the question of how much to buy.' },
     { is: 'The bottle holds 1 to 100 sips', so: 'So few that an algorithm may look at each amount of water by itself: 101 amounts in 1,000 huts are 101,000 cases.' },
     { is: 'A sip costs 1 to 10,000' },
     { is: 'Each path is 1 to 200 kilometres long', so: 'Some paths are too long for any bottle. The cost stays below 1,000,000,000 and fits into 32 bits.', met: ({ paths }) => paths.some((p) => p[2] === 1) && paths.some((p) => p[2] === 200) },
@@ -117,13 +117,14 @@ export default {
     { name: 'Fill it up where it is cheap', in: { prices: [1, 9, 1], paths: [[0, 1, 2], [1, 2, 3]], bottle: 5, start: 0, goal: 2 }, breaks: 'Keeping only the cheapest arrival in hut 1. It costs 2, but the bottle is empty. Arriving with 3 sips left costs 5 and is far better.', catches: ['Keeps one price for each hut'] },
     { name: 'Do not fill it up where it is dear', in: { prices: [9, 1, 1], paths: [[0, 1, 2], [1, 2, 3]], bottle: 5, start: 0, goal: 2 }, breaks: 'Always filling the bottle. In hut 0 only the 2 sips to hut 1 are worth their price.', catches: ['Always fills the bottle'] },
     { name: 'A detour for cheap water', in: { prices: [30, 1, 30, 5], paths: [[0, 1, 1], [0, 2, 2], [2, 3, 3]], bottle: 6, start: 0, goal: 3 }, breaks: 'Never going back to a hut. It pays to fetch water in hut 1 and to walk back through hut 0.', catches: ['Never comes back to the first hut'] },
+    { name: 'Out and back before the long path', in: { prices: [20, 1, 9], paths: [[0, 1, 2], [0, 2, 3]], bottle: 5, start: 0, goal: 2 }, breaks: 'Never going back to the first hut. Two sips for 40 lead to hut 1, where five cost 5, and the way to the goal leads back through hut 0. Straight on costs 60.', catches: ['Never comes back to the first hut'] },
     { name: 'Too small for the cheap hut', in: { prices: [2, 7, 1], paths: [[0, 1, 3], [1, 2, 3]], bottle: 4, start: 0, goal: 2 }, breaks: 'Forgetting how little the bottle holds. Six sips from hut 0 would do, but only four fit in.', catches: ['Forgets the size of the bottle'] },
     { name: 'A path that nobody can walk', in: { prices: [1, 1, 1], paths: [[0, 2, 6], [0, 1, 5], [1, 2, 5]], bottle: 5, start: 0, goal: 2 }, breaks: 'Taking the straight path. It needs one sip more than the bottle holds, so the hike leads over hut 1.', catches: ['Forgets the size of the bottle'] },
     { name: 'No paths at all', in: { prices: [5, 5], paths: [], bottle: 1, start: 0, goal: 1 }, breaks: 'Returning something else than -1 when the goal is out of reach.' },
-    { name: 'Largest size, by chance', size: 10000, make: 'random', breaks: 'Keeping one price for each hut. With 1,000 huts and 10,000 paths a little more water in the bottle is often worth its price.', catches: ['Keeps one price for each hut'] },
-    { name: 'Largest size, the goal is cut off', size: 10000, make: (r, m) => { const n = Math.min(1000, Math.max(3, Math.floor(m / 10))); return { prices: r.list(n, () => r.int(1, 10000)), paths: anyMap(r, n - 1, m, 200), bottle: 100, start: 0, goal: n - 1 } }, want: () => -1, breaks: 'Giving back a large number for ∞. All huts but one are reached with every amount of water, and the goal is not.', catches: ['Gives back what is reached last'] },
-    { name: 'Largest size, all in a row', size: 10000, make: (r, m) => { const n = Math.min(1000, Math.max(2, Math.floor(m / 10))); return { ...row(n, m, (i) => 1 + ((i * 7) % 50), (i) => 1 + (i % 3)), bottle: 100, start: 0, goal: n - 1 } }, breaks: 'Going over all cases in rounds. The paths are listed from the far end, so a round gets only one hut further.', catches: ['rounds'] },
-    { name: 'Largest cost', size: 1000, make: (r, n) => { const { prices, paths } = row(n, n - 1, () => 10000, () => 100); return { prices, paths: paths.reverse(), bottle: 100, start: 0, goal: n - 1 } }, want: ({ prices }) => (prices.length - 1) * 1000000, breaks: 'Taking too small a number for ∞. Each path needs a full bottle for 1,000,000, and the whole hike costs 999,000,000.', catches: ['rounds: python'] },
+    { name: 'Largest size, by chance', size: 30000, make: 'random', breaks: 'Keeping one price for each hut. With 1,000 huts and 30,000 paths a little more water in the bottle is often worth its price.', catches: ['Keeps one price for each hut'], near: ['rounds: js, python'] },
+    { name: 'Largest size, the goal is cut off', size: 30000, make: (r, m) => { const n = Math.min(1000, Math.max(3, Math.floor(m / 10))); return { prices: r.list(n, () => r.int(1, 10000)), paths: anyMap(r, n - 1, m, 200), bottle: 100, start: 0, goal: n - 1 } }, want: () => -1, breaks: 'Giving back a large number for ∞. All huts but one are reached with every amount of water, and the goal is not.', catches: ['Gives back what is reached last'], near: ['rounds: python'] },
+    { name: 'Largest size, all in a row', size: 30000, make: (r, m) => { const n = Math.min(1000, Math.max(2, Math.floor(m / 10))); return { ...row(n, m, (i) => 1 + ((i * 7) % 50), (i) => 1 + (i % 3)), bottle: 100, start: 0, goal: n - 1 } }, breaks: 'Going over all cases in rounds. The paths are listed from the far end, so a round gets only one hut further.', catches: ['rounds'] },
+    { name: 'Largest cost', size: 1000, make: (r, n) => { const { prices, paths } = row(n, n - 1, () => 10000, () => 100); return { prices, paths: paths.reverse(), bottle: 100, start: 0, goal: n - 1 } }, want: ({ prices }) => (prices.length - 1) * 1000000, breaks: 'Taking too small a number for ∞. Each path needs a full bottle for 1,000,000, and the whole hike costs 999,000,000.', near: ['rounds: python'] },
   ],
   random(r, n) {
     if (n) { const huts = Math.min(1000, Math.max(2, Math.floor(n / 10))); return { prices: r.list(huts, () => r.int(1, 1000)), paths: anyMap(r, huts, n, 200), bottle: 100, start: 0, goal: huts - 1 } }
@@ -137,7 +138,7 @@ export default {
       id: 'rounds',
       name: 'Rounds over every hut and amount of water',
       time: 'O(n · m · B²)', space: 'O(n · B)', growth: false,
-      cost: 'Here B is the size of the bottle. One round looks at B amounts for each hut and each path, about 2 million steps. With 1,000 huts in a row up to 1,000 rounds are needed, so that is 2 billion.',
+      cost: 'Here B is the size of the bottle. One round looks at B amounts for each hut and each path, about 6 million steps. With 1,000 huts in a row up to 1,000 rounds are needed, so that is 6 billion.',
       idea: [
         'The hut alone does not say how the hike can go on, the water counts as well. So make a table with a row for each hut and a column for each amount of water from 0 to `bottle`. An entry is the least you can have paid when you stand there with just this much.',
         'In each round try everything: buying one sip leads one column to the right and costs the price of the hut. Walking a path leads to the row of the other hut, as many columns to the left as the path is long, and costs nothing. Repeat until a round changes nothing.',
@@ -303,7 +304,7 @@ int cheapestHike(const vector<int>& prices, const vector<vector<int>>& paths, in
       id: 'heap-of-cases',
       name: 'Cheapest case first, hut and water together',
       time: 'O(m · B · log(n · B))', space: 'O(n · B + m)', growth: false,
-      cost: 'With B for the size of the bottle there are up to 101,000 cases. Each offers one sip more and the paths of its hut, which makes about 2 million looks. Only entries that are better go into the heap.',
+      cost: 'With B for the size of the bottle there are up to 101,000 cases. Each offers one sip more and the paths of its hut, which makes about 6 million looks. Only entries that are better go into the heap.',
       idea: [
         'Call a pair of hut and water a case. From each case one thing costs money, a sip more in the same hut, and some are free: a path to another hut with less water. That is a map of its own, with cases as places.',
         'On this map the usual search for the cheapest way works. A heap gives the case with the least paid so far. Try one sip more, try every path the bottle is enough for, and put each case that became cheaper into the heap.',
