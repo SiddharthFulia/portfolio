@@ -6,5 +6,5 @@ import { inTime } from './run-code.mjs'
 
 const { before, after, text, ms } = JSON.parse(readFileSync(0, 'utf8')), box = vm.createContext({ console: { log() {} } })
 let told
-try { for (const s of before) vm.runInContext(s, box, { timeout: 10000 }); told = inTime(text, box, ms); told.changed = after ? vm.runInContext(after, box, { timeout: 10000 }) : false } catch (e) { told = { error: String(e?.message ?? e), took: e?.took } }
+try { for (const s of before) vm.runInContext(s, box, { timeout: 60000 }); told = inTime(text, box, ms, { patient: true }); told.changed = after ? vm.runInContext(after, box, { timeout: 60000 }) : false } catch (e) { told = { error: String(e?.message ?? e), took: e?.took } }
 process.stdout.write(JSON.stringify(told))

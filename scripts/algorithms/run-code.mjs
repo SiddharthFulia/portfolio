@@ -35,12 +35,13 @@ export const tidy = () => { if (rss() > Math.max(3e8, left * 1.2)) { clear(); le
 let busy = 1
 // What lies in the heap is counted, for memory that was given back before is used again without a trace in rss.
 const heap = () => { const { heapUsed, external } = process.memoryUsage(); return heapUsed + external }
-export function inTime(text, box, ms, { once, greedy } = {}) {
+// `patient`: only in a process of its own with little memory. There it is asked again until it has had its time, however full the computer is.
+export function inTime(text, box, ms, { once, greedy, patient } = {}) {
   if (greedy && ms > 300) {
     tidy()
-    const held = heap(), began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
+    const began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
     try { const value = vm.runInContext(text, box, { timeout: 300 }); return { value, ms: took() } }
-    catch (e) { if (!/timed out/.test(e?.message)) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: took() }); if (heap() - held > 3e7 || took() < 100) return apart({ ...greedy, text, ms }) }
+    catch (e) { if (!/timed out/.test(e?.message)) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: took() }); return apart({ ...greedy, text, ms }) }
   }
   for (let tries = 0; ; tries++) {
     tidy()
@@ -48,26 +49,28 @@ export function inTime(text, box, ms, { once, greedy } = {}) {
     try { return { value: vm.runInContext(text, box, { timeout: wait }), ms: took() } }
     catch (e) {
       const used = took(), stopped = /timed out/.test(e?.message)
-      if (stopped && ms >= 300) busy = Math.min(8, Math.max(1, (1.05 * wait) / Math.max(used, 1)))
+      if (stopped && ms >= 300) busy = Math.min(patient ? 60 : 8, Math.max(1, (1.05 * wait) / Math.max(used, 1)))
       // On a full computer it may not have been its turn at all: then it is asked again, and a little memory after no work says nothing.
       const more = heap() - held
-      if (once || !stopped || used >= ms * 0.9 || tries > (used < ms * 0.3 ? 12 : 2) || rss() > 6e8 || (more > 5e7 && (more * ms) / Math.max(used, 1) > 3e8)) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: used })
+      if (once || !stopped || used >= ms * 0.9 || tries > (patient ? 40 : used < ms * 0.3 ? 12 : 2) || rss() > 6e8 || (!patient && more > 5e7 && (more * ms) / Math.max(used, 1) > 3e8)) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: used })
     }
   }
 }
-// `greedy`: a wrong answer may fill the memory before its time is over. If it took more than 30 MB in its first 300 ms, it runs once
+// `greedy`: a wrong answer may fill the memory before its time is over. If it is not done after 300 ms, it runs once
 // more in a process of its own with 256 MB, as much as a program has on the site. Where that is not enough it counts as late.
 function apart(job) {
-  const { stdout, status } = spawnSync(process.execPath, ['--max-old-space-size=256', path.join(import.meta.dirname, 'apart.mjs')], { input: JSON.stringify(job), encoding: 'utf8', maxBuffer: 2e8, timeout: 60000, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
+  const { stdout, status } = spawnSync(process.execPath, ['--max-old-space-size=256', path.join(import.meta.dirname, 'apart.mjs')], { input: JSON.stringify(job), encoding: 'utf8', maxBuffer: 2e8, timeout: 900000, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
   const told = status === 0 && stdout ? JSON.parse(stdout) : { error: `timed out, or needs more than 256 MB`, took: job.ms }
   if (told.error === undefined) return told
   throw Object.assign(new Error(told.error), { took: told.took })
 }
+// Until here the code is only read, nothing of it runs. On a full computer that can take seconds, and it says nothing about the answer.
+const READ = 60000
 export function runJs(p, code, inputs, { ms = 3000, greedy = false } = {}) {
   tidy()
   const box = vm.createContext({ console: { log() {} } }), own = `${support('js', p)}\n${withoutMarks(code).text}`
   vm.runInContext(AT_HAND, box)
-  try { vm.runInContext(own, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
+  try { vm.runInContext(own, box, { timeout: READ }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
   return inputs.map((input) => {
     const [first, value, other] = expression('js', p, input)
     try {
@@ -82,7 +85,7 @@ export function runJsAll(p, code, inputs, { ms = 300, greedy = false } = {}) {
   tidy()
   const box = vm.createContext({ console: { log() {} } }), own = `${support('js', p)}\n${withoutMarks(code).text}`
   vm.runInContext(AT_HAND, box)
-  try { vm.runInContext(own, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
+  try { vm.runInContext(own, box, { timeout: READ }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
   const one = (input) => { const [first, value, other] = expression('js', p, input); return `try { ${first}; const __o = JSON.stringify(plain(${value})); const __c = ${other || 'false'}; __all.push(__c ? { error: __c + ' is not as it was before the call' } : { out: __o }) } catch (e) { __all.push({ error: String(e?.message ?? e) }) }` }
   const read = (text, time, once) => JSON.parse(inTime(`{ const __all = []; ${text}; JSON.stringify(__all) }`, box, time, { once, greedy: greedy && { before: [AT_HAND, own] } }).value).map((r) => (r.error === undefined ? { out: JSON.parse(r.out) } : r))
   let endless = 0
