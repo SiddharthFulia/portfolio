@@ -80,7 +80,7 @@ export default {
   also: ['ntt', 'fft polynomial multiplication', 'convolution modulo a prime', 'product of two polynomials in n log n'],
   level: 'very hard',
   sections: ['dp-advanced'],
-  parts: { 'number-theory': 'polynomials' },
+  parts: { 'number-theory': 'modular-arithmetic' },
   tags: ['divide and conquer', 'maths', 'remainders'],
   topics: ['divide-conquer'],
   time: 3000,

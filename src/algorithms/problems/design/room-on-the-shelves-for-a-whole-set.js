@@ -64,7 +64,7 @@ export default {
   also: ['book seats for groups', 'seats side by side or scattered', 'first row with enough free seats'],
   level: 'hard',
   sections: ['range-queries'],
-  parts: { design: 'ordered-sets', 'range-queries': 'several-facts' },
+  parts: { design: 'ordered-sets', 'range-queries': 'sum-minimum-gcd' },
   tags: ['design', 'segment tree', 'binary search'],
   topics: ['segment-trees'],
   about: 'Put sets of books onto the first shelf with room for all of them, or spread them over free places, and clear shelves again.',
