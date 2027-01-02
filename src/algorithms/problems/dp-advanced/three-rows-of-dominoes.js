@@ -82,7 +82,7 @@ export default {
       id: 'cut-off-the-last-part',
       name: 'Cut off the last part that has no cut',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'For each even length all shorter ones are added up. With 1,000 columns that are about 125,000 additions, with a million 125 billion.',
+      cost: 'For each even length all shorter ones are added up. With 1,000 columns that makes about 125,000 additions, with a million 125 billion.',
       idea: [
         'Go through the full box from the right until the first place where a straight cut hits no domino. What lies behind it is the last part, and before it is a shorter box that may be filled in any way.',
         'A last part with two columns can be filled in 3 ways. One with 4, 6, 8 … columns in exactly 2: a domino stands at each end, all others are shifted against each other, and the same upside down.',
