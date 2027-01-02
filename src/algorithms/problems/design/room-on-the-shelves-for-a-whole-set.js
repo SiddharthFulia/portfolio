@@ -80,7 +80,7 @@ export default {
     takes: {
       rows: { type: 'int', label: 'Shelves', min: 1, max: 200000, most: 4 },
       width: { type: 'int', label: 'Places on each shelf', min: 1, max: 1000000000, most: 8 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 1000000000, least: 1, upTo: 50000, most: 10 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 1000000000, least: 1, upTo: 80000, most: 10 },
     },
     does: { together: { takes: { books: 'int', last: 'int' }, gives: 'int[]' }, spread: { takes: { books: 'int', last: 'int' }, gives: 'int' }, clear: { takes: { shelf: 'int' }, gives: 'int' } },
     valid({ rows, calls }) {
@@ -95,7 +95,7 @@ export default {
   limits: [
     { is: '1 to 200,000 shelves', so: 'Looking at the shelves one by one is too slow if the first ones are full.' },
     { is: '1 to 1,000,000,000 places on each', so: 'All free places together are up to 200,000,000,000,000. Count them in 64 bits, and keep only the number of books for each shelf.' },
-    { is: 'Up to 50,000 calls', so: 'With 200,000 shelves for each of them that would be 10 billion steps. About 20 for each call are fine.' },
+    { is: 'Up to 80,000 calls', so: 'With 200,000 shelves for each of them that would be 16 billion steps. About 20 for each call are fine.' },
   ],
   hints: [
     'On each shelf the books stand without gaps. What is the only thing you have to keep for a shelf?',
@@ -132,8 +132,8 @@ export default {
     { name: 'Exactly as many as fit', in: { rows: 3, width: 5, calls: [['spread', 10, 1], ['together', 1, 1], ['together', 5, 2], ['spread', 1, 2], ['clear', 1], ['spread', 5, 2]] }, breaks: 'An off-by-one. 10 books fill both shelves to the last place, and the answer is 1, not 2.', catches: ['Ignores the last shelf allowed'] },
     { name: 'The largest numbers', in: { rows: 200000, width: 1000000000, calls: [['spread', 1000000000, 199999], ['together', 1000000000, 199999], ['spread', 5, 1], ['clear', 1], ['together', 999999999, 199999], ['spread', 3, 199999]] }, breaks: 'Adding free places in 32 bits. 200,000 empty shelves have 200,000,000,000,000 of them.' },
     { name: 'A thousand calls, by chance', size: 1000, make: 'random', breaks: 'Any slip that shows only after shelves were filled and cleared many times.', catches: ['Begins to spread without counting', 'Never goes back to a cleared shelf', 'Looks only at the first shelf that is not full', 'Ignores the last shelf allowed', 'Puts a set that stands together only onto an empty shelf'] },
-    { name: 'Largest size, no place left', size: 50000, make: 'worst', breaks: 'Going through the shelves one by one. 200,000 full shelves for each of 50,000 calls.', catches: ['shelf-by-shelf'] },
-    { name: 'Largest size, room at the far end', size: 50000, make: (r, n) => ({ rows: 200000, width: 1000, calls: [['spread', 200000000, 199999], ...r.list(n - 1, (i) => (i % 10 === 0 ? ['clear', r.int(190000, 199999)] : i % 2 ? ['together', r.int(1, 300), 199999] : ['spread', r.int(1, 300), r.int(195000, 199999)]))] }), breaks: 'Going through the shelves one by one. Only a few of the last 10,000 shelves have free places.', catches: ['shelf-by-shelf'] },
+    { name: 'Largest size, no place left', size: 80000, make: 'worst', breaks: 'Going through the shelves one by one. 200,000 full shelves for each of 80,000 calls.', catches: ['shelf-by-shelf'] },
+    { name: 'Largest size, room at the far end', size: 80000, make: (r, n) => ({ rows: 200000, width: 1000, calls: [['spread', 200000000, 199999], ...r.list(n - 1, (i) => (i % 10 === 0 ? ['clear', r.int(190000, 199999)] : i % 2 ? ['together', r.int(1, 300), 199999] : ['spread', r.int(1, 300), r.int(195000, 199999)]))] }), breaks: 'Going through the shelves one by one. Only a few of the last 10,000 shelves have free places.', catches: ['shelf-by-shelf'] },
   ],
   random(r, n = r.int(6, 9)) {
     const small = n <= 10, rows = small ? r.int(2, 4) : 60, width = small ? r.int(3, 6) : 25
