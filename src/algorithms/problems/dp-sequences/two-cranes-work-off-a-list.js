@@ -34,7 +34,7 @@ export default {
   ],
   call: {
     name: 'leastDriving',
-    takes: { jobs: { type: 'int[][]', label: 'Row and column of each job', min: 0, max: 9, least: 1, upTo: 50000, most: 9 } },
+    takes: { jobs: { type: 'int[][]', label: 'Row and column of each job', min: 0, max: 9, least: 1, upTo: 100000, most: 9 } },
     gives: 'int',
     valid: ({ jobs }) => (jobs.every((j) => j.length === 2) ? undefined : 'Each job needs two numbers, a row and a column.'),
   },
@@ -44,7 +44,7 @@ export default {
     { in: { jobs: [[7, 2], [7, 2], [7, 2]] }, out: 0, why: 'All jobs lie on one field. Whoever stands there stays.' },
   ],
   limits: [
-    { is: '1 to 50,000 jobs', so: 'With each job the number of ways to share them doubles. Comparing each job with all earlier ones makes 1,250 million steps, and that is too slow as well.' },
+    { is: '1 to 100,000 jobs', so: 'With each job the number of ways to share them doubles. Comparing each job with all earlier ones makes 5 billion steps, and that is too slow as well.' },
     { is: 'Rows and columns from 0 to 9', so: 'There are only 100 fields. However long the list gets, a crane can stand on no more than these.' },
   ],
   hints: [
@@ -72,10 +72,10 @@ export default {
     { name: 'Across the corner', in: { jobs: [[0, 0], [9, 0], [3, 3]] }, breaks: 'Counting a slanted way as one move for a row and a column together. From (0, 0) to (3, 3) a crane drives 6 fields and not 3.', catches: ['Drives across the corner'] },
     { name: 'Fourteen jobs', make: (r) => ({ jobs: range(0, 14).map(() => r.ints(2, 0, 9)) }), breaks: 'Small mistakes that only add up over many jobs, such as a waiting crane that is remembered at the wrong field.', catches: ['Sends the nearer crane', 'The cranes take turns', 'The second crane starts at the first job'] },
     { name: 'Two thousand jobs', size: 2000, make: 'random', breaks: 'Trying every way to share the jobs. The number of ways has 603 digits.', catches: ['every-split', 'Sends the nearer crane'] },
-    { name: 'Largest size, by chance', size: 50000, make: 'random', breaks: 'Comparing each job with all earlier ones. That makes 1,250 million steps, and there are only 100 fields.', catches: ['every-split', 'last-job'] },
-    { name: 'Largest size, from corner to corner', size: 50000, make: (r, n) => ({ jobs: range(0, n).map((i) => [[0, 0], [9, 9], [0, 9]][i % 3]) }), want: ({ jobs }) => Math.max(0, jobs.length - 2 - Math.floor((jobs.length - 1) / 3)) * 9, breaks: 'Hoping that two cranes never have to move for long. With three corners one of them has to drive 9 fields for two jobs out of three.',
+    { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Comparing each job with all earlier ones. That makes 5 billion steps, and there are only 100 fields.', catches: ['every-split', 'last-job'] },
+    { name: 'Largest size, from corner to corner', size: 100000, make: (r, n) => ({ jobs: range(0, n).map((i) => [[0, 0], [9, 9], [0, 9]][i % 3]) }), want: ({ jobs }) => Math.max(0, jobs.length - 2 - Math.floor((jobs.length - 1) / 3)) * 9, breaks: 'Hoping that two cranes never have to move for long. With three corners one of them has to drive 9 fields for two jobs out of three.',
  catches: ['every-split', 'last-job', 'Only one crane works'] },
-    { name: 'Largest size, two places', size: 50000, make: (r, n) => ({ jobs: range(0, n).map(() => (r.int(0, 1) ? [9, 9] : [0, 0])) }), want: () => 0, breaks: 'Cranes that take turns. The jobs jump between two corners by chance, and one crane in each corner never has to drive.', catches: ['every-split', 'last-job', 'The cranes take turns', 'Only one crane works'] },
+    { name: 'Largest size, two places', size: 100000, make: (r, n) => ({ jobs: range(0, n).map(() => (r.int(0, 1) ? [9, 9] : [0, 0])) }), want: () => 0, breaks: 'Cranes that take turns. The jobs jump between two corners by chance, and one crane in each corner never has to drive.', catches: ['every-split', 'last-job', 'The cranes take turns', 'Only one crane works'] },
   ],
   random: (r, n = null) => ({ jobs: range(0, n ?? r.int(1, 8)).map(() => (n ? r.ints(2, 0, 9) : r.ints(2, 0, 4))) }),
   worst: (n) => ({ jobs: range(0, n).map((i) => [(i * 7) % 10, (i * 3 + (i >> 3)) % 10]) }),
@@ -201,7 +201,7 @@ int leastDriving(vector<vector<int>> jobs) {
       id: 'last-job',
       name: 'Remember the last job of the waiting crane',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'For job number i there are i cases. 2,000 jobs make 2 million and are done at once, but 50,000 jobs make 1,250 million, and that is too slow in every language.',
+      cost: 'For job number i there are i cases. 2,000 jobs make 2 million and are done at once, but 100,000 jobs make 5 billion, and that is too slow in every language.',
       idea: [
         'One crane surely stands at the job that was done last. The other one waits at an earlier job, or it has not worked yet. So one number for each earlier job is enough: the least driving so far if the other crane waits there.',
         'Then comes the next job. Either the crane at the last job drives on. The waiting one stays where it is, so every number grows by this way. Or the waiting crane comes: take its number, add its way, and look for the smallest sum. After that the crane at the last job is the one that waits.',
@@ -325,7 +325,7 @@ int leastDriving(vector<vector<int>> jobs) {
       id: 'waiting-field',
       name: 'Remember the field of the waiting crane',
       time: 'O(n)', space: 'O(1)',
-      cost: 'At most 101 places for each job: the 100 fields, and “not used yet”. 50,000 jobs take 5 million steps.',
+      cost: 'At most 101 places for each job: the 100 fields, and “not used yet”. 100,000 jobs take 10 million steps.',
       idea: [
         'It makes no difference at which job the other crane waits. Only its field counts, and there are just 100 of them. Two jobs on the same field share one number, the smaller one.',
         'So keep a table of the yard. On each field stands the least driving so far if the other crane waits there. A field where no job has been yet stays empty.',
@@ -541,7 +541,7 @@ function leastDriving(jobs) {
     { title: 'Letting the cranes take turns', text: 'The same crane may do many jobs in a row while the other one waits. Often that is the whole point.', wrong: 'The cranes take turns', shows: { jobs: [[1, 1], [1, 2], [8, 8], [8, 9]] } },
   ],
   questions: [
-    { q: 'Why not keep the places of both cranes?', a: 'You can. With 100 fields each that makes 10,000 pairs for every job, 200 million in all. But one of the two always stands at the last job, so its place is known, and 100 are enough.' },
+    { q: 'Why not keep the places of both cranes?', a: 'You can. With 100 fields each that makes 10,000 pairs for every job, a billion in all. But one of the two always stands at the last job, so its place is known, and 100 are enough.' },
     { q: 'How do I find out which crane does which job?', a: 'Write down for each job and each field whether the crane drove on or the other one came, and from where. Then walk back from the smallest number at the end. This takes memory for all the jobs, not only for the last one.' },
     { q: 'What changes with three cranes?', a: 'One stands at the last job, the other two can be on any two fields. That makes about 5,000 pairs for each job. With many cranes a flow through a network is the better tool.' },
     { q: 'What if the jobs come in one by one and I have to decide at once?', a: 'Then nobody can promise the best answer, since a later job may prove any choice wrong. Here the whole list is known in the morning, and that is why a best plan can be found.' },
