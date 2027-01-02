@@ -138,7 +138,7 @@ export default {
     },
   },
   examples: [
-    { in: { moves: 'la*la*----al*', questions: [[0, 1], [2, 1], [1, 0]] }, out: [2, 1, 0], why: 'The photos show “la”, “lala” and “al”. “la” occurs twice in “lala” and “al” once, in the middle. “lala” is longer than “la”.' },
+    { in: { moves: 'la*la*----al*', questions: [[2, 1], [0, 1], [1, 0]] }, out: [1, 2, 0], why: 'The photos show “la”, “lala” and “al”. “al” occurs once in “lala”, in the middle, and “la” twice. “lala” is longer than “la”.' },
     { in: { moves: 'bb*b*', questions: [[0, 1], [0, 0]] }, out: [2, 1], why: '“bb” occurs twice in “bbb”, because the places may overlap. Each string occurs once in itself.' },
     { in: { moves: 'ok*-*', questions: [[1, 0], [0, 1], [1, 0]] }, out: [1, 0, 1], why: 'After the k is taken off, the second photo shows only “o”. The same question may come twice.' },
   ],
@@ -154,14 +154,14 @@ export default {
   asks: {
     views: { string: { type: 'row', label: 'string', index: false }, photos: { type: 'map', label: 'photos' }, answer: { type: 'row', label: 'answers', index: false } },
     *steps() {
-      const all = ['la', 'lala', 'al'], answer = [2, 1, 0]
+      const all = ['la', 'lala', 'al'], answer = [1, 2, 0]
       const draw = (say, beads, shots, tone = {}, done = 0, photo = {}) => ({ say, string: { cells: beads ? [...beads] : [''], tone }, photos: { pairs: all.slice(0, shots).map((x, i) => [i, x]), tone: photo }, answer: { cells: answer.map((x, i) => (i < done ? x : '')), tone: done ? { now: [done - 1] } : {} } })
       yield draw('The string is empty. At its left end is a knot.', '', 0)
       yield draw('l and a are put on, and the first photo is taken. It is number 0.', 'la', 1, { good: [0, 1] }, 0, { good: [0] })
       yield draw('Two more beads and another photo. It shows “lala”.', 'lala', 2, { kept: [0, 1], good: [2, 3] }, 0, { good: [1] })
       yield draw('All four beads come off, a and l go on. Photo 2 shows “al”.', 'al', 3, { good: [0, 1] }, 0, { good: [2] })
-      yield draw('How often does photo 0 occur in photo 1? “la” begins at the first and at the third bead: twice.', 'lala', 3, { good: [0, 1], pair: [2, 3] }, 1, { now: [0], pair: [1] })
-      yield draw('Photo 2 in photo 1: “al” occurs once, in the middle.', 'lala', 3, { good: [1, 2] }, 2, { now: [2], pair: [1] })
+      yield draw('How often does photo 2 occur in photo 1? “al” occurs once, in the middle.', 'lala', 3, { good: [1, 2] }, 1, { now: [2], pair: [1] })
+      yield draw('Photo 0 in photo 1: “la” begins at the first and at the third bead, so twice.', 'lala', 3, { good: [0, 1], pair: [2, 3] }, 2, { now: [0], pair: [1] })
       yield draw('Photo 1 in photo 0: “lala” does not fit into “la”. Asked for are the three numbers.', 'la', 3, {}, 3, { now: [1], pair: [0] })
     },
   },
