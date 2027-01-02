@@ -91,8 +91,8 @@ export default {
     }, breaks: 'Sorting for every question, although the group of 50,000 does not change any more.', catches: ['pick-out-and-sort'] },
     { name: 'Largest size, all harvests equal', size: 100000, make: (r, n) => {
       const half = Math.max(1, n >> 1), order = r.shuffle(range(0, half))
-      return { honey: Array(half).fill(77), steps: range(0, n).map((i) => (i % 2 === 0 && (i >> 1) + 1 < half ? [1, order[i >> 1], order[(i >> 1) + 1]] : [2, order[r.int(0, half - 1)], r.int(1, Math.max(1, i >> 2))])) }
-    }, breaks: 'A tree of harvests without regard to numbers. With 50,000 equal ones it becomes a single chain.', catches: ['pick-out-and-sort'] },
+      return { honey: Array(half).fill(77), steps: range(0, n).map((i) => (i % 2 === 0 && (i >> 1) + 1 < half ? [1, order[(i >> 1) + 1], order[i >> 1]] : [2, order[r.int(0, half - 1)], r.int(1, Math.max(1, i >> 2))])) }
+    }, breaks: 'Always pouring the second group into the first. Here the second one is the large one each time, so nearly all keepers move in every step.', catches: ['pick-out-and-sort'] },
   ],
   random(r, n) {
     const few = n === undefined, all = few ? r.int(1, 6) : Math.max(1, n >> 1), long = few ? r.int(1, 8) : n
