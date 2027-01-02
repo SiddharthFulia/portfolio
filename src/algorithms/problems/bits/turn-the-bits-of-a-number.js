@@ -54,16 +54,16 @@ export default {
       yield draw('So the ones go to the places 26, 28 and 29. Return the number that stands there: 872415232.', { now: cells([5, 3, 2]) }, 872415232, { good: cells([26, 28, 29]) })
     },
   },
-  cases: [
-    { name: 'All fields punched', in: { strip: 4294967295 } },
-    { name: 'Only the field worth 1', in: { strip: 1 } },
-    { name: 'Only the most valuable field', in: { strip: 2147483648 } },
-    { name: 'Every other field', in: { strip: 1431655765 } },
-    { name: 'The right half', in: { strip: 65535 } },
-    { name: 'The same from both sides', in: { strip: 2147483649 } },
-    { name: 'Four different bytes', in: { strip: 305419896 } },
-    { name: 'Bytes that are their own mirror', in: { strip: 411116610 } },
-    { name: 'A large odd number', in: { strip: 3203386111 } },
+  hidden: [
+    { name: 'All fields punched', in: { strip: 4294967295 }, breaks: 'Code that gives a negative number when place 31 is set.', catches: ['Gives a negative number when place 31 is set'] },
+    { name: 'Only the field worth 1', in: { strip: 1 }, breaks: 'Code that stops as soon as only zeros are left.', catches: ['Stops as soon as only zeros are left', 'Gives a negative number when place 31 is set', 'Turns the order of the bytes, but not the bits in them'] },
+    { name: 'Only the most valuable field', in: { strip: 2147483648 }, breaks: 'Code that turns the order of the bytes, but not the bits in them.', catches: ['Turns the order of the bytes, but not the bits in them'] },
+    { name: 'Every other field', in: { strip: 1431655765 }, breaks: 'Code that stops as soon as only zeros are left, or that gives a negative number when place 31 is set.', catches: ['Stops as soon as only zeros are left', 'Gives a negative number when place 31 is set', 'Turns the order of the bytes, but not the bits in them'] },
+    { name: 'The right half', in: { strip: 65535 }, breaks: 'Code that stops as soon as only zeros are left, or that gives a negative number when place 31 is set.', catches: ['Stops as soon as only zeros are left', 'Gives a negative number when place 31 is set'] },
+    { name: 'The same from both sides', in: { strip: 2147483649 }, breaks: 'Code that turns the order of the bytes, but not the bits in them.', catches: ['Gives a negative number when place 31 is set', 'Turns the order of the bytes, but not the bits in them'] },
+    { name: 'Four different bytes', in: { strip: 305419896 }, breaks: 'Code that turns the order of the bytes, but not the bits in them.', catches: ['Stops as soon as only zeros are left', 'Turns the order of the bytes, but not the bits in them'] },
+    { name: 'Bytes that are their own mirror', in: { strip: 411116610 }, breaks: 'Code that stops as soon as only zeros are left.', catches: ['Stops as soon as only zeros are left'] },
+    { name: 'A large odd number', in: { strip: 3203386111 }, breaks: 'Code that gives a negative number when place 31 is set.', catches: ['Gives a negative number when place 31 is set', 'Turns the order of the bytes, but not the bits in them'] },
   ],
   random: (r) => ({ strip: r.chance(0.2) ? 2 ** r.int(0, 13) : r.int(0, r.pick([15, 255, 9999])) }),
 

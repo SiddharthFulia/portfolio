@@ -56,20 +56,21 @@ export default {
       yield draw('When all guests sit at the left end, no larger number is left. Then return -1.', 6, {})
     },
   },
-  cases: [
-    { name: 'One chair', in: { chairs: 1, seating: 1 } },
-    { name: 'All chairs taken', in: { chairs: 5, seating: 31 } },
-    { name: 'All guests at the right end', in: { chairs: 6, seating: 7 } },
-    { name: 'All guests at the left end', in: { chairs: 6, seating: 56 } },
-    { name: 'One guest at the left end', in: { chairs: 7, seating: 64 } },
-    { name: 'The left one has to wait', in: { chairs: 6, seating: 41 } },
-    { name: 'A block with free chairs behind it', in: { chairs: 7, seating: 28 } },
-    { name: 'A block that reaches the left end', in: { chairs: 6, seating: 52 } },
-    { name: 'The last picture of 30 chairs', in: { chairs: 30, seating: 1073741820 } },
-    { name: 'The guest reaches chair 30', in: { chairs: 30, seating: 536870912 - 1048576 } },
-    { name: 'All thirty chairs are taken', in: { chairs: 30, seating: 1073741823 } },
+  hidden: [
+    { name: 'One chair', in: { chairs: 1, seating: 1 }, breaks: 'Code that forgets that the row has an end.', catches: ['Forgets that the row has an end'] },
+    { name: 'All chairs taken', in: { chairs: 5, seating: 31 }, breaks: 'Code that forgets that the row has an end.', catches: ['Forgets that the row has an end'] },
+    { name: 'All guests at the right end', in: { chairs: 6, seating: 7 }, breaks: 'Code that adds the lowest one and stops there.', catches: ['Adds the lowest one and stops there'] },
+    { name: 'All guests at the left end', in: { chairs: 6, seating: 56 }, breaks: 'Code that forgets that the row has an end.', catches: ['Forgets that the row has an end'] },
+    { name: 'One guest at the left end', in: { chairs: 7, seating: 64 }, breaks: 'Code that forgets that the row has an end.', catches: ['Forgets that the row has an end'] },
+    { name: 'The left one has to wait', in: { chairs: 6, seating: 41 }, breaks: 'Code that moves the guest furthest to the left.', catches: ['Moves the guest furthest to the left'] },
+    { name: 'A block with free chairs behind it', in: { chairs: 7, seating: 28 }, breaks: 'Code that moves one guest and leaves the others where they are.', catches: ['Moves one guest and leaves the others where they are', 'Adds the lowest one and stops there'] },
+    { name: 'A block that reaches the left end', in: { chairs: 6, seating: 52 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The last picture of 30 chairs', in: { chairs: 30, seating: 1073741820 }, breaks: 'Code that forgets that the row has an end.', catches: ['Forgets that the row has an end'] },
+    { name: 'The guest reaches chair 30', in: { chairs: 30, seating: 536870912 - 1048576 }, breaks: 'Code that moves one guest and leaves the others where they are, or that adds the lowest one and stops there.', catches: ['Moves one guest and leaves the others where they are', 'Adds the lowest one and stops there'] },
+    { name: 'All thirty chairs are taken', in: { chairs: 30, seating: 1073741823 }, breaks: 'Code that goes on to a number that needs one more chair.', catches: ['Forgets that the row has an end'] },
+    { name: 'Random, size 30', size: 30, make: 'random', breaks: 'Code that moves the guest furthest to the left.', catches: ['Moves the guest furthest to the left'] },
+    { name: 'Hardest, size 30', size: 30, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Count up until the number of ones fits” runs out of time here in some languages.', catches: ['count-up: js, python, cpp', 'Adds the lowest one and stops there'] },
   ],
-  large: [10, 20, 30],
   random(r, n) {
     const chairs = n ?? r.int(1, 7)
     return { chairs, seating: r.int(1, 2 ** chairs - 1) }

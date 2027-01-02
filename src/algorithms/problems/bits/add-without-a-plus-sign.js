@@ -57,17 +57,17 @@ export default {
       yield draw('Negative numbers can come in too. −1 has all 32 lamps on: one step further, all of them go off, and that is 0.', [-2, -1, 0], ['−2', '−1', '0'], { now: row(1) })
     },
   },
-  cases: [
-    { name: 'Nothing to add', in: { a: 0, b: 0 } },
-    { name: 'One carry through many columns', in: { a: 255, b: 1 } },
-    { name: 'Two equal numbers', in: { a: 85, b: 85 } },
-    { name: 'Both negative', in: { a: -6, b: -7 } },
-    { name: 'One step from −1 to 0', in: { a: -1, b: 1 } },
-    { name: 'One step from 0 to −1', in: { a: 0, b: -1 } },
-    { name: 'The second one is negative', in: { a: 100, b: -37 } },
-    { name: 'The largest numbers', in: { a: 1000000000, b: 1000000000 } },
-    { name: 'The smallest numbers', in: { a: -1000000000, b: -1000000000 } },
-    { name: 'Far apart', in: { a: -1000000000, b: 999999999 } },
+  hidden: [
+    { name: 'Nothing to add', in: { a: 0, b: 0 }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'One carry through many columns', in: { a: 255, b: 1 }, breaks: 'Code that puts the carries in only once.', catches: ['Leaves out the carries', 'Puts the carries in only once', 'Switches on every lamp that is on in one of the rows'] },
+    { name: 'Two equal numbers', in: { a: 85, b: 85 }, breaks: 'Code that leaves out the carries.', catches: ['Leaves out the carries', 'Switches on every lamp that is on in one of the rows'] },
+    { name: 'Both negative', in: { a: -6, b: -7 }, breaks: 'Code that goes on only while the carries are above 0.', catches: ['Leaves out the carries', 'Switches on every lamp that is on in one of the rows', 'Goes on only while the carries are above 0'] },
+    { name: 'One step from −1 to 0', in: { a: -1, b: 1 }, breaks: 'Code that switches on every lamp that is on in one of the rows.', catches: ['Leaves out the carries', 'Puts the carries in only once', 'Switches on every lamp that is on in one of the rows', 'Goes on only while the carries are above 0'] },
+    { name: 'One step from 0 to −1', in: { a: 0, b: -1 }, breaks: 'Code that goes on only while the carries are above 0.', catches: ['Goes on only while the carries are above 0'] },
+    { name: 'The second one is negative', in: { a: 100, b: -37 }, breaks: 'Code that puts the carries in only once, or that leaves out the carries.', catches: ['Leaves out the carries', 'Puts the carries in only once', 'Switches on every lamp that is on in one of the rows', 'Goes on only while the carries are above 0'] },
+    { name: 'The largest numbers', in: { a: 1000000000, b: 1000000000 }, breaks: 'Code that switches on every lamp that is on in one of the rows, or that leaves out the carries.', catches: ['Leaves out the carries', 'Switches on every lamp that is on in one of the rows'] },
+    { name: 'The smallest numbers', in: { a: -1000000000, b: -1000000000 }, breaks: 'Code that goes on only while the carries are above 0, or that switches on every lamp that is on in one of the rows.', catches: ['Leaves out the carries', 'Switches on every lamp that is on in one of the rows', 'Goes on only while the carries are above 0'] },
+    { name: 'Far apart', in: { a: -1000000000, b: 999999999 }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
   ],
   random: (r) => ({ a: r.int(-40, 60), b: r.int(-40, 60) }),
 
