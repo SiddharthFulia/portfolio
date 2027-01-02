@@ -73,14 +73,14 @@ export default {
     { name: 'Far away is not different', in: { boxes: [8, 15, 0], questions: [[7, 0, 1], [8, 1, 2], [16, 0, 2]] }, breaks: 'Taking the number with the largest distance. 15 is 8 away from 7 and reads 8. The 8 is only 1 away and reads 15.', catches: ['Takes the number that is farthest away'] },
     { name: 'The ends come in any order', in: { boxes: [1, 2, 4, 8], questions: [[0, 0, 3], [0, 0, 0], [0, 0, 2], [0, 0, 1]] }, breaks: 'Sorting the questions and then returning the answers sorted as well.', catches: ['Returns the answers in the order of the ends'] },
     { name: 'Only the lever worth most', in: { boxes: [524288, 1048575, 0, 524287], questions: [[1048575, 0, 3], [0, 2, 3], [524288, 0, 1], [524287, 1, 3]] }, breaks: 'Beginning one lever too low. The highest is worth 524,288, and it decides each of these.', catches: ['Leaves out the last box of the stretch', 'Forgets where the stretch begins'] },
-    { name: 'Largest size, by chance', size: 80000, make: 'random', breaks: 'Holding the plate to every box. The stretches have 27,000 boxes on average.', catches: ['each-box'] },
+    { name: 'Largest size, by chance', size: 80000, make: 'random', breaks: 'Holding the plate to every box. The stretches begin in the first quarter and end in the last one, so they have 60,000 boxes on average.', catches: ['each-box'] },
     { name: 'Largest size, long stretches', size: 80000, make: (r, n) => ({ boxes: r.ints(n, 0, TOP), questions: wide(r, n, n) }), breaks: 'Going through the stretch each time. Almost all boxes belong to every question, which makes almost 6 billion readings.', catches: ['each-box'] },
     { name: 'Largest size, all boxes the same', size: 80000, make: (r, n) => ({ boxes: Array(n).fill(TOP), questions: wide(r, n, n) }), want: ({ questions }) => questions.map(([plate]) => TOP - plate), breaks: 'Hoping that many different numbers are there. Here every box goes the same way down the tree.', catches: ['each-box'] },
     { name: 'Largest size, in order, short stretches', size: 80000, make: (r, n) => ({ boxes: range(0, n).map((i) => i * 10), questions: r.list(n, () => { const a = r.int(0, n - 1); return [r.int(0, TOP), a, Math.min(n - 1, a + r.int(0, 20))] }) }), breaks: 'Missing one of the ends. With at most 21 neighbours in a stretch, every box at its edge matters.', catches: ['Leaves out the first box of the stretch', 'Leaves out the last box of the stretch'] },
   ],
   random: (r, n) => {
     const size = n || r.int(1, 6), top = n ? TOP : r.pick([3, 7, 15])
-    return { boxes: r.ints(size, 0, top), questions: r.list(n || r.int(1, 4), () => { const a = r.int(0, size - 1), b = r.int(0, size - 1); return [r.int(0, top), Math.min(a, b), Math.max(a, b)] }) }
+    return { boxes: r.ints(size, 0, top), questions: r.list(n || r.int(1, 4), () => { const part = n ? size >> 2 : 0, a = r.int(0, part || size - 1), b = r.int(part && size - 1 - part, size - 1); return [r.int(0, top), Math.min(a, b), Math.max(a, b)] }) }
   },
 
   approaches: [
