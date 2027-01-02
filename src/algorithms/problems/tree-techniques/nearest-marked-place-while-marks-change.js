@@ -19,6 +19,8 @@ function middleOf({ links, rings }, start, gone) {
   }
   return { middle: start, part: order }
 }
+// What village 0 hears in a row in which every new bookcase is nearer to it than the one before
+const lastOneWins = ({ events }) => { let near = -1; return events.flatMap(([kind, v]) => { if (kind) near = v; return kind ? [] : [near] }) }
 const places = (r, n, on, events) => ({ road: range(0, n).map((i) => (i ? on(i) : -1)), events })
 
 export default {
@@ -92,6 +94,7 @@ export default {
     { name: 'Largest size, one long row', size: 50000, make: (r, n) => places(r, n, (i) => i - 1, range(0, n).map((i) => (i ? [0, r.int(n >> 1, n - 1)] : [1, 0]))), want: ({ events }) => events.slice(1).map(([, v]) => v), breaks: 'Searching village by village. The only bookcase stands at the beginning, and every question comes from the far half.', catches: ['ring-by-ring'] },
     { name: 'Largest size, a row with a bush', size: 50000, make: (r, n) => places(r, n, (i) => Math.min(i - 1, n >> 1), range(0, n).map((i) => (i ? [0, r.int((n >> 1) + 1, n - 1)] : [1, 0]))), want: ({ road, events }) => events.slice(1).map(([, v]) => road[v] + 1), breaks: 'Going through the whole bush for every question, and then down the long row as well.', catches: ['ring-by-ring'] },
     { name: 'Largest size, all around one', size: 50000, make: (r, n) => places(r, n, () => 0, range(0, n).map((i) => [i % 10 ? 0 : 1, r.int(1, n - 1)])), breaks: 'Looking at all villages around the one in the middle for each question. Or cutting at one that is not the middle: the parts stay large.', catches: ['ring-by-ring'] },
+    { name: 'Largest size, nearer step by step', size: 50000, make: (r, n) => places(r, n, (i) => i - 1, range(0, n).map((i) => (i % 500 === 499 || i === n - 1 ? [0, 0] : [1, n - 1 - i]))), want: lastOneWins, breaks: 'Correcting the distance of every village after each new bookcase. Here each one is nearer for all villages before it.' },
     { name: 'Largest size, by chance', size: 50000, make: (r, n) => places(r, n, (i) => r.int(Math.max(0, i - 50), i - 1), range(0, n).map(() => [r.chance(0.5) ? 1 : 0, r.int(0, n - 1)])), breaks: 'Comparing each question with all bookcases that are there. In the end there are about 20,000.', catches: ['Counts steps from middle to middle'] },
   ],
   random(r, n = r.int(1, 9)) {
@@ -737,6 +740,7 @@ function nearestBookcase(road, events) {
     { title: 'Measuring on the ladder', text: 'One rung up can be one road or a thousand. The ladder only says which middles to ask. The distances have to come from the real valley, and they are measured while it is cut.', wrong: 'Counts steps from middle to middle', shows: { road: [-1, 0, 1, 2, 3, 4], events: [[1, 5], [0, 0]] } },
     { title: 'Only up and down', text: 'For a village it is natural to look at its branch and at the way to village 0. But the nearest bookcase may stand on a branch beside that way, and then one goes up first and down again.', wrong: 'Looks only towards village 0 and beyond', shows: { road: [-1, 0, 0, 1], events: [[1, 2], [0, 3]] } },
     { title: 'Forgetting that there may be none', text: 'Before the first bookcase every middle holds a number that means “none yet”. Take one that no real distance can reach, such as the number of villages, and turn it into -1 at the end.', wrong: 'Says 0 as long as there is no bookcase', shows: { road: [-1, 0, 0], events: [[0, 1], [1, 2]] } },
+    { title: 'Correcting all distances at once', text: 'You can keep for each village how far it is to the nearest bookcase, and let a new one spread as long as it makes a number smaller. A question is quick then. But in a long row, with each bookcase nearer to village 0 than the one before, each of them changes all villages before it. That makes more than a billion changes.' },
     { title: 'Cutting at any village', text: 'If a part is always cut at the village where the walk began, a row loses one village each time. Then the ladder has 50,000 rungs, and nothing is gained. It has to be the middle.' },
   ],
   questions: [
