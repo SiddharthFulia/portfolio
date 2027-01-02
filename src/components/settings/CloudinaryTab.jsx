@@ -72,11 +72,11 @@ export default function CloudinaryTab() {
   const at = useDebouncedValue(folder, 400), prefix = at.trim() || FOLDER, one = WORDS[type]
   const feed = useAutoLoad({
     key: `${type}|${prefix}|${round}`, id: (f) => f.publicId,
-    load: async ({ page }) => {
+    load: async ({ page, signal }) => {
       const { data, error } = await adminCloudinaryResources({ type, prefix, max: 30, next: page > 1 ? cursor.current : undefined })
       if (error) return { error }
-      cursor.current = data?.nextCursor || null
-      return { items: data?.items || [], done: !cursor.current }
+      if (!signal.aborted) cursor.current = data?.nextCursor || null // a late answer for the list before says nothing about this one
+      return { items: data?.items || [], done: !data?.nextCursor }
     },
   })
   const { items } = feed, picked = items.filter((f) => chosen.has(f.publicId)), every = items.length > 0 && picked.length === items.length
@@ -95,9 +95,10 @@ export default function CloudinaryTab() {
         const { data, error } = await adminCloudinaryDelete({ publicIds: ids, resourceType: type })
         setDeleting(false)
         if (error) { notice.error(`Not deleted: ${error}`); return }
-        const gone = Object.values(data?.deleted || {}).filter((v) => v === 'deleted' || v === 'ok').length
+        const how = Object.entries(data?.deleted || {}), gone = how.filter(([, v]) => v === 'deleted' || v === 'ok').length
         notice[gone ? 'success' : 'info'](gone === ids.length ? `${count(gone, ...one)} deleted` : `${number(gone)} of ${number(ids.length)} deleted`)
-        setChosen(new Set()); usage.again(); setRound((n) => n + 1)
+        feed.remove(how.filter(([, v]) => ['deleted', 'ok', 'not_found'].includes(v)).map(([id]) => id)) // the others stay where they are
+        setChosen(new Set()); usage.again()
       },
     })
   }
