@@ -80,7 +80,7 @@ export default {
   about: 'The plan of a cable on the sea floor is lost. Draw it again from nothing but the lengths between its stations.',
 
   task: [
-    'An old cable lies on the sea floor. Each of its ends comes ashore at a station, and the n stations are numbered from 0. On the way the cable forks, and at every fork at least three pieces meet. There are no rings, so there is only one way through the cable from one station to another. The plan is lost.',
+    'An old cable lies on the sea floor. It has n ends, and each of them comes ashore at a station of its own, numbered from 0. So **exactly one piece leads to each station**. On the way the cable can fork, and at every fork at least three pieces meet. There are no rings, so there is only one way through the cable from one station to another. The plan is lost.',
     'With a signal somebody has measured all these ways. `table[i][j]` is the length between the stations i and j in centimetres.',
     'Draw the plan again. Return all pieces of the cable as `[a, b, length]`, in any order, with **whole lengths of at least 1**. Number the forks n, n + 1 and so on, in any order. If no cable fits the table, return an empty list.',
   ],
