@@ -99,7 +99,7 @@ export default {
   hidden: [
     { name: 'Nothing is left', in: { text: 'a', words: ['a'] }, breaks: 'Code that reads the last letter of the paper after it has become empty.' },
     { name: 'The same letters in another order', in: { text: 'melon', words: ['lemon'] }, breaks: 'Comparing only which letters stand at the end. “melon” has those of “lemon”, but it is another word.' },
-    { name: 'A gap that closes', in: { text: 'aabcbc', words: ['abc'] }, breaks: 'Going through the typed text only once. The a in front and the “bc” at the end meet when the first word is gone.', catches: ['Goes through the typed text only once'] },
+    { name: 'A gap that closes', in: { text: 'rarainin', words: ['rain'] }, breaks: 'Going through the typed text only once. The “ra” in front and the “in” at the end meet when the first word is gone.', catches: ['Goes through the typed text only once'] },
     { name: 'One word ends as another begins', in: { text: 'xtop', words: ['xt', 'top'] }, breaks: 'Keeping the knowledge about a crossed out word. The t of “xt” is gone, so “op” is not the rest of “top”.', catches: ['Goes on from the end of the crossed out word'] },
     { name: 'Two words share a letter', in: { text: 'dabcd', words: ['bc', 'ab'] }, breaks: 'Taking the words in the order of the list. “ab” is complete first, and then there is no “bc” any more.', catches: ['Takes the words in the order of the list'] },
     { name: 'The gap closes before the next word', in: { text: 'aabbc', words: ['ab', 'bc'] }, breaks: 'Crossing out in rounds. The second b is used up by the a in front before the c arrives.', catches: ['Crosses out in rounds'] },
@@ -719,7 +719,7 @@ function whatIsLeft(text, words) {
     },
   ],
   mistakes: [
-    { title: 'Forgetting what stood before the gap', text: 'When a word is gone, the letters in front of it meet the next ones. A search that walks over the typed text once, such as a single replace, never sees the words that arise there.', wrong: 'Goes through the typed text only once', shows: { text: 'aabcbc', words: ['abc'] } },
+    { title: 'Forgetting what stood before the gap', text: 'When a word is gone, the letters in front of it meet the next ones. A search that walks over the typed text once, such as a single replace, never sees the words that arise there.', wrong: 'Goes through the typed text only once', shows: { text: 'rarainin', words: ['rain'] } },
     { title: 'Keeping the node of a word that is gone', text: 'The usual search for many words goes on from the end of the word it has found, because its letters are still there. Here they are crossed out. The node has to go back to the one of the letter below, and that is why each card carries its own.', wrong: 'Goes on from the end of the crossed out word', shows: { text: 'xtop', words: ['xt', 'top'] } },
     { title: 'Crossing out in rounds', text: 'Repeating a full replace until nothing changes looks equal, but it removes words too early that the typewriter never gets to see. In “aabbc” the second b belongs to the a in front of the gap, not to the c behind it.', wrong: 'Crosses out in rounds', shows: { text: 'aabbc', words: ['ab', 'bc'] } },
     { title: 'Back to the root at the first wrong letter', text: 'When a letter does not fit, the longest beginning is given up, but a shorter one may still stand there. The table leads to the longest of these, and only if there is none to the root.', wrong: 'Goes back to the root when a letter does not fit', shows: { text: 'aaab', words: ['aab'] } },
