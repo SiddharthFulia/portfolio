@@ -47,7 +47,7 @@ export default {
   ],
   limits: [
     { is: 'x and y from -20,000,000 to 20,000,000', so: 'The square of the distance can reach 3.2 quadrillion. It needs 64 bits, and JavaScript still holds it exactly.' },
-    { is: 'Whole radii up to 20,000,000', so: 'Two hoops that almost touch can miss each other by about a hundred millionth. So no tolerance is allowed.' },
+    { is: 'Whole radii up to 20,000,000', so: 'Two hoops that almost touch can miss each other by about a hundred millionth. A usual tolerance such as 0.000001 is far too large for that.' },
   ],
   hints: [
     'Only three numbers count: the distance of the middles and the two radii. Draw a line through both middles. Where does each hoop cut it?',
@@ -66,12 +66,14 @@ export default {
     { name: 'One middle, two sizes', in: { first: [5, -1, 2], second: [5, -1, 9] }, breaks: 'Taking equal middles for equal hoops. The radii are different, so the small one lies inside.', catches: ['Takes equal middles for equal circles', 'Forgets circles that lie inside'] },
     { name: 'The first one is the small one', in: { first: [2, 2, 1], second: [0, 1, 8] }, breaks: 'Subtracting the radii in the given order. 1 − 8 is below 0, and no distance is smaller than that.', catches: ['Subtracts the second radius from the first', 'Forgets circles that lie inside'] },
     { name: 'Touching inside, small one first', in: { first: [7, 2, 3], second: [-5, -3, 16] }, breaks: 'The same for touching. The distance is 13, and that is 16 − 3.', catches: ['Subtracts the second radius from the first', 'Forgets circles that lie inside'] },
-    { name: 'Diagonally apart', in: { first: [0, 0, 5], second: [6, 6, 4] }, breaks: 'Adding the ways across and up. That gives 12, but the real distance is about 8.49, and the hoops cross.', catches: ['Adds the ways across and up'] },
+    { name: 'One middle inside, and still crossing', in: { first: [1, -2, 8], second: [4, 0, 6] }, breaks: 'Asking only where the middle is. The second one lies well inside the first hoop, 3.61 from its middle, but 3.61 + 6 is more than 8.', catches: ['Only asks whether the middle lies inside'] },
+    { name: 'Two of the same size, one step apart', in: { first: [-3, 4, 5], second: [-2, 4, 5] }, breaks: 'The same with equal radii. Neither of the two can lie inside the other, however close the middles are.', catches: ['Only asks whether the middle lies inside'] },
     { name: 'Close, but apart', in: { first: [1, 1, 3], second: [5, 6, 3] }, breaks: 'Rounding the distance down. It is about 6.4, and the radii only make 6.', catches: ['Rounds the distance to a whole number'] },
     { name: 'Just beyond 32 bits', in: { first: [0, 0, 100], second: [65536, 65536, 200] }, breaks: 'Squares in 32 bits. Both of them become exactly 0 there, as if the hoops had one middle.', catches: ['Keeps the squares in 32 bits'] },
     { name: 'Crossing beyond 32 bits', in: { first: [0, 0, 40000], second: [50000, 0, 20000] }, breaks: 'The same with squares that turn negative. The distance of 50,000 lies between 20,000 and 60,000.', catches: ['Keeps the squares in 32 bits'] },
-    { name: 'Touching at the far ends', in: { first: [-20000000, 8000000, 14000000], second: [10000000, -8000000, 20000000] }, breaks: 'Losing digits of large squares. The distance is 34,000,000, exactly the sum of both radii.', catches: ['Adds the ways across and up'] },
-    { name: 'Apart by less than a hundred millionth', in: { first: [19999999, 1, 20000000], second: [-20000000, 0, 19999999] }, breaks: 'Any tolerance for touching. The sum of the radii is 39,999,999, and the distance is larger by 0.0000000125.', catches: ['Allows a tolerance for touching', 'Rounds the distance to a whole number'] },
+    { name: 'Touching at the far ends', in: { first: [-20000000, 8000000, 14000000], second: [10000000, -8000000, 20000000] }, breaks: 'Losing digits of large squares. The distance is 34,000,000, exactly the sum of both radii.' },
+    { name: 'Apart by a hair', in: { first: [19999999, 1, 20000000], second: [-20000000, 0, 19999999] }, breaks: 'A usual tolerance for touching. The sum of the radii is 39,999,999, and the distance is larger by 0.0000000125.', catches: ['Allows a tolerance for touching', 'Rounds the distance to a whole number'] },
+    { name: 'Crossing by a hair', in: { first: [-2000000, 5, 19999999], second: [16000000, 6, 1999999] }, breaks: 'The same from the other side. Here the distance is larger than the difference of the radii, 18,000,000, by 0.000000028.', catches: ['Allows a tolerance for touching', 'Rounds the distance to a whole number', 'Only asks whether the middle lies inside'] },
     { name: 'Inside by a hair', in: { first: [-2000000, 0, 18000002], second: [-1994000, -18000000, 1] }, breaks: 'A tolerance at the inner edge. To touch, the distance would have to be 18,000,001. It is less by 0.000000028.', catches: ['Allows a tolerance for touching', 'Rounds the distance to a whole number'] },
   ],
   random(r) {
@@ -365,12 +367,14 @@ function howTheyLie([x, y, r], [u, v, s]) {
 `,
     },
     {
-      name: 'Adds the ways across and up',
+      name: 'Only asks whether the middle lies inside',
       js: `
 function howTheyLie([x, y, r], [u, v, s]) {
-  const distance = Math.abs(u - x) + Math.abs(v - y), gap = Math.abs(r - s);
+  const distance = (u - x) ** 2 + (v - y) ** 2, sum = (r + s) ** 2, gap = (r - s) ** 2;
   if (distance === 0 && r === s) return 'equal';
-  return distance > r + s ? 'apart' : distance === r + s ? 'touch outside' : distance > gap ? 'cross' : distance === gap ? 'touch inside' : 'inside';
+  if (distance >= sum) return distance > sum ? 'apart' : 'touch outside';
+  if (distance === gap) return 'touch inside';
+  return distance < Math.max(r, s) ** 2 ? 'inside' : 'cross';
 }
 `,
     },
@@ -395,7 +399,6 @@ function howTheyLie([x, y, r], [u, v, s]) {
   return distance > r + s ? 'apart' : distance > gap ? 'cross' : 'inside';
 }
 `,
-      why: 'With small numbers a distance is either whole or clearly not whole, so a tolerance does no harm. It only shows with radii in the millions, and the tests at the far ends are made for that.',
     },
     {
       name: 'Keeps the squares in 32 bits',
@@ -406,14 +409,14 @@ function howTheyLie([x, y, r], [u, v, s]) {
   return distance > sum ? 'apart' : distance === sum ? 'touch outside' : distance > gap ? 'cross' : distance === gap ? 'touch inside' : 'inside';
 }
 `,
-      why: 'Squares that are too large lose the same amount on both sides of the comparison, so hoops that nearly touch come out right. Two tests have numbers for which the signs change.',
     },
   ],
   mistakes: [
     { title: 'One circle can lie in the other', text: 'If the middles are closer than the sum of the radii, the hoops do not have to cross. The small one can lie inside the large one without reaching its edge. So the difference of the radii has to be compared, too.', wrong: 'Forgets circles that lie inside', shows: { first: [7, 6, 9], second: [4, 2, 3] } },
+    { title: 'The middle inside is not the hoop inside', text: 'If the middle of the small hoop lies in the large one, its rim can still reach out. The whole hoop lies inside only if the distance and its radius together are less than the large radius.', wrong: 'Only asks whether the middle lies inside', shows: { first: [1, -2, 8], second: [4, 0, 6] } },
     { title: 'Equal middles are not enough', text: 'Two hoops with one middle are only the same circle if the radii are equal as well. Otherwise one lies inside the other.', wrong: 'Takes equal middles for equal circles', shows: { first: [4, 4, 3], second: [4, 4, 5] } },
     { title: 'The difference without its sign', text: 'Nobody says that the first hoop is the larger one. If you subtract in the given order, the difference can be negative, and then nothing is ever inside. Square it, or drop the sign.', wrong: 'Subtracts the second radius from the first', shows: { first: [2, 2, 1], second: [0, 1, 8] } },
-    { title: 'Rounding a distance', text: 'Touching means that two numbers are exactly equal. A distance that was rounded, or compared with a tolerance, calls two hoops touching that miss each other by a little. The squares are whole numbers and need neither.', wrong: 'Rounds the distance to a whole number', shows: { first: [1, 1, 3], second: [5, 6, 3] } },
+    { title: 'Rounding a distance', text: 'Touching means that two numbers are exactly equal. A distance that was rounded, or compared with a large tolerance, calls two hoops touching that miss each other by a little. The squares are whole numbers and need neither.', wrong: 'Rounds the distance to a whole number', shows: { first: [1, 1, 3], second: [5, 6, 3] } },
   ],
   questions: [
     { q: 'Why may you compare squares instead of lengths?', a: 'For numbers from 0 upwards a larger number always has a larger square, and equal numbers have equal squares. So the comparison has the same result. With negative numbers this would be wrong, but a distance and a sum of radii never are negative.' },
