@@ -393,9 +393,9 @@ def cushion_side(cloth):
     def same(top, left, side):
         low, far = top + side, left + side
         t, u = there[top], there[low]                #@ ask
-        x = (u[far] - t[far] - u[left] + t[left]) % MOD            #@ ask
+        x = u[far] - t[far] - u[left] + t[left]      #@ ask
         t, u = back[top], back[low]                  #@ ask
-        y = (u[far] - t[far] - u[left] + t[left]) % MOD            #@ ask
+        y = u[far] - t[far] - u[left] + t[left]      #@ ask
         x *= a[rows - low] * b[cols - far] % MOD     #@ ask
         y *= a[top] * b[left] % MOD                  #@ ask
         return (x - y) % MOD == 0                    #@ ask
@@ -404,12 +404,8 @@ def cushion_side(cloth):
     for u in range(2 * rows - 1):                    # twice the row of the centre
         for v in range(u % 2, 2 * cols - 1, 2):      # twice its column
             side = best + 1 + (best + u) % 2         #@ side
-            while True:
-                top, left = (u - side + 1) // 2, (v - side + 1) // 2       #@ place
-                if min(top, left) < 0 or top + side > rows or left + side > cols:          #@ place
-                    break
-                if not same(top, left, side):        #@ ask
-                    break
+            room = 1 + min(u, v, 2 * rows - 2 - u, 2 * cols - 2 - v)       #@ place
+            while side <= room and same((u - side + 1) // 2, (v - side + 1) // 2, side):   #@ ask
                 best = side                          #@ better
                 side += 2                            #@ better
     return best                                      #@ end
@@ -457,9 +453,9 @@ function cushionSide(cloth) {
   for (let u = 0; u < 2 * rows - 1; u++) {           // twice the row of the centre
     for (let v = u % 2; v < 2 * cols - 1; v += 2) {  // twice its column
       let side = best + 1 + ((best + u) % 2);        //@ side
-      for (;;) {
-        const top = (u - side + 1) / 2, left = (v - side + 1) / 2;         //@ place
-        if (top < 0 || left < 0 || top + side > rows || left + side > cols) break;         //@ place
+      const room = 1 + Math.min(u, v, 2 * rows - 2 - u, 2 * cols - 2 - v); //@ place
+      while (side <= room) {
+        const top = (u - side + 1) / 2, left = (v - side + 1) / 2;         //@ ask
         if (!first(top, left, side) || !second(top, left, side)) break;    //@ ask
         best = side;                                 //@ better
         side += 2;                                   //@ better
@@ -516,10 +512,11 @@ class Solution {
     for (int u = 0; u < 2 * rows - 1; u++) {         // twice the row of the centre
       for (int v = u % 2; v < 2 * cols - 1; v += 2) {              // twice its column
         int side = best + 1 + (best + u) % 2;        //@ side
-        while (true) {
-          int top = (u - side + 1) / 2, left = (v - side + 1) / 2;         //@ place
-          int low = top + side, far = left + side;   //@ place
-          if (u < side - 1 || v < side - 1 || low > rows || far > cols) break;             //@ place
+        int room = Math.min(u, 2 * rows - 2 - u);    //@ place
+        room = 1 + Math.min(room, Math.min(v, 2 * cols - 2 - v));          //@ place
+        while (side <= room) {
+          int top = (u - side + 1) / 2, left = (v - side + 1) / 2;         //@ ask
+          int low = top + side, far = left + side;   //@ ask
           long x = square(there, top, left, low, far);             //@ ask
           long y = square(back, top, left, low, far);              //@ ask
           x = times(x, times(a[rows - low], b[cols - far]));       //@ ask
@@ -535,6 +532,7 @@ class Solution {
 }
 `,
         cpp: `
+#include <algorithm>
 #include <random>
 #include <string>
 #include <vector>
@@ -581,10 +579,10 @@ int cushionSide(const vector<string>& cloth) {
   for (int u = 0; u < 2 * rows - 1; u++) {           // twice the row of the centre
     for (int v = u % 2; v < 2 * cols - 1; v += 2) {  // twice its column
       int side = best + 1 + (best + u) % 2;          //@ side
-      while (true) {
-        int top = (u - side + 1) / 2, left = (v - side + 1) / 2;           //@ place
-        int low = top + side, far = left + side;     //@ place
-        if (u < side - 1 || v < side - 1 || low > rows || far > cols) break;               //@ place
+      int room = 1 + min({u, v, 2 * rows - 2 - u, 2 * cols - 2 - v});      //@ place
+      while (side <= room) {
+        int top = (u - side + 1) / 2, left = (v - side + 1) / 2;           //@ ask
+        int low = top + side, far = left + side;     //@ ask
         long long x = square(there, top, left, low, far);          //@ ask
         long long y = square(back, top, left, low, far);           //@ ask
         x = times(x, times(a[rows - low], b[cols - far]));         //@ ask
