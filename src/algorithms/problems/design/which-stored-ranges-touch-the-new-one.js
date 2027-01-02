@@ -681,7 +681,7 @@ class Road {
     { q: 'What if several sites may begin at the same metre?', a: 'Keep a list for each metre, sorted by the last metre, the longest first. The latest end of the metre is then the first entry. On a question, take entries until one ends too early.' },
     { q: 'And if the road had a billion metres?', a: 'Then make the parts only when a site falls into them, or use a search tree by first metres that keeps itself balanced and notes the latest end below each node. When two nodes change places, their notes have to be worked out again.' },
     { q: 'Could the sites be sorted by their last metre instead?', a: 'Yes, everything works the other way round, with the earliest beginning as the note. But one order is enough. A second one does not help, because neither of them answers both comparisons at once.' },
-    { q: 'What if I only want to know how many sites touch the stretch?', a: 'That is easier. All open sites, minus those that end before the stretch, minus those that begin after it. No site can be in both groups. Two counts by place, one for first and one for last metres, give the answer without naming anybody.' },
+    { q: 'Is there a shorter way when nobody asks for the names, only for their number?', a: 'Yes. All open sites, minus those that end before the stretch, minus those that begin after it. No site can be in both groups. Two counts by place, one for first and one for last metres, give the answer without naming anybody.' },
   ],
   related: ['set-of-number-ranges', 'at-most-k-bookings-at-the-same-time', 'insert-a-range-into-a-tidy-list', 'ordered-set-of-numbers-below-a-billion', 'most-ranges-without-overlap'],
 }
