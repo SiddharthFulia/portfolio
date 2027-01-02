@@ -65,17 +65,18 @@ export default {
       yield { say: '3 tries are enough whatever happens. With 2 tries nobody can be certain in every case. Return 3.', house: { cells, tone: { good: [2] } } }
     },
   },
-  cases: [
-    { name: 'One floor', in: { cups: 1, floors: 1 } },
-    { name: 'One floor and cups to spare', in: { cups: 4, floors: 1 } },
-    { name: 'Only one cup', in: { cups: 1, floors: 8 } },
-    { name: 'As many floors as 3 tries can settle', in: { cups: 3, floors: 7 } },
-    { name: 'One floor more', in: { cups: 3, floors: 8 } },
-    { name: 'The same with two cups', in: { cups: 2, floors: 7 } },
-    { name: 'More cups than can break', in: { cups: 9, floors: 5 } },
-    { name: 'Two cups, 1 floor more than for 4 tries', in: { cups: 2, floors: 11 } },
+  hidden: [
+    { name: 'One floor', in: { cups: 1, floors: 1 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'One floor and cups to spare', in: { cups: 4, floors: 1 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Only one cup', in: { cups: 1, floors: 8 }, breaks: 'Code that halves the house again and again, although cups break.', catches: ['Halves the house again and again, although cups break'] },
+    { name: 'As many floors as 3 tries can settle', in: { cups: 3, floors: 7 }, breaks: 'Code that counts the better end of each try and not the worse one.', catches: ['Counts the better end of each try and not the worse one'] },
+    { name: 'One floor more', in: { cups: 3, floors: 8 }, breaks: 'Code that counts the better end of each try and not the worse one.', catches: ['Counts the better end of each try and not the worse one'] },
+    { name: 'The same with two cups', in: { cups: 2, floors: 7 }, breaks: 'Code that halves the house again and again, although cups break.', catches: ['Halves the house again and again, although cups break', 'Counts the better end of each try and not the worse one'] },
+    { name: 'More cups than can break', in: { cups: 9, floors: 5 }, breaks: 'Code that counts the better end of each try and not the worse one.', catches: ['Counts the better end of each try and not the worse one'] },
+    { name: 'Two cups, 1 floor more than for 4 tries', in: { cups: 2, floors: 11 }, breaks: 'Code that begins in the middle as long as there are two cups.', catches: ['Begins in the middle as long as there are two cups', 'Halves the house again and again, although cups break', 'Counts the better end of each try and not the worse one'] },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Ways that are right but too slow. “Think through every first floor” runs out of time here.', catches: ['try-every-first-floor', 'Goes up in equal steps with each cup', 'Counts the better end of each try and not the worse one'], near: ['table-of-cups-and-floors: python'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Think through every first floor” runs out of time here.', catches: ['try-every-first-floor', 'Begins in the middle as long as there are two cups', 'Goes up in equal steps with each cup', 'Halves the house again and again, although cups break', 'Counts the better end of each try and not the worse one'] },
   ],
-  large: [15, 1000],
   random: (r, n) => ({ cups: n ? Math.min(100, n) : r.int(1, 4), floors: n ?? r.int(1, 10) }),
   worst: (n) => ({ cups: 2, floors: n }),
 
