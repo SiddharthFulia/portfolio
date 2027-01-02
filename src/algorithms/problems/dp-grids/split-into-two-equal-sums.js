@@ -69,19 +69,20 @@ export default {
       yield draw('One way is enough, so return true. How it is done is not asked for.', [3, 5], [2, 4, 2], 'good')
     },
   },
-  cases: [
-    { name: 'Only one thing', in: { weights: [4] } },
-    { name: 'Two equal things', in: { weights: [7, 7] } },
-    { name: 'One weighs as much as all others', in: { weights: [1, 9, 3, 5] } },
-    { name: 'One is heavier than all others', in: { weights: [2, 12, 3, 1] } },
-    { name: 'Heaviest first goes wrong', in: { weights: [3, 3, 2, 2, 2] } },
-    { name: 'Even total, no way', in: { weights: [4, 4, 4, 6] } },
-    { name: 'The halves lie mixed in the list', in: { weights: [1, 6, 5, 2] } },
-    { name: 'Six times the same', in: { weights: [3, 3, 3, 3, 3, 3] } },
-    { name: 'Five times the same', in: { weights: [2, 2, 2, 2, 2] } },
-    { name: 'Five different things', in: { weights: [2, 3, 4, 5, 6] } },
+  hidden: [
+    { name: 'Only one thing', in: { weights: [4] }, breaks: 'Code that only asks whether the total is even.', catches: ['Only asks whether the total is even'] },
+    { name: 'Two equal things', in: { weights: [7, 7] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'One weighs as much as all others', in: { weights: [1, 9, 3, 5] }, breaks: 'Code that cuts the list at one place, without mixing.', catches: ['Cuts the list at one place, without mixing'] },
+    { name: 'One is heavier than all others', in: { weights: [2, 12, 3, 1] }, breaks: 'Code that marks from left to right and uses things twice.', catches: ['Only asks whether the total is even', 'Marks from left to right and uses things twice'] },
+    { name: 'Heaviest first goes wrong', in: { weights: [3, 3, 2, 2, 2] }, breaks: 'Code that puts the heaviest thing left into the lighter bag.', catches: ['Puts the heaviest thing left into the lighter bag'] },
+    { name: 'Even total, no way', in: { weights: [4, 4, 4, 6] }, breaks: 'Code that only asks whether the total is even.', catches: ['Only asks whether the total is even'] },
+    { name: 'The halves lie mixed in the list', in: { weights: [1, 6, 5, 2] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Six times the same', in: { weights: [3, 3, 3, 3, 3, 3] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Five times the same', in: { weights: [2, 2, 2, 2, 2] }, breaks: 'Code that only asks whether the total is even.', catches: ['Only asks whether the total is even'] },
+    { name: 'Five different things', in: { weights: [2, 3, 4, 5, 6] }, breaks: 'Code that puts the heaviest thing left into the lighter bag.', catches: ['Puts the heaviest thing left into the lighter bag', 'Cuts the list at one place, without mixing'] },
+    { name: 'Random, size 200', size: 200, make: 'random', breaks: 'Code that does much more than it has to. This is the largest size there is.' },
+    { name: 'Hardest, size 200', size: 200, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Left or right for each thing” runs out of time here.', catches: ['left-or-right-for-each', 'Only asks whether the total is even'] },
   ],
-  large: [40, 200],
   random: (r, n) => {
     if (n) return { weights: r.ints(n, 1, 100) }
     const weights = r.ints(r.int(2, 6), 1, r.pick([3, 6]))

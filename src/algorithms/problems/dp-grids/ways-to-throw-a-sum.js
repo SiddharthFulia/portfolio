@@ -60,18 +60,19 @@ export default {
       yield draw('10 throws make 6. Divided by 1,000,000,007 that leaves 10, so return 10.', [2, 2, 2], 'good')
     },
   },
-  cases: [
-    { name: 'A die with a single face', in: { dice: 1, sides: 1, sum: 1 } },
-    { name: 'The smallest total', in: { dice: 4, sides: 6, sum: 4 } },
-    { name: 'The largest total', in: { dice: 2, sides: 5, sum: 10 } },
-    { name: 'Too few for all dice', in: { dice: 4, sides: 3, sum: 3 } },
-    { name: 'One more than the largest', in: { dice: 3, sides: 2, sum: 7 } },
-    { name: 'In the middle', in: { dice: 4, sides: 3, sum: 8 } },
-    { name: 'Two dice, total 7', in: { dice: 2, sides: 6, sum: 7 } },
-    { name: 'One above the number of faces', in: { dice: 2, sides: 6, sum: 8 } },
-    { name: 'Coins with 1 and 2', in: { dice: 8, sides: 2, sum: 12 } },
+  hidden: [
+    { name: 'A die with a single face', in: { dice: 1, sides: 1, sum: 1 }, breaks: 'Code that gives each die one face too few.', catches: ['Gives each die one face too few'] },
+    { name: 'The smallest total', in: { dice: 4, sides: 6, sum: 4 }, breaks: 'Code that also counts throws in which some dice are left out.', catches: ['Also counts throws in which some dice are left out'] },
+    { name: 'The largest total', in: { dice: 2, sides: 5, sum: 10 }, breaks: 'Code that never lets anything fall out of the window.', catches: ['Never lets anything fall out of the window', 'Gives each die one face too few'] },
+    { name: 'Too few for all dice', in: { dice: 4, sides: 3, sum: 3 }, breaks: 'Code that also counts throws in which some dice are left out.', catches: ['Also counts throws in which some dice are left out'] },
+    { name: 'One more than the largest', in: { dice: 3, sides: 2, sum: 7 }, breaks: 'Code that never lets anything fall out of the window.', catches: ['Never lets anything fall out of the window'] },
+    { name: 'In the middle', in: { dice: 4, sides: 3, sum: 8 }, breaks: 'Code that counts the same faces in another order only once.', catches: ['Counts the same faces in another order only once', 'Also counts throws in which some dice are left out', 'Never lets anything fall out of the window', 'Gives each die one face too few'] },
+    { name: 'Two dice, total 7', in: { dice: 2, sides: 6, sum: 7 }, breaks: 'Code that counts the same faces in another order only once, or that gives each die one face too few.', catches: ['Counts the same faces in another order only once', 'Gives each die one face too few'] },
+    { name: 'One above the number of faces', in: { dice: 2, sides: 6, sum: 8 }, breaks: 'Code that counts the same faces in another order only once, or that never lets anything fall out of the window.', catches: ['Counts the same faces in another order only once', 'Never lets anything fall out of the window', 'Gives each die one face too few'] },
+    { name: 'Coins with 1 and 2', in: { dice: 8, sides: 2, sum: 12 }, breaks: 'Code that also counts throws in which some dice are left out, or that gives each die one face too few.', catches: ['Counts the same faces in another order only once', 'Also counts throws in which some dice are left out', 'Never lets anything fall out of the window', 'Gives each die one face too few'] },
+    { name: 'Random, size 60', size: 60, make: 'random', breaks: 'Ways that are right but too slow. “Go through every throw” runs out of time here.', catches: ['every-throw', 'Counts the same faces in another order only once', 'Also counts throws in which some dice are left out', 'Never lets anything fall out of the window', 'Gives each die one face too few'] },
+    { name: 'Hardest, size 60', size: 60, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Go through every throw” runs out of time here.', catches: ['every-throw', 'Counts the same faces in another order only once', 'Never lets anything fall out of the window', 'Gives each die one face too few'] },
   ],
-  large: [6, 60],
   random: (r, n) => {
     const dice = n ?? r.int(1, 4), sides = n ?? r.int(1, 6)
     return { dice, sides, sum: Math.max(1, Math.min(n ? 3600 : 14, Math.round((dice * (sides + 1)) / 2) + r.int(-dice, dice))) }
