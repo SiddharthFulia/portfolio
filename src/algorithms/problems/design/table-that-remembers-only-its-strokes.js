@@ -49,7 +49,7 @@ export default {
 
   task: [
     'A table has 1,000,000,000 rows and as many columns, both numbered from 0. At first there is a 0 in every cell. Build the class `Table`.',
-    '`fill(top, left, bottom, right, value)` is a stroke. It writes `value` into every cell of the rows `top` to `bottom` and the columns `left` to `right`, the borders included. What stood there before is covered.',
+    '`fill(top, left, bottom, right, value)` is a stroke. It writes `value` into every cell of the rows `top` to `bottom` and the columns `left` to `right`, the borders included. `top` is never larger than `bottom`, and `left` never larger than `right`. What stood there before is covered.',
     '`undo()` takes back the last stroke that still counts, and everything it covered can be seen again. If there is none, nothing happens. `read(row, column)` returns the number that stands in a cell.',
   ],
   call: {
