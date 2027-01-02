@@ -81,7 +81,7 @@ export default {
     { name: 'Values as in a search tree', in: { root: [50, 30, 70, 20, 40, 60, 80], a: 20, b: 40 }, breaks: 'Code that passes up the first of the two that it finds.', catches: ['Passes up the first of the two that it finds'] },
     { name: 'Twice the same number, 0', in: { root: [4, 0, 7], a: 0, b: 0 }, breaks: 'Code that takes the number 0 for “not found”, or that needs two different nodes.', catches: ['Does not let a node stand above itself'] },
     { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that passes up the first of the two that it finds.', catches: ['Goes left or right by size, as in a search tree', 'Passes up the first of the two that it finds'] },
-    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Go down while both are on the same side” runs out of time here in some languages.', catches: ['go-down: js, python', 'Goes left or right by size, as in a search tree', 'Passes up the first of the two that it finds'], near: ['go-down: java, cpp'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Go down while both are on the same side” runs out of time here in Python.', catches: ['go-down: python', 'Goes left or right by size, as in a search tree', 'Passes up the first of the two that it finds'], near: ['go-down: js, java, cpp'] },
   ],
   random(r, n = r.int(1, 10)) {
     const shape = r.tree(n), names = r.shuffle(r.list(n, (i) => i))

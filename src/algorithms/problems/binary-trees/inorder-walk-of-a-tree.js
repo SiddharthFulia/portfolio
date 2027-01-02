@@ -34,7 +34,7 @@ export default {
   ],
   limits: [
     { is: '0 to 50,000 nodes', so: 'Every node is written down once, so there is no way around 50,000 steps.' },
-    { is: 'The tree may be a single branch, 50,000 levels deep', so: 'A recursion breaks there: Python allows 1,000 open calls, JavaScript about 10,000.', met: ({ root }) => root.length === 99998 },
+    { is: 'The tree may be a single branch, 50,000 levels deep', so: 'A recursion breaks there: Python allows 1,000 open calls, JavaScript in a browser about 10,000.', met: ({ root }) => root.length === 99998 },
   ],
   hints: [
     'Which node of the whole tree has to be written down first? How do you get there from the root?',
@@ -70,7 +70,7 @@ export default {
     { name: 'Smallest and largest value', in: { root: [0, 1000, -1000] }, breaks: 'Code that sorts the values, or that writes a node down before its left part.', catches: ['Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree'] },
     { name: '700 levels to the left', in: { root: branch(700) }, breaks: 'Code that leaves the borrowed arrows in the tree, or that sorts the values.', catches: ['Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree'] },
     { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that does not go left again below a right child, or that writes a node down before its left part.', catches: ['Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree', 'Does not go left again below a right child'] },
-    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Left part, node, right part” runs out of memory here in some languages.', catches: ['recursion: js, python', 'Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Left part, node, right part” runs out of memory here in Python.', catches: ['recursion: python', 'Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree'], near: ['recursion: js'] },
   ],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, n > 11 ? 999 : 30) }),
   worst: (n) => ({ root: branch(n) }),

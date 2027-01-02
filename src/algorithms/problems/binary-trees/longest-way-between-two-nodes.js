@@ -77,7 +77,7 @@ export default {
     { name: 'Smallest and largest number', in: { root: [-1000, 1000, 7] }, breaks: 'Code that adds up the numbers on the way instead of counting the steps.', catches: ['Counts the nodes on the way'] },
     { name: 'The bend lies below the left child', in: { root: [5, 9, null, 2, 6, 4, null, null, 1] }, breaks: 'Code that looks only at ways through the root, or that hands both sides up as one height.', catches: ['Looks only at ways through the root', 'Counts the nodes on the way', 'Hands both sides up as one height'] },
     { name: 'Random, size 250,000', size: 250000, make: 'random', breaks: 'Code that hands both sides up as one height, or that counts the nodes on the way.', catches: ['Counts the nodes on the way', 'Hands both sides up as one height'], near: ['every-turn: js'] },
-    { name: 'Hardest, size 250,000', size: 250000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every node as the turning point” runs out of time here in Python and JavaScript.', catches: ['every-turn: python, js', 'Counts the nodes on the way', 'Hands both sides up as one height'], near: ['every-turn: java, cpp'] },
+    { name: 'Hardest, size 250,000', size: 250000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every node as the turning point” runs out of time here in Python.', catches: ['every-turn: python', 'Counts the nodes on the way', 'Hands both sides up as one height'], near: ['every-turn: js, java, cpp'] },
   ],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, 99) }),
   worst: (n) => ({ root: deep(n) }),

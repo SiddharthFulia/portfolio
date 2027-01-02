@@ -36,7 +36,7 @@ export default {
   ],
   limits: [
     { is: '0 to 50,000 folders', so: 'Each is written down once. A few looks at every node are fine.' },
-    { is: 'Up to 50,000 levels', so: 'With a function that calls itself, Python stops at 1,000 open calls and JavaScript at about 10,000. So you need a stack of your own.', met: ({ root }) => root.length >= 99998 },
+    { is: 'Up to 50,000 levels', so: 'With a function that calls itself, Python stops at 1,000 open calls, and JavaScript in a browser at about 10,000. So you need a stack of your own.', met: ({ root }) => root.length >= 99998 },
   ],
   hints: [
     'When you come back from the left child, the node is not due yet. When you come back from the right child, it is. How can you tell the two apart?',
@@ -66,7 +66,7 @@ export default {
     { name: 'Smallest and largest number', in: { root: [0, 1000, -1000] }, breaks: 'Code that turns the order node, left, right around.', catches: ['Writes a node as soon as its left part is done', 'Turns the order node, left, right around'] },
     { name: '600 levels to the right', in: { root: branch(600, 1) }, breaks: 'Code that writes a node as soon as its left part is done.', catches: ['Writes a node as soon as its left part is done'] },
     { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that recognises the last node by its number, or that goes floor by floor and turns the list around.', catches: ['Writes a node as soon as its left part is done', 'Goes floor by floor and turns the list around', 'Turns the order node, left, right around', 'Recognises the last node by its number'] },
-    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Follow the rule with a recursion” runs out of memory here in some languages.', catches: ['recursion: js, python'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Follow the rule with a recursion” runs out of memory here in Python.', catches: ['recursion: python'], near: ['recursion: js'] },
   ],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, n > 11 ? 999 : r.pick([3, 30])) }),
   worst: (n) => ({ root: branch(n) }),
