@@ -73,7 +73,7 @@ export default {
   call: {
     name: 'wadingTimes',
     takes: {
-      mudflat: { type: 'int[][]', label: 'Minutes per square, row by row', min: 1, max: 1000000, least: 1, upTo: 8, most: 5 },
+      mudflat: { type: 'int[][]', label: 'Minutes per square, row by row', min: 1, max: 2000000, least: 1, upTo: 8, most: 5 },
       questions: { type: 'int[][]', label: 'Questions [row, col, row, col]', min: 0, max: 1499, least: 1, upTo: 30000, most: 4 },
     },
     gives: 'long[]',
@@ -95,7 +95,7 @@ export default {
   limits: [
     { is: '1 to 8 rows and 1 to 1,500 columns', so: 'The strip has up to 12,000 squares. But each column has only 8 of them, and here lies the key.', met: ({ mudflat }) => mudflat.length === 8 && mudflat[0].length === 1500 },
     { is: '1 to 30,000 questions', so: 'One search for each of them looks at hundreds of millions of squares.' },
-    { is: 'Each square takes 1 to 1,000,000 minutes', so: 'The sum can go beyond 2,147,483,647. Use 64 bits.', met: ({ mudflat }) => mudflat.flat().includes(1) && mudflat.flat().includes(1000000) },
+    { is: 'Each square takes 1 to 2,000,000 minutes', so: 'A walk from end to end can take 3 billion minutes, and 32 bits end at 2,147,483,647. Use 64 bits.', met: ({ mudflat }) => mudflat.flat().includes(1) && mudflat.flat().includes(2000000) },
   ],
   hints: [
     'You know all questions before you answer the first one. Is there a group of squares that very many of the walks have to cross?',
@@ -123,14 +123,14 @@ export default {
     { name: 'Eight rows, forty columns', size: 40, make: (r, n) => ({ mudflat: r.list(8, () => r.ints(n, 1, 60)), questions: r.list(120, () => dice(r, 8, n)) }), breaks: 'Being right only when a question crosses a cut soon.', catches: ['Saws the strip only once'] },
     { name: 'Largest size, by chance', size: 1500, make: 'random', breaks: 'A search for each question. Together they look at more than a hundred million squares.', catches: ['every-question'] },
     { name: 'Largest size, one winding way', size: 1500, make: 'worst', breaks: 'The same, with walks that go up and down in every column and see the whole strip.', catches: ['every-question'] },
-    { name: 'Largest size, deep mud', size: 1500, make: (r, n) => ({ mudflat: range(0, 8).map(() => Array(n).fill(1000000)), questions: r.list(20 * n, (i) => (i % 2 ? [r.int(0, 7), r.int(0, 9), r.int(0, 7), n - 1 - r.int(0, 9)] : dice(r, 8, n))) }), want: ({ questions }) => questions.map(([a, b, c, d]) => (Math.abs(a - c) + Math.abs(b - d) + 1) * 1000000), breaks: 'Too little room for the sums. A walk from end to end takes up to 1,507 million minutes, and two halves with a square counted twice are on the edge of 32 bits.', near: ['every-question'] },
+    { name: 'Largest size, deep mud', size: 1500, make: (r, n) => ({ mudflat: range(0, 8).map(() => Array(n).fill(2000000)), questions: r.list(20 * n, (i) => (i % 2 ? [r.int(0, 7), r.int(0, 9), r.int(0, 7), n - 1 - r.int(0, 9)] : dice(r, 8, n))) }), want: ({ questions }) => questions.map(([a, b, c, d]) => (Math.abs(a - c) + Math.abs(b - d) + 1) * 2000000), breaks: 'Too little room for the sums. A walk from end to end goes over up to 1,507 squares and takes up to 3,014,000,000 minutes. That does not fit into 32 bits.', near: ['every-question'] },
   ],
   random(r, n) {
-    if (n) return { mudflat: r.list(8, () => r.ints(n, 1, 1000000)), questions: r.list(20 * n, () => dice(r, 8, n)) }
+    if (n) return { mudflat: r.list(8, () => r.ints(n, 1, 2000000)), questions: r.list(20 * n, () => dice(r, 8, n)) }
     const rows = r.int(1, 4), cols = r.int(1, 7), most = r.pick([3, 9, 40])
     return { mudflat: r.list(rows, () => r.ints(cols, 1, most)), questions: r.list(r.int(1, 4), () => dice(r, rows, cols)) }
   },
-  worst: (n) => ({ mudflat: winding(8, n, 1000000), questions: range(0, 20 * n).map((i) => (i % 2 ? [i % 8, i % Math.ceil(n / 9), (i >> 3) % 8, n - 1 - ((i * 7) % Math.ceil(n / 9))] : [i % 8, n - 1 - (i % Math.ceil(n / 9)), (i >> 3) % 8, (i * 7) % Math.ceil(n / 9)])) }),
+  worst: (n) => ({ mudflat: winding(8, n, 2000000), questions: range(0, 20 * n).map((i) => (i % 2 ? [i % 8, i % Math.ceil(n / 9), (i >> 3) % 8, n - 1 - ((i * 7) % Math.ceil(n / 9))] : [i % 8, n - 1 - (i % Math.ceil(n / 9)), (i >> 3) % 8, (i * 7) % Math.ceil(n / 9)])) }),
 
   approaches: [
     {
