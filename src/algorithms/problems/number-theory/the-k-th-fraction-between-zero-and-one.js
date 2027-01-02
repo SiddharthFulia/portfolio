@@ -119,7 +119,7 @@ export default {
     { name: 'A single knot', in: { n: 2, k: 1 }, breaks: 'Searching in an empty piece. There is only the knot in the middle.' },
     { name: 'The last knot of nine', in: { n: 9, k: 27 }, breaks: 'Counting the right end, or copies such as 6/9. The last one of the 27 knots is at 8/9.', catches: ['Counts copies like 2/4'] },
     { name: 'Right in the middle', in: { n: 10, k: 16 }, breaks: 'Counting 2/4, 3/6, 4/8 and 5/10 as knots of their own. The sixteenth of 31 knots has to be 1/2.', catches: ['Counts copies like 2/4', 'Looks at the left border of the piece again'] },
-    { name: 'Not a multiple of an n-th', in: { n: 12, k: 20 }, breaks: 'Answering with a twelfth. The knot before the middle is at 5/11, and no twelfth is there.', catches: ['Answers with an n-th part'] },
+    { name: 'Not a multiple of an n-th', in: { n: 12, k: 20 }, breaks: 'Answering with a twelfth. The twentieth knot is at 3/7, and no twelfth is there.', catches: ['Answers with an n-th part'] },
     { name: 'Two knots very close together', in: { n: 100, k: 1523 }, breaks: 'Answering with the border of the piece. 50/99 lies only half a hundredth of the rope behind the middle.', catches: ['Answers with an n-th part', 'Takes copies by 6 away twice'] },
     { name: 'The first knot of the longest count', size: 200000, make: (r, n) => ({ n, k: 1 }), want: ({ n }) => [1, n], breaks: 'Returning the left end, 0/1. Lists of such fractions often begin there, but it has no knot.' },
     { name: 'The last of twelve billion', size: 200000, make: (r, n) => ({ n, k: knots(n) }), want: ({ n }) => [n - 1, n], breaks: 'Going from knot to knot, and a k that does not fit into 32 bits.', catches: ['knot-by-knot', 'Counts copies like 2/4'] },
@@ -444,7 +444,7 @@ vector<int> kthKnot(int n, long long k) {
     { title: 'Starting with the left end', text: 'Lists of such fractions often begin with 0/1. Here the ends have no knots, so the first one is at `1/n`.' },
     { title: 'Counting a border twice', text: 'The count up to `low/n` includes a knot that is exactly there. If the last piece begins with it once more, everything is one place off. So the piece is open on the left and closed on the right.', wrong: 'Looks at the left border of the piece again', shows: { n: 6, k: 9 } },
     { title: 'Taking away too much', text: '6/12 is a copy of 1/2 by 6. It is among the copies by 2 and among those by 3, so it was taken away twice and has to be added once. That is why 6 has the sign 1, and not 0 or −1.' },
-    { title: 'Stopping at the last piece', text: 'The search ends between two neighbouring n-th parts. The border is a knot only by chance. Between them lie up to some ten thousand others with other lower numbers.', wrong: 'Answers with an n-th part', shows: { n: 5, k: 5 } },
+    { title: 'Stopping at the last piece', text: 'The search ends between two neighbouring n-th parts. The border is a knot only by chance. For a large `n`, tens of thousands of others with other lower numbers lie between them.', wrong: 'Answers with an n-th part', shows: { n: 5, k: 5 } },
     { title: 'Rounded values', text: 'Two knots can be closer than 1 / (200,000 · 199,999), which is 0.000000000025. With six digits behind the point both look the same. Full doubles are good enough here, and products of whole numbers always are.' },
   ],
   questions: [
