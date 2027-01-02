@@ -15,9 +15,10 @@ const shown = (board, put) => board.map((row, r) => [...row].map((x, c) => (put 
 function boardWith(r, n, player, lines, share) {
   for (;;) {
     const f = upTo(n).map(() => Array(n).fill('.')), keep = new Set()
-    for (const { mark, line, hole } of lines) {
+    // New lines in every round: some do not go together, and then no marks would help
+    for (const { mark, line, hole } of lines()) {
       const cells = line === 'falling' ? upTo(n).map((i) => [i, i]) : line === 'rising' ? upTo(n).map((i) => [i, n - 1 - i]) : upTo(n).map((i) => (line[0] === 'row' ? [line[1], i] : [i, line[1]]))
-      cells.forEach(([i, j], k) => { if (k === hole) keep.add(i * n + j); else if (f[i][j] === '.' && !keep.has(i * n + j)) f[i][j] = mark })
+      cells.forEach(([i, j], k) => { if (k === hole) { keep.add(i * n + j); f[i][j] = '.' } else if (f[i][j] === '.' && !keep.has(i * n + j)) f[i][j] = mark })
     }
     const have = { X: count(f, 'X'), O: count(f, 'O') }, each = Math.max(have.X, have.O, Math.floor((n * n * share) / 2)), want = { [player]: each, [rival(player)]: each + r.int(0, 1) }
     for (const i of r.shuffle(upTo(n * n))) {
@@ -98,14 +99,14 @@ export default {
     { name: 'One mark of the other in the line', in: { board: ['XXO', '...', '.O.'], player: 'X' }, breaks: 'Counting two marks of X and being content. The third field of this row is taken.', catches: ['Takes a field that is not free'] },
     { name: 'Two marks on a larger board', in: { board: ['X..X', '.O..', '..O.', '....'], player: 'X' }, breaks: 'Writing a fixed 2 into the code. With four columns three marks of one kind are needed.', catches: ['Thinks two marks are always enough'] },
     { name: 'The last free field', in: { board: ['OXO', 'OXX', 'XO.'], player: 'X' }, breaks: 'Returning the only free field because there is no other. It gives nobody a line, so the list stays empty.', catches: ['Does not ask whose marks they are'] },
-    { name: 'Largest board, two ways to win', size: 20, make: (r, n) => boardWith(r, n, 'X', [{ mark: 'X', line: ['column', 0], hole: n - 1 }, { mark: 'X', line: ['column', 2], hole: 1 }, { mark: 'O', line: ['column', n - 1], hole: 0 }], 0.7), breaks: 'Mixing up the order: a win at the bottom of column 0, one further up in column 2, and a danger in row 0.', catches: ['Goes line by line instead of field by field', 'Blocks before it looks for a win', 'Takes the first field that does either'] },
-    { name: 'Largest board, a danger on a diagonal', size: 20, make: (r, n) => boardWith(r, n, 'O', [{ mark: 'X', line: 'rising', hole: n - 3 }], 0.6), breaks: 'Overlooking the one field that stops X. All other lines are far from being full.', catches: ['Forgets the two diagonals', 'Never looks at the danger'] },
-    { name: 'Largest board, nearly full', size: 20, make: (r, n) => boardWith(r, n, 'X', [], 0.96), breaks: 'Believing that a line with one free field must be good for somebody. Here the marks are mixed.', catches: ['Does not ask whose marks they are'] },
+    { name: 'Largest board, two ways to win', size: 20, make: (r, n) => boardWith(r, n, 'X', () => [{ mark: 'X', line: ['column', 0], hole: n - 1 }, { mark: 'X', line: ['column', 2], hole: 1 }, { mark: 'O', line: ['column', n - 1], hole: 0 }], 0.7), breaks: 'Mixing up the order: a win at the bottom of column 0, one further up in column 2, and a danger in row 0.', catches: ['Goes line by line instead of field by field', 'Blocks before it looks for a win', 'Takes the first field that does either'] },
+    { name: 'Largest board, a danger on a diagonal', size: 20, make: (r, n) => boardWith(r, n, 'O', () => [{ mark: 'X', line: 'rising', hole: n - 3 }], 0.6), breaks: 'Overlooking the one field that stops X. All other lines are far from being full.', catches: ['Forgets the two diagonals', 'Never looks at the danger'] },
+    { name: 'Largest board, nearly full', size: 20, make: (r, n) => boardWith(r, n, 'X', () => [], 0.96), breaks: 'Believing that a line with one free field must be good for somebody. Here the marks are mixed.', catches: ['Does not ask whose marks they are'] },
     { name: 'Largest board by chance', size: 20, make: 'random', breaks: 'Reading beyond the edge, or mixing up rows and columns. On the small boards that is hard to see.' },
   ],
   random(r, n = r.pick([3, 3, 4])) {
-    const player = r.pick(['X', 'O']), lines = upTo(r.int(n > 4 ? 1 : 0, 2)).map(() => someLine(r, n, r.pick(['X', 'O'])))
-    return boardWith(r, n, player, n > 3 ? lines : [], n > 4 ? 0.6 : r.pick([0.3, 0.5, 0.7]))
+    const lines = () => (n > 3 ? upTo(r.int(n > 4 ? 1 : 0, 2)).map(() => someLine(r, n, r.pick(['X', 'O']))) : [])
+    return boardWith(r, n, r.pick(['X', 'O']), lines, n > 4 ? 0.6 : r.pick([0.3, 0.5, 0.7]))
   },
   worst: (n) => ({ board: upTo(n).map(() => '.'.repeat(n)), player: 'X' }),
 
