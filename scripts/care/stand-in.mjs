@@ -15,10 +15,12 @@
 //   live (it also knows what is at work and two kinds of restart), calm (nothing is at work), hold 4000 (so long the last thing takes to finish),
 //   pc: 'on' | 'manual' | 'starter' | 'off' | 'never' (stand-in-work.mjs), and with POST /__logs { ... } what its logs do (stand-in-logs.mjs),
 //   logs, whole: a server that can show them, and can end and start the script as a whole. Without these two it is an older one
+//   room: 'small' | 'none' | 'half' | … | null      how the code runner stands (stand-in-room.mjs), null: an older server that doesn't know it
 //   script: { state, since, starter }   how the script stands there, null: an older one     windows: its starter is set up     keyOver: the second key is no longer good
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { freshScript, scriptWork, standInLogs } from './stand-in-logs.mjs'
+import { isOrder, judgeState, roomAnswer, roomEnd, roomSteps } from './stand-in-room.mjs'
 import { freshPc, freshWork, pcTitle, pcWork, restartWork } from './stand-in-work.mjs'
 
 const MB = 1024 ** 2, GB = 1024 ** 3, said = (n) => (n < 1000 * MB ? `${Math.round(n / MB)} MB` : `${(n / GB).toFixed(1)} GB`), ago = (min) => new Date(Date.now() - min * 60_000).toISOString(), iso = () => new Date().toISOString()
@@ -32,7 +34,7 @@ const COMMIT = { now: { id: 'f10f20513c9a77b2e6d4411a0c1e5b7d9f3a2c84', title: '
 function fresh() {
   return {
     set: { speed: 1, away: 20_000, old: false, notLinux: false, noRoot: false, measured: true, behind: 3, playing: 2, fail: null, dies: false, lose: false, deaf: 0, github: false, full: false, live: false, hold: 4000, pc: null },
-    work: freshWork(), pc: null,
+    work: freshWork(), pc: null, room: { kind: 'small', state: judgeState('small') },
     disk: {
       pip: 3.7 * GB, npm: 0.46 * GB, apt: 0.21 * GB, journal: 3.8 * GB, oldLogs: 0.31 * GB, site: 0.14 * GB, uploads: 0.62 * GB, ollama: 7.4 * GB, snaps: 2.3 * GB,
     },
@@ -95,6 +97,7 @@ export async function standIn(port = 3171) {
   const NAMES = ['sid-be', 'sid-be-consumer', 'sid-be-editor', 'face-service']
   const offNet = () => { server.close(); for (const c of sockets) c.destroy(); setTimeout(() => server.listen(port, '127.0.0.1'), s.set.away) }
   function steps(job) {
+    if (job.kind === 'judge') return roomSteps(job, s.room, s.set)
     const fail = s.set.fail === job.kind, away = [0, null, offNet], back = s.set.away
     const clean = { 'pip-cache': 'pip', 'npm-cache': 'npm', 'apt-cache': 'apt', 'old-logs': 'oldLogs', 'site-logs': 'site', 'join-uploads': 'uploads', ollama: 'ollama', 'old-snaps': 'snaps' }
     switch (job.kind) {
@@ -134,9 +137,9 @@ export async function standIn(port = 3171) {
       if (mine !== s) return
       if (i === all.length && long) return goOn()
       if (i === all.length || (s.set.dies && i === 2)) {
-        const died = i < all.length, bad = died || s.set.fail === kind || lines.some((l) => l.ok === false)
+        const died = i < all.length, own = kind === 'judge' && !died ? roomEnd(job, s.set) : null, bad = own ? own.end === 'failed' : died || s.set.fail === kind || lines.some((l) => l.ok === false)
         job.end = bad ? 'failed' : 'done'; job.endedAt = iso(); job.freedBytes = ['clean', 'empty-trash'].includes(kind) ? lines.reduce((n, l) => n + (l.bytes ?? 0), 0) : null
-        tell({ end: job.end, freedBytes: job.freedBytes, code: died ? 'DIED' : bad ? { deploy: 'WENT_BACK', restart: 'NOT_UP' }[kind] ?? (ids.length > 1 ? 'NOT_ALL' : 'NOT_DONE') : null, say: died ? 'It broke off without a word about how. What stands above was done.' : bad ? 'Not everything worked.' : 'Done.' }); return
+        tell({ end: job.end, freedBytes: job.freedBytes, code: own ? own.code : died ? 'DIED' : bad ? { deploy: 'WENT_BACK', restart: 'NOT_UP' }[kind] ?? (ids.length > 1 ? 'NOT_ALL' : 'NOT_DONE') : null, say: own ? own.say : died ? 'It broke off without a word about how. What stands above was done.' : bad ? 'Not everything worked.' : 'Done.' }); return
       }
       const [ms, line, act, real] = all[i]
       setTimeout(() => { act?.(); if (line) tell(typeof line === 'function' ? line() : line); next(i + 1) }, real ? ms : slow(ms))
@@ -163,7 +166,7 @@ export async function standIn(port = 3171) {
     if (req.method === 'OPTIONS') { res.writeHead(204, { ...open, 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] ?? '' }); return res.end() }
     let text = ''; for await (const part of req) text += part
     const body = text ? JSON.parse(text) : {}
-    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if (body.pc) { s.pc = freshPc(body.pc); s.pc.script = freshScript(body.pc) } if ('watcher' in body && s.pc) s.pc.watcher = body.watcher; if ('script' in body && s.pc) s.pc.script = body.script && { ...s.pc.script, ...body.script }; if ('windows' in body) s.pc.startsWithWindows = body.windows; if (body.keyOver) s.keys.clear(); if ('pcOn' in body) s.pc.on = body.pcOn; if (body.calm) s.work.items = [], s.work.waiting = [], s.work.requests = { open: 0, slowest: [] }; if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
+    if (at === 'POST /__set') { if (body.fresh) { s = fresh(); s.measure.result = picture(); s.measure.result.measuredAt = ago(26); remember() } Object.assign(s.set, body); if ('room' in body) s.room = { kind: body.room, state: body.room && !['never', 'unknown'].includes(body.room) ? judgeState(body.room) : null }; if (body.pc) { s.pc = freshPc(body.pc); s.pc.script = freshScript(body.pc) } if ('watcher' in body && s.pc) s.pc.watcher = body.watcher; if ('script' in body && s.pc) s.pc.script = body.script && { ...s.pc.script, ...body.script }; if ('windows' in body) s.pc.startsWithWindows = body.windows; if (body.keyOver) s.keys.clear(); if ('pcOn' in body) s.pc.on = body.pcOn; if (body.calm) s.work.items = [], s.work.waiting = [], s.work.requests = { open: 0, slowest: [] }; if (body.measured === false) s.measure.result = null; if (body.empty) { for (const k of Object.keys(s.disk)) s.disk[k] = 0; s.measure.result = picture(); remember() } if (body.run) start(...body.run); if (body.offNet) setTimeout(offNet, 60); if (body.dropKeys) s.keys.clear(); return good(s.set) }
     if (at === 'POST /__logs') { logs.change(body); return good(null) }
     if (at === 'GET /__logs') return good(logs.count())
     if (at === 'GET /__asked') return good(s.asked)
@@ -201,6 +204,7 @@ export async function standIn(port = 3171) {
       s.keys.set(k, good15); s.wrong = 0
       return good({ key: k, until: new Date(good15).toISOString() })
     }
+    if (care === '/judge') return s.room.kind === null ? bad(404, undefined, 'Not found') : good(roomAnswer(s.room, s.set, s.set.left == null ? { freeBytes: picture().freeBytes, sizeBytes: 96.7 * GB } : { freeBytes: s.set.left, sizeBytes: 96.7 * GB }, s.jobs.find(holds) ?? null))
     if (care === '/home') return key ? good({ items: s.home, trash: s.trash }) : bad(403, 'CARE_KEY', 'The password is needed once more')
     if (care === '/jobs' && req.method === 'GET') return good({ jobs: s.jobs })
     if (care === '/jobs') {
@@ -209,6 +213,7 @@ export async function standIn(port = 3171) {
       const running = s.jobs.find(holds) ?? (s.set.github && GITHUB)
       if (running) return bad(409, 'BUSY', 'Another job is at work', { data: { job: running } })
       if (body.mode && !s.set.live) return bad(400, 'REFUSED', 'This server can only restart the normal way so far.')
+      if (body.kind === 'judge' && !isOrder(body.ids ?? [])) return bad(400, 'REFUSED', 'The server does not know this order.')
       const job = start(body.kind, body.ids ?? [], body.mode && { mode: body.mode })
       if (s.set.lose) { s.set.lose = false; return req.socket.destroy() }
       return good({ job }, 202)

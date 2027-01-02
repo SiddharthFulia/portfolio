@@ -68,7 +68,7 @@ async function open(api, name, { set = {}, tab = 'storage', size = [1366, 768], 
     /** Room for a finger, nothing wider than the page. */
     fits: async (where) => {
       await wait(350) // a question grows while it opens
-      const small = await page.evaluate(() => [...document.querySelectorAll('.cr-lines button, .cr-dock button, .cr-home button, .cr-full button, .sv-box button, .sv-box summary, .sv-do button, .ant-modal .cr-ask button, .cr-lines .ant-checkbox-wrapper')].filter((e) => e.offsetParent).map((e) => [e.getBoundingClientRect(), e.innerText || e.ariaLabel]).filter(([r]) => r.height < 43.5 || r.width < 43.5).map(([r, n]) => `${n} ${Math.round(r.width)}x${Math.round(r.height)}`))
+      const small = await page.evaluate(() => [...document.querySelectorAll('.cr-lines button, .cr-dock button, .cr-home button, .cr-full button, .sv-box button, .sv-box summary, .rr button:not([role=switch]), .rr summary, .rr-choices label, .sv-do button, .ant-modal .cr-ask button, .cr-lines .ant-checkbox-wrapper')].filter((e) => e.offsetParent).map((e) => [e.getBoundingClientRect(), e.innerText || e.ariaLabel]).filter(([r]) => r.height < 43.5 || r.width < 43.5).map(([r, n]) => `${n} ${Math.round(r.width)}x${Math.round(r.height)}`))
       t.ok(`${where}: every button has 44 px`, !small.length, small.slice(0, 4).join(', '))
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); t.ok(`${where}: nothing is wider than the page`, over <= 0, `${over} px`)
     },
@@ -77,6 +77,13 @@ async function open(api, name, { set = {}, tab = 'storage', size = [1366, 768], 
   return t
 }
 const password = (t, text = 'test') => t.dialog.getByLabel('Vault password').fill(text)
+
+/** The card of the code runner: itself, a press with its question and its end, and the last order the server got. */
+const runner = (t) => {
+  const box = t.page.getByRole('region', { name: 'Code runner' }), last = async () => (await t.asked()).findLast((a) => a.at === 'POST /api/admin/care/jobs' && a.body)?.body.ids.join(' ')
+  const does = async (button, ok, order, end) => { await box.getByRole('button', { name: button, exact: true }).click(); await t.dialog.getByRole('button', { name: ok, exact: true }).click(); await t.shut(); await t.head(button, end, 30_000); t.ok(`${button}: the right order`, await last() === order, await last()); await t.close() }
+  return { box, last, does }
+}
 
 const PARTS = {
   async 'clean one'(t) {
@@ -324,6 +331,45 @@ const PARTS = {
   async 'without all sizes'(t) {
     await t.sees('sizes', 'can go right now'); await t.button('Choose all').click(); const go = t.dock.getByRole('button', { name: /^Free .* or more$/ }); await go.click(); await password(t); const word = t.dialog.getByLabel(/Type ollama/); if (await word.count()) await word.fill('ollama'); await t.dialog.getByRole('button', { name: /^Free .* or more$/ }).click(); await t.head('it runs', /^Cleaning/); await t.head('to its end', /^(Done|Not all)/, 40_000)
   },
+  async 'code runner'(t) { // from nothing to everything and back, every button of it
+    const { box, does, last } = runner(t), sw = box.getByRole('switch', { name: /Renew once a day by itself/ })
+    await t.sees('said how it stands', 'Not set up'); t.ok('one button to press', await box.getByRole('button').count() === 1); await t.fits('not set up'); await box.scrollIntoViewIfNeeded(); await t.pic('not-set-up')
+    await box.getByText('All languages').click(); t.ok('the other size can be chosen', await box.getByRole('radio', { name: /All languages/ }).isChecked()); await box.getByRole('button', { name: 'Set up the code runner' }).click()
+    await t.dialog.getByText('Up to 7 versions of a language.').waitFor(); await t.dialog.getByRole('button', { name: 'Cancel' }).click(); await t.shut(); await box.getByText('Small', { exact: true }).click(); await box.getByRole('button', { name: 'Set up the code runner' }).click()
+    const q = await t.dialog.innerText(); t.ok('the question says what, how much and how long', /C and C\+\+, Java, Python/.test(q) && /1\.3 GB/.test(q) && /451 MB/.test(q) && /about 7 minutes/.test(q), q); await t.fits('the question'); await password(t); await t.pic('question')
+    await t.dialog.getByRole('button', { name: 'Set it up' }).click(); await t.shut(); await t.head('it is at work', 'Setting up the code runner'); await box.getByText('At work').waitFor(); await t.sees('the steps come', /C and C\+\+: GCC 15\.2: 66 MB to load/); await t.pic('at-work')
+    t.ok('meanwhile nothing else can be ordered', await box.getByRole('button', { name: 'Set up the code runner' }).isDisabled()); await t.head('it is ready', 'The code runner is ready', 30_000); t.ok('ordered as the server knows it', await last() === 'install small'); await t.close()
+    await box.getByText('Ready', { exact: true }).waitFor(); t.ok('its languages stand there', /C\+\+\s+GCC 15/.test(await box.getByRole('list', { name: 'Languages' }).innerText())); t.ok('how long it may go without', /78\s+days/.test(await box.innerText())); await t.fits('ready')
+    await does('Add more languages', 'Add them', 'install all', 'The code runner is ready'); await box.getByText('Rust', { exact: true }).waitFor(); t.ok('nothing more to add', await box.getByRole('button', { name: 'Add more languages' }).count() === 0)
+    await does('Check everything', 'Check', 'check', 'The check is done'); await does('Renew', 'Renew', 'renew', 'The code runner is up to date'); await box.getByText(/^90\s*days$/).waitFor()
+    t.ok('the daily renewal is off until its owner wants it', !(await sw.isChecked())); const seen = await sw.evaluate((e) => parseFloat(getComputedStyle(e, '::after').height)); t.ok('the switch has room for a finger', seen >= 43.5, `${seen} px`)
+    await sw.click(); await t.head('switched at once with a good key', 'It renews itself once a day now'); t.ok('with the right order', await last() === 'switch-on'); await t.close(); await box.getByRole('switch', { checked: true }).waitFor()
+    await sw.click(); await t.head('and off again', 'It no longer renews itself'); t.ok('with the other order', await last() === 'switch-off'); await t.close(); await box.getByRole('switch', { checked: false }).waitFor()
+    await box.getByText('Details').click(); await t.sees('the details', /gVisor 20270101, made on 1 Jan 2027/); await t.sees('and its renewals', /: Renewed/); await t.fits('the details'); await box.scrollIntoViewIfNeeded(); await t.pic('ready')
+    await does('Remove the code runner', 'Remove it', 'undo', 'The code runner is removed'); await box.getByText('Not set up').waitFor()
+  },
+  async 'code runner in trouble'(t) { // each way it can stand: one sentence, and the button that helps
+    const { box, last } = runner(t); await box.waitFor()
+    for (const [room, text, button, ok, order, set = {}] of [
+      ['half', 'The setup stopped halfway. What is there stays', 'Go on with the setup', 'Go on', 'install'], ['half-renewed', 'Renewing it stopped halfway', 'Go on with the setup', 'Go on', 'install'],
+      ['wall', 'One of its walls doesn\'t hold', 'Check everything again', 'Check', 'check'], ['behind', 'The site has become newer than its code runner', 'Bring it up to date', 'Bring it up to date', 'install'],
+      ['old', 'The walls haven\'t been renewed for 104 days, so no program runs.', 'Renew', 'Renew', 'renew'], ['soon', 'Renew them within 56 days', 'Renew', 'Renew', 'renew'],
+      ['back', 'was taken back', 'Try to renew again', 'Renew', 'renew'], ['failed', 'didn\'t work. The walls from before', 'Try to renew again', 'Renew', 'renew'], ['empty', 'none of the languages works', 'Check everything again', 'Check', 'check'],
+      ['none', 'works all the same, with one lock less', 'Set up the code runner', 'Set it up', 'install small', { noRoot: true }],
+    ]) {
+      await t.set({ room, noRoot: false, ...set }); await t.button('Refresh').click(); await t.sees(`${room}: said plainly`, text); await t.fits(room); if (['half', 'old', 'wall'].includes(room)) { await box.scrollIntoViewIfNeeded(); await t.pic(room) }
+      await box.getByRole('button', { name: button, exact: true }).click(); if (await t.dialog.getByLabel('Vault password').count()) await password(t); await t.dialog.getByRole('button', { name: ok, exact: true }).click(); await t.shut()
+      await t.dock.getByRole('button', { name: 'Close' }).waitFor({ timeout: 30_000 }); t.ok(`${room}: the order that helps`, await last() === order, await last()); await t.close(); await box.getByText('Ready', { exact: true }).waitFor({ timeout: 8000 }).catch(() => t.ok(`${room}: and then it is ready`, false))
+    }
+    for (const [fail, head] of [['WALL', 'A wall doesn\'t hold, so no program runs'], ['MISSING', 'Something is missing on the server'], ['NO_ROOM', 'Nothing was changed, the disk is too full'], ['NOT_READY', 'Nothing was changed, its setup is already at work'], ['NOT_DONE', 'The setup didn\'t finish']]) {
+      await t.set({ room: 'half', fail: `judge:${fail}` }); await t.button('Refresh').click(); await box.getByRole('button', { name: 'Go on with the setup' }).click(); await t.dialog.getByRole('button', { name: 'Go on' }).click(); await t.shut(); await t.head(`${fail}: how it ended`, head); await t.close()
+    }
+    await t.set({ room: 'small', fail: null, github: true }); await t.button('Refresh').click(); await t.sees('another job: said', 'Another job is at work. This can begin as soon as it is done.'); t.ok('another job: nothing can be pressed', await box.getByRole('button', { disabled: false }).count() === 0); await t.set({ github: false })
+    await t.set({ room: 'unknown' }); await t.button('Refresh').click(); await t.sees('not known: said', 'couldn\'t be found out just now'); await t.set({ room: 'small' }); await box.getByRole('button', { name: 'Look again' }).click(); await box.getByText('Ready', { exact: true }).waitFor()
+    for (const [room, text] of [['never', 'This version of the site has no room for programs yet.'], [null, 'This server can\'t do that yet.']]) { await t.set({ room }); await t.page.reload(); await t.sees('only one sentence', text); t.ok('and no dead button', await box.getByRole('button').count() === 0) }
+    await t.set({ room: 'small', left: 3 * 1024 ** 3 }); await t.page.reload(); await t.sees('no room for more', /For more languages, .* more have to be free/); await box.getByRole('button', { name: 'Go to Storage' }).click(); await t.page.locator('.cr-lines').first().waitFor()
+    for (const room of ['none', 'half']) { await t.set({ room, left: 1.9 * 1024 ** 3 }); await t.page.goto(`http://localhost:${PORT}/settings?tab=server`); await t.sees(`${room}: too little room`, 'lean something first.'); await box.scrollIntoViewIfNeeded(); await t.pic(`${room}-full`); await box.getByRole('button', { name: 'Go to Storage' }).click(); await t.page.locator('.cr-lines').first().waitFor(); t.ok(`${room}: leads to Storage`, true) }
+  },
   async 'by keys'(t) {
     await t.sees('sizes', 'can go right now'); const on = () => t.page.evaluate(() => { const e = document.activeElement; return e.ariaLabel || e.closest('label')?.innerText || e.innerText || e.type || '' })
     const to = async (name, most = 90) => { for (let i = 0; i < most; i++) { if (name.test(await on())) return true; await t.page.keyboard.press('Tab') } return false }
@@ -347,6 +393,7 @@ const HOW = {
   'no connection': { tab: 'server' }, 'vault closed': { tab: 'server' }, deploy: { tab: 'server', set: { away: 20_000 } }, 'deploy and reload': { tab: 'server', set: { away: 5000 } }, 'deploy that goes back': { tab: 'server', set: { fail: 'deploy' }, theme: 'light' }, 'away for too long': { tab: 'server', set: { away: 9000 } },
   'not on a full disk': { size: [320, 640] }, 'Ollama on a phone': { size: [320, 640], theme: 'light' }, 'what is hidden': { size: [390, 844], theme: 'light', set: { hidden: true } }, 'a cut off answer': { set: { cut: true } }, 'a slow server': { tab: 'server', set: { slowly: 18_000 } }, 'nearly full': { tab: 'server', set: { left: 1.8 * 1024 ** 3 } }, 'at work': { tab: 'server', set: { live: true, speed: 1 } }, 'normal restart': { tab: 'server', set: { live: true, speed: 1.5, hold: 5000, away: 14_000 } }, 'force in the middle': { tab: 'server', set: { live: true, speed: 2, hold: 90_000, away: 4000 }, theme: 'light' }, 'force restart': { tab: 'server', set: { live: true, speed: 2 } }, 'another one right after': { tab: 'server', set: { live: true, speed: 2, hold: 1000, away: 1500 } }, 'a deploy waits too': { tab: 'server', set: { live: true, speed: 3, hold: 90_000, away: 3000 } }, 'too late to force': { tab: 'server', set: { live: true, speed: 2, hold: 4000, away: 1500 } }, 'nothing at work': { tab: 'server', set: { live: true, calm: true } },
   'the PC': { tab: 'server', set: { live: true, pc: 'on', speed: 1.5 } }, 'the PC is off': { tab: 'server', set: { pc: 'off' } }, 'the PC starts': { tab: 'server', set: { pc: 'starter' } }, 'opened meanwhile': { tab: 'server', set: { live: true, pc: 'on' } }, 'every program of the PC': { tab: 'server', set: { live: true, pc: 'starter', speed: 6 } }, 'each process': { tab: 'server', set: { live: true, calm: true, speed: 4, away: 1200 } }, 'the same version again': { tab: 'server', set: { behind: 0, away: 1500 } },
+  'code runner': { tab: 'server', size: [390, 844], set: { room: 'none', speed: 3 } }, 'code runner in trouble': { tab: 'server', set: { speed: 30 } },
   'restart one': { tab: 'server', set: { down: 'sid-be-editor', speed: 0.5 } }, 'one stays stopped': { tab: 'server', set: { stopped: 'sid-be-editor', live: true, calm: true, speed: 2, away: 1500 } }, 'not known': { tab: 'server', set: { behind: null, playing: 0 } }, 'by keys': { reducedMotion: 'reduce' },
 }
 for (const [w, h, theme] of [[320, 640, 'light'], [360, 740, 'dark'], [390, 844, 'dark'], [768, 1024, 'light'], [1366, 768, 'light'], [1920, 1080, 'dark']]) { PARTS[`at ${w}`] = way; HOW[`at ${w}`] = { size: [w, h], theme, set: { live: true, pc: 'on', hold: 3000, away: 6000 } } }
