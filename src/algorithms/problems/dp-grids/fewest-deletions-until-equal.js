@@ -81,19 +81,20 @@ export default {
       yield draw('Count the dark letters on both signs together: 1 + 1. Return 2.', { gone: [0], good: [1, 2] }, { gone: [2], good: [0, 1] })
     },
   },
-  cases: [
-    { name: 'Both signs are empty', in: { first: '', second: '' } },
-    { name: 'One sign is empty', in: { first: 'cafe', second: '' } },
-    { name: 'They read the same already', in: { first: 'open', second: 'open' } },
-    { name: 'One word at the end of the other', in: { first: 'bar', second: 'minibar' } },
-    { name: 'One word at the front of the other', in: { first: 'bakery', second: 'bake' } },
-    { name: 'The same letters turned round', in: { first: 'abcd', second: 'dcba' } },
-    { name: 'One letter in different numbers', in: { first: 'ooooo', second: 'oo' } },
-    { name: 'A letter in front shifts all the others', in: { first: 'xabcde', second: 'abcde' } },
-    { name: 'The first equal letter is a trap', in: { first: 'abcda', second: 'xabcd' } },
-    { name: 'Letters in between on both signs', in: { first: 'pizzeria', second: 'pfizeraa' } },
+  hidden: [
+    { name: 'Both signs are empty', in: { first: '', second: '' }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One sign is empty', in: { first: 'cafe', second: '' }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'They read the same already', in: { first: 'open', second: 'open' }, breaks: 'Code that subtracts the letters that stay on only once.', catches: ['Subtracts the letters that stay on only once'] },
+    { name: 'One word at the end of the other', in: { first: 'bar', second: 'minibar' }, breaks: 'Code that compares place by place and switches off both letters at a difference.', catches: ['Compares place by place and switches off both letters at a difference', 'Subtracts the letters that stay on only once'] },
+    { name: 'One word at the front of the other', in: { first: 'bakery', second: 'bake' }, breaks: 'Code that subtracts the letters that stay on only once.', catches: ['Subtracts the letters that stay on only once'] },
+    { name: 'The same letters turned round', in: { first: 'abcd', second: 'dcba' }, breaks: 'Code that counts the letters that are missing on the other sign, in any order.', catches: ['Counts the letters that are missing on the other sign, in any order', 'Exchanges a letter for another and counts that as one', 'Compares place by place and switches off both letters at a difference', 'Subtracts the letters that stay on only once'] },
+    { name: 'One letter in different numbers', in: { first: 'ooooo', second: 'oo' }, breaks: 'Code that subtracts the letters that stay on only once.', catches: ['Subtracts the letters that stay on only once'] },
+    { name: 'A letter in front shifts all the others', in: { first: 'xabcde', second: 'abcde' }, breaks: 'Code that compares place by place and switches off both letters at a difference, or that subtracts the letters that stay on only once.', catches: ['Compares place by place and switches off both letters at a difference', 'Subtracts the letters that stay on only once'] },
+    { name: 'The first equal letter is a trap', in: { first: 'abcda', second: 'xabcd' }, breaks: 'Code that compares place by place and switches off both letters at a difference, or that subtracts the letters that stay on only once.', catches: ['Compares place by place and switches off both letters at a difference', 'Subtracts the letters that stay on only once'] },
+    { name: 'Letters in between on both signs', in: { first: 'pizzeria', second: 'pfizeraa' }, breaks: 'Code that exchanges a letter for another and counts that as one.', catches: ['Exchanges a letter for another and counts that as one', 'Compares place by place and switches off both letters at a difference', 'Subtracts the letters that stay on only once'] },
+    { name: 'Random, size 400', size: 400, make: 'random', breaks: 'Ways that are right but too slow. “Switch off here or there” runs out of time here.', catches: ['here-or-there', 'Counts the letters that are missing on the other sign, in any order', 'Exchanges a letter for another and counts that as one', 'Compares place by place and switches off both letters at a difference', 'Subtracts the letters that stay on only once'] },
+    { name: 'Hardest, size 400', size: 400, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Switch off here or there” runs out of time here.', catches: ['here-or-there', 'Exchanges a letter for another and counts that as one'] },
   ],
-  large: [10, 400],
   random: (r, n) => {
     const size = () => (n ? n - r.int(0, 4) : r.int(1, 4)), pool = n ? 'abcdefg' : r.pick(['ab', 'aet', 'abcd'])
     return { first: r.word(size(), pool), second: r.word(size(), pool) }

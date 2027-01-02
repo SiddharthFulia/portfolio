@@ -58,19 +58,20 @@ export default {
       yield draw('There are no other ways. Return their number, 3.')
     },
   },
-  cases: [
-    { name: 'One letter, the right one', in: { sign: 'a', word: 'a' } },
-    { name: 'One letter, the wrong one', in: { sign: 'a', word: 'b' } },
-    { name: 'Everything has to be lit', in: { sign: 'melon', word: 'melon' } },
-    { name: 'The word is longer than the sign', in: { sign: 'bar', word: 'bars' } },
-    { name: 'One letter many times', in: { sign: 'eeeeee', word: 'eee' } },
-    { name: 'The last letter comes too early', in: { sign: 'opens', word: 'nop' } },
-    { name: 'Doubles at both ends', in: { sign: 'baaggs', word: 'bags' } },
-    { name: 'The same letter at both ends', in: { sign: 'radar', word: 'rar' } },
-    { name: 'Two letters in turns', in: { sign: 'nananana', word: 'nan' } },
-    { name: 'Everything twice', in: { sign: 'tteeaa', word: 'tea' } },
+  hidden: [
+    { name: 'One letter, the right one', in: { sign: 'a', word: 'a' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One letter, the wrong one', in: { sign: 'a', word: 'b' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Everything has to be lit', in: { sign: 'melon', word: 'melon' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The word is longer than the sign', in: { sign: 'bar', word: 'bars' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'One letter many times', in: { sign: 'eeeeee', word: 'eee' }, breaks: 'Code that goes through the row from left to right.', catches: ['Multiplies how often each letter is on the sign', 'Goes through the row from left to right', 'Always lights a letter that fits', 'Counts only the letters at which a way can begin'] },
+    { name: 'The last letter comes too early', in: { sign: 'opens', word: 'nop' }, breaks: 'Code that multiplies how often each letter is on the sign.', catches: ['Multiplies how often each letter is on the sign'] },
+    { name: 'Doubles at both ends', in: { sign: 'baaggs', word: 'bags' }, breaks: 'Code that always lights a letter that fits.', catches: ['Always lights a letter that fits', 'Counts only the letters at which a way can begin'] },
+    { name: 'The same letter at both ends', in: { sign: 'radar', word: 'rar' }, breaks: 'Code that counts only the letters at which a way can begin.', catches: ['Multiplies how often each letter is on the sign', 'Always lights a letter that fits', 'Counts only the letters at which a way can begin'] },
+    { name: 'Two letters in turns', in: { sign: 'nananana', word: 'nan' }, breaks: 'Code that multiplies how often each letter is on the sign, or that always lights a letter that fits.', catches: ['Multiplies how often each letter is on the sign', 'Always lights a letter that fits', 'Counts only the letters at which a way can begin'] },
+    { name: 'Everything twice', in: { sign: 'tteeaa', word: 'tea' }, breaks: 'Code that counts only the letters at which a way can begin, or that always lights a letter that fits.', catches: ['Always lights a letter that fits', 'Counts only the letters at which a way can begin'] },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Ways that are right but too slow. “Lit or dark, letter by letter” runs out of time here.', catches: ['lit-or-dark-one-by-one', 'Multiplies how often each letter is on the sign', 'Goes through the row from left to right', 'Always lights a letter that fits', 'Counts only the letters at which a way can begin'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Lit or dark, letter by letter” runs out of time here.', catches: ['lit-or-dark-one-by-one', 'Multiplies how often each letter is on the sign', 'Goes through the row from left to right', 'Always lights a letter that fits', 'Counts only the letters at which a way can begin'] },
   ],
-  large: [300, 1000],
   random: (r, n) => {
     if (n) {
       const size = Math.max(1, Math.floor(n * 0.9)), word = r.word(size, 'abcdefghij'), twice = new Set(upTo(30).map(() => r.int(0, size - 1)))

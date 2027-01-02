@@ -84,20 +84,21 @@ export default {
       yield draw('The last bead is blue, as the plan says. Nothing is left over on either side, so return true.', { good: upTo(4) }, { good: [0, 1, 3], gone: [2] })
     },
   },
-  cases: [
-    { name: 'A star for no bead', in: { chain: 'w', plan: 'g*w' } },
-    { name: 'One star too few', in: { chain: 'yyb', plan: 'y*' } },
-    { name: 'The point needs a bead', in: { chain: 'b', plan: 'b.' } },
-    { name: 'Any chain at all', in: { chain: 'gybw', plan: '.*' } },
-    { name: 'Two beads must stay', in: { chain: 'ggg', plan: 'g*gg' } },
-    { name: 'One bead is missing', in: { chain: 'gg', plan: 'ggg*g' } },
-    { name: 'Anything between two red ones', in: { chain: 'rbgbr', plan: 'r.*r' } },
-    { name: 'Two stars with the same colour', in: { chain: 'yy', plan: 'y*y*' } },
-    { name: 'The end is wrong', in: { chain: 'wgw', plan: '.*g' } },
-    { name: 'Every part may be left out', in: { chain: 'b', plan: 'r*g*b*y*' } },
-    { name: 'Only a point', in: { chain: 'r', plan: '.' } },
+  hidden: [
+    { name: 'A star for no bead', in: { chain: 'w', plan: 'g*w' }, breaks: 'Code that wants the bead before a star at least once.', catches: ['Lets the star stand for any beads', 'Wants the bead before a star at least once'] },
+    { name: 'One star too few', in: { chain: 'yyb', plan: 'y*' }, breaks: 'Code that lets the star stand for any beads.', catches: ['Lets the star stand for any beads', 'Is content when the plan is at its end'] },
+    { name: 'The point needs a bead', in: { chain: 'b', plan: 'b.' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Any chain at all', in: { chain: 'gybw', plan: '.*' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Two beads must stay', in: { chain: 'ggg', plan: 'g*gg' }, breaks: 'Code that takes as many beads as possible and never gives one back.', catches: ['Takes as many beads as possible and never gives one back'] },
+    { name: 'One bead is missing', in: { chain: 'gg', plan: 'ggg*g' }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Anything between two red ones', in: { chain: 'rbgbr', plan: 'r.*r' }, breaks: 'Code that takes as many beads as possible and never gives one back.', catches: ['Takes as many beads as possible and never gives one back'] },
+    { name: 'Two stars with the same colour', in: { chain: 'yy', plan: 'y*y*' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The end is wrong', in: { chain: 'wgw', plan: '.*g' }, breaks: 'Code that is content when the plan is at its end.', catches: ['Is content when the plan is at its end'] },
+    { name: 'Every part may be left out', in: { chain: 'b', plan: 'r*g*b*y*' }, breaks: 'Code that wants the bead before a star at least once, or that lets the star stand for any beads.', catches: ['Lets the star stand for any beads', 'Wants the bead before a star at least once'] },
+    { name: 'Only a point', in: { chain: 'r', plan: '.' }, breaks: 'Code that looks for a star behind a sign although the plan ends there.' },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Ways that are right but too slow. “Without and with, at each star” runs out of time here.', catches: ['without-and-with-each-star', 'Is content when the plan is at its end'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Without and with, at each star” runs out of time here.', catches: ['without-and-with-each-star'] },
   ],
-  large: [200, 1000],
   random: (r, n) => {
     const chain = r.word(n ?? r.int(1, 6), n ? 'rgb' : r.pick(['rg', 'rgb'])), size = n ?? 8
     let plan = ''

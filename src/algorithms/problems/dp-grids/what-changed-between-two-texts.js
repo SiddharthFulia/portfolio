@@ -81,19 +81,20 @@ export default {
       yield { say: 'Return -=+=+, the signs from top to bottom.', lists: beside(input, '-=+=+') }
     },
   },
-  cases: [
-    { name: 'Both texts are empty', in: { before: [], after: [] } },
-    { name: 'All lines are new', in: { before: [], after: ['a', 'b'] } },
-    { name: 'All lines are gone', in: { before: ['a', 'b'], after: [] } },
-    { name: 'Nothing has changed', in: { before: ['a', 'b', 'c'], after: ['a', 'b', 'c'] } },
-    { name: 'Nothing in common', in: { before: ['a', 'b'], after: ['c', 'd'] } },
-    { name: 'Only one of two equal lines can stay', in: { before: ['b', 'c', 'a', 'a'], after: ['a', 'b', 'c'] } },
-    { name: 'A line in the middle is gone', in: { before: ['a', 'b', 'c'], after: ['a', 'c'] } },
-    { name: 'The first line went to the end', in: { before: ['a', 'b', 'c'], after: ['b', 'c', 'a'] } },
-    { name: 'Two lines changed places', in: { before: ['a', 'b'], after: ['b', 'a'] } },
-    { name: 'A very long line', in: { before: ['abcdefghijklmnopqrst', 'x'], after: ['x'] } },
+  hidden: [
+    { name: 'Both texts are empty', in: { before: [], after: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'All lines are new', in: { before: [], after: ['a', 'b'] }, breaks: 'Code that forgets the lines that are left at the end of a text.', catches: ['Forgets the lines that are left at the end of a text'] },
+    { name: 'All lines are gone', in: { before: ['a', 'b'], after: [] }, breaks: 'Code that forgets the lines that are left at the end of a text.', catches: ['Forgets the lines that are left at the end of a text'] },
+    { name: 'Nothing has changed', in: { before: ['a', 'b', 'c'], after: ['a', 'b', 'c'] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Nothing in common', in: { before: ['a', 'b'], after: ['c', 'd'] }, breaks: 'Code that forgets the lines that are left at the end of a text.', catches: ['Forgets the lines that are left at the end of a text'] },
+    { name: 'Only one of two equal lines can stay', in: { before: ['b', 'c', 'a', 'a'], after: ['a', 'b', 'c'] }, breaks: 'Code that calls a line kept if it stands anywhere in both texts.', catches: ['Compares line 1 with line 1, line 2 with line 2 and so on', 'Calls a line kept if it stands anywhere in both texts', 'Forgets the lines that are left at the end of a text'] },
+    { name: 'A line in the middle is gone', in: { before: ['a', 'b', 'c'], after: ['a', 'c'] }, breaks: 'Code that compares line 1 with line 1, line 2 with line 2 and so on.', catches: ['Compares line 1 with line 1, line 2 with line 2 and so on'] },
+    { name: 'The first line went to the end', in: { before: ['a', 'b', 'c'], after: ['b', 'c', 'a'] }, breaks: 'Code that keeps every old line that comes again somewhere further down.', catches: ['Compares line 1 with line 1, line 2 with line 2 and so on', 'Keeps every old line that comes again somewhere further down', 'Calls a line kept if it stands anywhere in both texts', 'Forgets the lines that are left at the end of a text'] },
+    { name: 'Two lines changed places', in: { before: ['a', 'b'], after: ['b', 'a'] }, breaks: 'Code that calls a line kept if it stands anywhere in both texts.', catches: ['Compares line 1 with line 1, line 2 with line 2 and so on', 'Calls a line kept if it stands anywhere in both texts', 'Forgets the lines that are left at the end of a text'] },
+    { name: 'A very long line', in: { before: ['abcdefghijklmnopqrst', 'x'], after: ['x'] }, breaks: 'Code that compares line 1 with line 1, line 2 with line 2 and so on.', catches: ['Compares line 1 with line 1, line 2 with line 2 and so on'] },
+    { name: 'Random, size 500', size: 500, make: 'random', breaks: 'Ways that are right but too slow. “Try to remove and to add at each difference” runs out of time here.', catches: ['remove-or-add', 'Compares line 1 with line 1, line 2 with line 2 and so on', 'Keeps every old line that comes again somewhere further down', 'Calls a line kept if it stands anywhere in both texts'] },
+    { name: 'Hardest, size 500', size: 500, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try to remove and to add at each difference” runs out of time here.', catches: ['remove-or-add', 'Forgets the lines that are left at the end of a text'] },
   ],
-  large: [8, 500],
   random: (r, n) => {
     if (!n) { const pool = ['a', 'b', 'c', 'd'].slice(0, r.int(2, 4)); return { before: r.list(r.int(0, 5), () => r.pick(pool)), after: r.list(r.int(0, 5), () => r.pick(pool)) } }
     const name = () => `w${r.int(1, 60)}`, before = r.list(n, name), after = before.flatMap((x) => (r.chance(0.8) ? [x] : r.chance(0.5) ? [] : [name(), name()])).slice(0, n)

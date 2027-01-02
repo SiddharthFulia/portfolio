@@ -80,20 +80,21 @@ export default {
       yield draw('Nothing may be left over, neither of the name nor of the label. All letters have their place, so return true.', { good: upTo(6) }, { good: upTo(5) })
     },
   },
-  cases: [
-    { name: 'A star and too many ?', in: { name: 'fig', label: '*????' } },
-    { name: 'More stars than letters', in: { name: 'a', label: '***' } },
-    { name: 'A star for nothing in the middle', in: { name: 'leek', label: 'le*ek' } },
-    { name: 'One letter too many', in: { name: 'figs', label: 'fig' } },
-    { name: 'No letter left for the ?', in: { name: 'fig', label: 'fig?' } },
-    { name: 'The first fitting place is wrong', in: { name: 'banana', label: 'ba*na' } },
-    { name: 'The end does not fit', in: { name: 'papaya', label: 'p*p?' } },
-    { name: 'Stars at both ends', in: { name: 'lettuce', label: '*tt*' } },
-    { name: 'One letter cannot count twice', in: { name: 'aba', label: 'ab*ba' } },
-    { name: 'Five letters and only four ?', in: { name: 'dates', label: '????' } },
-    { name: 'Only a question mark', in: { name: 'ab', label: '?' } },
+  hidden: [
+    { name: 'A star and too many ?', in: { name: 'fig', label: '*????' }, breaks: 'Code that allows a question mark for no letter at all.', catches: ['Allows a question mark for no letter at all'] },
+    { name: 'More stars than letters', in: { name: 'a', label: '***' }, breaks: 'Code that lets a star hide at least one letter.', catches: ['Lets a star hide at least one letter'] },
+    { name: 'A star for nothing in the middle', in: { name: 'leek', label: 'le*ek' }, breaks: 'Code that lets a star hide at least one letter.', catches: ['Lets a star hide at least one letter'] },
+    { name: 'One letter too many', in: { name: 'figs', label: 'fig' }, breaks: 'Code that is content if the label fits a part of the name.', catches: ['Is content if the label fits a part of the name'] },
+    { name: 'No letter left for the ?', in: { name: 'fig', label: 'fig?' }, breaks: 'Code that allows a question mark for no letter at all.', catches: ['Allows a question mark for no letter at all'] },
+    { name: 'The first fitting place is wrong', in: { name: 'banana', label: 'ba*na' }, breaks: 'Code that ends each star at the first letter that fits, and never goes back.', catches: ['Ends each star at the first letter that fits, and never goes back'] },
+    { name: 'The end does not fit', in: { name: 'papaya', label: 'p*p?' }, breaks: 'Code that is content if the label fits a part of the name.', catches: ['Is content if the label fits a part of the name'] },
+    { name: 'Stars at both ends', in: { name: 'lettuce', label: '*tt*' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'One letter cannot count twice', in: { name: 'aba', label: 'ab*ba' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Five letters and only four ?', in: { name: 'dates', label: '????' }, breaks: 'Code that is content if the label fits a part of the name.', catches: ['Is content if the label fits a part of the name'] },
+    { name: 'Only a question mark', in: { name: 'ab', label: '?' }, breaks: 'Code that is content when the label is used up, although a letter of the name is left.', catches: ['Is content if the label fits a part of the name'] },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Code that ends each star at the first letter that fits, and never goes back.', catches: ['Ends each star at the first letter that fits, and never goes back'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.', near: ['every-length-for-each-star: python'] },
   ],
-  large: [200, 1000],
   random: (r, n) => {
     const name = r.word(n ?? r.int(1, 7), n ? 'abcde' : r.pick(['ab', 'abc']))
     if (n) { const label = [...name].map((x) => (r.chance(0.08) ? '?' : r.chance(0.04) ? '*' : x)); if (r.chance(0.5)) label[n - 1] = 'z'; return { name, label: label.join('') } }

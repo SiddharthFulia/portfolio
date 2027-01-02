@@ -63,18 +63,19 @@ export default {
       yield draw('Third move: put an s at the end. Two moves are not enough, so return 3.', 'lotus', { good: upTo(5) }, { good: upTo(5) })
     },
   },
-  cases: [
-    { name: 'Both empty', in: { word: '', goal: '' } },
-    { name: 'The goal is empty', in: { word: 'moon', goal: '' } },
-    { name: 'Nothing to do', in: { word: 'lamp', goal: 'lamp' } },
-    { name: 'No letter in common', in: { word: 'big', goal: 'lamp' } },
-    { name: 'One letter in front', in: { word: 'late', goal: 'plate' } },
-    { name: 'Two neighbours swapped', in: { word: 'form', goal: 'from' } },
-    { name: 'One of two equal letters is missing', in: { word: 'baloon', goal: 'balloon' } },
-    { name: 'Only letters to take away', in: { word: 'stream', goal: 'tea' } },
-    { name: 'Exchange two, keep the rest', in: { word: 'carpet', goal: 'corner' } },
+  hidden: [
+    { name: 'Both empty', in: { word: '', goal: '' }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'The goal is empty', in: { word: 'moon', goal: '' }, breaks: 'Code that begins the first row and the first column with 0.', catches: ['Begins the first row and the first column with 0'] },
+    { name: 'Nothing to do', in: { word: 'lamp', goal: 'lamp' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'No letter in common', in: { word: 'big', goal: 'lamp' }, breaks: 'Code that only deletes and inserts.', catches: ['Only deletes and inserts', 'Begins the first row and the first column with 0'] },
+    { name: 'One letter in front', in: { word: 'late', goal: 'plate' }, breaks: 'Code that compares place by place and adds the difference in length.', catches: ['Compares place by place and adds the difference in length', 'Begins the first row and the first column with 0'] },
+    { name: 'Two neighbours swapped', in: { word: 'form', goal: 'from' }, breaks: 'Code that subtracts the longest common subsequence from the longer length.', catches: ['Subtracts the longest common subsequence from the longer length'] },
+    { name: 'One of two equal letters is missing', in: { word: 'baloon', goal: 'balloon' }, breaks: 'Code that compares place by place and adds the difference in length.', catches: ['Compares place by place and adds the difference in length'] },
+    { name: 'Only letters to take away', in: { word: 'stream', goal: 'tea' }, breaks: 'Code that begins the first row and the first column with 0, or that compares place by place and adds the difference in length.', catches: ['Compares place by place and adds the difference in length', 'Begins the first row and the first column with 0'] },
+    { name: 'Exchange two, keep the rest', in: { word: 'carpet', goal: 'corner' }, breaks: 'Code that only deletes and inserts.', catches: ['Only deletes and inserts'] },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Ways that are right but too slow. “Try all three moves at the end” runs out of time here.', catches: ['try-all-three-moves', 'Compares place by place and adds the difference in length', 'Only deletes and inserts', 'Subtracts the longest common subsequence from the longer length'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try all three moves at the end” runs out of time here.', catches: ['try-all-three-moves', 'Compares place by place and adds the difference in length', 'Only deletes and inserts', 'Subtracts the longest common subsequence from the longer length', 'Begins the first row and the first column with 0'] },
   ],
-  large: [200, 1000],
   random: (r, n) => {
     if (!n) { const pool = r.pick(['ab', 'abc', 'abcde']); return { word: r.word(r.int(0, 7), pool), goal: r.word(r.int(0, 7), pool) } }
     const word = r.word(n, 'abcdefgh'), goal = [...word].map((x) => { const k = r.int(0, 9); return k < 1 ? '' : k < 3 ? r.word(1, 'abcdefgh') : k < 4 ? x + r.word(1, 'abcdefgh') : x }).join('')
