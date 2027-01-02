@@ -73,17 +73,17 @@ export default {
   hidden: [
     { name: 'A falling cable', in: { socket: [-3, 8], lamp: [9, -1], holes: [[1, 5], [5, 2], [13, -4], [2, 4], [-7, 11], [-3, 8]] }, breaks: 'Expecting both coordinates to grow. Here y gets smaller while x gets larger.', catches: ['Takes the ends in the given order', 'Only asks for the line', 'Leaves out the ends'] },
     { name: 'From right to left', in: { socket: [10, 6], lamp: [-5, 1], holes: [[7, 5], [-5, 1], [4, 3], [13, 7], [-2, 2], [-8, 0]] }, breaks: 'Comparing x with the socket first and the lamp second, in this order.', catches: ['Takes the ends in the given order'] },
-    { name: 'A level cable', in: { socket: [-6, 2], lamp: [7, 2], holes: [[0, 2], [8, 2], [-7, 2], [3, 3], [-6, 2]] }, breaks: 'Forgetting to look at both sides, and a hole at the socket, where a slope would be 0 divided by 0.', catches: ['Only asks for the line', 'Leaves out the ends', 'Divides to compare slopes'] },
+    { name: 'A level cable', in: { socket: [-6, 2], lamp: [7, 2], holes: [[0, 2], [8, 2], [-7, 2], [3, 3], [-6, 2]] }, breaks: 'Forgetting to look at both sides, and a hole at the socket, where a slope would be 0 divided by 0.', catches: ['Only asks for the line', 'Leaves out the ends'] },
     { name: 'An upright cable', in: { socket: [3, -5], lamp: [3, 4], holes: [[3, 5], [3, 4], [3, 0], [4, 0], [3, -6]] }, breaks: 'Looking at x only. All holes of this line have the same x.', catches: ['Compares only x with the ends', 'Only asks for the line'] },
     { name: 'Upwards, with a hole further up', in: { socket: [-2, 9], lamp: [-2, 1], holes: [[-2, 10], [-2, 0], [-2, 5]] }, breaks: 'The same for a cable that runs down.', catches: ['Compares only x with the ends'] },
-    { name: 'One hole at the lamp', in: { socket: [-7, -3], lamp: [-1, -11], holes: [[-1, -11]] }, breaks: 'Leaving out the second end of the cable.', catches: ['Leaves out the ends', 'Takes the ends in the given order'] },
+    { name: 'One hole at the lamp', in: { socket: [-9, 2], lamp: [13, -28], holes: [[13, -28]] }, breaks: 'Leaving out the second end of the cable. Decimals miss it as well: for x = 13 they give the height −27.999999999999996.', catches: ['Leaves out the ends', 'Takes the ends in the given order', 'Works out the height with decimals'] },
     { name: 'Socket and lamp at one place', in: { socket: [-4, 9], lamp: [-4, 9], holes: [[-4, 9], [-4, 8], [-5, 9], [4, -9]] }, breaks: 'Every cross product is 0 here, and a common divisor is 0 as well.', catches: ['Only asks for the line', 'Leaves out the ends'] },
-    { name: 'Inside the box, beside the cable', in: { socket: [0, 0], lamp: [9, 6], holes: [[0, 6], [9, 0], [5, 3], [4, 3], [6, 4], [3, 2]] }, breaks: 'Comparing only with the smallest and largest x and y.', catches: ['Only asks for the box'] },
+    { name: 'Inside the box, beside the cable', in: { socket: [0, 0], lamp: [21, 27], holes: [[0, 27], [21, 0], [11, 14], [10, 13], [14, 18], [21, 27]] }, breaks: 'Comparing only with the smallest and largest x and y.', catches: ['Only asks for the box', 'Works out the height with decimals'] },
     { name: 'Just beyond 32 bits', in: { socket: [0, 0], lamp: [131072, 131072], holes: [[40000, 72768], [65536, 65536], [100000, 67232]] }, breaks: 'Products in 32 bits. The cross product of the first hole is 4,294,967,296, and there it turns into 0.', catches: ['Keeps the products in 32 bits'] },
     { name: 'A long upright box', in: { socket: [-65536, -65536], lamp: [65536, 196608], holes: [[0, 0], [0, 65536], [-65536, 131072]] }, breaks: 'The same with a steeper cable.', catches: ['Keeps the products in 32 bits'] },
     { name: 'Missed by a hair', in: { socket: [-30000000, -30000000], lamp: [30000000, 29999999], holes: [[-29999999, -29999999], [29999999, 29999998], [30000000, 29999999], [-30000000, -30000000], [0, 0]] }, breaks: 'Any tolerance, and distances with decimals. The first two holes miss the cable by about 0.00000001.', catches: ['Adds up two distances'] },
     { name: 'Exact on a long cable', in: { socket: [30000000, -30000000], lamp: [-30000000, 29999997], holes: [[10000000, -10000001], [0, -1], [0, -2], [10000000, -10000000]] }, breaks: 'The same the other way round. Only the first hole hits, and the others are less than one thousandth of a millimetre beside the cable.', catches: ['Adds up two distances'] },
-    { name: 'Largest size, a slanting cable', size: 100000, make: (r, n) => along(r, n, [-28000001, 18000003], [25999999, -17999997]), breaks: 'Holes on the cable, one thousandth beside it and behind both ends, in any order.', catches: ['Only asks for the line', 'Only asks for the box', 'Adds up two distances', 'Takes the ends in the given order'] },
+    { name: 'Largest size, a slanting cable', size: 100000, make: (r, n) => along(r, n, [29999968, 602041], [-29000001, -602040]), breaks: 'Holes on the cable, one thousandth beside it and behind both ends, in any order. The cable goes 49 across for every 1 down, and 1/49 is not exact as a decimal number.', catches: ['Only asks for the line', 'Only asks for the box', 'Adds up two distances', 'Takes the ends in the given order', 'Works out the height with decimals'] },
     { name: 'Largest size, an upright cable', size: 100000, make: (r, n) => along(r, n, [12345678, 29999000], [12345678, -29999000]), breaks: 'Walking along the cable for each hole. It is almost 60 million steps long.', catches: ['Compares only x with the ends', 'Takes the ends in the given order'] },
     { name: 'Largest size, round numbers', size: 100000, make: (r, n) => ({ socket: [-65536 * 400, -65536 * 300], lamp: [65536 * 400, 65536 * 300], holes: range(0, n).map((i) => { const k = r.int(-100, 100); return [65536 * 4 * k, 65536 * (3 * k + (i % 3 ? 0 : r.int(-3, 3)))] }) }), breaks: 'Products in 32 bits once more. All of these are multiples of 4,294,967,296.', catches: ['Keeps the products in 32 bits'] },
   ],
@@ -302,10 +302,10 @@ function hitsTheCable([x, y], [u, v], holes) {
 `,
     },
     {
-      name: 'Divides to compare slopes',
+      name: 'Works out the height with decimals',
       js: `
 function hitsTheCable([x, y], [u, v], holes) {
-  return holes.map(([p, q]) => (q - y) / (p - x) === (v - y) / (u - x)
+  return holes.map(([p, q]) => (u === x || y + (v - y) / (u - x) * (p - x) === q)
     && Math.min(x, u) <= p && p <= Math.max(x, u) && Math.min(y, v) <= q && q <= Math.max(y, v));
 }
 `,
@@ -356,7 +356,7 @@ function hitsTheCable([x, y], [u, v], holes) {
     { title: 'The line goes on behind the lamp', text: 'A cross product of 0 only says that the three places are on one line. The hole can still be in front of the socket or behind the lamp.', wrong: 'Only asks for the line', shows: { socket: [0, 1], lamp: [4, 3], holes: [[2, 2], [6, 4]] } },
     { title: 'The first end is not always the smaller one', text: 'The cable can also run to the left or down. So compare with the smaller and the larger value, not with the first and the second.', wrong: 'Takes the ends in the given order', shows: { socket: [8, 1], lamp: [2, 4], holes: [[4, 3]] } },
     { title: 'x alone is not enough', text: 'For an upright cable every hole on the line has the same x. Without looking at y you would say yes to all of them.', wrong: 'Compares only x with the ends', shows: { socket: [1, 2], lamp: [1, 6], holes: [[1, 9], [1, 4]] } },
-    { title: 'Slopes', text: 'To compare slopes you have to divide, and for a hole at the socket that is 0 by 0. Multiply crosswise instead, and nothing can go wrong there.', wrong: 'Divides to compare slopes', shows: { socket: [3, 2], lamp: [7, 4], holes: [[3, 2], [5, 3]] } },
+    { title: 'Decimals for the height', text: 'You could work out how high the cable is at the x of the hole and compare that with y. But most slopes are not exact as decimal numbers, so many holes on the cable seem to miss it by a tiny bit. And an upright cable has no slope. Multiply crosswise instead, then all numbers stay whole.', wrong: 'Works out the height with decimals', shows: { socket: [1, 3], lamp: [23, -27], holes: [[12, -12]] } },
   ],
   questions: [
     { q: 'Is there a check without the box?', a: 'Yes. Look from the hole at both ends: the cross product of the two ways must be 0, and their dot product must be 0 or below. Below 0 means that the ends are in opposite directions, so the hole is between them.' },
