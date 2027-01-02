@@ -14,8 +14,11 @@ const powersOf = (number) => {
 const firstClash = (rows, left) => rows.findIndex((row, i) => rows.slice(0, i).some((other, j) => { const both = common(row, other); return left[i] % both !== left[j] % both }))
 const notes = (rows, left, tone = {}) => ({ rows: [rows, left], left: ['rows of', 'left over'], top: rows.map((_, i) => i + 1), tone: Object.fromEntries(Object.entries(tone).map(([name, list]) => [name, list.flatMap((i) => [[0, i], [1, i]])])) })
 
-// Notes that are all true for one heap of `heap` chestnuts
-const trueNotes = (r, n, most, heap) => { const rows = Array.from({ length: n }, () => r.int(1, most)); return { rows, left: rows.map((row) => heap % row) } }
+// A heap with 45 digits, too large for 128 bits as well, and what it leaves in rows of a length
+const hugeHeap = (r) => [1, 2].reduce((heap) => heap * 10n ** 15n + BigInt(r.int(0, 1e15 - 1)), BigInt(r.int(1e14, 1e15 - 1)))
+const over = (heap, row) => Number(heap % BigInt(row))
+// Notes that are all true for one heap
+const trueNotes = (r, n, most, heap) => { const rows = Array.from({ length: n }, () => r.int(1, most)); return { rows, left: rows.map((row) => over(heap, row)) } }
 
 // The quick way in JavaScript, with the places open where people go wrong
 const quick = ({ whole = 'row % p === 0', start = '', both = 'Math.min(q, power[p])', here = 'over % both', there = 'rest[p] % both', when = 'q > power[p]' } = {}) => `
@@ -112,8 +115,8 @@ export default {
     { name: 'Two false notes', in: { rows: [10, 15, 6, 35], left: [3, 3, 2, 1] }, breaks: 'Returning the last note that does not fit. The third one is false already.' },
     { name: 'Fifteen primes and a product', in: { rows: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 94], left: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15] }, breaks: 'Melting the notes into one large number. After 15 notes their common multiple has 18 digits, and JavaScript is no longer exact.', catches: ['Melts all notes into plain numbers'] },
     { name: 'One short of a full row', in: { rows: [1000000, 999999, 999998, 999997, 600000], left: [999999, 999998, 999997, 999996, 599999] }, breaks: 'Melting the longest rows into one number. Four of them are enough for a common multiple above 2^53.', catches: ['Melts all notes into plain numbers', 'Compares different powers as they are'] },
-    { name: 'Largest size, all notes are true', size: 100000, make: (r, n) => trueNotes(r, n, 1000000, r.int(1, 1e15)), want: () => 0, breaks: 'Comparing every two notes. Nothing contradicts here, so all 5 billion pairs are looked at.', catches: ['every-two-notes', 'Compares different powers as they are'] },
-    { name: 'Largest size, only the last is false', size: 100000, make: (r, n) => { const heap = r.int(1, 1e15), { rows, left } = trueNotes(r, n, 999982, heap); rows[0] = rows[n - 1] = 999983; left[0] = heap % 999983; left[n - 1] = (left[0] + 1) % 999983; return { rows, left } }, want: ({ rows }) => rows.length, breaks: 'Comparing every two notes, or only the last ones. The first note has the only other rows of 999,983.', catches: ['every-two-notes', 'Only looks at the note before'] },
+    { name: 'Largest size, all notes are true', size: 100000, make: (r, n) => trueNotes(r, n, 1000000, hugeHeap(r)), want: () => 0, breaks: 'Comparing every two notes: nothing contradicts here, so all 5 billion pairs are looked at. Or working out the heap in plain numbers, because it has 45 digits.', catches: ['every-two-notes', 'Compares different powers as they are', 'Melts all notes into plain numbers'] },
+    { name: 'Largest size, only the last is false', size: 100000, make: (r, n) => { const heap = hugeHeap(r), { rows, left } = trueNotes(r, n, 999982, heap); const mid = n >> 1; rows[mid] = rows[n - 1] = 999983; left[mid] = over(heap, 999983); left[n - 1] = (left[mid] + 1) % 999983; return { rows, left } }, want: ({ rows }) => rows.length, breaks: 'Comparing every two notes, or only the last ones. Only the note in the middle has rows of 999,983 as well.', catches: ['every-two-notes', 'Only looks at the note before', 'Melts all notes into plain numbers'] },
     { name: 'Largest size, powers of two', size: 100000, make: (r, n) => { const heap = r.int(1, 1e15), rows = Array.from({ length: n }, () => 2 ** r.int(0, 18) * r.pick([1, 3])); rows[n >> 1] = 524288; rows[n - 1] = 262144; const left = rows.map((row) => heap % row); left[n - 1] = (left[n - 1] + 131072) % 262144; return { rows, left } }, want: ({ rows }) => rows.length, breaks: 'Comparing every two notes, or remembering a lower power than 2 to the power of 19. Up to 17 twos the last note looks true.', catches: ['every-two-notes', 'Primes without their powers', 'Keeps the first power'] },
   ],
   random: (r, n = r.int(1, 8)) => {
