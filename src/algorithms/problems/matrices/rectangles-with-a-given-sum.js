@@ -46,14 +46,14 @@ export default {
   call: {
     name: 'countBlocks',
     takes: {
-      profit: { type: 'int[][]', label: 'Profit of each shop and week', min: -1000000000, max: 1000000000, least: 1, upTo: 5000, most: 5 },
+      profit: { type: 'int[][]', label: 'Profit of each shop and week', min: -1000000000, max: 1000000000, least: 1, upTo: 8000, most: 5 },
       goal: { type: 'int', label: 'Total in the report', min: -1000000000, max: 1000000000 },
     },
     gives: 'long',
     valid({ profit }) {
       const weeks = profit[0].length
       if (!weeks || profit.some((row) => row.length !== weeks)) return 'Profit: every shop needs the same number of weeks, at least one.'
-      if (Math.max(weeks, profit.length) > 5000 || Math.min(weeks, profit.length) > 20) return 'Profit: one side of the table has at most 5,000 entries, the other at most 20.'
+      if (Math.max(weeks, profit.length) > 8000 || Math.min(weeks, profit.length) > 20) return 'Profit: one side of the table has at most 8,000 entries, the other at most 20.'
     },
   },
   examples: [
@@ -62,7 +62,7 @@ export default {
     { in: { profit: [[3, -3, 3]], goal: 0 }, out: 2, why: 'The first two weeks cancel each other, and so do the last two. An empty rectangle is none.' },
   ],
   limits: [
-    { is: 'One side with 1 to 5,000 entries, the other with at most 20', met: ({ profit }) => profit.length === 5000 && profit[0].length === 20, so: 'Such a table has 2.6 billion rectangles. And it makes a large difference which of the two sides is looked at in pairs.' },
+    { is: 'One side with 1 to 8,000 entries, the other with at most 20', met: ({ profit }) => profit.length === 8000 && profit[0].length === 20, so: 'Such a table has 6.7 billion rectangles. And it makes a large difference which of the two sides is looked at in pairs.' },
     { is: 'Profits and total between -1,000,000,000 and 1,000,000,000', so: 'The sum of a rectangle can have 15 digits, and the number of rectangles can be too large for 32 bits as well.' },
   ],
   hints: [
@@ -94,9 +94,9 @@ export default {
     { name: 'Every number is the same', in: { profit: [[-1000000000, -1000000000, -1000000000], [-1000000000, -1000000000, -1000000000]], goal: -1000000000 }, breaks: 'Counting equal numbers once. All six single numbers fit, and each stands at a place of its own.', catches: ['Forgets that a block may begin in the first column'] },
     { name: 'Twenty shops, twenty weeks', size: 20, make: (r, n) => ({ profit: fill(Math.min(20, n), Math.min(20, n), () => r.int(-5, 5)), goal: 3 }), breaks: 'Totals that stay from one strip to the next. 210 strips follow each other here, and each has to begin with nothing but the 0.', catches: ['Keeps the totals of the strip before', 'Forgets that a block may begin in the first column', 'Notes only whether a total was there', 'Shrinks a window when the total is too large'] },
     { name: 'Hundred shops, twenty weeks', size: 100, make: (r, n) => ({ profit: fill(n, Math.min(20, n), () => r.int(-9, 9)), goal: -4 }), breaks: 'A window that shrinks when the total is above −4. Nearly half of all numbers are losses, so this throws away blocks that would still fit.', catches: ['Shrinks a window when the total is too large'] },
-    { name: 'Largest size, many shops', size: 5000, make: 'random', breaks: 'Pairs of shops. There are 12.5 million of them, but only 210 pairs of weeks. And all 2.6 billion rectangles one by one are too many anyway.', catches: ['every-rectangle'] },
-    { name: 'Largest size, many weeks', size: 5000, make: (r, n) => ({ profit: fill(Math.min(20, n), n, () => r.int(-1000000000, 1000000000)), goal: 1000000000 }), breaks: 'Trying the last week of each rectangle one after the other. For one strip alone that makes 12.5 million rectangles.', catches: ['every-rectangle'] },
-    { name: 'Largest size, no profit at all', size: 5000, make: (r, n) => ({ profit: fill(n, Math.min(20, n), () => 0), goal: 0 }), want: ({ profit: { length: n, 0: { length: m } } }) => (n * (n + 1) * m * (m + 1)) / 4, breaks: 'A counter with 32 bits. All rectangles fit, 2,625,525,000 of them, and such a counter ends at 2,147,483,647.', catches: ['every-rectangle', 'Counts and adds in 32 bits'] },
+    { name: 'Largest size, many shops', size: 8000, make: 'random', breaks: 'Pairs of shops. There are 32 million of them, but only 210 pairs of weeks. And all 6.7 billion rectangles one by one are too many anyway.', catches: ['every-rectangle'] },
+    { name: 'Largest size, many weeks', size: 8000, make: (r, n) => ({ profit: fill(Math.min(20, n), n, () => r.int(-1000000000, 1000000000)), goal: 1000000000 }), breaks: 'Trying the last week of each rectangle one after the other. For one strip alone that makes 32 million rectangles.', catches: ['every-rectangle'] },
+    { name: 'Largest size, no profit at all', size: 8000, make: (r, n) => ({ profit: fill(n, Math.min(20, n), () => 0), goal: 0 }), want: ({ profit: { length: n, 0: { length: m } } }) => (n * (n + 1) * m * (m + 1)) / 4, breaks: 'A counter with 32 bits. All rectangles fit, 6,720,840,000 of them, and such a counter ends at 2,147,483,647.', catches: ['every-rectangle', 'Counts and adds in 32 bits'] },
   ],
   random(r, n) {
     if (n) return { profit: fill(n, Math.min(20, n), () => r.int(-50, 50)), goal: r.int(-9, 9) }
@@ -110,7 +110,7 @@ export default {
       id: 'every-rectangle',
       name: 'Add up every rectangle',
       time: 'O(r² · c²)', space: 'O(r · c)', growth: false,
-      cost: 'A rectangle has a first and a last row, a first and a last column. With r rows and c columns that is about r² / 2 times c² / 2 choices, each with four looks into a table. For 100 by 20 it is a million, for 5,000 by 20 it is 2.6 billion.',
+      cost: 'A rectangle has a first and a last row, a first and a last column. With r rows and c columns that is about r² / 2 times c² / 2 choices, each with four looks into a table. For 100 by 20 it is a million, for 8,000 by 20 it is 6.7 billion.',
       idea: [
         'Go through all rectangles and compare the total of each with the goal.',
         'So that no total has to be added up again and again, write down once what lies above and to the left of each point. The total of a rectangle is then the value at its lower right end, minus the part above it, minus the part to the left. The corner that was taken away twice comes back once.',
@@ -241,7 +241,7 @@ long long countBlocks(const vector<vector<int>>& profit, int goal) {
       id: 'strips-and-totals',
       name: 'Press strips and remember totals',
       time: 'O(s² · l)', space: 'O(l)', growth: false,
-      cost: 's is the shorter side of the table, l the longer one. With s = 20 there are 210 strips. Each walks once along the 5,000 places of the longer side and asks a map at each, so about a million questions in all.',
+      cost: 's is the shorter side of the table, l the longer one. With s = 20 there are 210 strips. Each walks once along the 8,000 places of the longer side and asks a map at each, so about 1.7 million questions in all.',
       idea: [
         'Fix a first and a last row. What lies between them is a strip, and a rectangle that fills its height takes each column whole. So add up each column, and the strip is pressed into a single row of numbers.',
         'In this row walk from the left and carry the total. A stretch makes `goal` if the total at its end is larger by `goal` than the total in front of it. So at each place ask how many earlier totals were `total − goal`. A map keeps the answer ready.',
@@ -416,10 +416,10 @@ long long countBlocks(vector<vector<int>>& profit, int goal) {
     { title: 'Sliding a window', text: 'A window may only drop numbers on the left if adding one never makes the total smaller. A single loss is enough to break this.', wrong: 'Shrinks a window when the total is too large', shows: { profit: [[6, 5, -4]], goal: 7 } },
     { title: 'Totals of another strip', text: 'The map belongs to one strip. When a row is added or a new first row begins, all column sums change, and old totals say nothing any more.', wrong: 'Keeps the totals of the strip before', shows: { profit: [[2, 1], [4, 2]], goal: 6 } },
     { title: 'Asking after writing', text: 'For `goal` = 0 a total would find itself and count a block without any column. Ask first, then write it down.', wrong: 'Writes a total down before it asks', shows: { profit: [[8, 3]], goal: 0 } },
-    { title: 'Pairs of the longer side', text: 'Twenty columns and 5,000 rows give 12.5 million strips of rows, but only 210 strips of columns. Turning the table costs 100,000 steps and saves nearly all others.' },
+    { title: 'Pairs of the longer side', text: 'Twenty columns and 8,000 rows give 32 million strips of rows, but only 210 strips of columns. Turning the table costs 160,000 steps and saves nearly all others.' },
   ],
   questions: [
-    { q: 'How often does the same total come back?', a: 'As often as there are blocks with the sum 0 in a strip. In a table full of zeros each strip of 5,000 places has the total 0 at all of them, and the map has a single entry with a large number.' },
+    { q: 'How often does the same total come back?', a: 'As often as there are blocks with the sum 0 in a strip. In a table full of zeros each strip of 8,000 places has the total 0 at all of them, and the map has a single entry with a large number.' },
     { q: 'What if only squares may be counted?', a: 'Then the strips do not help, because height and width belong together. For each upper left corner try every side with the table of totals. That is r · c · s steps, if s is the shorter side.' },
     { q: 'Can I get the rectangles themselves, not only their number?', a: 'Yes. Keep a list of places for each total instead of a number. The work then also grows with the number of rectangles found, and that can be billions.' },
     { q: 'How do I find the rectangle whose sum comes closest to a limit?', a: 'The strips stay the same. Instead of a map, keep the totals in sorted order and look for the smallest one that is at least the current total minus the limit.' },
