@@ -39,6 +39,22 @@ function wayTo(kids, node) {
   for (let v = node; v; v = parent[v]) way.push(v)
   return way
 }
+// Words of 3 to 7 letters, typed into each other. y and z stand only at their ends, so none lies inside another.
+function wordsInWords(r, n) {
+  const words = new Set(), open = [], text = []
+  while (words.size < Math.min(12000, 1 + (n >> 4))) words.add(`y${r.word(r.int(1, 5), 'abcdefgh')}z`)
+  const all = [...words]
+  while (text.length < n) {
+    if (r.chance(0.002)) text.push(r.word(1, 'abc'))
+    else if (!open.length || (open.length < 1000 && r.chance(0.17))) open.push({ word: r.pick(all), at: 0 })
+    else {
+      const top = open.at(-1)
+      text.push(top.word[top.at++])
+      if (top.at === top.word.length) open.pop()
+    }
+  }
+  return { text: text.join(''), words: all }
+}
 const row = (paper, tone = {}) => ({ cells: paper.length ? [...paper] : [''], tone })
 
 export default {
@@ -105,7 +121,10 @@ export default {
     { name: 'The gap closes before the next word', in: { text: 'aabbc', words: ['ab', 'bc'] }, breaks: 'Crossing out in rounds. The second b is used up by the a in front before the c arrives.', catches: ['Crosses out in rounds'] },
     { name: 'One letter too many in front', in: { text: 'aaab', words: ['aab'] }, breaks: 'Going back to the root when a letter does not fit. The last two of the three a are still a beginning of “aab”.', catches: ['Goes back to the root when a letter does not fit'] },
     { name: 'Three words with one beginning', in: { text: 'ccacartab', words: ['cat', 'car', 'cab'] }, breaks: 'Going on from the wrong card after a word is gone. Three words share “ca”, and each one that goes lets the next one close.', catches: ['Goes through the typed text only once'] },
+    { name: 'A short word inside a long one', in: { text: 'pappinple', words: ['apple', 'pin'] }, breaks: 'Looking for words of one length only. First “pin” goes, then “apple” closes around the gap.', catches: ['Takes the length of the first word for all'] },
+    { name: 'A long word around a short one', in: { text: 'speatoons', words: ['eat', 'spoon'] }, breaks: 'Taking the length of the shortest word for all. “eat” goes, and then the five letters of “spoon” stand side by side.', catches: ['Takes the length of the first word for all'] },
     { name: 'Largest size, 20,000 words', size: 200000, make: 'random', breaks: 'Comparing every word with the end of the paper: 20,000 comparisons after each of 200,000 letters.', catches: ['every-word', 'Goes through the typed text only once'] },
+    { name: 'Largest size, words inside words', size: 200000, make: wordsInWords, breaks: 'Looking for words of one length only, or only once. 12,000 words with 3 to 7 letters are typed into each other here.', catches: ['every-word', 'Goes through the typed text only once', 'Takes the length of the first word for all'] },
     { name: 'Largest size, one letter all through', size: 200000, make: (r, n) => ({ text: 'a'.repeat(n), words: ['b', 'c'].map((x) => x + 'a'.repeat(Math.max(1, (n >> 2) - 1))) }), want: ({ text }) => text, breaks: 'Reading the end of the paper again after every letter. It looks like the end of both words, up to their first letter.', catches: ['every-word', 'tree-read-backwards'] },
     { name: 'Largest size, one word of half the text', size: 200000, make: (r, n) => ({ text: `${'a'.repeat(n - 1)}b`, words: [`${'a'.repeat((n >> 1) - 1)}b`] }), want: ({ text }) => text.slice(0, text.length / 2), breaks: 'Giving up the whole beginning when one letter does not fit. Behind 199,999 letters a the b still ends the word.', catches: ['Goes back to the root when a letter does not fit'] },
     { name: 'Largest size, the gap closes each time', size: 200000, make: (r, n) => ({ text: 'a'.repeat(n >> 1) + 'b'.repeat(n - (n >> 1)), words: ['ab'] }), want: () => '', breaks: 'Beginning again at the front after each crossed out word. There are 100,000 of them, each one inside the next.', catches: ['Goes through the typed text only once'] },
@@ -683,6 +702,19 @@ function whatIsLeft(text, words) {
     text = text.replace(any, '');
   }
   return text;
+}
+`,
+    },
+    {
+      name: 'Takes the length of the first word for all',
+      js: `
+function whatIsLeft(text, words) {
+  const known = new Set(words), length = words[0].length, paper = [];
+  for (const letter of text) {
+    paper.push(letter);
+    if (known.has(paper.slice(-length).join(''))) paper.length -= length;
+  }
+  return paper.join('');
 }
 `,
     },
