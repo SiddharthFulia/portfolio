@@ -56,16 +56,17 @@ export default {
       yield draw('Wanted is the order of evening 16. It is 3 2 4 1.', [0, 1, 2, 3, 4], { good: [[3, 0], [3, 1], [3, 2], [3, 3]] })
     },
   },
-  cases: [
-    { name: 'One player', in: { players: 1, evening: 1 } },
-    { name: 'Two players, second evening', in: { players: 2, evening: 2 } },
-    { name: 'Last evening of the first block', in: { players: 4, evening: 6 } },
-    { name: 'First evening of the second block', in: { players: 4, evening: 7 } },
-    { name: 'Second to last', in: { players: 5, evening: 119 } },
-    { name: 'Half way', in: { players: 5, evening: 60 } },
-    { name: 'Eight players', in: { players: 8, evening: 20000 } },
+  hidden: [
+    { name: 'One player', in: { players: 1, evening: 1 }, breaks: 'Code that forgets that the evenings are counted from 1. With one player there is only this one.' },
+    { name: 'Two players, second evening', in: { players: 2, evening: 2 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Last evening of the first block', in: { players: 4, evening: 6 }, breaks: 'Code that does not take the used numbers out.', catches: ['Counts the evenings from 0', 'Swaps the chosen number to the front', 'Does not take the used numbers out', 'Keeps the block size of the first place'] },
+    { name: 'First evening of the second block', in: { players: 4, evening: 7 }, breaks: 'Code that counts the evenings from 0.', catches: ['Counts the evenings from 0', 'Does not take the used numbers out'] },
+    { name: 'Second to last', in: { players: 5, evening: 119 }, breaks: 'Code that swaps the chosen number to the front.', catches: ['Counts the evenings from 0', 'Swaps the chosen number to the front', 'Does not take the used numbers out', 'Keeps the block size of the first place'] },
+    { name: 'Half way', in: { players: 5, evening: 60 }, breaks: 'Code that keeps the block size of the first place.', catches: ['Counts the evenings from 0', 'Swaps the chosen number to the front', 'Does not take the used numbers out', 'Keeps the block size of the first place'] },
+    { name: 'Eight players', in: { players: 8, evening: 20000 }, breaks: 'Code that does not take the used numbers out, or that swaps the chosen number to the front.', catches: ['Counts the evenings from 0', 'Swaps the chosen number to the front', 'Does not take the used numbers out', 'Keeps the block size of the first place'] },
+    { name: 'Random, size 18', size: 18, make: 'random', breaks: 'Ways that are right but too slow. “Form the orders one after the other” runs out of time here.', catches: ['evening-by-evening', 'Counts the evenings from 0', 'Swaps the chosen number to the front', 'Does not take the used numbers out', 'Keeps the block size of the first place'] },
+    { name: 'Hardest, size 18', size: 18, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Form the orders one after the other” runs out of time here.', catches: ['evening-by-evening', 'Counts the evenings from 0', 'Swaps the chosen number to the front', 'Keeps the block size of the first place'] },
   ],
-  large: [9, 18],
   random: (r, n = r.int(1, 5)) => ({ players: n, evening: 1 + range(1, n).reduce((sum, i) => sum + r.int(0, i) * factorial(i), 0) }),
   worst: (n) => ({ players: n, evening: n > 18 ? 1 : factorial(n) }),
 

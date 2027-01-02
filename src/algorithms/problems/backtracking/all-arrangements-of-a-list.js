@@ -62,14 +62,14 @@ export default {
       yield draw('There are 6 ways. Asked for is a list of all of them, in any order.', [2, 9, 4], { good: [0, 1, 2] }, 6)
     },
   },
-  cases: [
-    { name: 'One person with the number 0', in: { nums: [0] } },
-    { name: 'Two people, one with the 0', in: { nums: [0, 3] } },
-    { name: 'Three, from large to small', in: { nums: [30, 20, 10] } },
-    { name: 'Four people', in: { nums: [7, 0, 12, 3] } },
-    { name: 'Five people', in: { nums: [1, 2, 3, 4, 5] } },
-    { name: 'Six people, 720 ways', in: { nums: [6, 5, 4, 3, 2, 1] } },
-    { name: 'Six people, smallest and largest number', in: { nums: [99, 0, 50, 7, 23, 8] } },
+  hidden: [
+    { name: 'One person with the number 0', in: { nums: [0] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Two people, one with the 0', in: { nums: [0, 3] }, breaks: 'Code that stores the row itself, not a copy.', catches: ['Stores the row itself, not a copy', 'Forgets which numbers are used'] },
+    { name: 'Three, from large to small', in: { nums: [30, 20, 10] }, breaks: 'Code that only turns the row in a circle.', catches: ['Only turns the row in a circle', 'Stores the row itself, not a copy', 'Does not swap back', 'Forgets which numbers are used'] },
+    { name: 'Four people', in: { nums: [7, 0, 12, 3] }, breaks: 'Code that does not swap back.', catches: ['Only turns the row in a circle', 'Stores the row itself, not a copy', 'Does not swap back', 'Forgets which numbers are used'] },
+    { name: 'Five people', in: { nums: [1, 2, 3, 4, 5] }, breaks: 'Code that forgets which numbers are used.', catches: ['Only turns the row in a circle', 'Stores the row itself, not a copy', 'Does not swap back', 'Forgets which numbers are used'] },
+    { name: 'Six people, 720 ways', in: { nums: [6, 5, 4, 3, 2, 1] }, breaks: 'Code that only turns the row in a circle, or that does not swap back.', catches: ['Only turns the row in a circle', 'Stores the row itself, not a copy', 'Does not swap back', 'Forgets which numbers are used'] },
+    { name: 'Six people, smallest and largest number', in: { nums: [99, 0, 50, 7, 23, 8] }, breaks: 'Code that stores the row itself, not a copy.', catches: ['Only turns the row in a circle', 'Stores the row itself, not a copy', 'Does not swap back', 'Forgets which numbers are used'] },
   ],
   same: 'any order',
   random: (r, n = r.int(1, 4)) => ({ nums: r.shuffle(upTo(30)).slice(0, n) }),

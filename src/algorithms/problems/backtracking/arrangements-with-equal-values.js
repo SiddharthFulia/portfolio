@@ -72,14 +72,14 @@ export default {
       yield draw('With the 1 at the end or at the front there are two more. Return these three signs.', [1, 7, 7], { good: [0, 1, 2] }, 3, all)
     },
   },
-  cases: [
-    { name: 'One tile', in: { tiles: [0] } },
-    { name: 'All different', in: { tiles: [5, 0, 9] } },
-    { name: 'A single one among equals', in: { tiles: [4, 4, 6, 4] } },
-    { name: 'Two pairs and one more', in: { tiles: [1, 2, 3, 2, 1] } },
-    { name: 'Three digits on seven tiles', in: { tiles: [9, 0, 9, 5, 0, 9, 5] } },
-    { name: 'Seven times the same', in: { tiles: [6, 6, 6, 6, 6, 6, 6] } },
-    { name: 'Seven different digits', in: { tiles: [3, 1, 4, 0, 5, 9, 2] } },
+  hidden: [
+    { name: 'One tile', in: { tiles: [0] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'All different', in: { tiles: [5, 0, 9] }, breaks: 'Code that does not put the tile back into the box.', catches: ['Does not put the tile back into the box'] },
+    { name: 'A single one among equals', in: { tiles: [4, 4, 6, 4] }, breaks: 'Code that compares with the left neighbour in an unsorted list.', catches: ['Lists a sign once for each way to lay the tiles', 'Never lays a digit that is on the sign already', 'Compares with the left neighbour in an unsorted list', 'Does not put the tile back into the box'] },
+    { name: 'Two pairs and one more', in: { tiles: [1, 2, 3, 2, 1] }, breaks: 'Code that lists a sign once for each way to lay the tiles.', catches: ['Lists a sign once for each way to lay the tiles', 'Never lays a digit that is on the sign already', 'Compares with the left neighbour in an unsorted list', 'Does not put the tile back into the box'] },
+    { name: 'Three digits on seven tiles', in: { tiles: [9, 0, 9, 5, 0, 9, 5] }, breaks: 'Code that never lays a digit that is on the sign already.', catches: ['Lists a sign once for each way to lay the tiles', 'Never lays a digit that is on the sign already', 'Compares with the left neighbour in an unsorted list', 'Does not put the tile back into the box'] },
+    { name: 'Seven times the same', in: { tiles: [6, 6, 6, 6, 6, 6, 6] }, breaks: 'Code that lists a sign once for each way to lay the tiles, or that never lays a digit that is on the sign already.', catches: ['Lists a sign once for each way to lay the tiles', 'Never lays a digit that is on the sign already'] },
+    { name: 'Seven different digits', in: { tiles: [3, 1, 4, 0, 5, 9, 2] }, breaks: 'Code that does not put the tile back into the box.', catches: ['Does not put the tile back into the box'] },
   ],
   same: 'any order',
   random: (r) => ({ tiles: r.ints(r.int(1, 4), 0, r.pick([1, 2, 9])) }),
