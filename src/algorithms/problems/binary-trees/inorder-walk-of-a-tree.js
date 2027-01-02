@@ -60,17 +60,18 @@ export default {
       yield draw('The line from left to right is the answer. Writing 7 first, only because it stands on top, would be another order.', { bad: [0], good: line(0, 6) }, 6)
     },
   },
-  cases: [
-    { name: 'Only the root', in: { root: [5] } },
-    { name: 'A branch to the right', in: { root: [1, null, 2, null, 3, null, 4] } },
-    { name: 'A zigzag', in: { root: [1, 2, null, null, 3, 4, null, null, 5] } },
-    { name: 'Values as in a search tree', in: { root: [40, 20, 60, 10, 30, 50, 70] } },
-    { name: 'Equal values', in: { root: [2, 2, 1, 1, 2] } },
-    { name: 'A left child far on the right', in: { root: [1, null, 2, null, 3, 4, 5, 6] } },
-    { name: 'Smallest and largest value', in: { root: [0, 1000, -1000] } },
-    { name: '700 levels to the left', in: { root: branch(700) } },
+  hidden: [
+    { name: 'Only the root', in: { root: [5] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'A branch to the right', in: { root: [1, null, 2, null, 3, null, 4] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'A zigzag', in: { root: [1, 2, null, null, 3, 4, null, null, 5] }, breaks: 'Code that does not go left again below a right child.', catches: ['Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree', 'Does not go left again below a right child'] },
+    { name: 'Values as in a search tree', in: { root: [40, 20, 60, 10, 30, 50, 70] }, breaks: 'Code that writes a node down before its left part.', catches: ['Writes a node down before its left part', 'Leaves the borrowed arrows in the tree', 'Does not go left again below a right child'] },
+    { name: 'Equal values', in: { root: [2, 2, 1, 1, 2] }, breaks: 'Code that sorts the values.', catches: ['Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree'] },
+    { name: 'A left child far on the right', in: { root: [1, null, 2, null, 3, 4, 5, 6] }, breaks: 'Code that leaves the borrowed arrows in the tree.', catches: ['Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree', 'Does not go left again below a right child'] },
+    { name: 'Smallest and largest value', in: { root: [0, 1000, -1000] }, breaks: 'Code that sorts the values, or that writes a node down before its left part.', catches: ['Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree'] },
+    { name: '700 levels to the left', in: { root: branch(700) }, breaks: 'Code that leaves the borrowed arrows in the tree, or that sorts the values.', catches: ['Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that does not go left again below a right child, or that writes a node down before its left part.', catches: ['Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree', 'Does not go left again below a right child'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Left part, node, right part” runs out of memory here in some languages.', catches: ['recursion: js, python', 'Writes a node down before its left part', 'Sorts the values', 'Leaves the borrowed arrows in the tree'] },
   ],
-  large: [1000, 50000],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, n > 11 ? 999 : 30) }),
   worst: (n) => ({ root: branch(n) }),
 
