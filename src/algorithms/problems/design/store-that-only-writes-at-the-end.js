@@ -133,7 +133,7 @@ export default {
   ],
   limits: [
     { is: 'Up to 100,000 calls', so: 'Going through all notes for every question takes billions of steps.' },
-    { is: 'Notes about 1 to 100 keys fit in memory', so: 'With a memory for one key there can be 17 files at the same time, and a note is rewritten up to 16 times.' },
+    { is: 'Notes about 1 to 100 keys fit in memory', so: 'With a memory for one key there can be 16 files at the same time, and a note is rewritten up to 16 times.' },
     { is: 'Keys and values from 0 to 1,000,000,000', so: '-1 is free, for “not there” and for the note that a key was removed.' },
     { is: '`keysFrom` asks for 1 to 10 keys', so: 'So you should not put all keys in order for it.', met: ({ calls }) => calls.some(([verb, , count]) => verb === 'keysFrom' && count === 10) },
   ],
