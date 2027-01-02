@@ -2,7 +2,7 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 const common = (a, b) => (b ? common(b, a % b) : a)
 const listed = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : `${xs[0]}`)
 const pairsOf = (n) => `${n} ${n === 1 ? 'pair' : 'pairs'}`
-const primesOf = (number) => { const out = []; for (let p = 2, m = number; m > 1; p++) if (m % p === 0) { out.push(p); while (m % p === 0) m /= p } return out }
+const primesOf = (number) => { const out = []; for (let p = 2, m = number; m > 1; p++) { if (p * p > m) p = m; if (m % p === 0) { out.push(p); while (m % p === 0) m /= p } } return out }
 // All products of different primes of x, each with its sign: 12 has +1, −2, −3, +6
 const drawersOf = (x) => primesOf(x).reduce((all, p) => [...all, ...all.map(([d, sign]) => [d * p, -sign])], [[1, 1]]).sort((a, b) => a[0] - b[0])
 
@@ -13,6 +13,10 @@ const upTo = (n) => {
   for (let k = 2; k <= n; k++) sums.push(sums[k - 1] + phi[k])
   return sums
 }
+// The counts when nobody leaves, drawer by drawer
+const allStay = (door) => { const held = new Map(); let total = 0; return door.map((x) => { for (const [d, sign] of drawersOf(x)) { const there = held.get(d) ?? 0; total += sign * there; held.set(d, there + 1) } return total }) }
+// The 1 and other numbers without a prime below 29: hardly any two of them share a factor
+const aloof = (r, n) => { const all = new Set([1]); while (all.size < n) { const x = r.int(1, 1000000); if ([2, 3, 5, 7, 11, 13, 17, 19, 23].every((p) => x % p)) all.add(x) } return [...all] }
 const SEVEN = [510510, 570570, 690690, 746130, 870870, 881790, 903210, 930930, 985530]
 
 // The quick way in JavaScript, with a place for each slip
@@ -106,7 +110,7 @@ export default {
     { name: 'The largest numbers', in: { door: [1000000, 999999, 999998, 999983, 510510, 999999] }, breaks: 'A list that ends one place too early, or a number with seven different primes.' },
     { name: 'Three thousand reports', size: 3000, make: (r, n) => { const door = []; while (door.length < n) door.push(door.length && r.chance(0.3) ? r.pick(door) : r.int(1, 1000000)); return { door } }, breaks: 'Anything that is right only for small numbers or for few guests.', catches: ['Takes a prime more than once', 'Takes away for each prime only', 'Gives every product a minus', 'Leaves the drawers as they are'] },
     { name: 'Only numbers with seven primes', size: 40000, make: (r, n) => ({ door: Array.from({ length: n }, () => r.pick(SEVEN)) }), breaks: 'Going through all products of the primes too slowly. Each of these numbers has 128 of them.', catches: ['Takes away for each prime only', 'Gives every product a minus'] },
-    { name: 'Largest size, 1 to 100,000', size: 100000, make: (r, n) => ({ door: range(1, n + 1) }), want: ({ door }) => upTo(door.length).slice(1), breaks: 'Asking everybody inside. In the end there are more than 3 billion pairs, which is too much for 32 bits.', catches: ['every-guest-inside'] },
+    { name: 'Largest size, almost all are strangers', size: 100000, make: (r, n) => ({ door: aloof(r, n) }), want: ({ door }) => allStay(door), breaks: 'Asking everybody inside, or counting in 32 bits. In the end there are more than 4.9 billion pairs, which is too much even without a sign.', catches: ['every-guest-inside'] },
     { name: 'Largest size, the half goes home', size: 100000, make: (r, n) => { const come = Math.ceil(n / 2); return { door: [...range(1, come + 1), ...range(0, n - come).map((i) => come - i)] } }, want: ({ door }) => { const come = Math.ceil(door.length / 2), sums = upTo(come); return door.map((x, i) => (i < come ? sums[x] : sums[x - 1])) }, breaks: 'Asking everybody inside, also for those who leave.', catches: ['every-guest-inside', 'Counts while the guest is still inside'] },
     { name: 'Largest size, one stranger to all', size: 100000, make: (r, n) => ({ door: [...range(0, n - 1).map((i) => 10 * (i + 2)), 999983] }), want: ({ door }) => door.map((x) => (x === 999983 ? door.length - 1 : 0)), breaks: 'Asking everybody inside. All of them know each other, until the last guest comes.', catches: ['every-guest-inside'] },
   ],
