@@ -19,7 +19,7 @@ export default {
   also: ['is this set a clique', 'verify a clique', 'complete subgraph check'],
   level: 'easy',
   sections: ['graph-search'],
-  parts: { 'graph-search': 'neighbours', 'advanced-graphs': 'colouring-and-cliques' },
+  parts: { 'graph-search': 'neighbours', 'advanced-graphs': 'is-it-right' },
   tags: ['graph', 'counting', 'hash set'],
   topics: ['graphs', 'hash-tables'],
   about: 'A night train gives a compartment only to a group in which any two people know each other. Check whether a group gets one.',

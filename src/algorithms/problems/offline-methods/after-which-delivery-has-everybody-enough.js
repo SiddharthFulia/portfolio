@@ -53,7 +53,7 @@ export default {
   also: ['whole binary search', 'parallel bisection', 'first moment when each group reaches its target', 'range updates with many deadlines'],
   level: 'very hard',
   sections: ['binary-search', 'range-queries'],
-  parts: { 'offline-methods': 'offline-queries' },
+  parts: { 'offline-methods': 'many-questions-at-once' },
   tags: ['offline queries', 'binary search', 'divide and conquer', 'difference array', 'prefix sums'],
   topics: ['divide-conquer', 'searching', 'arrays'],
   about: 'Deliveries fill stretches of a long row of shelves that many shops share. Find the delivery with which each shop has what it wishes.',
