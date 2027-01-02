@@ -13,7 +13,7 @@ const COUNTS = { type: 'row', label: 'calls for each n, from 0' }
 
 export default {
   rank: 18009,
-  title: 'How many calls does it make',
+  title: 'Count the calls of a forgetful function',
   known: ['Fibonacci numbers', 'memoization'],
   also: ['count recursive calls of fibonacci', 'size of the recursion tree', 'cost of naive recursion'],
   level: 'easy',
@@ -26,17 +26,17 @@ export default {
   task: [
     'A pupil has written a function for the row 0, 1, 1, 2, 3, 5, 8, …, in which each number is the sum of the two before it. For n = 0 and n = 1 the function returns n at once. For each larger n it calls itself two times, with n − 1 and with n − 2, and returns the sum of both results. It keeps no result for later.',
     'The results are right, but for n = 50 the computer was busy during the whole lunch break. Now the pupil wants to know why.',
-    'Return how many calls are made in all when the function is called with `n`. The first call counts as well.',
+    'Return how many calls are made in all when the function is called with `n`. The first call counts as well, and so does each one that returns at once.',
   ],
   call: {
     name: 'countCalls',
-    takes: { n: { type: 'int', label: 'n of the first call', min: 0, max: 75, most: 6 } },
+    takes: { n: { type: 'int', label: 'n of the first call', min: 0, max: 75, most: 7 } },
     gives: 'long',
   },
   examples: [
     { in: { n: 4 }, out: 9, why: 'The call for 4 makes one for 3 and one for 2. The one for 3 leads to 5 calls in all, the one for 2 to 3 calls. With the first call that is 1 + 5 + 3 = 9.' },
     { in: { n: 6 }, out: 25, why: '1 for the first call, 15 that begin with n = 5, and 9 that begin with n = 4.' },
-    { in: { n: 0 }, out: 1, why: 'The function returns 0 at once. But it had to be called for that, so there is one call.' },
+    { in: { n: 7 }, out: 41, why: '13 of the calls get a 1 and 8 get a 0. These 21 return at once, the other 20 call the function two times each.' },
   ],
   limits: [
     { is: 'n from 0 to 75', so: 'For n = 75 there are 6,832,909,245,813,413 calls. Nobody can wait for them, and the count does not fit into 32 bits: it is too large for that from n = 44 on.' },
@@ -59,6 +59,7 @@ export default {
     },
   },
   hidden: [
+    { name: 'Nothing to add', in: { n: 0 }, breaks: 'Returning 0. The result of the function is 0, but it had to be called for that, so there is one call.', catches: ['Counts no call for 0'] },
     { name: 'The other small one', in: { n: 1 }, breaks: 'Counting only the calls that the function makes itself. For n = 1 it makes none, but it was called once.' },
     { name: 'The first one that calls itself', in: { n: 2 }, breaks: 'Forgetting a call that returns 0. Three calls are made: for 2, for 1 and for 0.', catches: ['Counts no call for 0', 'Counts only the calls that end at once'] },
     { name: 'Three', in: { n: 3 }, breaks: 'Believing that the calls double with each n. There are 5 and not 7, because one of the two calls is a step shorter.', catches: ['Doubles with each n'] },
@@ -70,7 +71,7 @@ export default {
     { name: 'Seventy-four', make: () => ({ n: 74 }), want: () => 4222970155956099, breaks: 'Rounding at the end. What was lost in the steps before does not come back.', catches: ['make-the-calls', 'Cuts off the formula with the root'] },
     { name: 'The largest n', make: () => ({ n: 75 }), want: () => 6832909245813413, breaks: 'Everything that is not exact to the last of 16 digits.', catches: ['make-the-calls', 'Keeps the count in 32 bits', 'Cuts off the formula with the root'] },
   ],
-  random: (r) => ({ n: r.int(0, 6) }),
+  random: (r) => ({ n: r.int(0, 7) }),
   worst: (n) => ({ n }),
 
   approaches: [
@@ -365,9 +366,9 @@ function countCalls(n) {
     },
   ],
   mistakes: [
-    { title: 'Forgetting the call itself', text: 'The counts for n − 1 and n − 2 are added, and the call that has made these two is left out. It is missing at each n, not only at the first one, so the error grows with the count.', wrong: 'Counts only the calls that end at once', shows: { n: 3 } },
+    { title: 'Forgetting the call itself', text: 'The counts for n − 1 and n − 2 are added, and the call that has made these two is left out. It is missing at each n, not only at the first one, so the error grows with the count.', wrong: 'Counts only the calls that end at once', shows: { n: 7 } },
     { title: 'Two calls are not twice as many', text: 'Each call makes two others, so 2 to the power of n sounds right. But the second one has n − 2 and ends sooner. The real factor is about 1.62. For n = 50 that is 41 billion calls instead of a million billion.', wrong: 'Doubles with each n', shows: { n: 5 } },
-    { title: 'A call that returns 0 is a call', text: 'For n = 0 nothing is added to the result, and it is easy to overlook that the function was called at all. Here calls are counted, not what they return.', wrong: 'Counts no call for 0', shows: { n: 2 } },
+    { title: 'A call that returns 0 is a call', text: 'For n = 0 nothing is added to the result, and it is easy to overlook that the function was called at all. Here calls are counted, not what they return.', wrong: 'Counts no call for 0', shows: { n: 4 } },
     { title: 'A count that outgrows its type', text: 'From n = 44 on the count is larger than 2,147,483,647. An `int` in Java or C++ then goes on below zero without a word. Take `long` or `long long` before the first addition, not only for the result.' },
   ],
   questions: [
