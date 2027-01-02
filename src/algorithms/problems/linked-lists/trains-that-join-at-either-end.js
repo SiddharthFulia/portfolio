@@ -145,6 +145,10 @@ export default {
       const order = r.shuffle(range(0, n))
       return { n, moves: range(0, n >> 1).map((i) => [order[2 * i], r.int(0, 1), order[2 * i + 1], r.int(0, 1)]) }
     }, want: ({ moves }) => moves.map(([a, , b]) => [a, b]).find((pair) => pair.includes(0))?.sort((a, b) => a - b), breaks: 'A tie that is decided by the order in which the trains came about. 100,000 trains have two wagons.', catches: ['Takes the last of several longest trains'] },
+    { name: 'Largest size, two long rows of names', size: 200000, make(r, n) {
+      const h = Math.floor(n * 0.33)
+      return { n, moves: [...range(0, h).map((i) => [i, 1, i + 1, 0]), ...range(0, h).map((i) => [h + 2 + i, 0, h + 1 + i, 1]), ...range(2 * h, n).map(() => [0, 1, h + 1, 0])] }
+    }, want: ({ moves }) => range(0, 2 * moves[moves.length - 1][2]), breaks: 'Going from name to name up to the top without ever shortening the way. It gets 66,000 names long, whichever top is hung below the other, and 68,000 moves walk along it.', catches: ['join-the-copies'] },
     { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Searching the ends of a train by walking, or copying it. Soon most wagons are in one single train, and half of the moves name two wagons of the same one.', catches: ['join-the-copies', 'Joins a train with itself'] },
   ],
   random(r, n = r.int(1, 8)) {
