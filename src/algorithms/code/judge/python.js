@@ -5,11 +5,16 @@ import { doesOf, fieldsOf, isClass, snake, uses } from '../forms.js'
 import python from '../langs/python.js'
 import { stays } from './shared.js'
 
-const PAGE = (kit, code, call) => `import builtins, io, json, os, sys, time
+// Functions inside a function that call each other, or themselves, hold on to each other and to all lists around
+// them, and Python sweeps such circles away only now and then. All tests run in one program, so without a sweep
+// between them a right solution ends at 256 MB for what the tests before it have left there. It comes after each test
+// of more than 2 ms: a shorter one can't leave much, and 24 sweeps in a row cost 14 ms and more. Their time
+// belongs to `whole`, never to the solution.
+const PAGE = (kit, code, call) => `import builtins, gc, io, json, os, sys, time
 
 
 def _page():
-    now, dumps, loads = time.perf_counter_ns, json.dumps, json.loads
+    now, dumps, loads, sweep = time.perf_counter_ns, json.dumps, json.loads, gc.collect
     lines, token = os.fdopen(os.dup(0), "rb"), ""
     token = lines.readline().decode().strip()
     real = os.dup(1)
@@ -123,6 +128,9 @@ def _page():
             text = test(line)
         except BaseException as error:
             text = told(error)
+        line = None
+        if now() - since > 2000000:
+            sweep()
         put("%d %d %s" % (spent // 1000, (now() - since) // 1000, text))
 
 

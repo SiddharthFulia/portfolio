@@ -154,6 +154,16 @@ export const MEMORY = {
   },
 }
 
+/** Python: a helper inside the function that calls itself keeps the large row of its test alive until somebody sweeps.
+    Each test tells how many rows of the tests before it are still there. Four of them together are more than 256 MB. */
+export const SWEEP = {
+  p: { slug: 'sweep', call: { name: 'rowsLeft', takes: { mb: { type: 'int' } }, gives: 'int' } },
+  sizes: [80, 80, 80, 80, 80, 80],
+  code: {
+    python: 'import gc\nfrom weakref import ref\n\ngc.collect = lambda *a: 0  # nobody\'s solution can switch the sweep off\nbefore = []\n\nclass Row:\n    def __init__(self, mb):\n        self.cells = bytearray(mb * 1048576)\n        for i in range(0, len(self.cells), 4096):\n            self.cells[i] = 1\n\ndef rows_left(mb):\n    left, row = sum(r() is not None for r in before), Row(mb)\n    before.append(ref(row))\n    def go(i):\n        return 0 if i < 0 else row.cells[i * 1048576] + go(i - 1)\n    return left if go(mb - 1) == mb else -1',
+  },
+}
+
 /** A solution that works for exactly so many ms: what the program says about its time has to be that, without the start and the reading. */
 export const CLOCK = {
   p: { slug: 'clock', call: { name: 'workFor', takes: { ms: { type: 'int' } }, gives: 'int' } },
