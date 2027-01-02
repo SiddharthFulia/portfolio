@@ -67,7 +67,7 @@ const valueText = (v) => (v[1] ? num(v) : 'by 0')
 export default {
   rank: 18010,
   title: 'Make 24 out of four numbers',
-  known: ['24 game'],
+  known: ['Game of 24'],
   also: ['24 puzzle solver', 'reach a target with four numbers', 'expression from four cards'],
   level: 'hard',
   sections: ['numbers'],
