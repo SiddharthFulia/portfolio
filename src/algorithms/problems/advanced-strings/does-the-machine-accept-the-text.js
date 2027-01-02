@@ -42,7 +42,7 @@ export default {
       states: { type: 'int', label: 'States', min: 1, max: 2000, most: 5 },
       arrows: { type: 'int[][]', label: 'Arrows: from, digit, to', min: 0, max: 1999, least: 1, upTo: 20000, most: 7 },
       openIn: { type: 'int[]', label: 'Open in these states', min: 0, max: 1999, least: 1, upTo: 2000, most: 4 },
-      code: { type: 'string', label: 'Code', least: 0, upTo: 200000, most: 8, letters: '0-9', lettersSay: 'only digits from 0 to 9' },
+      code: { type: 'string', label: 'Code', least: 0, upTo: 500000, most: 8, letters: '0-9', lettersSay: 'only digits from 0 to 9' },
     },
     gives: 'bool',
     valid({ states, arrows, openIn }) {
@@ -65,7 +65,7 @@ export default {
   ],
   limits: [
     { is: '1 to 2,000 states with up to 10 arrows each', so: 'There are at most 20,000 arrows, in any order.', met: ({ states, arrows }) => states === 2000 && arrows.length === 20000 },
-    { is: 'A code of 0 to 200,000 digits', so: 'Reading through all arrows for each digit would be up to 4 billion steps.' },
+    { is: 'A code of 0 to 500,000 digits', so: 'Reading through all arrows for each digit would be up to 10 billion steps.' },
   ],
   hints: [
     'You need to remember only one number: the state in which the machine is now. What happens to it when a digit is pressed?',
@@ -92,9 +92,9 @@ export default {
     { name: 'Round in one direction', in: { states: 3, arrows: [[2, 6, 0], [0, 6, 1], [1, 6, 2]], openIn: [1], code: '6666' }, breaks: 'Mixing up where an arrow begins and where it ends. The other way round the machine would be in state 2.', catches: ['Goes along the arrows backwards'] },
     { name: 'Open in several states', in: { states: 4, arrows: [[0, 0, 3], [3, 0, 2], [2, 0, 0], [3, 1, 3]], openIn: [3, 0], code: '01100' }, breaks: 'Looking at one of the open states only. Here it is state 0 at the end, the second one in the list.', catches: ['Goes along the arrows backwards'] },
     { name: 'Six states, 200 digits', size: 200, make: (r, n) => ({ states: 6, arrows: r.shuffle(range(0, 60).map((i) => [Math.floor(i / 10), i % 10, r.int(0, 5)])), openIn: [1, 4, 5], code: r.word(n, '0123456789') }), breaks: 'Any slip in a single step. After a wrong one all further states are wrong as well.' },
-    { name: 'Largest size, arrows at the end', size: 200000, make: (r, n) => { const states = Math.min(2000, n); return { states, arrows: lock(r, states), openIn: [1], code: r.word(n, '0123456789') } }, want: ({ code }) => evens(code) % 2 === 1, breaks: 'Searching all 20,000 arrows for each digit. The ones that are needed stand at the end of the list.', catches: ['follow-the-list-of-arrows'] },
-    { name: 'Largest size, a jam at last', size: 200000, make(r, n) { const states = Math.min(2000, n), front = r.word(Math.max(1, n - 2), '012345678'); return { states, arrows: lock(r, states, 9), openIn: range(0, states), code: `${front}${evens(front) % 2 ? 1 : 2}9` } }, want: () => false, breaks: 'Not noticing that there is no arrow for the very last digit. The gate is open in every state, and only the jam keeps it shut.', catches: ['follow-the-list-of-arrows', 'Stays where it is without an arrow', 'Is content once the gate was open'] },
-    { name: 'Largest size, few states', size: 200000, make: (r, n) => ({ states: 8, arrows: range(0, 80).map((i) => [Math.floor(i / 10), i % 10, r.int(0, 7)]), openIn: [0, 2, 5, 7], code: r.word(n, '0123456789') }), breaks: 'Cutting the front off the code for each digit. The machine is small here, but the code is long.' },
+    { name: 'Largest size, arrows at the end', size: 500000, make: (r, n) => { const states = Math.min(2000, n); return { states, arrows: lock(r, states), openIn: [1], code: r.word(n, '0123456789') } }, want: ({ code }) => evens(code) % 2 === 1, breaks: 'Searching all 20,000 arrows for each digit. The ones that are needed stand at the end of the list.', catches: ['follow-the-list-of-arrows'] },
+    { name: 'Largest size, a jam at last', size: 500000, make(r, n) { const states = Math.min(2000, n), front = r.word(Math.max(1, n - 2), '012345678'); return { states, arrows: lock(r, states, 9), openIn: range(0, states), code: `${front}${evens(front) % 2 ? 1 : 2}9` } }, want: () => false, breaks: 'Not noticing that there is no arrow for the very last digit. The gate is open in every state, and only the jam keeps it shut.', catches: ['follow-the-list-of-arrows', 'Stays where it is without an arrow', 'Is content once the gate was open'] },
+    { name: '200,000 digits, few states', size: 200000, make: (r, n) => ({ states: 8, arrows: range(0, 80).map((i) => [Math.floor(i / 10), i % 10, r.int(0, 7)]), openIn: [0, 2, 5, 7], code: r.word(n, '0123456789') }), breaks: 'Cutting the front off the code for each digit. The machine is small here, but the code is long.' },
   ],
   random(r, n = r.int(0, 7)) {
     const states = r.int(1, 4), digits = r.pick(['01', '01', '012']), all = range(0, states).flatMap((s) => [...digits].filter(() => r.chance(0.85)).map((d) => [s, Number(d), r.int(0, states - 1)]))
@@ -106,7 +106,7 @@ export default {
       id: 'follow-the-list-of-arrows',
       name: 'Search the list for each digit',
       time: 'O(n · a)', space: 'O(1)', growth: false,
-      cost: 'For each of the n digits the list with a arrows is read until the right one is found. With 200,000 digits and 20,000 arrows that can be 4 billion looks.',
+      cost: 'For each of the n digits the list with a arrows is read until the right one is found. With 500,000 digits and 20,000 arrows that can be 10 billion looks.',
       idea: [
         'Keep the state in which the machine is, at first 0. For each digit go through the arrows and look for the one that begins in this state and belongs to this digit.',
         'If there is one, its goal is the new state. If there is none, the lock jams and the answer is false at once. After the last digit, look whether the state is in the list of open ones.',
