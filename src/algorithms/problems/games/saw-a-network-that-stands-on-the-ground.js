@@ -46,7 +46,7 @@ export default {
     { in: { joints: 5, laths: [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4]] }, out: 3, why: 'The ring from the ground over 1 and 2 has three laths and is worth as much as one lath. The two laths above it are worth 2. Together that makes 1 XOR 2 = 3.' },
     { in: { joints: 4, laths: [[0, 1], [1, 2], [2, 3], [3, 0]] }, out: 0, why: 'After the first cut two separate rows are left, with 0 and 3 or with 1 and 2 laths. You cut so that both are equally long, and then you copy each move on the other side.' },
     { in: { joints: 3, laths: [[0, 1], [0, 1], [1, 2]] }, out: 1, why: 'Two laths lead to joint 1. Your friend cuts one of them, then two laths in a row are left and your single one. You shorten the row to one lath as well.' },
-    { in: { joints: 5, laths: [[0, 1], [1, 2], [1, 3], [3, 4]] }, out: 4, why: 'On joint 1 stand rows of 1 and 2 laths, together worth 3. The lath that carries them makes it 4.' },
+    { in: { joints: 7, laths: [[0, 1], [1, 2], [2, 3], [1, 4], [4, 5], [5, 6]] }, out: 2, why: 'On joint 1 stand rows of 2 and 3 laths, together worth 2 XOR 3 = 1. The lath that carries them makes it 2. Adding all laths would give 6.' },
   ],
   limits: [
     { is: '2 to 50,000 joints, all held by the ground', so: 'They may all stand in one row. A function that calls itself for each joint goes too deep for most languages.' },
