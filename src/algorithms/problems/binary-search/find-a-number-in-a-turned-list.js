@@ -53,20 +53,21 @@ export default {
       yield draw('For a number that is not on the belt, such as 10, the answer is -1.', { tone: { gone: range(0, 8) } })
     },
   },
-  cases: [
-    { name: 'Empty belt', in: { nums: [], target: 1 } },
-    { name: 'One number', in: { nums: [4], target: 4 } },
-    { name: 'Two numbers, turned', in: { nums: [8, 3], target: 3 } },
-    { name: 'Turned by one place', in: { nums: [30, 2, 6, 11, 17, 25], target: 25 } },
-    { name: 'The smallest at the end of four', in: { nums: [4, 9, 20, 1], target: 1 } },
-    { name: 'The smallest at the end of eight', in: { nums: [10, 12, 15, 21, 28, 33, 40, 2], target: 2 } },
-    { name: 'Turned by one, found at the end', in: { nums: [42, 3, 8, 19], target: 19 } },
-    { name: 'Not turned at all', in: { nums: [3, 6, 8, 15, 22], target: 6 } },
-    { name: 'Larger than all', in: { nums: [12, 18, 2, 7], target: 40 } },
-    { name: 'Smallest and largest values', in: { nums: [0, 1000000, -1000000, -5], target: 1000000 } },
-    { name: 'The smallest number behind the drop', in: { nums: [7, 9, -1000000, 3], target: -1000000 } },
+  hidden: [
+    { name: 'Empty belt', in: { nums: [], target: 1 }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One number', in: { nums: [4], target: 4 }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Two numbers, turned', in: { nums: [8, 3], target: 3 }, breaks: 'Code that takes a left half of one number for unsorted.', catches: ['Searches as if the list were sorted throughout', 'Takes a left half of one number for unsorted', 'Gives the place in sorted order, not in the list'] },
+    { name: 'Turned by one place', in: { nums: [30, 2, 6, 11, 17, 25], target: 25 }, breaks: 'Code that leaves out the first number of the sorted half.', catches: ['Leaves out the first number of the sorted half', 'Gives the place in sorted order, not in the list'] },
+    { name: 'The smallest at the end of four', in: { nums: [4, 9, 20, 1], target: 1 }, breaks: 'Code that searches as if the list were sorted throughout.', catches: ['Searches as if the list were sorted throughout', 'Takes a left half of one number for unsorted', 'Gives the place in sorted order, not in the list'] },
+    { name: 'The smallest at the end of eight', in: { nums: [10, 12, 15, 21, 28, 33, 40, 2], target: 2 }, breaks: 'Code that gives the place in sorted order, not in the list.', catches: ['Searches as if the list were sorted throughout', 'Takes a left half of one number for unsorted', 'Gives the place in sorted order, not in the list'] },
+    { name: 'Turned by one, found at the end', in: { nums: [42, 3, 8, 19], target: 19 }, breaks: 'Code that leaves out the first number of the sorted half.', catches: ['Leaves out the first number of the sorted half', 'Gives the place in sorted order, not in the list'] },
+    { name: 'Not turned at all', in: { nums: [3, 6, 8, 15, 22], target: 6 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Larger than all', in: { nums: [12, 18, 2, 7], target: 40 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Smallest and largest values', in: { nums: [0, 1000000, -1000000, -5], target: 1000000 }, breaks: 'Code that gives the place in sorted order, not in the list.', catches: ['Gives the place in sorted order, not in the list'] },
+    { name: 'The smallest number behind the drop', in: { nums: [7, 9, -1000000, 3], target: -1000000 }, breaks: 'Code that looks for the drop and leaves out the very number behind it.', catches: ['Searches as if the list were sorted throughout', 'Gives the place in sorted order, not in the list'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that searches as if the list were sorted throughout.', catches: ['Searches as if the list were sorted throughout', 'Gives the place in sorted order, not in the list'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that searches as if the list were sorted throughout.', catches: ['Searches as if the list were sorted throughout', 'Gives the place in sorted order, not in the list'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(0, 10)) {
     let x = r.int(-9, 5)
     const sorted = r.list(n, () => (x += r.int(1, n > 10 ? 10 : 4))), cut = n ? r.int(0, n - 1) : 0

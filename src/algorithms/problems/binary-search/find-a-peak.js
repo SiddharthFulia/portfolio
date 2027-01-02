@@ -46,19 +46,20 @@ export default {
       yield draw('One is enough, and any will do. Both 2 and 5 are right answers.', { tone: { good: [2, 5] } })
     },
   },
-  cases: [
-    { name: 'One place', in: { nums: [4] } },
-    { name: 'Two places, up', in: { nums: [1, 2] } },
-    { name: 'Two places, down', in: { nums: [2, 1] } },
-    { name: 'A single mountain', in: { nums: [1, 3, 8, 15, 11, 6, 2] } },
-    { name: 'A valley, peaks at both ends', in: { nums: [9, 5, 2, 4, 7] } },
-    { name: 'Up and down all the time', in: { nums: [1, 6, 2, 7, 3, 8, 4, 9] } },
-    { name: 'Down, with a last step up', in: { nums: [20, 16, 11, 7, 5, 6] } },
-    { name: 'Peak right after the beginning', in: { nums: [5, 6, 4, 3, 2, 1, 0] } },
-    { name: 'Up in the middle, low at the end', in: { nums: [6, 1, 5, 9, 2] } },
-    { name: 'Lowest and highest values', in: { nums: [0, 1000000, 999999] } },
+  hidden: [
+    { name: 'One place', in: { nums: [4] }, breaks: 'Code that never considers the two ends.', catches: ['Gives the height instead of the place', 'Never considers the two ends'] },
+    { name: 'Two places, up', in: { nums: [1, 2] }, breaks: 'Code that gives the height instead of the place.', catches: ['Gives the height instead of the place', 'Never considers the two ends', 'Goes to the lower side and ends in a valley'] },
+    { name: 'Two places, down', in: { nums: [2, 1] }, breaks: 'Code that goes to the lower side and ends in a valley.', catches: ['Gives the height instead of the place', 'Never considers the two ends', 'Goes to the lower side and ends in a valley'] },
+    { name: 'A single mountain', in: { nums: [1, 3, 8, 15, 11, 6, 2] }, breaks: 'Code that compares only with the place before.', catches: ['Gives the height instead of the place', 'Compares only with the place before', 'Goes to the lower side and ends in a valley'] },
+    { name: 'A valley, peaks at both ends', in: { nums: [9, 5, 2, 4, 7] }, breaks: 'Code that compares only with the place before, or that never considers the two ends.', catches: ['Gives the height instead of the place', 'Never considers the two ends', 'Compares only with the place before', 'Goes to the lower side and ends in a valley'] },
+    { name: 'Up and down all the time', in: { nums: [1, 6, 2, 7, 3, 8, 4, 9] }, breaks: 'Code that gives the height instead of the place, or that goes to the lower side and ends in a valley.', catches: ['Gives the height instead of the place', 'Goes to the lower side and ends in a valley'] },
+    { name: 'Down, with a last step up', in: { nums: [20, 16, 11, 7, 5, 6] }, breaks: 'Code that never considers the two ends, or that gives the height instead of the place.', catches: ['Gives the height instead of the place', 'Never considers the two ends', 'Goes to the lower side and ends in a valley'] },
+    { name: 'Peak right after the beginning', in: { nums: [5, 6, 4, 3, 2, 1, 0] }, breaks: 'Code that goes to the lower side and ends in a valley, or that gives the height instead of the place.', catches: ['Gives the height instead of the place', 'Goes to the lower side and ends in a valley'] },
+    { name: 'Up in the middle, low at the end', in: { nums: [6, 1, 5, 9, 2] }, breaks: 'Code that compares only with the place before, or that goes to the lower side and ends in a valley.', catches: ['Gives the height instead of the place', 'Compares only with the place before', 'Goes to the lower side and ends in a valley'] },
+    { name: 'Lowest and highest values', in: { nums: [0, 1000000, 999999] }, breaks: 'Code that gives the height instead of the place, or that goes to the lower side and ends in a valley.', catches: ['Gives the height instead of the place', 'Goes to the lower side and ends in a valley'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that gives the height instead of the place, or that goes to the lower side and ends in a valley.', catches: ['Gives the height instead of the place', 'Goes to the lower side and ends in a valley'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that compares only with the place before, or that never considers the two ends.', catches: ['Never considers the two ends', 'Compares only with the place before', 'Goes to the lower side and ends in a valley'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 10)) {
     const top = n > 10 ? 1000000 : 14
     let before = -1

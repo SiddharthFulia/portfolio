@@ -45,17 +45,18 @@ export default {
       yield draw('The smallest is 4, right after the drop. Return the number 4, not its place 3.', { good: [3] })
     },
   },
-  cases: [
-    { name: 'One card', in: { cards: [9] } },
-    { name: 'Two cards, turned', in: { cards: [8, 3] } },
-    { name: 'Two cards, not turned', in: { cards: [3, 8] } },
-    { name: 'Turned by one card', in: { cards: [50, 2, 7, 15, 33] } },
-    { name: 'Smallest exactly in the middle', in: { cards: [30, 41, 5, 12, 26] } },
-    { name: 'Smallest just behind the middle', in: { cards: [12, 14, 19, 25, 1, 3, 6, 10] } },
-    { name: 'Ten cards that only rise', in: { cards: [2, 3, 5, 8, 13, 21, 34, 55, 89, 144] } },
-    { name: 'Smallest and largest number', in: { cards: [999999, 1000000, 0, 1] } },
+  hidden: [
+    { name: 'One card', in: { cards: [9] }, breaks: 'Code that waits for a drop and has no answer without one.', catches: ['Waits for a drop and has no answer without one'] },
+    { name: 'Two cards, turned', in: { cards: [8, 3] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Two cards, not turned', in: { cards: [3, 8] }, breaks: 'Code that compares the middle with the left end.', catches: ['Compares the middle with the left end', 'Waits for a drop and has no answer without one'] },
+    { name: 'Turned by one card', in: { cards: [50, 2, 7, 15, 33] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Smallest exactly in the middle', in: { cards: [30, 41, 5, 12, 26] }, breaks: 'Code that throws the middle away when it goes left.', catches: ['Throws the middle away when it goes left'] },
+    { name: 'Smallest just behind the middle', in: { cards: [12, 14, 19, 25, 1, 3, 6, 10] }, breaks: 'Code that compares the middle with the left end.', catches: ['Compares the middle with the left end'] },
+    { name: 'Ten cards that only rise', in: { cards: [2, 3, 5, 8, 13, 21, 34, 55, 89, 144] }, breaks: 'Code that waits for a drop and has no answer without one, or that compares the middle with the left end.', catches: ['Compares the middle with the left end', 'Waits for a drop and has no answer without one'] },
+    { name: 'Smallest and largest number', in: { cards: [999999, 1000000, 0, 1] }, breaks: 'Code that compares the middle with the left end.', catches: ['Compares the middle with the left end'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that throws the middle away when it goes left.', catches: ['Throws the middle away when it goes left'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.' },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 9)) {
     let x = r.int(0, 8)
     const sorted = r.list(n, () => (x += r.int(1, n > 10 ? 10 : 6))), cut = r.int(0, n - 1)
