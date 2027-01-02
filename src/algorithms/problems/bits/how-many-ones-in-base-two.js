@@ -48,14 +48,14 @@ export default {
       yield draw('There are four ones. Return the number 4.', { good: ones(n) })
     },
   },
-  cases: [
-    { name: 'The number 1', in: { n: 1 } },
-    { name: 'All 31 places are on', in: { n: 2147483647 } },
-    { name: 'Only the highest place', in: { n: 1073741824 } },
-    { name: 'Every second place', in: { n: 1431655765 } },
-    { name: 'Only places in the upper half', in: { n: 2147418112 } },
-    { name: 'A single one at the end', in: { n: 129 } },
-    { name: 'Ones in base ten', in: { n: 111 } },
+  hidden: [
+    { name: 'The number 1', in: { n: 1 }, breaks: 'Code that stops when 1 is left.', catches: ['Stops when 1 is left'] },
+    { name: 'All 31 places are on', in: { n: 2147483647 }, breaks: 'Code that looks at 16 places only.', catches: ['Counts the ones in base ten', 'Stops when 1 is left', 'Looks at 16 places only'] },
+    { name: 'Only the highest place', in: { n: 1073741824 }, breaks: 'Code that counts all digits in base two, zeros included.', catches: ['Counts all digits in base two, zeros included', 'Counts the ones in base ten', 'Stops when 1 is left', 'Looks at 16 places only'] },
+    { name: 'Every second place', in: { n: 1431655765 }, breaks: 'Code that counts the ones in base ten.', catches: ['Counts all digits in base two, zeros included', 'Counts the ones in base ten', 'Stops when 1 is left', 'Looks at 16 places only'] },
+    { name: 'Only places in the upper half', in: { n: 2147418112 }, breaks: 'Code that looks at 16 places only.', catches: ['Counts all digits in base two, zeros included', 'Counts the ones in base ten', 'Stops when 1 is left', 'Looks at 16 places only'] },
+    { name: 'A single one at the end', in: { n: 129 }, breaks: 'Code that counts all digits in base two, zeros included.', catches: ['Counts all digits in base two, zeros included', 'Counts the ones in base ten', 'Stops when 1 is left'] },
+    { name: 'Ones in base ten', in: { n: 111 }, breaks: 'Code that counts the ones in base ten, or that stops when 1 is left.', catches: ['Counts all digits in base two, zeros included', 'Counts the ones in base ten', 'Stops when 1 is left'] },
   ],
   random: (r) => ({ n: r.int(0, 255) }),
 

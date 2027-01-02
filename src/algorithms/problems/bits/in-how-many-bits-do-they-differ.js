@@ -53,16 +53,16 @@ export default {
       yield draw('The switches worth 8, 2 and 1 are different. Three have to be flipped, so return 3.', { good: [0, 2, 3].flatMap((c) => [[0, c], [1, c]]) })
     },
   },
-  cases: [
-    { name: 'Everything goes on', in: { before: 0, after: 31 } },
-    { name: 'Everything goes off', in: { before: 9, after: 0 } },
-    { name: 'Just as many on, but others', in: { before: 12, after: 3 } },
-    { name: 'The second number is longer', in: { before: 5, after: 69 } },
-    { name: 'Only the highest switch', in: { before: 1073741823, after: 2147483647 } },
-    { name: 'Only the lowest switch', in: { before: 6, after: 7 } },
-    { name: 'All 31 switches', in: { before: 1431655765, after: 715827882 } },
-    { name: 'Both dark', in: { before: 0, after: 0 } },
-    { name: 'Differences in the upper half', in: { before: 2147418112, after: 65535 } },
+  hidden: [
+    { name: 'Everything goes on', in: { before: 0, after: 31 }, breaks: 'Code that stops when one of the numbers is used up.', catches: ['Stops when one of the numbers is used up', 'Compares the digits in base ten'] },
+    { name: 'Everything goes off', in: { before: 9, after: 0 }, breaks: 'Code that compares the digits in base ten.', catches: ['Stops when one of the numbers is used up', 'Compares the digits in base ten'] },
+    { name: 'Just as many on, but others', in: { before: 12, after: 3 }, breaks: 'Code that subtracts the numbers of ones.', catches: ['Subtracts the numbers of ones', 'Counts the ones of the difference', 'Stops when one of the numbers is used up', 'Compares the digits in base ten'] },
+    { name: 'The second number is longer', in: { before: 5, after: 69 }, breaks: 'Code that stops when one of the numbers is used up, or that compares the digits in base ten.', catches: ['Stops when one of the numbers is used up', 'Compares the digits in base ten'] },
+    { name: 'Only the highest switch', in: { before: 1073741823, after: 2147483647 }, breaks: 'Code that stops when one of the numbers is used up, or that compares the digits in base ten.', catches: ['Stops when one of the numbers is used up', 'Compares the digits in base ten'] },
+    { name: 'Only the lowest switch', in: { before: 6, after: 7 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'All 31 switches', in: { before: 1431655765, after: 715827882 }, breaks: 'Code that counts the ones of the difference.', catches: ['Subtracts the numbers of ones', 'Counts the ones of the difference', 'Stops when one of the numbers is used up', 'Compares the digits in base ten'] },
+    { name: 'Both dark', in: { before: 0, after: 0 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Differences in the upper half', in: { before: 2147418112, after: 65535 }, breaks: 'Code that subtracts the numbers of ones, or that counts the ones of the difference.', catches: ['Subtracts the numbers of ones', 'Counts the ones of the difference', 'Stops when one of the numbers is used up', 'Compares the digits in base ten'] },
   ],
   random: (r) => ({ before: r.int(0, 255), after: r.int(0, 255) }),
 

@@ -53,16 +53,17 @@ export default {
       yield draw('Return the whole list, from the 0 to the 9. These are ten entries.', [9], {}, all, { tone: { good: range(0, 10) } })
     },
   },
-  cases: [
-    { name: 'One visitor', in: { n: 1 } },
-    { name: 'Three visitors', in: { n: 3 } },
-    { name: 'All three lamps on at the end', in: { n: 7 } },
-    { name: 'A new lamp comes on at the end', in: { n: 8 } },
-    { name: 'Stops in the middle of a block', in: { n: 13 } },
-    { name: 'All four lamps on at the end', in: { n: 15 } },
-    { name: 'More than sixteen numbers', in: { n: 40 } },
+  hidden: [
+    { name: 'One visitor', in: { n: 1 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Three visitors', in: { n: 3 }, breaks: 'Code that leaves out the brackets around the last digit.', catches: ['Leaves out the brackets around the last digit', 'Adds one for every halving, whatever was cut off', 'Counts the ones in base ten'] },
+    { name: 'All three lamps on at the end', in: { n: 7 }, breaks: 'Code that adds one each time and starts over at a power of two.', catches: ['Adds one each time and starts over at a power of two', 'Leaves out the brackets around the last digit', 'Adds one for every halving, whatever was cut off', 'Counts the ones in base ten'] },
+    { name: 'A new lamp comes on at the end', in: { n: 8 }, breaks: 'Code that adds one for every halving, whatever was cut off.', catches: ['Adds one each time and starts over at a power of two', 'Leaves out the brackets around the last digit', 'Adds one for every halving, whatever was cut off', 'Counts the ones in base ten'] },
+    { name: 'Stops in the middle of a block', in: { n: 13 }, breaks: 'Code that counts the ones in base ten.', catches: ['Adds one each time and starts over at a power of two', 'Leaves out the brackets around the last digit', 'Adds one for every halving, whatever was cut off', 'Counts the ones in base ten'] },
+    { name: 'All four lamps on at the end', in: { n: 15 }, breaks: 'Code that adds one each time and starts over at a power of two, or that leaves out the brackets around the last digit.', catches: ['Adds one each time and starts over at a power of two', 'Leaves out the brackets around the last digit', 'Adds one for every halving, whatever was cut off', 'Counts the ones in base ten'] },
+    { name: 'More than sixteen numbers', in: { n: 40 }, breaks: 'Code that adds one for every halving, whatever was cut off.', catches: ['Adds one each time and starts over at a power of two', 'Leaves out the brackets around the last digit', 'Adds one for every halving, whatever was cut off', 'Counts the ones in base ten'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that counts the ones in base ten, or that adds one each time and starts over at a power of two.', catches: ['Adds one each time and starts over at a power of two', 'Leaves out the brackets around the last digit', 'Adds one for every halving, whatever was cut off', 'Counts the ones in base ten'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that leaves out the brackets around the last digit.', catches: ['Adds one each time and starts over at a power of two', 'Leaves out the brackets around the last digit', 'Adds one for every halving, whatever was cut off', 'Counts the ones in base ten'] },
   ],
-  large: [1000, 100000],
   random: (r, n) => ({ n: n ? r.int(Math.ceil(n / 2), n) : r.int(0, 15) }),
   worst: (n) => ({ n }),
 
