@@ -23,7 +23,7 @@ export default {
 
   task: [
     'Two players sail one ship between islands, in turns, and whoever finds no boat line loses. The islands are numbered from 0. From island `i` lines lead to the islands in the list `boats[i]`, and all of these have a smaller number than `i`. Some islands have no line at all.',
-    'For a game like this it helps to give every island a value: the smallest whole number out of 0, 1, 2, 3 and so on that none of the islands has to which its own lines lead directly. Return the values of all islands, in the order of their numbers.',
+    'For a game like this it helps to give every island a value. Look at the islands to which its own lines lead directly. The value is the smallest whole number out of 0, 1, 2, 3 and so on that none of them has. Return the values of all islands, in the order of their numbers.',
   ],
   call: {
     name: 'valuesOf',
