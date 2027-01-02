@@ -12,10 +12,11 @@ const smallest = (k) => {
   return best > LIMIT ? -1 : best
 }
 // Those k whose answer a walk from 1 upwards still reaches
-const NEAR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21, 24, 25, 27, 28, 30, 32, 35, 36, 40, 42, 45, 48, 50, 54, 60]
+const NEAR = [1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21, 24, 25, 27, 28, 30, 32, 35, 36, 40, 42, 45, 48, 50, 54, 60]
 const short = (x) => (x > LIMIT ? '–' : x > 99999 ? 'large' : x)
 const say = (x) => x.toLocaleString('en-US')
 const listed = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : `${xs[0]}`)
+const splits = (n, most) => n === 1 || range(2, Math.min(n, most) + 1).some((f) => n % f === 0 && splits(n / f, f))
 const times = (e) => (e === 1 ? 'once' : e === 2 ? 'twice' : `${e} times`)
 
 // Team sizes, eight in a row
@@ -57,7 +58,7 @@ export default {
   about: 'How many children must come to the camp so that they can be divided into equal teams in exactly k ways?',
 
   task: [
-    'At a summer camp all children are divided into teams of the same size, and nobody may be left over. With 12 children there are 6 ways: teams of 1, 2, 3, 4, 6 or 12. A single large team counts, and so do teams of one child each.',
+    'At a summer camp all children are divided into teams of the same size, and nobody may be left over. With 10 children there are 4 ways: teams of 1, 2, 5 or 10. A single large team counts, and so do teams of one child each.',
     'This year the number of ways has to be exactly `k`. Return the smallest number of children for which that is so. In other words: the smallest whole number with exactly `k` divisors.',
     'If it is larger than 9,000,000,000,000,000, return -1. That happens with `k` = 59, where 2 would have to be multiplied by itself 58 times.',
   ],
@@ -67,7 +68,7 @@ export default {
     gives: 'long',
   },
   examples: [
-    { in: { k: 16 }, out: 120, why: '120 = 2 · 2 · 2 · 3 · 5 has 16 divisors: 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 40, 60 and 120. 210 = 2 · 3 · 5 · 7 has 16 as well, but it is larger.' },
+    { in: { k: 24 }, out: 360, why: '360 = 2 · 2 · 2 · 3 · 3 · 5 has 24 divisors, from 1, 2, 3, 4, 5 and 6 up to 120, 180 and 360. 420 = 2 · 2 · 3 · 5 · 7 has 24 as well, but it is larger.' },
     { in: { k: 7 }, out: 64, why: '64 has the divisors 1, 2, 4, 8, 16, 32 and 64. 24 is much smaller, but it has 8 of them, and that is one too many.' },
     { in: { k: 1 }, out: 1, why: 'One child alone can only form one team.' },
     { in: { k: 15 }, out: 144, why: '144 is 2 · 2 · 2 · 2 · 3 · 3. With 2 · 2 · 3 · 3 · 3 · 3 = 324 there are 15 ways too.' },
@@ -77,18 +78,18 @@ export default {
     { is: 'The answer is at most 9,000,000,000,000,000', so: 'Nobody can count up to there. It fits into 64 bits in Java and C++ and is exact in JavaScript, but the product of two such numbers is not.', met: ({ k }) => k === 41472 },
   ],
   hints: [
-    'Write 12 as 2 · 2 · 3. How do you build a divisor of it: how many twos can you take, and how many threes? What does that say about the count of 6?',
+    'Write 50 as 2 · 5 · 5. How do you build a divisor of it: how many twos can you take, and how many fives? What does that say about how many divisors 50 has?',
     'So each prime that occurs `e` times multiplies the count by `e + 1`, and `k` has to be a product of such factors. To which prime do you give the largest one, if the number shall be small?',
     'What is open is only how `k` is written as a product. Try all ways with factors that never grow, the first for the 2, the next for the 3 and so on. When can you stop a way before it is complete?',
   ],
   asks: {
     views: { sizes: { type: 'grid', label: 'possible team sizes' } },
     *steps() {
-      yield { say: 'With 12 children, teams of 1, 2, 3, 4, 6 and 12 work. These are 6 ways.', vars: { k: 16, children: 12, ways: 6 }, sizes: teams(12) }
-      yield { say: 'The camp needs exactly 16 ways. 48 children give only 10.', vars: { k: 16, children: 48, ways: 10 }, sizes: teams(48, 'bad') }
-      yield { say: '180 children give 18 ways. That is too many, and so it does not count.', vars: { k: 16, children: 180, ways: 18 }, sizes: teams(180, 'bad') }
-      yield { say: '210 children give 16 ways. Is there a smaller number?', vars: { k: 16, children: 210, ways: 16 }, sizes: teams(210, 'pair') }
-      yield { say: 'Yes: 120 children give 16 ways too, and no number below does. Return 120.', vars: { k: 16, children: 120, ways: 16 }, sizes: teams(120, 'good') }
+      yield { say: 'With 10 children, teams of 1, 2, 5 and 10 work. These are 4 ways.', vars: { k: 24, children: 10, ways: 4 }, sizes: teams(10) }
+      yield { say: 'The camp needs exactly 24 ways. 240 children give only 20.', vars: { k: 24, children: 240, ways: 20 }, sizes: teams(240, 'bad') }
+      yield { say: '720 children give 30 ways. That is too many, and so it does not count.', vars: { k: 24, children: 720, ways: 30 }, sizes: teams(720, 'bad') }
+      yield { say: '420 children give 24 ways. Is there a smaller number?', vars: { k: 24, children: 420, ways: 24 }, sizes: teams(420, 'pair') }
+      yield { say: 'Yes: 360 children give 24 ways too, and no number below does. Return 360.', vars: { k: 24, children: 360, ways: 24 }, sizes: teams(360, 'good') }
     },
   },
   hidden: [
@@ -213,7 +214,7 @@ long long fewestChildren(int k) {
       time: 'O(k)', space: 'O(k)', growth: false,
       cost: 'Finding the divisors of k takes k steps. After that there are 14 primes with at most 52 powers each, and up to 100 divisors: about 24,000 small steps.',
       idea: [
-        'To build a divisor of 2 · 2 · 2 · 3 · 5 you decide how many twos to take, from none to three, then whether to take the 3 and the 5. That gives 4 · 2 · 2 = 16 divisors. A prime that occurs `e` times multiplies the count by `e + 1`.',
+        'To build a divisor of 2 · 2 · 2 · 3 · 3 · 5 you decide how many twos to take, from none to three, then how many threes, then whether to take the 5. That gives 4 · 3 · 2 = 24 divisors. A prime that occurs `e` times multiplies the count by `e + 1`.',
         'So let a table say for each divisor `d` of `k`: which is the smallest number with exactly `d` divisors, made of the primes used so far? With no prime there is only the 1, which has one divisor.',
         'Take in the next prime `p`. If it occurs `f - 1` times, it brings the factor `f`, and the rest of the number has to have `d / f` divisors. The best one of these stands in the table already.',
       ],
@@ -222,7 +223,7 @@ long long fewestChildren(int k) {
       views: { table: { type: 'grid', label: 'smallest number with so many divisors' } },
       *steps({ k }) {
         const ds = divisors(k), rows = [ds.map((d) => (d === 1 ? 1 : LIMIT + 1))], names = ['–']
-        const draw = (tone = {}, arrows) => ({ table: { rows: rows.map((r) => r.map(short)), top: ds, left: names, tone, ...(arrows && { arrows }) } })
+        const draw = (tone = {}, arrows) => ({ table: { rows: rows.map((r) => r.map((x) => (x > (ds.length < 8 ? 9999 : 999) && x <= LIMIT ? 'big' : short(x)))), top: ds, ...(ds.length < 8 && { left: names }), tone, ...(arrows && { arrows }) } })
         yield { at: 'begin', say: 'Without any prime there is only the number 1. It has one divisor.', vars: { k }, ...draw({ now: [[0, 0]] }) }
         let quiet = 0
         for (const [i, p] of PRIMES.entries()) {
@@ -360,7 +361,7 @@ long long fewestChildren(int k) {
       time: 'O(w)', space: 'O(log k)', growth: false,
       cost: 'With w for the ways to write k as a product: at most 2,116 for the k up to 50,000 that have an answer. Ways that grow too large are cut off early, so most of them are never finished.',
       idea: [
-        'Each prime that occurs `e` times brings the factor `e + 1`, and all factors together have to make `k`. So every way to write `k` as a product gives a number: 16 = 4 · 2 · 2 stands for three twos, one 3 and one 5.',
+        'Each prime that occurs `e` times brings the factor `e + 1`, and all factors together have to make `k`. So every way to write `k` as a product gives a number: 24 = 4 · 3 · 2 stands for three twos, two threes and one 5.',
         'Only one order is worth a look: the largest factor for the 2, the next one for the 3, and so on downwards. That leaves few ways, and they can all be tried one after the other.',
         'Carry the number along while a way is built. As soon as it is not smaller than the best one so far, leave this way. Taking the prime once more would only make it larger.',
       ],
@@ -401,7 +402,7 @@ long long fewestChildren(int k) {
             value *= p
             if (left % (e + 1) === 0) {
               const rest = left / (e + 1), here = [...path, e + 1]
-              yield { at: 'take', say: `Factor ${e + 1} for the ${p}: take it ${times(e)}. ${at === 1 ? '' : `${say(at)} becomes ${say(value)}. `}${rest === 1 ? 'Nothing is left of ' + k + '.' : `${left} / ${e + 1} = ${rest} is left for the next primes, no factor above ${e + 1}.`}`, vars: { left: rest, value, best: short(best) }, found: draw(here, value, 'now') }
+              yield { at: 'take', say: `Factor ${e + 1} for the ${p}: take it ${times(e)}. ${at === 1 ? '' : `${say(at)} becomes ${say(value)}. `}${rest === 1 ? 'Nothing is left of ' + k + '.' : splits(rest, e + 1) ? `${left} / ${e + 1} = ${rest} is left for the next primes, no factor above ${e + 1}.` : `${left} / ${e + 1} = ${rest} is left, but factors up to ${e + 1} cannot make it. This way ends here.`}`, vars: { left: rest, value, best: short(best) }, found: draw(here, value, 'now') }
               yield* go(i + 1, rest, e, value, here)
             }
           }
@@ -558,12 +559,12 @@ function fewestChildren(k) {
   mistakes: [
     { title: 'Believing that many small factors are best', text: '8 = 2 · 2 · 2 gives 2 · 3 · 5 = 30. But two more twos cost only a factor of 4, which is less than the 5. So 4 · 2 wins with 24, and how far to join factors cannot be read from k alone.', wrong: 'Splits k into primes', shows: { k: 8 } },
     { title: 'Taking a number with more divisors', text: 'The smallest number with at least 7 divisors is 24. It has 8, and for exactly 7 you have to go up to 64. Above all with a prime k, only a power of 2 is left.', wrong: 'Is content with more than k', shows: { k: 5 } },
-    { title: 'Putting the exponents the wrong way round', text: 'A high exponent belongs to the 2, not to the last prime. 2 · 3 · 3 · 3 · 3 and 2 · 2 · 2 · 2 · 3 have the same number of divisors, and the first one is more than three times as large.', wrong: 'Gives the small factors to the small primes', shows: { k: 6 } },
-    { title: 'Stopping too early with new primes', text: 'The 5 costs a factor of 5, but it doubles the number of divisors. For 12 divisors 4 · 3 · 5 = 60 beats 8 · 9 = 72. For 41,472 divisors eleven different primes are needed.', wrong: 'Stops after two primes', shows: { k: 24 } },
+    { title: 'Putting the exponents the wrong way round', text: 'A high exponent belongs to the 2, not to the last prime. 2 · 3 · 3 · 3 · 3 and 2 · 2 · 2 · 2 · 3 have the same number of divisors, and the first one is more than three times as large.', wrong: 'Gives the small factors to the small primes', shows: { k: 14 } },
+    { title: 'Stopping too early with new primes', text: 'The 5 costs a factor of 5, but it doubles the number of divisors. For 12 divisors 4 · 3 · 5 = 60 beats 8 · 9 = 72. For 41,472 divisors eleven different primes are needed.', wrong: 'Stops after two primes', shows: { k: 40 } },
     { title: 'Multiplying before comparing', text: 'With a k of 50,000 the 2 alone would be multiplied thousands of times. In Java and C++ the number runs over and can come out small again, even as 0. So ask first: is the value larger than the limit divided by the prime?' },
   ],
   questions: [
-    { q: 'How many divisors does a number have?', a: 'Write it as a product of primes, add 1 to each exponent, and multiply. 360 = 2³ · 3² · 5 has (3 + 1) · (2 + 1) · (1 + 1) = 24. For each prime you choose how often the divisor contains it, and the choices do not depend on each other.' },
+    { q: 'How many divisors does a number have?', a: 'Write it as a product of primes, add 1 to each exponent, and multiply. 600 = 2³ · 3 · 5² has (3 + 1) · (1 + 1) · (2 + 1) = 24. For each prime you choose how often the divisor contains it, and the choices do not depend on each other.' },
     { q: 'Why is there no simple formula for the exponents?', a: 'Because it is a trade between primes. To join two factors into one saves the last prime, but costs high powers of a small one. Which is cheaper depends on how large the last prime is, and that depends on all other factors.' },
     { q: 'When does a small answer exist?', a: 'When k itself has many small factors. For k = 720 the answer has 8 digits. For k = 719, a prime, it would be 2 to the power of 718, a number with 217 digits.' },
     { q: 'What are highly composite numbers?', a: 'Numbers with more divisors than any smaller one: 1, 2, 4, 6, 12, 24, 36, 48, 60, 120 and so on. For the counts that belong to them this question and the one with “at least k” have the same answer. That is why old measures and our clock use 12, 24, 60 and 360.' },
