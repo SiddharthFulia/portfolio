@@ -77,10 +77,10 @@ export default {
   parts: { matrices: 'tables-with-a-trick' },
   tags: ['matrix', 'tree', 'recursion', 'sorting'],
   topics: [],
-  about: 'Put the books of a shelf into an order in which every reader finds all books of the own list side by side.',
+  about: 'Put the books of a shelf into an order in which every reader finds all books of their list side by side.',
 
   task: [
-    'A reading room has one shelf. Each row of `table` stands for a reader and each column for a book. `table[r][c]` is 1 if reader `r` needs book `c`, otherwise 0. Every reader wants the own books side by side on the shelf.',
+    'A reading room has one shelf. Each row of `table` stands for a reader and each column for a book. `table[r][c]` is 1 if reader `r` needs book `c`, otherwise 0. Every reader wants their books side by side on the shelf.',
     'So put the columns into an order in which the ones of each row stand together, without a zero between them. Return the numbers of the columns from left to right, counted from 0.',
     'If several orders fit, each of them is right. If there is none, return an empty list.',
   ],

@@ -684,7 +684,7 @@ function winChance(goal, die, own, other) {
     { title: 'Giving the new game one half', text: 'The one who begins has an advantage. With a low goal it is large, and then 0.5 is a poor value for a new game. The table has to fit itself.', wrong: 'Takes one half for a new game', shows: { goal: 3, die: [2, 1, -1], own: 0, other: 1 } },
     { title: 'Letting the wrong one begin', text: 'The wave ends your turn. So your sister begins the new game, and your chance in it is 1 - x and not x.', wrong: 'The same one begins after the wave', shows: { goal: 4, die: [1, 2, -1], own: 2, other: 1 } },
     { title: 'Ending the rounds when little changes', text: 'With many waves each round comes only a small step nearer. The change is about as large as the error that is left, so a change of one thousandth is far too much for an answer that has to be right to one millionth.', wrong: 'Ends the rounds too early', shows: { goal: 5, die: [1, 2, -1, -1], own: 4, other: 4 } },
-    { title: 'Sorting the positions by the own tower', text: 'After your turn the roles change, so the pair 2 against 5 needs the pair 5 against 4. Only the sum of both towers is sure to grow. Fill the table by the sum.' },
+    { title: 'Sorting the positions by your own tower', text: 'After your turn the roles change, so the pair 2 against 5 needs the pair 5 against 4. Only the sum of both towers is sure to grow. Fill the table by the sum.' },
   ],
   questions: [
     { q: 'Why is there no circle without the wave?', a: 'Because every turn adds something: a 0 leaves 1 cm, and stopping adds the bucket, which holds at least 1 cm after the first throw. If a 0 left nothing, both could throw it in turn and come back to the same pair. Then each pair would have a small circle of its own.' },
