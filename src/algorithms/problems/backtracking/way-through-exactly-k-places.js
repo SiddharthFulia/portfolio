@@ -25,6 +25,15 @@ function firstTour(huts, trails, nights) {
 }
 // Two large huts, 0 and 1, and trails to and from all others up to `last`
 const twoLarge = (last) => upTo(last - 1).flatMap((i) => [[0, i + 2], [i + 2, 0], [1, i + 2], [i + 2, 1]])
+// One single tour: 990, 950, 600, 966, 786, 975, 983. Behind hut 950 all trails but one end at 958, and sixty other ways
+// come to 966 on the same night. Hut 600 stands in the middle of them, by its number and by its place in the list.
+const oneDoor = () => {
+  const sides = upTo(570), others = upTo(61).map((i) => 570 + i).filter((h) => h !== 600), doors = [...sides.slice(0, 285), 600, ...sides.slice(285)]
+  return [
+    [990, 950], ...doors.map((h) => [950, h]), ...sides.flatMap((h) => [[h, 958], [958, h]]),
+    ...upTo(61).map((i) => [570 + i, 966]), ...upTo(250).map((i) => [966, 661 + i]), [994, 786], ...others.map((h) => [786, h]), [786, 975], [975, 983],
+  ]
+}
 
 export default {
   rank: 18019,
@@ -95,6 +104,7 @@ export default {
     { name: 'Two come to hut 0', in: { huts: 5, trails: [[3, 0], [2, 0], [0, 4], [4, 3], [3, 1]], nights: 5 }, breaks: 'Noting only the first way that arrives. Hut 0 is reached from 3 and from 2, but whoever comes from 3 cannot go there again later.', catches: ['Keeps one way for each hut', 'Marks huts as seen for good'] },
     { name: 'Two large huts, no tour', make: () => ({ huts: 1000, trails: twoLarge(999), nights: 7 }), want: () => [], breaks: 'Walking every way. Nobody gets further than five huts, but there are 2 billion ways over five, and all of them have to be given up one by one.', catches: ['every-way', 'Forgets which huts it has seen'] },
     { name: 'One tour behind a wall of ways', make: () => ({ huts: 1000, trails: [...twoLarge(899), ...pairs([917, 903, 945, 931, 910, 938, 924])], nights: 7 }), want: () => [917, 903, 945, 931, 910, 938, 924], breaks: 'Too few colourings. There is one single tour, and a colouring finds it in one of 52 cases.', catches: ['every-way', 'Gives the colours only once', 'Stops after three colourings'] },
+    { name: 'One right door among 571', make: () => ({ huts: 1000, trails: oneDoor(), nights: 7 }), want: () => [990, 950, 600, 966, 786, 975, 983], breaks: 'Walking by chance, or giving up after some steps. All doors of hut 950 but one lead into a dead end, and 60 other ways reach hut 966 on the same night.', catches: ['Takes the first free trail', 'Gives the colours only once'] },
     { name: 'Circles of six', make: () => ({ huts: 1000, trails: upTo(166).flatMap((g) => upTo(6).flatMap((a) => upTo(6).filter((b) => b !== a).map((b) => [g * 6 + a, g * 6 + b]))), nights: 7 }), want: () => [], breaks: 'Promising a tour that is none. In groups of six huts there is always a next trail, but never a seventh hut.', catches: ['Forgets which huts it has seen'] },
     {
       name: 'Six levels, 5,000 trails',
