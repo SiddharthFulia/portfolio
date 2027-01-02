@@ -76,16 +76,18 @@ export default {
   hidden: [
     { name: 'Nobody swam', in: { north: [], south: [], k: 3 }, breaks: 'Reading the first time of an empty list, or filling the board with zeros.', catches: ['Fills empty places with 0'] },
     { name: 'One place', in: { north: [2, 3], south: [1], k: 1 }, breaks: 'Beginning with the north pool, because it was named first.', catches: ['Writes one pool behind the other'] },
+    { name: 'Two best ones and one place', in: { north: [33, 40], south: [33, 35], k: 1 }, breaks: 'Giving both of them a place. Two people swam 33 seconds, but the board has room for one time only.', catches: ['Puts two equal times on the board at once'] },
     { name: 'One pool is through', in: { north: [25, 26], south: [30, 41, 42], k: 4 }, breaks: 'Stopping as soon as one list is used up. Two places are still free, and the south pool has times for them.', catches: ['Stops when one pool is through'] },
     { name: 'The same with the pools changed', in: { north: [1, 71, 72], south: [50], k: 3 }, breaks: 'Taking care of an empty south pool only. Here it is the south pool that ends first.', catches: ['Stops when one pool is through'] },
     { name: 'More places than swimmers', in: { north: [22, 39], south: [28], k: 7 }, breaks: 'Filling up the board with zeros, or reading behind the end of both lists.', catches: ['Fills empty places with 0'] },
     { name: 'The same time in both pools', in: { north: [45, 50], south: [45, 47], k: 3 }, breaks: 'Moving both fingers when the times are equal. Then only one of the two 45s gets a place.', catches: ['Moves on in both pools when the times are equal', 'Shows each time only once'] },
+    { name: 'Equal times for the last place', in: { north: [20, 45], south: [45, 47], k: 2 }, breaks: 'Writing both 45s on the board in one step. Only one place is left, so the answer gets one time too many.', catches: ['Puts two equal times on the board at once'] },
     { name: 'Two equal times in one pool', in: { north: [34, 34, 60], south: [38], k: 3 }, breaks: 'Keeping each time once. Both 34s belong on the board.', catches: ['Shows each time only once'] },
     { name: 'All good times in one pool', in: { north: [90, 91, 92], south: [30, 31, 32, 33], k: 4 }, breaks: 'Giving half of the places to each pool. All four go to the south pool here.', catches: ['Gives half of the places to each pool', 'Writes one pool behind the other'] },
     { name: 'From two digits to three', in: { north: [98, 105], south: [99, 110], k: 3 }, breaks: 'Sorting numbers as text. Then 105 comes before 98.', catches: ['Sorts the numbers as text'] },
     { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Small mistakes at equal times. In 100,000 places there are thousands of them.', catches: ['Moves on in both pools when the times are equal', 'Shows each time only once', 'Gives half of the places to each pool'] },
     { name: 'Largest size, every time there is', size: 100000, make: (r, n) => ({ north: rising(r.ints(n, 1, 1000000)), south: rising(r.ints(n, 1, 1000000)), k: 2 * n }), breaks: 'Stopping too early. The board has exactly as many places as there are swimmers.', catches: ['Stops when one pool is through', 'Shows each time only once'] },
-    { name: 'Largest size, all equal', size: 100000, make: (r, n) => ({ north: Array(n).fill(1000000), south: Array(n).fill(1000000), k: n + (n >> 1) }), want: ({ k }) => Array(k).fill(1000000), breaks: 'Losing equal times. All 200,000 people were equally fast.', catches: ['Moves on in both pools when the times are equal', 'Shows each time only once'] },
+    { name: 'Largest size, all equal', size: 100000, make: (r, n) => ({ north: Array(n).fill(1000000), south: Array(n).fill(1000000), k: n + 2 * (n >> 2) + 1 - (n % 2) }), want: ({ k }) => Array(k).fill(1000000), breaks: 'Losing equal times, or writing them in pairs. All 200,000 people were equally fast, and the number of places is odd.', catches: ['Moves on in both pools when the times are equal', 'Puts two equal times on the board at once', 'Shows each time only once'] },
     { name: 'Largest size, one pool far ahead', size: 100000, make: (r, n) => ({ north: rising(r.ints(n, 500001, 1000000)), south: rising(r.ints(n, 1, 500000)), k: n + 1 }), breaks: 'Forgetting the other pool after one of them is through. The last place goes to the north pool.', catches: ['Stops when one pool is through', 'Writes one pool behind the other'] },
   ],
   random(r, n) {
@@ -349,6 +351,7 @@ vector<int> bestTimes(const vector<int>& north, const vector<int>& south, int k)
 
   wrong: [
     { name: 'Moves on in both pools when the times are equal', js: fingers({ step: 'if (north[i] === south[j]) {\n      best.push(north[i]);\n      i++;\n      j++;\n    } else if (j === south.length || (i < north.length && north[i] < south[j])) best.push(north[i++]);\n    else best.push(south[j++]);' }) },
+    { name: 'Puts two equal times on the board at once', js: fingers({ step: 'if (i < north.length && north[i] === south[j]) {\n      best.push(north[i++]);\n      best.push(south[j++]);\n    } else if (j === south.length || (i < north.length && north[i] < south[j])) best.push(north[i++]);\n    else best.push(south[j++]);' }) },
     { name: 'Stops when one pool is through', js: fingers({ go: 'best.length < k && i < north.length && j < south.length' }) },
     { name: 'Fills empty places with 0', js: fingers({ end: 'Array.from({ length: k }, (_, place) => best[place] ?? 0)' }) },
     {
@@ -386,7 +389,7 @@ function bestTimes(north, south, k) {
     },
   ],
   mistakes: [
-    { title: 'Moving both fingers at once', text: 'Two equal times are two swimmers. Put one on the board and move only its finger, then the other one has its turn in the next step.', wrong: 'Moves on in both pools when the times are equal', shows: { north: [45, 50], south: [45, 47], k: 3 } },
+    { title: 'Moving both fingers at once', text: 'Two equal times are two swimmers. Put one on the board and move only its finger, then the other one has its turn in the next step. Writing both down at once is no way out, because there may be only one place left.', wrong: 'Moves on in both pools when the times are equal', shows: { north: [45, 50], south: [45, 47], k: 3 } },
     { title: 'Stopping with the shorter list', text: 'A loop that runs only while both fingers stand on a time leaves places free. The rest of the longer list still belongs to the race.', wrong: 'Stops when one pool is through', shows: { north: [25, 26], south: [30, 41, 42], k: 4 } },
     { title: 'A board that is always k long', text: 'If you make the answer with room for k times at the start, the places nobody needs keep their zeros. Make it only as long as there are swimmers.', wrong: 'Fills empty places with 0', shows: { north: [22, 39], south: [28], k: 7 } },
     { title: 'Sorting without a comparison', text: 'In JavaScript `sort()` compares numbers as texts, so 105 comes before 98. Give it `(a, b) => a - b`.', wrong: 'Sorts the numbers as text', shows: { north: [98, 105], south: [99, 110], k: 3 } },
