@@ -114,17 +114,18 @@ export default {
       yield { say: 'Build the tree that it describes. The dot after the 7 says: nothing on the left. So 4 hangs on the right.', tree: sketch(t, 3, { good: [0, 1, 2] }), words: { cells: back, tone: { pair: [1], good: [0, 2, 3] } } }
     },
   },
-  cases: [
-    { name: 'One node', in: { root: [6], calls: [['write'], ['read', '3/./.']] } },
-    { name: 'Three full levels', in: { root: [1, 2, 3, 4, 5, 6, 7], calls: [['write'], ['read', '7/6/5/././4/././3/2/././1/./.']] } },
-    { name: 'Lines to the left and to the right', in: { root: [1, 2, null, 3], calls: [['write'], ['read', '1/./2/./3/./.'], ['read', '1/2/3/./././.']] } },
-    { name: 'Zeros', in: { root: [0, 0, null, null, 0], calls: [['write'], ['read', '0/./0/0/././.'], ['read', '5/0/././0/./.']] } },
-    { name: 'Smallest and largest value', in: { root: [1000, -1000], calls: [['write'], ['read', '-1000/./1000/./.']] } },
-    { name: 'Equal values', in: { root: [3, 3, 3, null, 3], calls: [['write'], ['read', '3/3/./3/././3/./.']] } },
-    { name: 'Ten calls', in: { root: [2, 4], calls: [['read', '1/./.'], ['write'], ['read', '2/1/././.'], ['read', '3/./1/./.'], ['write'], ['read', '4/./.'], ['read', '11/12/././13/./.'], ['write'], ['read', '8/./8/./8/./.'], ['write']] } },
-    { name: 'A line with 500 levels', in: { root: line(12), calls: [['read', textOf(line(500))], ['write']] } },
+  hidden: [
+    { name: 'One node', in: { root: [6], calls: [['write'], ['read', '3/./.']] }, breaks: 'Code that leaves out the gaps when writing.', catches: ['Leaves out the gaps when writing'] },
+    { name: 'Three full levels', in: { root: [1, 2, 3, 4, 5, 6, 7], calls: [['write'], ['read', '7/6/5/././4/././3/2/././1/./.']] }, breaks: 'Code that leaves out the gaps when writing.', catches: ['Leaves out the gaps when writing'] },
+    { name: 'Lines to the left and to the right', in: { root: [1, 2, null, 3], calls: [['write'], ['read', '1/./2/./3/./.'], ['read', '1/2/3/./././.']] }, breaks: 'Code that goes on in the next text where the last one ended.', catches: ['Leaves out the gaps when writing', 'Goes on in the next text where the last one ended'] },
+    { name: 'Zeros', in: { root: [0, 0, null, null, 0], calls: [['write'], ['read', '0/./0/0/././.'], ['read', '5/0/././0/./.']] }, breaks: 'Code that takes the value 0 for a gap.', catches: ['Leaves out the gaps when writing', 'Goes on in the next text where the last one ended', 'Takes the value 0 for a gap'] },
+    { name: 'Smallest and largest value', in: { root: [1000, -1000], calls: [['write'], ['read', '-1000/./1000/./.']] }, breaks: 'Code that reads letter by letter instead of word by word.', catches: ['Leaves out the gaps when writing', 'Reads letter by letter instead of word by word'] },
+    { name: 'Equal values', in: { root: [3, 3, 3, null, 3], calls: [['write'], ['read', '3/3/./3/././3/./.']] }, breaks: 'Code that leaves out the gaps when writing.', catches: ['Leaves out the gaps when writing'] },
+    { name: 'Ten calls', in: { root: [2, 4], calls: [['read', '1/./.'], ['write'], ['read', '2/1/././.'], ['read', '3/./1/./.'], ['write'], ['read', '4/./.'], ['read', '11/12/././13/./.'], ['write'], ['read', '8/./8/./8/./.'], ['write']] }, breaks: 'Code that goes on in the next text where the last one ended, or that reads letter by letter instead of word by word.', catches: ['Leaves out the gaps when writing', 'Goes on in the next text where the last one ended', 'Reads letter by letter instead of word by word'] },
+    { name: 'A line with 500 levels', in: { root: line(12), calls: [['read', textOf(line(500))], ['write']] }, breaks: 'Code that takes the value 0 for a gap, or that leaves out the gaps when writing.', catches: ['Leaves out the gaps when writing', 'Takes the value 0 for a gap'] },
+    { name: 'Random, size 3,000', size: 3000, make: 'random', breaks: 'Code that reads letter by letter instead of word by word, or that takes the value 0 for a gap.', catches: ['Leaves out the gaps when writing', 'Reads letter by letter instead of word by word', 'Takes the value 0 for a gap'] },
+    { name: 'Hardest, size 3,000', size: 3000, make: 'worst', breaks: 'Code that takes the value 0 for a gap, or that leaves out the gaps when writing.', catches: ['Leaves out the gaps when writing', 'Takes the value 0 for a gap'] },
   ],
-  large: [500, 3000],
   random(r, n) {
     if (n !== undefined) return { root: r.tree(n, -9, 99), calls: [['write'], ['read', textOf(r.tree(n, -9, 99))]] }
     return { root: r.tree(r.int(0, 7), -4, 20), calls: r.list(r.int(1, 3), () => (r.chance(0.4) ? ['write'] : ['read', textOf(r.tree(r.int(1, 5), -4, 20))])) }

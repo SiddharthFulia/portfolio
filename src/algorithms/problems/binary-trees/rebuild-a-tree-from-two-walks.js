@@ -102,18 +102,19 @@ export default {
       yield draw('Only one tree fits both notes. Return its root, written level by level as 6, 9, 2, gap, 4, 8, 5.', { good: [0, 1, 2, 4, 5, 6] })
     },
   },
-  cases: [
-    { name: 'Nothing on the board', in: { preorder: [], inorder: [] } },
-    { name: 'One node', in: { preorder: [7], inorder: [7] } },
-    { name: 'A line to the left', in: { preorder: [4, 3, 2, 1], inorder: [1, 2, 3, 4] } },
-    { name: 'A line to the right', in: { preorder: [1, 2, 3, 4], inorder: [1, 2, 3, 4] } },
-    { name: 'Zigzag', in: { preorder: [5, 1, 4, 2, 3], inorder: [1, 2, 3, 4, 5] } },
-    { name: 'Full, three levels', in: { preorder: [1, 2, 3, 4, 5, 6, 7], inorder: [3, 2, 4, 1, 6, 5, 7] } },
-    { name: 'Far down on the left, then right', in: { preorder: [9, 8, 7, 6, 20], inorder: [6, 7, 8, 9, 20] } },
-    { name: 'Smallest and largest value', in: { preorder: [0, 20000, -20000], inorder: [20000, 0, -20000] } },
-    { name: 'A line with 500 levels', in: notes(leftLine(500), from(0, 500).map((i) => (i * 7) % 500)) },
+  hidden: [
+    { name: 'Nothing on the board', in: { preorder: [], inorder: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One node', in: { preorder: [7], inorder: [7] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A line to the left', in: { preorder: [4, 3, 2, 1], inorder: [1, 2, 3, 4] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A line to the right', in: { preorder: [1, 2, 3, 4], inorder: [1, 2, 3, 4] }, breaks: 'Code that takes the place in the whole note for the size of the left part.', catches: ['Takes the place in the whole note for the size of the left part'] },
+    { name: 'Zigzag', in: { preorder: [5, 1, 4, 2, 3], inorder: [1, 2, 3, 4, 5] }, breaks: 'Code that takes the place in the whole note for the size of the left part.', catches: ['Takes the place in the whole note for the size of the left part'] },
+    { name: 'Full, three levels', in: { preorder: [1, 2, 3, 4, 5, 6, 7], inorder: [3, 2, 4, 1, 6, 5, 7] }, breaks: 'Code that hangs smaller values on the left and larger ones on the right.', catches: ['Takes the place in the whole note for the size of the left part', 'Hangs smaller values on the left and larger ones on the right', 'Uses up the first note, but builds the right part first', 'Goes back up by one node only'] },
+    { name: 'Far down on the left, then right', in: { preorder: [9, 8, 7, 6, 20], inorder: [6, 7, 8, 9, 20] }, breaks: 'Code that uses up the first note, but builds the right part first.', catches: ['Uses up the first note, but builds the right part first', 'Goes back up by one node only'] },
+    { name: 'Smallest and largest value', in: { preorder: [0, 20000, -20000], inorder: [20000, 0, -20000] }, breaks: 'Code that goes back up by one node only.', catches: ['Hangs smaller values on the left and larger ones on the right', 'Uses up the first note, but builds the right part first', 'Goes back up by one node only'] },
+    { name: 'A line with 500 levels', in: notes(leftLine(500), from(0, 500).map((i) => (i * 7) % 500)), breaks: 'Code that hangs smaller values on the left and larger ones on the right.', catches: ['Hangs smaller values on the left and larger ones on the right'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that uses up the first note, but builds the right part first.', catches: ['Hangs smaller values on the left and larger ones on the right', 'Uses up the first note, but builds the right part first', 'Goes back up by one node only'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Code that goes back up by one node only, or that hangs smaller values on the left and larger ones on the right.', catches: ['Hangs smaller values on the left and larger ones on the right', 'Uses up the first note, but builds the right part first', 'Goes back up by one node only'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(0, 8)) {
     return notes(r.tree(n, 1, 1), n > 8 ? r.shuffle(from(0, n)) : r.shuffle(from(1, 30)).slice(0, n))
   },
