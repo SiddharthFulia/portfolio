@@ -77,7 +77,7 @@ export default {
   },
   examples: [
     { in: { n: 6, roads: FIRST }, out: ['never', 'must', 'may', 'may', 'must', 'must', 'may', 'may'], why: 'The cheapest choice costs 1 + 2 + 3 + 5 + 5 = 16. To get to village 2 either 1-2 or 2-0 will do, both for 3. In the same way 2-4 and 3-4 can replace each other. 4-5 also costs 5, but nothing as cheap leads to village 5.' },
-    { in: { n: 3, roads: [[1, 2, 4], [0, 1, 4], [0, 2, 4]] }, out: ['may', 'may', 'may'], why: 'Any two of the three roads will do. Each is left out in one of the choices.' },
+    { in: { n: 4, roads: [[1, 2, 4], [0, 1, 4], [0, 2, 4], [3, 1, 4]] }, out: ['may', 'may', 'may', 'must'], why: 'Any two of the first three roads connect 0, 1 and 2, so each of them is left out in one choice. Village 3 has a single road, and all choices need it. The same cost alone decides nothing.' },
     { in: { n: 4, roads: [[0, 1, 9], [1, 2, 9], [1, 3, 9]] }, out: ['must', 'must', 'must'], why: 'There is only one choice, all three. That they cost the same does not matter.' },
   ],
   limits: [
