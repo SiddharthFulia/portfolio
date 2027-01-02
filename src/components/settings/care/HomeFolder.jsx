@@ -6,7 +6,7 @@ import { Input } from 'antd'
 import { ChevronDown, File, Folder, Trash2 } from 'lucide-react'
 import { getHome, openCare } from '../../../api/care'
 import { Bone, Button } from '../../ui'
-import { plain } from './keyboard'
+import { plain, withCaret } from './keyboard'
 import Mark from './Mark'
 import { day, emptyOrder, goesOf, moment, size, trashOrder, trouble, untrashOrder } from './rules'
 import { begin, hasKey } from './store'
@@ -23,7 +23,7 @@ function Key({ why, onOpen }) {
   }
   useEffect(() => { field.current?.focus() }, [])
   return (
-    <form onSubmit={go} className="cr-key">
+    <form onSubmit={go} onFocus={withCaret} className="cr-key">
       <div className="cr-field">
         <label htmlFor={id}>Vault password</label>
         <div className="cr-key-row"><Input.Password ref={field} id={id} size="large" {...plain} enterKeyHint="go" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} aria-describedby={`${id}h`} /><Button size="large" htmlType="submit" variant="primary" loading={busy} disabled={!password}>Show</Button></div>

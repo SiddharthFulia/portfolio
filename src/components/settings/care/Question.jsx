@@ -4,7 +4,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Input, Modal } from 'antd'
 import { Button } from '../../ui'
-import useAboveKeyboard, { byTouch, onward, plain } from './keyboard'
+import useAboveKeyboard, { byTouch, onward, plain, withCaret } from './keyboard'
 import { trouble } from './rules'
 import { begin as beginJob, hasKey } from './store'
 import './care.css'
@@ -36,7 +36,7 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
     }
   }
   return (
-    <form onSubmit={go} onKeyDown={onward(ready)} className="cr-ask">
+    <form onSubmit={go} onKeyDown={onward(ready)} onFocus={withCaret} className="cr-ask">
       {modes && (
         <fieldset className="cr-modes">
           <legend className="sr-only">How</legend>

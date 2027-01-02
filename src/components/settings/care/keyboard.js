@@ -7,6 +7,12 @@ import './keyboard.css'
 export const plain = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }
 /** With a finger the keyboard only comes when a field is touched. Until then the whole question can be read. */
 export const byTouch = () => matchMedia('(hover: none) and (pointer: coarse)').matches
+/** onFocus of a form. A tap less than half a second after scrolling gives a field the focus in Chrome, but leaves the
+    caret in the field before, and then no letter arrives anywhere. So the caret is put where the focus is. */
+export const withCaret = ({ target: field }) => {
+  if (typeof field.selectionStart !== 'number') return // a button, a choice
+  requestAnimationFrame(() => { if (document.activeElement === field && !getSelection()?.anchorNode?.contains(field)) field.setSelectionRange(field.value.length, field.value.length) })
+}
 /** Enter goes on to the field that is still empty. A form whose button is asleep doesn't react to it by itself. */
 export const onward = (ready) => (e) => {
   if (e.key !== 'Enter' || ready || e.target.tagName !== 'INPUT') return
