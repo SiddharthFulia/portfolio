@@ -25,9 +25,16 @@ const seedOf = (name) => { let h = 7; for (const c of name) h = (Math.imul(h, 31
 const sizes = (name, n, make) => ({ name: `${name}, size ${n.toLocaleString('en-US')}`, size: n, make })
 export const hiddenOf = ({ hidden, cases = [], large = [], worst }) => hidden ?? [...cases, ...large.flatMap((n) => [sizes('Random', n, 'random'), ...(worst ? [sizes('Hardest', n, 'worst')] : [])])]
 
+// A program gets its input as text, where -0 is written as 0. Our own solution works on the object and has to see the same number:
+// for an angle, -0 and 0 are two different directions.
+function noMinusZero(v) {
+  if (v && typeof v === 'object') for (const k of Array.isArray(v) ? v.keys() : Object.keys(v)) { const x = v[k]; if (Object.is(x, -0)) v[k] = 0; else if (typeof x === 'object') noMinusZero(x) }
+  return v
+}
+
 function made(problem, { name, size, make }) {
   const by = make === 'worst' ? (_, n) => problem.worst(n) : make === 'random' ? problem.random : make
-  return (n = size) => by(dice(seedOf(name)), n)
+  return (n = size) => noMinusZero(by(dice(seedOf(name)), n))
 }
 
 /**
@@ -53,7 +60,7 @@ export function testsOf(problem, kind = 'submit') {
     ...hidden.filter((h) => h.make).map((h) => ({ ...said(h), make: made(problem, h) })),
   ]
 }
-export const inputOf = (test) => test.input ?? test.make()
+export const inputOf = (test) => (test.input ? noMinusZero(test.input) : test.make())
 /** What its right answer is kept under. Two tests that were made smaller (code/fit.js) can have the same new name, so it is the old name and the size. */
 export const keyOf = (t) => `${t.group} ${t.from ?? t.name} ${t.group === 'own' ? JSON.stringify(t.input) : t.size ?? ''}`
 

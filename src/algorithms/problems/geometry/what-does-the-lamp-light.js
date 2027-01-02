@@ -51,7 +51,7 @@ function stack(n, vary) {
 function rings(r, n) {
   const each = Math.min(200, n), many = Math.ceil(n / each), centre = (r.int(0, 628) / 100), out = []
   for (let j = 0; j < many; j++) {
-    const far = 99000 * 0.97 ** (many - 1 - j), gap = Math.PI * (0.95 - (0.9 * j) / many), at = (k) => { const a = centre + gap + (k * 2 * (Math.PI - gap)) / each; return [Math.round(far * Math.cos(a)), Math.round(far * Math.sin(a))] }
+    const far = 99000 * 0.97 ** (many - 1 - j), gap = Math.PI * (0.95 - (0.9 * j) / many), at = (k) => { const a = centre + gap + (k * 2 * (Math.PI - gap)) / each; return [Math.round(far * Math.cos(a)) + 0, Math.round(far * Math.sin(a)) + 0] } // + 0 makes 0 of -0
     for (let k = 0; k < each; k++) out.push([...at(k), ...at(k + 1)])
   }
   return { lamp: [0, 0], walls: r.shuffle(out.filter((w) => !through([0, 0], w))).slice(0, n) }

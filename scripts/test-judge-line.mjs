@@ -17,7 +17,7 @@ const raw = { name: 'raw', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'raw' }, (a) => ({ contents: readFileSync(decodeURIComponent(a.path), 'utf8'), loader: 'text' }))
 } }
 const { outputFiles } = await build({
-  stdin: { contents: `import { judge, answerOf } from './src/algorithms/run/judge.js'; import { faultSaid, verdictSaid } from './src/algorithms/run/words.js'; import { languagesNow, loadLanguages, queueNow } from './src/algorithms/run/languages.js'; import { eventsIn } from './src/algorithms/run/line.js'; import { sameAnswer } from './src/algorithms/code/values.js'; import { testsOf } from './src/algorithms/code/tests.js'; import it from './src/algorithms/problems/hashing/pair-with-given-sum.js'; import files from './src/algorithms/problems/design/folders-and-files.js'; Object.assign(window, { files: { slug: 'folders-and-files', ...files }, judge, answerOf, faultSaid, verdictSaid, languagesNow, loadLanguages, queueNow, eventsIn, sameAnswer, testsOf, problem: { slug: 'pair-with-given-sum', ...it } })`, resolveDir: process.cwd() },
+  stdin: { contents: `import { judge, answerOf } from './src/algorithms/run/judge.js'; import { faultSaid, verdictSaid } from './src/algorithms/run/words.js'; import { languagesNow, loadLanguages, queueNow } from './src/algorithms/run/languages.js'; import { eventsIn } from './src/algorithms/run/line.js'; import { sameAnswer } from './src/algorithms/code/values.js'; import { testsOf } from './src/algorithms/code/tests.js'; import it from './src/algorithms/problems/hashing/pair-with-given-sum.js'; import signs from './src/algorithms/problems/range-queries/is-the-product-of-a-range-negative.js'; Object.assign(window, { signs: { slug: 'is-the-product-of-a-range-negative', ...signs }, judge, answerOf, faultSaid, verdictSaid, languagesNow, loadLanguages, queueNow, eventsIn, sameAnswer, testsOf, problem: { slug: 'pair-with-given-sum', ...it } })`, resolveDir: process.cwd() },
   bundle: true, write: false, format: 'iife', plugins: [raw], define: { 'import.meta.env': JSON.stringify({ VITE_BE_URL: BE }) },
 })
 const home = createServer((q, r) => { r.setHeader('Content-Type', q.url === '/bundle.js' ? 'text/javascript' : 'text/html'); r.end(q.url === '/bundle.js' ? outputFiles[0].text : '<!doctype html><title>line</title><script src="/bundle.js"></script>') }).listen(PORT)
@@ -191,8 +191,8 @@ if (!THERE) {
   play = { old: true, service: (code) => ({ stdout: `@${code.match(/line\("@(\w+)"\)/)?.[1]}\n`, stderr: '', exit_code: 1, runtime_ms: 5, language: 'java' }) }
   await page.goto(`http://localhost:${PORT}/`)
   const apart = await page.evaluate(async () => {
-    const ask = { problem: files, lang: 'java', code: files.approaches.at(-1).code.java, open: true }, { tests } = await judge({ ...ask, kind: 'submit' }), wrong = []
-    for (const t of tests) if (JSON.stringify(await answerOf(files, { name: 'x', group: 'own', input: t.input })) !== JSON.stringify(t.want)) wrong.push(t.name)
+    const ask = { problem: signs, lang: 'java', code: signs.approaches.at(-1).code.java, open: true }, { tests } = await judge({ ...ask, kind: 'submit' }), wrong = []
+    for (const t of tests) if (JSON.stringify(await answerOf(signs, { name: 'x', group: 'own', input: t.input })) !== JSON.stringify(t.want)) wrong.push(t.name)
     const twin = tests.find((t) => / \(2\)$/.test(t.name)), one = twin && await judge({ ...ask, only: [twin.name] })
     return { names: tests.map((t) => t.name), wrong, twin: twin?.name, same: one?.tests.length === 1 && JSON.stringify(one.tests[0].input) === JSON.stringify(twin.input) && JSON.stringify(one.tests[0].want) === JSON.stringify(twin.want) }
   })

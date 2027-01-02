@@ -21,6 +21,7 @@ const withoutChance = (f) => {
   Math.random = () => { throw new Error('takes Math.random. Take r, or a test is another one each time') }
   try { return f() } finally { Math.random = own }
 }
+const minusZero = (v) => Object.is(v, -0) || (!!v && typeof v === 'object' && Object.values(v).some(minusZero))
 export function makeTests(p, bad) {
   const out = []
   let tests = []
@@ -29,6 +30,7 @@ export function makeTests(p, bad) {
     try {
       const input = withoutChance(() => inputOf(t))
       if (t.make && JSON.stringify(withoutChance(() => t.make())) !== JSON.stringify(input)) bad(`the test “${t.name}” is another one each time it is made`)
+      if (minusZero(input)) bad(`the test “${t.name}” holds a -0. A program gets its input as text, where that is a 0, so our own solution could see another number than everybody else`)
       const no = problemWith(p.call, input, false)
       if (no) bad(`the test “${t.name}” is not allowed by call: ${no}`)
       out.push({ ...t, input })
