@@ -14,6 +14,11 @@ const long = (size, number, sign) => {
   for (let left = size - out[0].length, i = 1; left >= 2; i++) { const next = sign(i) + number(room(left - 1)); out.push(next); left -= next.length }
   return out.join('')
 }
+// The true result, for tests that need one of the two answers
+const isOdd = (formula) => { const cells = words(formula); return partsOf(formula).filter((part) => part.every((i) => cells[i] === '*' || odd(cells[i]))).length % 2 === 1 }
+const sign = (r) => () => r.pick(['+', '-', '*'])
+// By chance, and a last 0 or 1 makes the result odd or even as wanted
+const madeTo = (want, formula) => `${formula}+${isOdd(formula) === want ? 0 : 1}`
 const digits = (r, n, last = '0123456789') => (n > 1 ? String(r.int(1, 9)) + range(2, n).map(() => r.int(0, 9)).join('') : '') + r.pick([...last])
 
 export default {
@@ -72,12 +77,15 @@ export default {
     { name: 'Large odd numbers only', size: 200000, make: (r, n) => ({ formula: long(n, (d) => digits(r, d, '13579'), () => '*') }), want: () => true, breaks: 'Working it out in plain numbers. The product has more than 180,000 digits.', catches: ['Works in plain numbers'] },
     { name: 'One 0 at the end', size: 200000, make: (r, n) => ({ formula: `${long(n - 2, (d) => digits(r, d, '13579'), () => '*')}*0` }), want: () => false, breaks: 'Stopping before the last number. It makes everything even.', catches: ['One odd factor is enough'] },
     { name: 'A hundred thousand ones', size: 200000, make: (r, n) => ({ formula: long(n, () => '1', (i) => (i % 2 ? '-' : '+')) }), want: ({ formula }) => Math.ceil(formula.length / 2) % 2 === 1, breaks: 'A new text or list for each sign, copied again and again.' },
-    { name: 'Long numbers, few products', size: 200000, make: (r, n) => ({ formula: `1+${long(n - 2, (d) => digits(r, d, '2468'), () => r.pick('+', '-'))}` }), want: () => true, breaks: 'Adding in plain numbers. The sum has more than 16 digits, and the small 1 is lost.', catches: ['Works in plain numbers'] },
-    { name: 'Everything by chance', size: 200000, make: 'random', breaks: 'Any mistake with the order of the signs, and results that are too large.', catches: ['Works in plain numbers'] },
+    { name: 'Long even numbers and a 1', size: 200000, make: (r, n) => ({ formula: `1+${long(n - 2, (d) => digits(r, d, '2468'), () => r.pick(['+', '-']))}` }), want: () => true, breaks: 'Adding in plain numbers. The sum has more than 16 digits, and the small 1 is lost.', catches: ['Works in plain numbers'] },
+    { name: 'All signs, and the result is odd', size: 200000, make: (r, n) => ({ formula: madeTo(true, long(n - 2, (d) => digits(r, d, '1357902'), sign(r))) }), want: () => true, breaks: 'Results that are too large. After rounding nearly everything looks even.', catches: ['Works in plain numbers'] },
+    { name: 'All signs, and the result is even', size: 200000, make: (r, n) => ({ formula: madeTo(false, long(n - 2, (d) => digits(r, d, '1357902'), sign(r))) }), want: () => false, breaks: 'Any mistake with the order of the signs, in thousands of products of different length.' },
+    { name: 'Single digits by chance', size: 200000, make: (r, n) => ({ formula: long(n, () => `${r.int(0, 9)}`, sign(r)) }), breaks: 'The same with a hundred thousand numbers, many of them 0.' },
+    { name: 'Everything by chance', size: 200000, make: 'random', breaks: 'Any mistake with the order of the signs, once more with other numbers.' },
   ],
   random: (r, size) => {
-    if (size) return { formula: long(size, (d) => digits(r, d, '1357902'), () => r.pick('+', '-', '*')) }
-    return { formula: range(0, r.int(1, 5)).map((i) => (i ? r.pick('+', '-', '*') : '') + r.int(0, 12)).join('') }
+    if (size) return { formula: long(size, (d) => digits(r, d, '1357902'), sign(r)) }
+    return { formula: range(0, r.int(1, 5)).map((i) => (i ? sign(r)() : '') + r.int(0, 12)).join('') }
   },
   worst: (n) => ({ formula: '1+'.repeat(Math.ceil(n / 2)).slice(0, -1) }),
 
