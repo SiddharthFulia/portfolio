@@ -1,9 +1,11 @@
 // What a visitor reads when a program of theirs fails: the words of the compiler or of
 // the running program, without the names and folders of the place where it ran.
 //
-//   readRun({ language, ran, stdout, stderr, ms, code, own, limits })
+//   readRun({ language, ran, stdout, stderr, ms, code, own, limits, compiled, signal })
 //     → { stdout, text, note, ended, problems }
 //
+//   compiled, signal   what our own judge knows and the sandbox doesn't say: whether the program
+//             ever started, and what ended it ("Segmentation fault")
 //   ended     ok · compile (it never started) · error · slow · loud (printed too much) ·
 //             broken (the sandbox itself failed)
 //   text      what is left of stderr
@@ -28,8 +30,8 @@
 const MOST_PROBLEMS = 20;
 const MOST_MESSAGE = 400;
 
-const OURS = /^file0\.code(?:\.\w+)?$/;                       // what the sandbox calls every program
-const PLACES = /^(?:\/(?:piston|box\/submission|usr|tmp|rustc)\/|node:|<frozen |<anonymous)/;   // where nothing of the visitor is
+const OURS = /^(?:file0\.code(?:\.\w+)?|main\.(?:c|cpp|py|rs|go)|Main\.java)$/;   // what the sandbox and our judge call every program
+const PLACES = /^(?:\/(?:piston|box\/submission|lang|usr|tmp|rustc)\/|node:|<frozen |<anonymous)/;   // where nothing of the visitor is
 const KEEPER = /Sandbox keeper received fatal signal \d+[ \t]*(?:\n|$)/;
 // The shell of the sandbox about a program that a signal ended
 const SHELL = /^\/piston\/packages\/\S+\/run: line \d+: +\d+ ([A-Z][\w/]*(?: [a-z]+)*) *(\(core dumped\) )?\S.*$/;
@@ -102,7 +104,7 @@ function excerpts({ offset = 0, lines = Infinity } = {}) {
 const scrub = (l) => l
   .replace(/(?:\/box\/submission\/|\.\/)?\bfile0\.code(?:\.\w+)?\b/g, 'your code')
   .replace(/\/tmp\/cc\w+\.\w+: ?/g, '')
-  .replace(/\/(?:piston|usr|box|rustc)\/[^\s:'"]*\/([^\s/:'"]+)/g, '$1');
+  .replace(/\/(?:piston|lang|usr|box|rustc)\/[^\s:'"]*\/([^\s/:'"]+)/g, '$1');
 
 function gcc(lines, { place, own, out, problem }, failed) {
   const excerpt = excerpts(own?.file ? undefined : own);
@@ -126,8 +128,8 @@ function gcc(lines, { place, own, out, problem }, failed) {
       continue;
     }
     if (/^collect2: |^compilation terminated\.$/.test(l) || (failed && NO_BINARY.test(l))) { if (!failed) break; continue; }
-    const linker = /^(?:(?:\/\S*\/)?ld(?:\.\w+)?: (?:\/\S+?\.o(?::|: ))?)?(?:([^\s:()]*):)?(?:\(\.[^)]*\): )?(.*)$/.exec(l);
-    if (linker && /^(?:\/\S*\/)?ld(?:\.\w+)?: |^[^\s:()]*:?\(\.[a-z][^)]*\): /.test(l)) {
+    const linker = /^(?:(?:\/\S*\/)?(?:[\w-]+-)?ld(?:\.\w+)?: (?:\/\S+?\.o(?::|: ))?)?(?:([^\s:()]*):)?(?:\(\.[^)]*\): )?(.*)$/.exec(l);
+    if (linker && /^(?:\/\S*\/)?(?:[\w-]+-)?ld(?:\.\w+)?: |^[^\s:()]*:?\(\.[a-z][^)]*\): /.test(l)) {
       const words = (linker[2].endsWith('first defined here') ? linker[2].split(';', 1)[0] : linker[2]).replace(/ in \/tmp\/cc\w+\.o$/, '').trim();
       const warning = /^warning: /.test(words);
       if (/^in function `/i.test(words)) before = /`_start'/.test(words) ? [] : [first(words)];
@@ -166,7 +168,7 @@ function rustc(lines, { place, own, out, problem }, failed) {
   const excerpt = excerpts(own);
   let shown = null, wanting = null, mute = false, i = 0;      // mute: about code of ours
   for (; i < lines.length; i++) {
-    const l = /^ *\d+ +[|~+-]/.test(lines[i]) ? lines[i] : lines[i].replace(/ (?:in crate|to) `file0(?:\.code)?`/, '');
+    const l = /^ *\d+ +[|~+-]/.test(lines[i]) ? lines[i] : lines[i].replace(/ (?:in crate|to) `(?:file0(?:\.code)?|main(?:\.rs)?)`/, '');
     const told = /^(error|warning)(?:\[\w+\])?: (.*)$/.exec(l);
     const arrow = /^( *)(-->|:::) (\S.*):(\d+):(\d+)$/.exec(told ? lines[i + 1] ?? '' : l);
     if (told && /^(?:aborting due to |could not compile|\d+ warnings? emitted)/.test(told[2])) {
@@ -223,7 +225,7 @@ function javac(lines, { place, out, problem }, failed) {
       else if (m[3] === 'error') out.push(`error: ${m[4]}`);
       if (spot.line || m[3] === 'error') problem(spot.line ? { line: spot.line, column } : {}, m[3], symbol ? `${m[4]}: ${symbol[1]}` : m[4]);
       i = end;
-    } else if (/^Note: \S*file0\.code\.java (?:uses|has) /.test(l)) {
+    } else if (/^Note: \S*(?:file0\.code|Main)\.java (?:uses|has) /.test(l)) {
       const words = l.replace(/^Note: \S+ /, 'This program ');
       out.push(words);
       problem({}, 'warning', words);
@@ -234,7 +236,7 @@ function javac(lines, { place, out, problem }, failed) {
   return i;
 }
 
-const NOT_OURS_TO_SHOW = / \(\/(?:piston|usr)\/[^()]*\)$/;    // "(/piston/packages/…)" at the end of a message
+const NOT_OURS_TO_SHOW = / \(\/(?:piston|lang|usr)\/[^()]*\)$/;    // "(/piston/packages/…)" at the end of a message
 
 function goc(lines, { place, out, problem }, failed) {
   if (!failed) return 0;
@@ -441,7 +443,7 @@ function java(lines, { place, out, problem }) {
     const frame = /^(\s+)at ([^()]+)\((?:([\w$.-]+\.(?:java|kt|scala)|your-code)(?::(\d+))?|Native Method|Unknown Source|<generated>)\)$/.exec(l);
     if (frame) {
       inside = true;
-      const spot = frame[3] && place(frame[3], frame[4]);
+      const spot = frame[3] && !frame[2].includes('/') && place(frame[3], frame[4]);   // java.base/…: a module of Java itself
       if (spot?.line) { out.push(`${frame[1]}at ${frame[2]} (${spot.said})`); if (head) head.spot ??= spot; }
       continue;
     }
@@ -491,7 +493,9 @@ function go(lines, sheet, ran) {
 
 function rust(lines, { place, out, problem }) {
   let open = null, found = false;
-  for (const line of lines) {
+  for (const given of lines) {
+    // A newer Rust puts the number of the thread behind its name.
+    const line = given.replace(/^(thread '[^']*') \(\d+\)(?= (?:panicked at |has overflowed ))/, '$1');
     // Words of the program without an end of line may stand before it.
     const says = open ? -1 : line.indexOf("' panicked at '"), at = says < 0 ? 0 : line.lastIndexOf("thread '", says);
     const behind = at > 0 && /^thread '[^']*' panicked at '.*', (\S+):(\d+):(\d+)$/.exec(line.slice(at));
@@ -521,14 +525,14 @@ function rust(lines, { place, out, problem }) {
 function native(lines, { place, out, problem }) {
   let found = false, thrown = null, debug = false;
   for (const [i, l] of lines.entries()) {
-    const own = l.endsWith("' failed.") && l.includes(': Assertion `') ? l.indexOf('a.out: ') : -1;
-    const m = own >= 0 && /^a\.out: ([^\s:]+):(\d+): (.*)$/.exec(l.slice(own)), spot = m && place(m[1], m[2]);
+    const own = l.endsWith("' failed.") && l.includes(': Assertion `') ? l.search(/(?:a\.out|\bmain): [^\s:]+:\d+: /) : -1;
+    const m = own >= 0 && /^(?:a\.out|main): ([^\s:]+):(\d+): (.*)$/.exec(l.slice(own)), spot = m && place(m[1], m[2]);
     const what = thrown && /^ {2}what\(\): {2}(.*)$/.exec(l);
     if (what) { problem({}, 'error', `${thrown[1]}: ${what[1]}`); thrown = null; }
     if (thrown) { problem({}, 'error', thrown[0]); thrown = null; }
     if (m) {
       if (own) out.push(l.slice(0, own));                       // words of the program without an end of line
-      const words = spot ? headed(spot, m[3]) : l.slice(own + 7);
+      const words = spot ? headed(spot, m[3]) : l.slice(l.indexOf(': ', own) + 2);
       out.push(words);
       problem(spot?.line ? spot : {}, 'error', spot ? m[3] : words);
       found = true;
@@ -589,14 +593,14 @@ function namedInside(language, code, said) {
   return m && (said.startsWith(`${m[1]}:`) || said.includes(`\n${m[1]}:`)) ? { file: m[1] } : undefined;
 }
 
-export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code, own = namedInside(language, code, stderr), limits: { seconds = 3, letters = 1000 } = {} }) {
+export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code, own = namedInside(language, code, stderr), limits: { seconds = 3, letters = 1000 } = {}, compiled, signal = null }) {
   const found = [], later = [];
   const problem = ({ line = null, column = null }, kind, message) => found[found.push({ line, column, kind, message: oneLine(message) }) - 1];
   problem.later = (get) => { const at = found.push(null) - 1; later.push(() => { const [spot, kind, message] = get(); found[at] = { line: spot.line ?? null, column: spot.column ?? null, kind, message: oneLine(message) }; }); };
   const out = [], sheet = { place: placesOf(own, columnsOf(language, code, own?.file)), own, code, out, problem };
 
   let { text, keepers } = ran ? { text: stderr, keepers: 0 } : withoutKeeper(stderr);
-  let printed = stdout, failed = false, known = false, signal = null, broken = false;
+  let printed = stdout, failed = compiled === false && language in COMPILERS, known = false, broken = false;
 
   // Two compilers write to stdout, and the one for C# introduces itself first.
   if (language === 'csharp' || language === 'typescript') {
@@ -609,7 +613,7 @@ export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code,
   }
 
   const compiler = COMPILERS[language];
-  if (compiler && !ran && !stdout) {
+  if (compiler && !ran && !stdout && compiled === undefined) {
     const single = once(text);
     failed = neverStarted(language, single, { twice: single !== text, keepers, place: sheet.place });
     if (failed) text = single;
@@ -621,7 +625,7 @@ export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code,
   const used = compiler ? compiler(failed && lines.at(-1) === '' ? lines.slice(0, -1) : lines, sheet, failed) : 0;
   if (!failed) {
     let rest = used ? lines.slice(used) : lines;
-    if (!ran) {
+    if (!ran && compiled === undefined) {
       // The word of the shell comes last, and right behind words that have no end of line.
       const at = rest.findLastIndex((l) => l), split = at < 0 ? null : from(rest[at], '/piston/packages/'), m = split && SHELL.exec(split[1]);
       if (m) { signal = `${m[1]}${m[2] ? ' (core dumped)' : ''}`; rest = [...rest.slice(0, at), ...(split[0] ? [split[0]] : []), '']; }
@@ -640,7 +644,7 @@ export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code,
   }
   later.forEach((settle) => settle());
 
-  const late = !ran && ms >= seconds * 1000 && !sheet.finished;
+  const late = !ran && compiled === undefined && ms >= seconds * 1000 && !sheet.finished;
   let words = out.join('\n');
   if (words !== stderr) {
     let end = words.length;
@@ -650,7 +654,7 @@ export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code,
   if (!words.trim()) words = '';
 
   const unread = typeof problem.unread === 'function' ? problem.unread() : problem.unread;
-  let ended = ran ? 'ok' : failed || (known && unread && !stdout) ? 'compile' : known ? 'error' : keepers ? 'loud' : late && (!signal || /^(?:Killed|Terminated)/.test(signal)) ? 'slow' : 'error';
+  let ended = ran ? 'ok' : failed || compiled === false || (known && unread && !stdout) ? 'compile' : known ? 'error' : keepers ? 'loud' : late && (!signal || /^(?:Killed|Terminated)/.test(signal)) ? 'slow' : 'error';
   if (broken) { ended = 'broken'; words = ''; }
   if (signal && ended === 'error' && !(known && /^Aborted/.test(signal))) {
     words += `${words && !words.endsWith('\n') ? '\n' : ''}${signal}\n`;
