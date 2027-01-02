@@ -97,7 +97,7 @@ function checkWrong(p, tests, bad) {
   if (quick) tests.forEach((t, i) => { // the proof says both as well, but only after minutes
     if (!t.make || wants[i] === undefined) return
     if (tooLong(t, wants[i])) bad(tooLong(t, wants[i]))
-    const known = p.hidden.find((h) => h.name === t.name)?.want?.(t.input)
+    const known = p.hidden?.find((h) => h.name === t.name)?.want?.(t.input)
     if (known !== undefined && !sameAnswer(p, wants[i], known, t.input)) bad(`“${t.name}”: \`want\` says ${spell(known).slice(0, 60)}, the last way gives ${spell(wants[i]).slice(0, 60)}`)
   })
   const named = new Map(tests.map((t) => [t, new Set()]))
