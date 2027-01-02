@@ -27,7 +27,6 @@ import { openFinder } from './finder.js'
 import { makeTracker } from './tracker.js'
 
 export { onto } from './fit.js'
-export { gestureOf } from './reading.js'
 
 const AWAY = 15000      // ms in a hidden tab after which the camera goes off
 

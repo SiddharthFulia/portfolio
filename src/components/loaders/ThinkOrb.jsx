@@ -1,4 +1,4 @@
-// ThinkOrb — thin wrapper around thinking-orbs' <ThinkingOrb />.
+// InlineThinkOrb — thin wrapper around thinking-orbs' <ThinkingOrb />.
 //
 // The nine states each carry semantic meaning about what the agent is doing
 // — searching (retrieval), solving (reasoning), composing (drafting),
@@ -6,8 +6,8 @@
 // (transforming), breathing (idle) and working (generic busy). Pick the
 // one whose verb matches your loading location.
 //
-// Sizes are 64 (chat-avatar scale) and 20 (inline-text scale). Not a scale
-// factor — each is a separately-tuned design.
+// The size is 20 (inline-text scale): a separately-tuned design, not a scale
+// factor.
 //
 // Theme resolves via `auto`: the orbs read the `data-theme` attribute or
 // prefers-color-scheme. The portfolio's dark bg (#0a0a0e) resolves to
@@ -20,29 +20,10 @@
 import { ThinkingOrb } from 'thinking-orbs'
 
 /**
- * Loader with a labeled thinking orb.
+ * For use next to text inside buttons, table rows, status pills etc.
  *
  * @param {object} p
  * @param {'working'|'searching'|'solving'|'listening'|'connecting'|'weaving'|'composing'|'breathing'|'shaping'} p.state
- * @param {64|20} [p.size=64]
- * @param {string} [p.label]           optional text under the orb
- */
-export default function ThinkOrb({ state = 'working', size = 64, label }) {
-  return (
-    <div className='flex flex-col items-center justify-center text-center'>
-      <ThinkingOrb state={state} size={size} theme='auto' />
-      {label && (
-        <div className='font-bold text-ink-2 text-[11px] tracking-wide mt-2 leading-tight max-w-[18rem]'>
-          {label}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/**
- * Inline (size=20) variant — for use next to text inside buttons, table
- * rows, status pills etc.
  */
 export function InlineThinkOrb({ state = 'working' }) {
   return (
