@@ -57,17 +57,18 @@ export default {
       yield draw('The 9 came only once. Return the value 9, not its place 3.', { good: [3] })
     },
   },
-  cases: [
-    { name: 'A single value', in: { values: [6] } },
-    { name: 'A single 0', in: { values: [0] } },
-    { name: 'All triples side by side', in: { values: [3, 3, 3, 8, 1, 1, 1] } },
-    { name: 'The water always falls', in: { values: [-5, -2, -5, -7, -2, -5, -2] } },
-    { name: 'The largest fall', in: { values: [1, -1000000, 1, 1] } },
-    { name: 'The largest rise', in: { values: [999999, 999999, 1000000, 999999] } },
-    { name: 'A value above 65,535', in: { values: [70000, 4, 4, 4] } },
-    { name: 'Minus one', in: { values: [2, 2, -1, 2] } },
+  hidden: [
+    { name: 'A single value', in: { values: [6] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'A single 0', in: { values: [0] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'All triples side by side', in: { values: [3, 3, 3, 8, 1, 1, 1] }, breaks: 'Code that combines all values with XOR, as for pairs.', catches: ['Combines all values with XOR, as for pairs'] },
+    { name: 'The water always falls', in: { values: [-5, -2, -5, -7, -2, -5, -2] }, breaks: 'Code that counts the sign place as a positive amount.', catches: ['Combines all values with XOR, as for pairs', 'Counts the sign place as a positive amount', 'Looks for a value whose neighbours are different'] },
+    { name: 'The largest fall', in: { values: [1, -1000000, 1, 1] }, breaks: 'Code that looks for a value whose neighbours are different.', catches: ['Combines all values with XOR, as for pairs', 'Counts the sign place as a positive amount', 'Looks for a value whose neighbours are different', 'Counts only 16 columns'] },
+    { name: 'The largest rise', in: { values: [999999, 999999, 1000000, 999999] }, breaks: 'Code that counts only 16 columns.', catches: ['Combines all values with XOR, as for pairs', 'Counts only 16 columns'] },
+    { name: 'A value above 65,535', in: { values: [70000, 4, 4, 4] }, breaks: 'Code that counts only 16 columns.', catches: ['Combines all values with XOR, as for pairs', 'Counts only 16 columns'] },
+    { name: 'Minus one', in: { values: [2, 2, -1, 2] }, breaks: 'Code that counts the sign place as a positive amount.', catches: ['Combines all values with XOR, as for pairs', 'Counts the sign place as a positive amount'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that looks for a value whose neighbours are different.', catches: ['Combines all values with XOR, as for pairs', 'Looks for a value whose neighbours are different', 'Counts only 16 columns'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Code that combines all values with XOR, as for pairs.', catches: ['Combines all values with XOR, as for pairs', 'Looks for a value whose neighbours are different', 'Counts only 16 columns'] },
   ],
-  large: [1000, 100000],
   random(r, n) {
     if (!n) {
       const values = r.shuffle(range(-9, 13)).slice(0, r.int(1, 4)), more = values.slice(1)

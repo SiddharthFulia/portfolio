@@ -54,17 +54,18 @@ export default {
       yield draw('The 6 and the 12 are there only once. Return both numbers, 6 and 12 or 12 and 6.', { good: [0, 7] })
     },
   },
-  cases: [
-    { name: 'The 0 is alone', in: { cards: [3, 14, 3, 0] } },
-    { name: 'The 0 is alone, the other one is odd', in: { cards: [0, 6, 6, 9] } },
-    { name: 'Both are even', in: { cards: [8, 5, 5, 2, 9, 9] } },
-    { name: 'Both are odd', in: { cards: [1, 1, 13, 2, 9, 2] } },
-    { name: 'Neighbouring numbers', in: { cards: [11, 40, 12, 40] } },
-    { name: 'The first and the last card', in: { cards: [100, 7, 9, 9, 7, 10] } },
-    { name: 'They differ only in the highest bit', in: { cards: [536870919, 20, 7, 20] } },
-    { name: 'The largest numbers', in: { cards: [1000000000, 5, 999999999, 5] } },
+  hidden: [
+    { name: 'The 0 is alone', in: { cards: [3, 14, 3, 0] }, breaks: 'Code that leaves out the number 0.', catches: ['Always moves on by two in the sorted row', 'Leaves out the number 0'] },
+    { name: 'The 0 is alone, the other one is odd', in: { cards: [0, 6, 6, 9] }, breaks: 'Code that always moves on by two in the sorted row, or that leaves out the number 0.', catches: ['Always moves on by two in the sorted row', 'Leaves out the number 0'] },
+    { name: 'Both are even', in: { cards: [8, 5, 5, 2, 9, 9] }, breaks: 'Code that splits by even and odd instead of by a bit that differs.', catches: ['Splits by even and odd instead of by a bit that differs', 'Compares the result of & with 1', 'Always moves on by two in the sorted row'] },
+    { name: 'Both are odd', in: { cards: [1, 1, 13, 2, 9, 2] }, breaks: 'Code that compares the result of & with 1.', catches: ['Splits by even and odd instead of by a bit that differs', 'Compares the result of & with 1'] },
+    { name: 'Neighbouring numbers', in: { cards: [11, 40, 12, 40] }, breaks: 'Code that separates the cards by their highest binary digit: 11 and 12 have the same one.' },
+    { name: 'The first and the last card', in: { cards: [100, 7, 9, 9, 7, 10] }, breaks: 'Code that splits by even and odd instead of by a bit that differs, or that compares the result of & with 1.', catches: ['Splits by even and odd instead of by a bit that differs', 'Compares the result of & with 1'] },
+    { name: 'They differ only in the highest bit', in: { cards: [536870919, 20, 7, 20] }, breaks: 'Code that always moves on by two in the sorted row, or that splits by even and odd instead of by a bit that differs.', catches: ['Splits by even and odd instead of by a bit that differs', 'Compares the result of & with 1', 'Always moves on by two in the sorted row'] },
+    { name: 'The largest numbers', in: { cards: [1000000000, 5, 999999999, 5] }, breaks: 'Keys made of 32-bit halves, or a list with a place for every possible number. Here the numbers go up to a billion.' },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that always moves on by two in the sorted row.', catches: ['Always moves on by two in the sorted row'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.' },
   ],
-  large: [1000, 100000],
   random(r, n) {
     const half = Math.max(1, Math.floor((n ?? r.int(2, 10)) / 2)), values = new Set()
     while (values.size <= half) values.add(n ? r.int(0, 1000000000) : r.int(0, 15))

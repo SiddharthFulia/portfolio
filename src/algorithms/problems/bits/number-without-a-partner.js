@@ -53,15 +53,16 @@ export default {
       yield draw('The 12 is there only once. Return the number 12, not its place 1.', { good: [1] })
     },
   },
-  cases: [
-    { name: 'The number 0 is alone', in: { shoes: [5, 0, 5] } },
-    { name: 'A heap with only the number 0', in: { shoes: [0] } },
-    { name: 'The last one is alone', in: { shoes: [2, 1, 1, 2, 10] } },
-    { name: 'The first one is alone', in: { shoes: [100, 7, 20, 20, 7] } },
-    { name: 'All pairs side by side', in: { shoes: [1, 1, 2, 2, 3, 4, 4, 5, 5] } },
-    { name: 'The largest numbers', in: { shoes: [1000000, 999999, 1000000] } },
+  hidden: [
+    { name: 'The number 0 is alone', in: { shoes: [5, 0, 5] }, breaks: 'Code that takes the number 0 for an empty result.', catches: ['Looks for the partner only next door', 'Adds and subtracts in turn', 'Takes the number 0 for an empty result'] },
+    { name: 'A heap with only the number 0', in: { shoes: [0] }, breaks: 'Code that takes the number 0 for an empty result.', catches: ['Takes the number 0 for an empty result'] },
+    { name: 'The last one is alone', in: { shoes: [2, 1, 1, 2, 10] }, breaks: 'Code that looks for the partner only next door.', catches: ['Looks for the partner only next door'] },
+    { name: 'The first one is alone', in: { shoes: [100, 7, 20, 20, 7] }, breaks: 'Code that takes the last number that was new.', catches: ['Takes the last number that was new'] },
+    { name: 'All pairs side by side', in: { shoes: [1, 1, 2, 2, 3, 4, 4, 5, 5] }, breaks: 'Code that takes the last number that was new.', catches: ['Takes the last number that was new'] },
+    { name: 'The largest numbers', in: { shoes: [1000000, 999999, 1000000] }, breaks: 'Code that adds and subtracts in turn.', catches: ['Looks for the partner only next door', 'Adds and subtracts in turn'] },
+    { name: 'Random, size 99,999', size: 99999, make: 'random', breaks: 'Ways that are right but too slow. “Search the partner of each number” runs out of time here in some languages.', catches: ['search-each-partner: js, python, cpp', 'Looks for the partner only next door', 'Adds and subtracts in turn', 'Takes the last number that was new'], near: ['search-each-partner: java'] },
+    { name: 'Hardest, size 99,999', size: 99999, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Search the partner of each number” runs out of time here.', catches: ['search-each-partner', 'Looks for the partner only next door'] },
   ],
-  large: [999, 99999],
   random(r, n) {
     if (!n) {
       const values = r.shuffle(range(0, 16)).slice(0, r.int(1, 6))
