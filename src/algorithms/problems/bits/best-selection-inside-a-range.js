@@ -5,7 +5,7 @@ const bitsOf = (x, width) => [...x.toString(2).padStart(width, '0')].map(Number)
 const worthOf = (width) => range(0, width).map((c) => 2 ** (width - 1 - c))
 const spot = (first, last) => (first === last ? `only place ${first}` : `places ${first} to ${last}`)
 const list = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : `${xs[0]}`)
-const many = (n) => Math.ceil(n * 0.75)
+const many = (n) => 5 * n
 const stretches = (r, n, size = many(n)) => r.list(size, () => { const a = r.int(0, n - 1), b = r.int(0, n - 1); return [Math.min(a, b), Math.max(a, b)] })
 
 export default {
@@ -27,8 +27,8 @@ export default {
   call: {
     name: 'strongestChoice',
     takes: {
-      amulets: { type: 'int[]', label: 'Amulets on the shelf', min: 0, max: TOP, least: 1, upTo: 200000, most: 6 },
-      customers: { type: 'int[][]', label: 'Customers: first and last place', min: 0, max: 199999, least: 1, upTo: 150000, most: 4 },
+      amulets: { type: 'int[]', label: 'Amulets on the shelf', min: 0, max: TOP, least: 1, upTo: 30000, most: 6 },
+      customers: { type: 'int[][]', label: 'Customers: first and last place', min: 0, max: 29999, least: 1, upTo: 150000, most: 4 },
     },
     gives: 'int[]',
     valid: ({ amulets, customers }) => {
@@ -44,7 +44,7 @@ export default {
     { in: { amulets: [6, 6, 1], customers: [[0, 1], [1, 2], [0, 0]] }, out: [6, 7, 6], why: 'Two equal amulets cancel out, so the first customer wears only one. The second one has 6 and 1, which share no power.' },
   ],
   limits: [
-    { is: '1 to 200,000 amulets and 1 to 150,000 customers', so: 'Going through the stretch of each customer can take 30 billion looks. Even the choices inside a stretch of 40 amulets are too many to try.' },
+    { is: '1 to 30,000 amulets and 1 to 150,000 customers', so: 'Going through the stretch of each customer can take 4.5 billion looks. Even the choices inside a stretch of 40 amulets are too many to try.' },
     { is: 'Numbers from 0 to 1,073,741,823', so: 'These are 30 powers, and every XOR of them fits into 32 bits as well. Among any 31 amulets at least one brings nothing new.' },
   ],
   hints: [
@@ -73,11 +73,11 @@ export default {
     { name: 'Two that only help together', in: { amulets: [10, 11, 12], customers: [[0, 2], [0, 1]] }, breaks: 'Trying the numbers one after the other. Neither 10 nor 11 makes the 12 stronger, but both together do.', catches: ['Tries each amulet once, the largest first'] },
     { name: 'Too far to the left', in: { amulets: [16, 1, 2], customers: [[1, 2], [2, 2]] }, breaks: 'Giving everybody all amulets up to `last`. The 16 is out of reach for both.', catches: ['Forgets where the stretch begins'] },
     { name: 'The highest power', in: { amulets: [536870911, 536870912], customers: [[0, 0], [1, 1], [0, 1]] }, breaks: 'Boards for 29 powers only. The thirtieth is worth 536,870,912, more than all others together.' },
-    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Working out each stretch anew. In most of them lie tens of thousands of amulets.', catches: ['each-stretch-anew', 'few-that-matter: python'] },
-    { name: 'Largest size, far more than needed', size: 200000, make: (r, n) => ({ amulets: r.ints(n, 0, TOP), customers: r.list(many(n), () => [r.int(0, Math.floor(n / 10)), n - 1 - r.int(0, Math.floor(n / 10))]) }), breaks: 'Going through nearly the whole shelf for everybody. Any 30 amulets that differ enough would do.', catches: ['each-stretch-anew', 'few-that-matter: python'] },
-    { name: 'Largest size, short stretches', size: 200000, make: (r, n) => ({ amulets: r.ints(n, 0, TOP), customers: r.list(many(n), () => { const a = r.int(0, n - 1); return [a, Math.min(n - 1, a + r.int(0, 9))] }) }), breaks: 'Any slip with the places. Stretches of at most ten amulets show at once if one is too old.', catches: ['few-that-matter: python', 'Forgets that the place moves on too'] },
-    { name: 'Largest size, three kinds', size: 200000, make: (r, n) => ({ amulets: r.list(n, () => r.pick([TOP, 536870912, 1])), customers: stretches(r, n) }), breaks: 'Hoping that 30 different ones are found soon and the search may stop. Here there are never more than three.', catches: ['each-stretch-anew'] },
-    { name: 'Largest size, one long row of pushes', size: 200000, make: (r, n) => ({ amulets: range(0, n).map((i) => (i % 31 ? 2 ** ((i % 31) - 1) : TOP)), customers: stretches(r, n) }), breaks: 'Counting on short ways. Here one new amulet often pushes out another one on many boards in a row.', catches: ['each-stretch-anew', 'few-that-matter: python'] },
+    { name: 'Largest size, by chance', size: 30000, make: 'random', breaks: 'Working out each stretch anew. In most of them lie thousands of amulets, and each is compared with 30 numbers.', catches: ['each-stretch-anew'] },
+    { name: 'Largest size, far more than needed', size: 30000, make: (r, n) => ({ amulets: r.ints(n, 0, TOP), customers: r.list(many(n), () => [r.int(0, Math.floor(n / 10)), n - 1 - r.int(0, Math.floor(n / 10))]) }), breaks: 'Going through nearly the whole shelf for everybody. Any 30 amulets that differ enough would do.', catches: ['each-stretch-anew'] },
+    { name: 'Largest size, short stretches', size: 30000, make: (r, n) => ({ amulets: r.ints(n, 0, TOP), customers: r.list(many(n), () => { const a = r.int(0, n - 1); return [a, Math.min(n - 1, a + r.int(0, 9))] }) }), breaks: 'Any slip with the places. Stretches of at most ten amulets show at once if one is too old.', catches: ['Forgets that the place moves on too'] },
+    { name: 'Largest size, three kinds', size: 30000, make: (r, n) => ({ amulets: r.list(n, () => r.pick([TOP, 536870912, 1])), customers: r.list(many(n), () => [r.int(0, Math.floor(n / 20)), n - 1 - r.int(0, Math.floor(n / 20))]) }), breaks: 'Hoping that 30 different ones are found soon and the search may stop. Here there are never more than three.', catches: ['each-stretch-anew'] },
+    { name: 'Largest size, one long row of pushes', size: 30000, make: (r, n) => ({ amulets: range(0, n).map((i) => (i % 31 ? 2 ** ((i % 31) - 1) : TOP)), customers: stretches(r, n) }), breaks: 'Counting on short ways. Here one new amulet often pushes out another one on many boards in a row.', catches: ['each-stretch-anew'] },
   ],
   random: (r, n) => {
     if (n) return { amulets: r.ints(n, 0, TOP), customers: stretches(r, n) }
@@ -213,14 +213,14 @@ vector<int> strongestChoice(const vector<int>& amulets,
       id: 'few-that-matter',
       name: 'From each end back, only 30 matter',
       time: 'O(n · b² + q · b log b)', space: 'O(n + q + b)', growth: false,
-      cost: 'b is 30. For each of the n places at most 31 numbers are compared with those before them, about 450 comparisons. That is 90 million for 200,000 amulets. A customer then looks at 30 numbers at most.',
+      cost: 'b is 30. For each of the n places at most 31 numbers are compared with those before them, about 450 comparisons. That is 14 million for 30,000 amulets. A customer then looks at 30 numbers at most.',
       idea: [
         'Stand at the last place of a stretch and go back to the left. Keep an amulet only if it brings something that those nearer to you could not make. This happens at most 30 times on the whole way, for there are only 30 powers.',
         'A customer with this last place who may go back as far as `first` needs just the kept ones from `first` on. So one list, sorted by place, serves all customers who stop here.',
         'When you move on by one place, you need not look at the shelf again. Put the new amulet in front of the old list and go through the list once more. At most one of them has become superfluous.',
       ],
       right: 'An amulet that was dropped can be made of newer ones. Every stretch that ends here and has the dropped one has the newer ones too, so nobody misses it. And when one more amulet comes at the end, the dropped one still can be made in the same way. So it never has to come back.',
-      use: 'When b is small or the language is fast. It shows why the quick way works, and it gives you the places of the amulets to choose from.',
+      use: 'When there are many more customers than amulets. It shows why the quick way works, and it gives you the places of the amulets to choose from.',
       views: { amulets: { type: 'row', label: 'amulets, the marked ones are kept' }, kept: { type: 'grid', label: 'what each adds, the newest first' }, answers: { type: 'row', label: 'answers' } },
       *steps({ amulets, customers }) {
         const width = widthOf(amulets), answers = customers.map(() => ''), blank = Array(width).fill('')
@@ -263,14 +263,16 @@ def strongest_choice(amulets, customers):
         kept = []
         for age, rest in older:
             for _, newer in kept:
-                rest = min(rest, rest ^ newer)
+                if rest ^ newer < rest:
+                    rest ^= newer
             if rest > 0:
                 kept.append((age, rest))       #@ keep
         for q in asks[place]:
             first, power = customers[q][0], 0  #@ ask
             fit = [rest for age, rest in kept if age >= first]
             for rest in sorted(fit, reverse=True):
-                power = max(power, power ^ rest)   #@ join
+                if power ^ rest > power:
+                    power ^= rest              #@ join
             answers[q] = power
     return answers                             #@ end
 `,
@@ -394,7 +396,7 @@ vector<int> strongestChoice(const vector<int>& amulets,
       id: 'newer-pushes-out-older',
       name: 'A board for each power, and the newer one stays',
       time: 'O((n + q) · b)', space: 'O(n + q + b)', growth: false,
-      cost: 'b is 30, the number of powers. A new amulet visits each of the 30 boards once at most, and so does a customer. That is about 10 million steps for the largest size.',
+      cost: 'b is 30, the number of powers. A new amulet visits each of the 30 boards once at most, and so does a customer. That is about 5 million steps for the largest size.',
       idea: [
         'Hang up a board for each power. A board holds one number whose highest power is the one of the board, and a place: how far to the left you must be allowed to go to make this number.',
         'A new amulet goes to the board of its highest power. If that is free, it stays. If not, the newer one of the two gets the board. The other one is joined with it by XOR, which removes the highest power, and goes on to a lower board with its own, older place.',
@@ -721,15 +723,15 @@ function strongestChoice(amulets, customers) {
     { title: 'Keeping the older of two numbers', text: 'For a single list it does not matter which one you keep. Here it does: a customer whose stretch begins later can only use the newer one. So the newer one takes the board.', wrong: 'Keeps the older number', shows: { amulets: [5, 5], customers: [[1, 1]] } },
     { title: 'Forgetting the number that had to go', text: 'It lost its board, not its worth. Joined with the newer one, it is a smaller number that may fill a gap further down.', wrong: 'Throws the pushed out number away', shows: { amulets: [12, 11], customers: [[0, 1]] } },
     { title: 'Giving the sinking number the new place', text: 'What sinks needs the older amulet, so it also takes the older place along. Number and place are exchanged together.', wrong: 'Forgets that the place moves on too', shows: { amulets: [7, 4], customers: [[1, 1]] } },
-    { title: 'Joining collections in a tree over the places', text: 'A collection for each block of a tree is right, but joining two of them costs 30 times 30 steps, and a stretch is made of up to 34 blocks. That is thousands of steps for each customer instead of 30.' },
+    { title: 'Joining collections in a tree over the places', text: 'A collection for each block of a tree is right, but joining two of them costs 30 times 30 steps, and a stretch is made of up to 28 blocks. That is thousands of steps for each customer instead of 30.' },
     { title: 'Trying the amulets without clearing up', text: 'Neither a 4 nor a 5 makes a 6 stronger. But 4 and 5 together make 1, and with that the 6 becomes a 7. The decision from the top down needs numbers with different highest powers.', wrong: 'Tries each amulet once, the largest first', shows: { amulets: [5, 4, 6], customers: [[0, 2]] } },
   ],
   questions: [
     { q: 'Why is the older place the right one after joining two numbers?', a: 'The result needs both of them. A stretch that ends here and reaches back to the older one has the newer one as well. So the older place alone decides.' },
-    { q: 'Can a customer be answered without sorting them by their end?', a: 'Yes, if you keep the boards of every moment: 30 numbers and 30 places for each of the n ends. That is 12 million entries for 200,000 amulets, a question then costs 30 steps.' },
+    { q: 'Can a customer be answered without sorting them by their end?', a: 'Yes, if you keep the boards of every moment: 30 numbers and 30 places for each of the n ends. That is 1.8 million entries for 30,000 amulets, and a question then costs 30 steps.' },
     { q: 'How many different strengths does a customer have to choose from?', a: 'Count the boards that are not older than `first`. Each may be joined or not, and every choice gives another strength. With k boards there are 2 to the power of k.' },
     { q: 'What if the smallest strength above 0 is wanted?', a: 'It is the number on the lowest board that is not too old. Every other choice has a higher power in it that nothing can take away.' },
-    { q: 'What if an amulet is exchanged now and then?', a: 'Then the boards of all later ends would change. Use a tree over the places with a collection in each node. An exchange renews 18 nodes, and a question joins up to 34 of them.' },
+    { q: 'What if an amulet is exchanged now and then?', a: 'Then the boards of all later ends would change. Use a tree over the places with a collection in each node. An exchange renews 16 nodes, and a question joins up to 28 of them.' },
   ],
   related: ['largest-xor-of-a-selection', 'largest-xor-with-a-partner-from-a-range', 'way-with-the-largest-xor'],
 }
