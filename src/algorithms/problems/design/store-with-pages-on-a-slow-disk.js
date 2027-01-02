@@ -182,7 +182,7 @@ export default {
     name: 'PageStore',
     takes: {
       room: { type: 'int', label: 'Most entries on a page', min: 4, max: 100, most: 100 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: MOST, least: 1, upTo: 100000, most: 12 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: MOST, least: 1, upTo: 120000, most: 12 },
     },
     does: { put: { takes: { number: 'int' }, gives: 'bool' }, remove: { takes: { number: 'int' }, gives: 'bool' }, atLeast: { takes: { number: 'int' }, gives: 'int' }, pages: { takes: {}, gives: 'int[]' } },
   },
@@ -191,8 +191,8 @@ export default {
     { in: { room: 4, calls: [...calls('put', [3, 8, 11, 16, 20, 27, 29, 34, 38, 45, 46]), ['pages']] }, out: [...Array(11).fill(true), [1, 2, 5]], why: 'The last page splits again and again and leaves pages with two numbers behind. The fifth page is one too many for the top page, so that splits as well: 2 and 3 pages, and a new top above.' },
   ],
   limits: [
-    { is: 'Up to 100,000 calls', so: 'Going through all pages for each call takes billions of steps.' },
-    { is: '4 to 100 entries on a page', so: 'With 100 entries three levels are enough for 100,000 numbers. With 4 there are up to 16 levels.' },
+    { is: 'Up to 120,000 calls', so: 'Going through all pages for each call takes billions of steps.' },
+    { is: '4 to 100 entries on a page', so: 'With 100 entries three levels are enough for 120,000 numbers. With 4 there are up to 16 levels.' },
     { is: 'Numbers from 0 to 1,000,000,000', so: '-1 is free for “nothing that large”.' },
   ],
   hints: [
@@ -225,9 +225,12 @@ export default {
     { name: 'A new smallest number', in: { room: 4, calls: [...calls('put', [50, 60, 70, 80, 90, 40]), ['remove', 40], ['remove', 50], ['atLeast', 0], ['put', 55], ['atLeast', 41]] }, breaks: 'Keeping an old first number in the page above. It was 50, then 40, 50 and 60 again, and then 55.' },
     { name: 'Filled and emptied, every step counted', size: 2000, make: (r, n) => { const a = r.shuffle(range(1, (n >> 3) + 1)), b = r.shuffle(a); return { room: 4, calls: [...a.flatMap((x) => [['put', 7 * x], ['pages']]), ...b.flatMap((x) => [['remove', 7 * x], ['pages']]), ['atLeast', 0]] } }, breaks: 'Any slip in a repair that goes up several levels. In the end there is one empty page again.', catches: ['Splits a page as soon as it is full', 'Joins without asking a neighbour', 'Asks the right neighbour first', 'Takes from a page below another one', 'Keeps a top page over a single one', 'Leaves the larger half on the left'] },
     { name: 'A thousand calls, by chance', size: 1000, make: 'random', breaks: 'Any slip that shows only now and then. Numbers come and go in all places, and the pages are counted often.', catches: ['Looks for the next number on one page only', 'Splits a page as soon as it is full', 'Asks the right neighbour first'] },
-    { name: 'Largest size, questions about the end', size: 100000, make: 'worst', breaks: 'Going through the pages from the first one on. 50,000 numbers lie on 25,000 pages, and every question is about the last ones.', catches: ['page-after-page'] },
+    { name: 'Largest size, questions about the end', size: 120000, make: 'worst', breaks: 'Going through the pages from the first one on. 60,000 numbers lie on 30,000 pages, and every question is about the last ones.', catches: ['page-after-page'] },
     { name: 'Large pages, filled and emptied', size: 20000, make: (r, n) => ({ room: 100, calls: [...range(1, n / 2).map((i) => ['put', i * 20000]), ...range(1, n / 2).map((i) => ['remove', (n / 2 - i) * 20000]), ['pages'], ['atLeast', 0]] }), want: ({ calls: all }) => all.map(([verb]) => (verb === 'pages' ? [1] : verb === 'atLeast' ? -1 : true)), breaks: 'Losing a page on the way. All numbers go again in the opposite order, until one empty page is left.' },
-    { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Going through the pages from the first one on, or reading all of them to count. The store grows to thousands of pages.', catches: ['page-after-page'] },
+    { name: 'Largest size, changes near the end', size: 120000, make(r, n) {
+      const k = Math.floor((3 * n) / 4), late = () => 8000 * r.int(k - Math.floor(k / 20), k)
+      return { room: 4, calls: [...r.shuffle(range(1, k + 1)).map((i) => ['put', 8000 * i]), ...r.list(n - k - 1, () => [r.pick(['put', 'remove', 'atLeast']), late()]), ['pages']] }
+    }, breaks: 'Going through the pages from the first one on. Numbers come and go among the last ones, behind about 30,000 other pages.', catches: ['page-after-page'] },
   ],
   random(r, n = r.int(8, 9)) {
     const small = n <= 12, room = small ? r.pick([4, 4, 4, 5]) : n <= 1000 ? 5 : 4, most = small ? 30 : n <= 1000 ? 2000 : MOST, there = []
@@ -248,7 +251,7 @@ export default {
       id: 'page-after-page',
       name: 'Keep each level as one long row',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'For n calls. To find a page, its left neighbours are looked at one after the other, up to 25,000 of them. The levels above add fewer and fewer, but every call pays this.',
+      cost: 'For n calls. To find a page, its left neighbours are looked at one after the other, up to 30,000 of them. The levels above add fewer and fewer, but every call pays this.',
       idea: [
         'Keep the lowest pages in one row from left to right, each as a sorted list. To find the page of a number, go through the row until the next page begins with something larger.',
         'For the levels above it only matters how many entries each page has, not which. Keep them as rows too. The page above is found by counting: go through the row above and subtract what each page holds.',
