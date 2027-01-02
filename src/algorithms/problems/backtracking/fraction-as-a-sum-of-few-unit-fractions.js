@@ -36,7 +36,7 @@ export default {
   task: [
     'A kitchen has one measuring spoon for 1/2 of a cup, one for 1/3, one for 1/4, and so on without end. You need `a`/`b` of a cup of flour. Each spoon can be used once at most, and always full.',
     'Use as few spoons as possible. Tiny spoons are hard to fill, so if there are several ways with the fewest spoons, the smallest spoon should be as large as possible.',
-    'Return the numbers below the line in rising order, so `[2, 6]` for 1/2 + 1/6. If several ways are equally good, any of them will do.',
+    'Return the numbers below the line in rising order, so `[3, 15]` for 1/3 + 1/15. If several ways are equally good, any of them will do.',
   ],
   call: {
     name: 'fewestSpoons',
@@ -73,7 +73,7 @@ export default {
   },
   hidden: [
     { name: 'One spoon', in: { a: 1, b: 2 }, breaks: 'Beginning with two spoons. 1/2 is a spoon of its own.' },
-    { name: 'Nearly the whole cup', in: { a: 2, b: 3 }, breaks: 'Taking the same spoon twice. 1/3 + 1/3 is not allowed, so it has to be 1/2 + 1/6.', catches: ['Uses a spoon twice'] },
+    { name: 'Two ninths', in: { a: 2, b: 9 }, breaks: 'Taking the same spoon twice. 1/9 + 1/9 is not allowed, but 1/6 + 1/18 is as much and needs two spoons as well.', catches: ['Uses a spoon twice'] },
     { name: 'A spoon in disguise', in: { a: 9, b: 36 }, breaks: 'Not shortening the fraction. 9/36 is 1/4, one spoon, and nothing has to be searched.', catches: ['Does not shorten the fraction'] },
     { name: 'The next one is not the largest', in: { a: 17, b: 24 }, breaks: 'Taking the largest spoon that fits. 1/2 + 1/5 + 1/120 works, but 1/3 + 1/4 + 1/8 has a larger smallest spoon.', catches: ['Always takes the largest spoon that fits', 'Begins with the largest spoon that fits', 'Looks one spoon too short'] },
     { name: 'Three of nearly one size', in: { a: 7, b: 15 }, breaks: 'A mark that is too tight. The first spoon may be as small as a third of what is missing, and 1/5 + 1/6 + 1/10 needs nearly all of that.', catches: ['Looks one spoon too short'] },
