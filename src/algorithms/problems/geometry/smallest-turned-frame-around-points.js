@@ -65,7 +65,7 @@ export default {
   },
   examples: [
     { in: { pins: [[1, 0], [6, 6], [0, 2], [4, 7], [4, 4], [7, 2]] }, out: 39.6, why: 'One side runs through (1, 0) and (7, 2). An upright frame would have an area of 7 · 7 = 49.' },
-    { in: { pins: [[0, 3], [3, 0], [6, 3], [3, 6], [3, 3]] }, out: 18, why: 'A square that stands on a corner fits exactly around the pins. Its area is 18, upright it would be 36.' },
+    { in: { pins: [[0, 4], [2, 0], [6, 2], [4, 6], [3, 3]] }, out: 20, why: 'A turned square fits exactly around the pins. Its area is 20, upright it would be 36.' },
     { in: { pins: [[-4, -1], [2, 2], [0, 1], [6, 4]] }, out: 0, why: 'All pins lie on one line, so a frame without any height is enough.' },
   ],
   limits: [
