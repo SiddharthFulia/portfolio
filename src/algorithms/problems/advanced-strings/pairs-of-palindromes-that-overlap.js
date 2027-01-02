@@ -71,7 +71,7 @@ export default {
   hidden: [
     { name: 'One lantern', in: { text: 'k' }, breaks: 'Pairing a garland with itself. One garland makes no pair.' },
     { name: 'Two colours side by side', in: { text: 'ab' }, breaks: 'Taking garlands for tangled that only hang next to each other. They need a common lantern.', catches: ['Counts garlands that hang side by side'] },
-    { name: 'Two lanterns of one colour', in: { text: 'zz' }, breaks: 'Looking only for stretches with a lantern in the middle. “zz” has its middle in a gap.', catches: ['Forgets stretches of even length'] },
+    { name: 'Two lanterns of one colour', in: { text: 'eggs' }, breaks: 'Looking only for stretches with a lantern in the middle. “gg” has its middle in a gap.', catches: ['Forgets stretches of even length'] },
     { name: 'Three lanterns in two colours', in: { text: 'pop' }, breaks: 'Taking every pair in both orders. “pop” is tangled with each single lantern, and that makes three pairs, not six.', catches: ['Counts every pair twice'] },
     { name: 'Long stretches inside each other', in: { text: 'level' }, breaks: 'Hanging only the longest garland around each middle. “eve” and “level” have the same middle and are both there.', catches: ['Hangs only the longest garland around each middle'] },
     { name: 'The same colours at two places', in: { text: 'noxno' }, breaks: 'Counting equal stretches once. Here “n” and “o” hang at two places each, far from each other, and nothing is tangled.', catches: ['Counts garlands that hang side by side'] },
@@ -624,7 +624,7 @@ function tangledPairs(text) {
   ],
   mistakes: [
     { title: 'Only the longest garland of each middle', text: 'Inside “level” hangs “eve”, and inside that the v. All three have the same middle, and each is a garland of its own. They are also tangled with each other.', wrong: 'Hangs only the longest garland around each middle', shows: { text: 'level' } },
-    { title: 'Middles between two lanterns', text: 'A stretch with an even number of lanterns has no lantern in its middle, but a gap. Whoever goes outwards only from lanterns never finds “nn” or “anna”.', wrong: 'Forgets stretches of even length', shows: { text: 'zz' } },
+    { title: 'Middles between two lanterns', text: 'A stretch with an even number of lanterns has no lantern in its middle, but a gap. Whoever goes outwards only from lanterns never finds “nn” or “anna”.', wrong: 'Forgets stretches of even length', shows: { text: 'egg' } },
     { title: 'Neighbours are not tangled', text: 'On the walk, first take the garlands that begin at a lantern, and only then count those that end there as done. In the other order, or with a shift by one, garlands that only hang side by side change their side.', wrong: 'Counts garlands that hang side by side', shows: { text: 'ab' } },
     { title: 'The number of all pairs', text: 'With 20 billion garlands the product m · (m − 1) has 21 digits. That is too much for 64 bits and for the numbers of JavaScript. Halve the even one of the two factors first, take the remainder of each, and multiply then.' },
   ],
