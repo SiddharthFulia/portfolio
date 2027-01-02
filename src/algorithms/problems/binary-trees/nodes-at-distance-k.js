@@ -74,20 +74,21 @@ export default {
       yield draw('70 and 10 are too near, 60 and 40 are three tunnels away. The answer is 15, 90 and 80, in any order.', { now: [4], good: [0, 3, 18], bad: [9, 10, 2, 7] }, { 0: 2, 2: 3, 3: 2, 7: 3, 9: 1, 10: 1, 18: 2 })
     },
   },
-  cases: [
-    { name: 'One chamber, no tunnel', in: { root: [7], start: 7, k: 0 } },
-    { name: 'One chamber, but one tunnel to walk', in: { root: [7], start: 7, k: 1 } },
-    { name: 'The ant stays where it is', in: { root: [4, 2, 6, 1, 3], start: 2, k: 0 } },
-    { name: 'From the top chamber', in: { root: [5, 3, 8, 1, null, 7, 9], start: 5, k: 2 } },
-    { name: 'All neighbours', in: { root: [5, 3, 8, 1, 4], start: 3, k: 1 } },
-    { name: 'From the lowest left to the lowest right', in: { root: [1, 2, 3, 4, 5, 6, 7], start: 4, k: 4 } },
-    { name: 'Turning at every height', in: { root: [9, 5, 6, 3, 4, 7, 8, 1, 2], start: 1, k: 3 } },
-    { name: 'A nest without a fork', in: { root: [1, null, 1000000, null, 3, null, 4, null, 5], start: 3, k: 2 } },
-    { name: '500 levels, 499 tunnels up', in: { root: [1, ...Array.from({ length: 997 }, (_, i) => (i % 2 ? null : i / 2 + 2))], start: 500, k: 499 } },
-    { name: 'More tunnels than there are', in: { root: [1, 2, 3], start: 2, k: 1000 } },
-    { name: 'No tunnel at all, the largest number', in: { root: [1000000, 1], start: 1000000, k: 0 } },
+  hidden: [
+    { name: 'One chamber, no tunnel', in: { root: [7], start: 7, k: 0 }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One chamber, but one tunnel to walk', in: { root: [7], start: 7, k: 1 }, breaks: 'Code that takes everything up to k steps away.', catches: ['Takes everything up to k steps away'] },
+    { name: 'The ant stays where it is', in: { root: [4, 2, 6, 1, 3], start: 2, k: 0 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'From the top chamber', in: { root: [5, 3, 8, 1, null, 7, 9], start: 5, k: 2 }, breaks: 'Code that takes everything up to k steps away.', catches: ['Takes everything up to k steps away'] },
+    { name: 'All neighbours', in: { root: [5, 3, 8, 1, 4], start: 3, k: 1 }, breaks: 'Code that looks only at what lies below the ant.', catches: ['Looks only at what lies below the ant', 'Takes everything up to k steps away'] },
+    { name: 'From the lowest left to the lowest right', in: { root: [1, 2, 3, 4, 5, 6, 7], start: 4, k: 4 }, breaks: 'Code that forgets the tunnel into the other side.', catches: ['Looks only at what lies below the ant', 'Goes back down on the side the ant came from', 'Takes everything up to k steps away', 'Forgets the tunnel into the other side'] },
+    { name: 'Turning at every height', in: { root: [9, 5, 6, 3, 4, 7, 8, 1, 2], start: 1, k: 3 }, breaks: 'Code that goes back down on the side the ant came from.', catches: ['Looks only at what lies below the ant', 'Goes back down on the side the ant came from', 'Takes everything up to k steps away', 'Forgets the tunnel into the other side'] },
+    { name: 'A nest without a fork', in: { root: [1, null, 1000000, null, 3, null, 4, null, 5], start: 3, k: 2 }, breaks: 'Code that goes back down on the side the ant came from, or that looks only at what lies below the ant.', catches: ['Looks only at what lies below the ant', 'Goes back down on the side the ant came from', 'Takes everything up to k steps away'] },
+    { name: '500 levels, 499 tunnels up', in: { root: [1, ...Array.from({ length: 997 }, (_, i) => (i % 2 ? null : i / 2 + 2))], start: 500, k: 499 }, breaks: 'Code that goes back down on the side the ant came from, or that looks only at what lies below the ant.', catches: ['Looks only at what lies below the ant', 'Goes back down on the side the ant came from', 'Takes everything up to k steps away'] },
+    { name: 'More tunnels than there are', in: { root: [1, 2, 3], start: 2, k: 1000 }, breaks: 'Code that takes everything up to k steps away.', catches: ['Takes everything up to k steps away'] },
+    { name: 'No tunnel at all, the largest number', in: { root: [1000000, 1], start: 1000000, k: 0 }, breaks: 'Code that always takes a first step. With k = 0 the ant stays where it is.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that forgets the tunnel into the other side, or that goes back down on the side the ant came from.', catches: ['Looks only at what lies below the ant', 'Goes back down on the side the ant came from', 'Takes everything up to k steps away', 'Forgets the tunnel into the other side'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Code that forgets the tunnel into the other side, or that looks only at what lies below the ant.', catches: ['Looks only at what lies below the ant', 'Goes back down on the side the ant came from', 'Takes everything up to k steps away', 'Forgets the tunnel into the other side'], near: ['measure-each: python'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(1, 11)) {
     const top = n > 11 ? 3 * n : 40, taken = new Set()
     const root = r.tree(n).map((v) => { if (v === null) return null; let x; do x = r.int(1, top); while (taken.has(x)); taken.add(x); return x })

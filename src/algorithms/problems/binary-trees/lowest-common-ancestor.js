@@ -70,18 +70,19 @@ export default {
       yield draw('6 and 2 are above both. The lower one is asked for, so return 2.', { now: [3, 10], kept: [0], good: [1] })
     },
   },
-  cases: [
-    { name: 'A single node, asked twice', in: { root: [4], a: 4, b: 4 } },
-    { name: 'The root is one of them', in: { root: [1, 2, 3], a: 3, b: 1 } },
-    { name: 'Brother and sister', in: { root: [9, 5, 0, 7, 8], a: 8, b: 7 } },
-    { name: 'One far below the other', in: { root: [1, 2, null, 3, null, 4, null, 5], a: 2, b: 5 } },
-    { name: 'Different sides, different depths', in: { root: [10, 20, 30, 40, null, null, 50, 60, null, null, 70], a: 60, b: 50 } },
-    { name: 'The same node twice, deep down', in: { root: [3, 1, 2, null, null, 5, 6], a: 5, b: 5 } },
-    { name: '500 levels', in: { root: deep(500), a: 499, b: 250 } },
-    { name: 'Values as in a search tree', in: { root: [50, 30, 70, 20, 40, 60, 80], a: 20, b: 40 } },
-    { name: 'Twice the same number, 0', in: { root: [4, 0, 7], a: 0, b: 0 } },
+  hidden: [
+    { name: 'A single node, asked twice', in: { root: [4], a: 4, b: 4 }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'The root is one of them', in: { root: [1, 2, 3], a: 3, b: 1 }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Brother and sister', in: { root: [9, 5, 0, 7, 8], a: 8, b: 7 }, breaks: 'Code that passes up the first of the two that it finds.', catches: ['Goes left or right by size, as in a search tree', 'Passes up the first of the two that it finds'] },
+    { name: 'One far below the other', in: { root: [1, 2, null, 3, null, 4, null, 5], a: 2, b: 5 }, breaks: 'Code that does not let a node stand above itself.', catches: ['Does not let a node stand above itself', 'Goes left or right by size, as in a search tree'] },
+    { name: 'Different sides, different depths', in: { root: [10, 20, 30, 40, null, null, 50, 60, null, null, 70], a: 60, b: 50 }, breaks: 'Code that goes left or right by size, as in a search tree.', catches: ['Goes left or right by size, as in a search tree', 'Passes up the first of the two that it finds'] },
+    { name: 'The same node twice, deep down', in: { root: [3, 1, 2, null, null, 5, 6], a: 5, b: 5 }, breaks: 'Code that does not let a node stand above itself.', catches: ['Does not let a node stand above itself', 'Goes left or right by size, as in a search tree'] },
+    { name: '500 levels', in: { root: deep(500), a: 499, b: 250 }, breaks: 'Code that goes left or right by size, as in a search tree.', catches: ['Does not let a node stand above itself', 'Goes left or right by size, as in a search tree'] },
+    { name: 'Values as in a search tree', in: { root: [50, 30, 70, 20, 40, 60, 80], a: 20, b: 40 }, breaks: 'Code that passes up the first of the two that it finds.', catches: ['Passes up the first of the two that it finds'] },
+    { name: 'Twice the same number, 0', in: { root: [4, 0, 7], a: 0, b: 0 }, breaks: 'Code that takes the number 0 for “not found”, or that needs two different nodes.', catches: ['Does not let a node stand above itself'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that passes up the first of the two that it finds.', catches: ['Goes left or right by size, as in a search tree', 'Passes up the first of the two that it finds'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Go down while both are on the same side” runs out of time here in some languages.', catches: ['go-down: js, python', 'Goes left or right by size, as in a search tree', 'Passes up the first of the two that it finds'], near: ['go-down: java, cpp'] },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(1, 10)) {
     const shape = r.tree(n), names = r.shuffle(r.list(n, (i) => i))
     let k = 0
