@@ -23,7 +23,7 @@ export default {
   task: [
     'Ferries run from island 0 out into the sea. Every other island `i` is reached from island `ferryFrom[i]`, which has a smaller number. For island 0 the list says -1.',
     'You make ice cream. You choose one island for the kitchen, and from there the ferries take the ice further out. So stands are possible on the kitchen island itself and on all islands beyond it, at any distance, with at most one stand on each. A stand on island `i` costs `rent[i]`. All rents together may not be higher than `budget`.',
-    'The kitchen costs nothing, and its island does not need a stand. Its worth is `rating[i]`, the name of the kitchen island `i`, times the number of stands. Return the largest worth. If you cannot pay for any stand, it is 0.',
+    'The kitchen costs nothing, and its island does not need a stand. Each island has a rating, and a kitchen on island `i` is worth `rating[i]` times the number of stands. Return the largest worth. If you cannot pay for any stand, it is 0.',
   ],
   call: {
     name: 'bestWorth',
