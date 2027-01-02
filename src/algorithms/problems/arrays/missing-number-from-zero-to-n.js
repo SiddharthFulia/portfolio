@@ -17,7 +17,7 @@ export default {
   ],
   call: {
     name: 'findMissing',
-    takes: { nums: { type: 'int[]', label: 'Numbers', min: 0, max: 100000, least: 1, upTo: 100000, most: 9 } },
+    takes: { nums: { type: 'int[]', label: 'Numbers', min: 0, max: 200000, least: 1, upTo: 200000, most: 9 } },
     gives: 'int',
     valid({ nums }) {
       const far = nums.find((x) => x > nums.length)
@@ -31,8 +31,8 @@ export default {
     { in: { nums: [2, 1, 3] }, out: 0, why: 'The 0 belongs to the numbers too, and here it is the one that is missing.' },
   ],
   limits: [
-    { is: '1 to 100,000 numbers', so: 'Searching the whole list for each number can take 5 billion comparisons.' },
-    { is: 'The numbers are all from 0 to n without one', so: 'Their sum reaches 5 billion. That is too much for 32 bits.', met: ({ nums }) => nums.length === 100000 },
+    { is: '1 to 200,000 numbers', so: 'Searching the whole list for each number can take 20 billion comparisons.' },
+    { is: 'The numbers are all from 0 to n without one', so: 'Their sum reaches 20 billion. That is too much for 32 bits.', met: ({ nums }) => nums.length === 200000 },
   ],
   hints: [
     'How large does the list have to be if nothing were missing? The length tells you n.',
@@ -58,8 +58,8 @@ export default {
     { name: 'Backwards, a gap in the middle', in: { nums: [6, 5, 4, 2, 1, 0] }, breaks: 'Code that relies on the list being in order.', catches: ['Relies on the list being in order'] },
     { name: 'The gap is right after the 0', in: { nums: [3, 0, 2, 4] }, breaks: 'Code that relies on the list being in order.', catches: ['Relies on the list being in order'] },
     { name: 'The gap is right before the end', in: { nums: [0, 3, 1, 5, 2] }, breaks: 'Code that relies on the list being in order.', catches: ['Relies on the list being in order'] },
-    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Search the list for each number” runs out of time here in Python.', catches: ['search-each: python', 'Relies on the list being in order'], near: ['search-each: js, java, cpp'] },
-    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Search the list for each number” runs out of time here in some languages.', catches: ['search-each: js, python', 'Looks only for a gap between two numbers', 'Takes the largest number of the list for n', 'Relies on the list being in order'], near: ['search-each: java, cpp'] },
+    { name: 'Random, size 200,000', size: 200000, make: 'random', breaks: 'Ways that are right but too slow. “Search the list for each number” runs out of time here in Python.', catches: ['search-each: python', 'Relies on the list being in order'], near: ['search-each: js, java, cpp'] },
+    { name: 'Hardest, size 200,000', size: 200000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Search the list for each number” runs out of time here in some languages.', catches: ['search-each: js, python', 'Looks only for a gap between two numbers', 'Takes the largest number of the list for n', 'Relies on the list being in order'], near: ['search-each: java, cpp'] },
   ],
   random(r, n = r.int(1, 8)) {
     const out = r.int(0, n)
@@ -73,7 +73,7 @@ export default {
       name: 'Search the list for each number',
       time: 'O(n²)', space: 'O(1)',
       cost: 'Up to n + 1 searches, and each may have to walk through the whole list.',
-      idea: 'Go through the numbers that should be there: 0, 1, 2 and so on up to n. Search the list for each of them. The first one that is not found is the answer. For a theatre that is quick enough. For 100,000 numbers it can take 5 billion looks.',
+      idea: 'Go through the numbers that should be there: 0, 1, 2 and so on up to n. Search the list for each of them. The first one that is not found is the answer. For a theatre that is quick enough. For 200,000 numbers it can take 20 billion looks.',
       right: 'Every number from 0 to n is asked for, and the missing one is the only one whose search can fail. So the search that fails names it.',
       use: 'For a few numbers, when you do not want to store anything and do not mind the time.',
       views: { nums: { type: 'row', label: 'nums' } },
@@ -395,7 +395,7 @@ function findMissing(nums) {
     { title: 'Forgetting the two ends', text: 'If 0 or n is missing, there is no gap between two numbers of the list. Both ends have to be checked too.', wrong: 'Looks only for a gap between two numbers', shows: { nums: [2, 1, 3] } },
     { title: 'Reading n from the largest number', text: 'The largest number may be the missing one. The length of the list always tells n.', wrong: 'Takes the largest number of the list for n', shows: { nums: [1, 0, 2] } },
     { title: 'Comparing number and place without sorting', text: '`nums[i] !== i` says something only in a sorted list. Here the numbers come in any order.', wrong: 'Relies on the list being in order', shows: { nums: [1, 0, 3] } },
-    { title: 'Letting the sum run over', text: 'For 100,000 numbers `n * (n + 1)` is 10 billion. In Java that needs a `long`, in C++ a `long long`, and `n` must be one before the multiplication.' },
+    { title: 'Letting the sum run over', text: 'For 200,000 numbers `n * (n + 1)` is 40 billion. In Java that needs a `long`, in C++ a `long long`, and `n` must be one before the multiplication.' },
   ],
   questions: [
     { q: 'Where does n · (n + 1) / 2 come from?', a: 'Write 0 to n in a row and once more backwards below it. Each column adds up to n, and there are n + 1 columns. That is twice the sum, so half of it is the sum.' },
