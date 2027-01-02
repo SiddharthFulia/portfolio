@@ -52,7 +52,7 @@ export default {
   also: ['compare two substrings', 'lexicographic comparison of substrings', 'longest common extension', 'substring comparison queries'],
   level: 'hard',
   sections: ['binary-search', 'strings'],
-  parts: { 'advanced-strings': 'rolling-hash', 'binary-search': 'on-the-answer', strings: 'compare-words' },
+  parts: { 'advanced-strings': 'rolling-hash', 'binary-search': 'sorted-list', strings: 'compare-words' },
   tags: ['rolling hash', 'binary search', 'prefix sums'],
   topics: ['searching', 'hash-tables'],
   about: 'Labels are cut from one long printed tape. For many pairs of labels say which one goes in front in the dictionary.',

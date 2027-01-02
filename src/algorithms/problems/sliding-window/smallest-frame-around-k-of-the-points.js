@@ -42,7 +42,7 @@ export default {
   also: ['minimum area rectangle containing k points', 'smallest axis-parallel rectangle with at least k points', 'smallest k-enclosing rectangle'],
   level: 'very hard',
   sections: ['geometry', 'linked-lists'],
-  parts: { 'sliding-window': 'shortest-window', geometry: 'rectangles', 'linked-lists': 'neighbours-that-change' },
+  parts: { 'sliding-window': 'shortest-window', geometry: 'rectangles', 'linked-lists': 'lists-inside-structures' },
   tags: ['sliding window', 'linked list', 'sorting', 'geometry'],
   topics: ['linked-lists', 'sorting'],
   about: 'Crop a photo of the night sky as tightly as you can, so that at least k stars stay in the picture. Find the smallest area.',
