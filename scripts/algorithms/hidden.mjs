@@ -88,7 +88,7 @@ export const MARGIN = 3, SURE = 2
 /** The tests with a size, and what is claimed about them: [{ way, lang, test, slow, near }]. */
 export const claimsOf = (p, tests, langs = STANDARD) => p.approaches.flatMap((a, way) => langs.flatMap((lang) => tests.filter((t) => t.make).map((test) => ({ way, a, lang, test, slow: slowOn(test, a.id).includes(lang), near: nearOn(test, a.id).includes(lang) }))))
 // Out of memory, or a recursion that is too deep: it does not get through either, and it is the size that stops it.
-const TOO_LARGE = /max_size|length_error|bad_array_new|NegativeArraySize|array size exceeds|array length/i
+const TOO_LARGE = /max_size|length_error|bad_array_new|NegativeArraySize|integer overflow|array size exceeds|array length/i
 const tooLarge = (r) => !!r.error && (['memory', 'deep'].includes(r.fault) || TOO_LARGE.test(r.error))
 /** What is wrong with one run: r is { out, ms } or { error, late }. Null when all is well. */
 export function timeComplaint(p, { a, lang, test, slow, near }, r, want) {
