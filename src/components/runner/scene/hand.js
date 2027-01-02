@@ -47,7 +47,6 @@ function palm() {
 }
 
 const turnX = (a) => { const c = cos(a), s = sin(a); return ([x, y, z]) => [x, y * c - z * s, y * s + z * c] }
-const turnZ = (a) => { const c = cos(a), s = sin(a); return ([x, y, z]) => [x * c - y * s, x * s + y * c, z] }
 
 const POSES = {
   // Palm up and a little to the viewer, the fingers round what it carries.

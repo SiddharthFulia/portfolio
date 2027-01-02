@@ -14,7 +14,7 @@ import makeTiles from './tiles.js'
 import makeWorld from './worlds.js'
 
 const { floorOf, turned, under, look } = game
-const { JUMP, FALL, WIND, COOL, HUB, WIDE, READY } = look
+const { JUMP, FALL, HUB, WIDE, READY } = look
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const mix = (a, b, k) => a + (b - a) * k
 const within = (v, most) => v - Math.min(most, Math.max(-most, v)) // as near to the middle as it may be with v still in the picture

@@ -7,7 +7,7 @@
 // about the hips) and up (off the ground).
 import { clamp, ease, idle, key, lerp } from '../../arcade/runner/moves'
 
-const { cos, sin, PI, min, max, abs } = Math
+const { cos, sin, PI, max, abs } = Math
 const TAU = PI * 2
 const hold = (r, x, y, z, more) => Object.assign(r, { hold: 1, hx: x, hy: y, hz: z }, more)
 const face = (p, more) => Object.assign(p.face, more)
@@ -87,7 +87,7 @@ export function cheer(p, { age, J, st }) {
   b.spin = st.jump === 'split' ? TAU * (ease((t - 0.2) / 0.6) + n) : 0
   const fold = sin(clamp((t - 0.3) / 0.45) * PI)
   for (let i = 0; i < 2; i++) {
-    const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i], lead = (n + i) % 2
+    const l = p.leg[i], r = p.arm[i], lead = (n + i) % 2
     l.y = h + (lead ? 0.17 : 0.05) * max(0, fold); l.z = -0.07 + (lead ? 0.12 : 0) * max(0, fold); l.pitch = 1.1 * max(0, fold); l.toe = 0
     r.swing = key(t, [0, 0.9, 0.18, 0.2, 0.4, 2.75, 0.8, 2.4, 1, 0.9])
     r.out = 0.4; r.elbow = key(t, [0, 1.6, 0.18, 1.3, 0.4, 0.35, 0.8, 0.8, 1, 1.6]); r.curl = 1; r.shrug = 0.6; r.twist = 0

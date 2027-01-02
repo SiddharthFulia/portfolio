@@ -21,7 +21,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
   let gl = null, raf = 0, dead = false, seen = true, last = 0, time = 20;
   let W = 1, H = 1, top = 0, run = 1, quality = 1;
   let card = null;                    // where the card lies: no labels there
-  let p = startRoom ? 1 : 0, speed = 0, inside = !!startRoom;
+  let p = startRoom ? 1 : 0, inside = !!startRoom;
   let here = startRoom ?? 'lounge';   // the room behind the glass, or the one you are in
   let walk = null;                    // { to, out, way, u, ms, from }
   let look = [0, 0], aim = [0, 0], touched = -1e9;
@@ -151,10 +151,9 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     const shown = walk ? [walk.from, walk.to] : [inside ? here : 'house'];
     if (!shown.every(view)) return;
 
-    const at = (window.scrollY - top) / run, goal = clamp(at), before = p;
+    const at = (window.scrollY - top) / run, goal = clamp(at);
     past = at > 1 + (H * 0.7) / run;
     p = Math.abs(goal - p) < 0.0004 ? goal : ease(p, goal, dt, FOLLOW);
-    speed = (p - before) / dt;
 
     const idle = now - touched > 2600; // no pointer: the view drifts by itself
     const drift = [Math.sin(time * 0.31) * 0.55, Math.sin(time * 0.23 + 1) * 0.5];

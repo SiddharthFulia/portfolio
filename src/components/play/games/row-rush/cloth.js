@@ -1,7 +1,6 @@
 // What a loom is made of, painted once for every size: woven patches in nine dyes, each
 // with a pattern of its own so that nobody has to tell them apart by colour, knitted grey
 // wool for the rubble, and the wood of the frame.
-const TAU = Math.PI * 2
 const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
 
 /** [dye, second dye, pattern of six by six threads] for every piece. */

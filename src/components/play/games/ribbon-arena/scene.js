@@ -36,7 +36,7 @@ export default function makeScene(canvas, { live, me, labels, onHud, onLost }) {
 
   // ── the player's hand ──
   const keys = new Set(), pointer = new Vector2(0, 0.4), ray = new Raycaster(), ground = new Plane(new Vector3(0, 1, 0), -0.5), hit = new Vector3()
-  let wish = 0, rush = false, by = 'mouse', stick = null, aim = { x: 0, y: 0 }
+  let wish = 0, rush = false, by = 'mouse', stick = null
   const KEYS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }
   const isRush = (code) => code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight'
   const onKey = (e) => {

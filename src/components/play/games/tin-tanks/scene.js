@@ -18,7 +18,7 @@ import makeYard, { sky } from './yard.js'
 export const COLORS = ['#e23b2e', '#2470dc', '#f2b51d', '#2c9c50', '#8a48cf', '#efe9dd']
 const { TANK, SHELL, MUZZLE, SHOTS, SAFE, FULL } = game.look
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)'), thumbs = window.matchMedia('(hover: none) and (pointer: coarse)')
-const TPS = 128, FOV = 30, HALF = (FOV * Math.PI) / 360, TALL = 2 * Math.tan(HALF), HIGH = 1.10, AIR = 0.3
+const FOV = 30, HALF = (FOV * Math.PI) / 360, TALL = 2 * Math.tan(HALF), HIGH = 1.10, AIR = 0.3
 // How far one sees over the sand for each metre the camera is away: ahead of the point it looks at, and on this side of it.
 const AHEAD = Math.sin(HIGH) / Math.tan(HIGH - HALF) - Math.cos(HIGH), BEHIND = Math.cos(HIGH) - Math.sin(HIGH) / Math.tan(HIGH + HALF)
 const mix = (a, b, k) => a + (b - a) * k
