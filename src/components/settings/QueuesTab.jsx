@@ -10,6 +10,8 @@ import { trouble } from './care/rules'
 import Question from './care/Question'
 import { overIt } from './house/Beside'
 import useChosen from './house/useChosen'
+import { Figures } from './house/parts'
+import { number } from './house/say'
 import { NoAnswer, Nothing } from './house/States'
 import Lines from './queues/Lines'
 import Messages from './queues/Messages'
@@ -33,7 +35,7 @@ function Lead({ state, now, onLine }) {
           {text && <p className="qu-text">{text}</p>}
           {bad.length > 0 && <ul className="qu-bad">{bad.map(({ line, word, why }) => <li key={line.queue}><p>{bad.length > 1 && <b>{line.label}: {word.toLowerCase()}. </b>}{why}</p><Button className="!min-h-11" aria-label={`Show the messages of ${line.label}`} onClick={() => onLine(line.queue, word === 'Stuck' || word === 'Slow' ? 'queued' : 'failed')}>Show them</Button></li>)}</ul>}
         </div>
-        <dl className="qu-sums">{SUMS.map((name, i) => <div key={name} data-bad={(i === 3 && numbers[3] > 0) || undefined}><dt>{name}</dt><dd>{numbers[i].toLocaleString('en-GB')}</dd></div>)}</dl>
+        <Figures className="qu-sums" of={SUMS.map((name, i) => ({ name, value: i === 3 && numbers[3] > 0 ? <b data-bad>{number(numbers[3])}</b> : number(numbers[i]) }))} />
       </div>
       {!live && (error?.code === 'VAULT'
         ? <div className="cr-away sv-shut"><p role="alert"><b>The vault is closed</b> <span>These are the numbers from before.</span></p><Button onClick={async () => { if (await openVault()) again() }}>Open the vault</Button></div>

@@ -15,61 +15,31 @@
 .qu-bad li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 10px 0; border-top: 1px solid var(--line); }
 .qu-bad p { flex: 1 1 16rem; font-size: 0.9375rem; line-height: 1.55; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
 .qu-bad b { font-weight: 500; color: rgb(var(--ink-1-c)); }
-.qu-sums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-self: start; border-top: 1px solid var(--line); }
-.qu-sums > div { padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
-.qu-sums dt { font-size: 0.8125rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
-.qu-sums dd { margin-top: 2px; font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 300; line-height: 1.15; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.qu-sums [data-bad] dd { color: var(--cr-bad); }
+.qu-sums { align-self: start; }
+.hs .qu-sums [data-bad] { font-weight: inherit; color: var(--pt-bad); }
 
-/* ── Every queue ── */
-.qu-cols { display: none; }
-.qu-line { position: relative; display: grid; grid-template: "name state" auto "facts facts" auto / minmax(0, 1fr) auto; gap: 14px 16px; padding: 18px 0; border-top: 1px solid var(--line); }
-.qu-line .sv-name { grid-area: name; }
-.qu-line code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.6875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); overflow-wrap: anywhere; }
-.qu-open { min-height: 24px; font: inherit; text-align: left; }
-.qu-open::after { content: ""; position: absolute; inset: 0 -12px; border-radius: 14px; } /* the whole row leads there */
+/* ── Every queue: the table of the settings (house/Table.jsx) ── */
+.hs .qu-table th { height: 52px; padding-block: 8px; line-height: 1.25; white-space: normal; vertical-align: bottom; }
+.hs .qu-table th button { position: relative; min-height: 44px; align-items: flex-end; }
+.hs .qu-table th svg { position: absolute; right: -9px; bottom: 2px; }
+.hs .qu-table th[data-num] svg { right: auto; left: -9px; }
+.hs .qu-table tbody tr { position: relative; }
+.qu-open { min-height: 28px; font: inherit; text-align: left; overflow-wrap: anywhere; }
+.qu-open::after { content: ""; position: absolute; inset: 0; } /* the whole row leads there */
 .hs .qu-open:focus-visible { outline: none; }
 .hs .qu-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
-.qu-state { grid-area: state; display: flex; align-items: center; gap: 9px; max-width: 9.5rem; font-size: 0.875rem; line-height: 1.35; }
-.qu-state i, .qu-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--accent-c)); }
-:is(.qu-state[data-tone="bad"] i, .qu-dot[data-tone="bad"]) { background: var(--cr-bad); }
+.hs .qu-table tbody tr:has([aria-current]) { --tint: rgb(var(--accent-c) / 0.08); }
+.qu-table code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.6875rem; }
+.qu-table [data-tone="bad"] { font-weight: 500; color: var(--pt-bad); }
+.qu-state { color: rgb(var(--ink-1-c)); }
+.qu-state[data-tone="none"], .hs .qu-zero { font-weight: 400; color: rgb(var(--ink-2-c)); }
+.hs .qu-table[data-cards] tr:not(.tb-more) > td:not(:first-child):has(> .qu-zero) { display: none; }
+.hs .qu-table .tb-all { position: relative; }
+.qu-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--accent-c)); }
+.qu-dot[data-tone="bad"] { background: var(--cr-bad); }
 .qu-dot[data-tone="good"] { background: var(--cr-good); }
-:is(.qu-state:is([data-tone="wait"], [data-tone="none"]) i, .qu-dot:is([data-tone="wait"], [data-tone="none"])) { background: none; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-3-c)); }
-.qu-state[data-tone="bad"] { font-weight: 500; color: var(--cr-bad); }
-.qu-state[data-tone="none"] { color: rgb(var(--ink-2-c)); }
-.qu-line dl { grid-area: facts; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 12px; font-variant-numeric: tabular-nums; }
-.qu-line dl > div { grid-column: span 2; }
-.qu-line dl > div:nth-child(n + 4) { grid-column: span 3; }
-.qu-line dt { font-size: 0.75rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
-.qu-line dd { font-size: 1.0625rem; font-weight: 500; line-height: 1.4; }
-.qu-line [data-wide] dd { font-size: 0.875rem; line-height: 1.7; }
-.qu-line [data-none] dd { font-weight: 400; color: rgb(var(--ink-2-c)); }
-.qu-line [data-bad] dd { color: var(--cr-bad); }
-.qu-go { display: none !important; }
-.qu-idle { border-top: 1px solid var(--line); }
-.qu-idle > summary { display: flex; align-items: center; gap: 12px; min-height: 60px; font-size: 0.875rem; color: rgb(var(--ink-2-c)); cursor: pointer; list-style: none; }
-.qu-idle > summary::-webkit-details-marker { display: none; }
-.qu-rest-none { border-top: 1px solid var(--line); }
-@media (min-width: 640px) {
-  .qu-sums { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .qu-line dl { grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 1.5fr)); }
-  .qu-line dl > div, .qu-line dl > div:nth-child(n + 4) { grid-column: auto; }
-}
-@media (min-width: 1024px) {
-  .qu-glance { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
-  .qu-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-  .qu-cols, .qu-line { --cols: minmax(0, 1fr) 8.5rem repeat(5, 4.25rem) 6.5rem 6.5rem 14px; grid-template: auto / var(--cols); gap: 0 14px; }
-  .qu-cols { display: grid; align-items: end; padding: 6px 0 10px; font-size: 0.75rem; line-height: 1.35; color: rgb(var(--ink-2-c)); }
-  .qu-cols span:nth-child(n + 3) { text-align: right; }
-  .qu-line { align-items: center; min-height: 78px; padding: 12px 0; }
-  .qu-line .sv-name, .qu-state { grid-area: auto; }
-  .qu-line dl, .qu-line dl > div { display: contents; }
-  .qu-line dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .qu-line dd { text-align: right; font-size: 1rem; }
-  .qu-go { display: block !important; font-size: 0.6875rem; color: rgb(var(--ink-3-c)); transition: translate 0.2s var(--ease-out); }
-  .qu-idle .qu-line { min-height: 66px; }
-}
-@media (hover: hover) { .qu-open:hover::after, .qu-line[data-on] .qu-open::after { background: rgb(var(--ink-1-c) / 0.035); } .qu-line:hover .qu-go { translate: 3px 0; } }
+.qu-dot:is([data-tone="wait"], [data-tone="none"]) { background: none; box-shadow: inset 0 0 0 1.5px rgb(var(--ink-3-c)); }
+@media (min-width: 1024px) { .qu-glance { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } .hs .qu-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ── Messages ── */
 .qu-side { scroll-margin-top: 92px; outline-offset: -3px; }
@@ -135,15 +105,13 @@
 @media (max-width: 400px) { .qu-find { grid-template-columns: minmax(0, 1fr); } .qu-way b { font-size: 0.8125rem; } .qu-way span { font-size: 0.75rem; } }
 
 /* ── The one line on the overview ── */
-.qu-over { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px 12px 20px; border-radius: 20px; }
+.qu-over { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-height: 76px; padding: 14px var(--hs-pad); }
 .qu-over p { flex: 1 1 14rem; font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; }
 .qu-over b { font-weight: 500; color: rgb(var(--ink-1-c)); }
 .qu-over .ant-btn { min-height: 44px; }
-.qu-before { padding: 12px 20px 8px; border-radius: 20px; } /* the overview lies outside of .hs, which gives a panel its room */
-.qu-before .qu-idle .qu-bad { margin: 0 0 8px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .qu-state[data-tone="now"] i, .qu-dot[data-tone="now"] { animation: cr-beat 1.8s ease-in-out infinite; }
+  .qu-state[data-tone="now"] .pt-mark i, .qu-dot[data-tone="now"] { animation: cr-beat 1.8s ease-in-out infinite; }
   .qu-way i, .qu-way li::before { transition: background-color 0.3s, border-color 0.3s; }
 }
-@media (forced-colors: active) { .qu-dot, .qu-state i, .qu-way i, .qu-head i { forced-color-adjust: none; } }
+@media (forced-colors: active) { .qu-dot, .qu-way i, .qu-head i { forced-color-adjust: none; } }

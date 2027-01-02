@@ -1,46 +1,32 @@
-// Every line as a row: who works on it, how it stands, what is ready, at work and done. A row leads to its
-// messages. Lines where nothing waits and nothing came today stand together at the end, behind one line.
-import { DownOutlined, RightOutlined } from '@ant-design/icons'
+// Every queue as a row of the table of the settings: who works on it, how it stands, what is ready, at work and
+// done. A row leads to its messages. Queues where nothing waits and nothing came today stand at the end.
 import { Button } from '../../ui'
-import { count } from '../care/rules'
+import { Box, Mark } from '../house/parts'
+import { number } from '../house/say'
+import Table from '../house/Table'
 import { isIdle, short, span, standing, whoSays } from './say'
 
-const number = (n) => (n ?? 0).toLocaleString('en-GB')
-const FACTS = [['Ready', 'waiting'], ['At work', 'working'], ['Total', null], ['Done today', 'finishedToday'], ['Failed today', 'failedToday']]
-
-function Line({ line, pc, now, on, onLine }) {
-  const { tone, word } = standing(line, now, pc), oldest = line.waiting && line.oldestAt ? short(Math.max(0, now - Date.parse(line.oldestAt))) : null
-  return (
-    <li className="qu-line" data-on={on || undefined}>
-      <div className="sv-name">
-        <b><Button variant="bare" className="qu-open" aria-current={on || undefined} onClick={() => onLine(line.queue)}>{line.label}</Button></b>
-        {line.at?.length > 0 && <code>{line.at.join(', ')}</code>}
-        <span>{whoSays(line, pc, now)}</span>
-      </div>
-      <p className="qu-state" data-tone={tone}><i aria-hidden /><span>{word}</span></p>
-      <dl>
-        {FACTS.map(([name, key]) => { const n = key ? line[key] : (line.waiting ?? 0) + (line.working ?? 0); return <div key={name} data-none={!n || undefined} data-bad={(key === 'failedToday' && n > 0) || undefined}><dt>{name}</dt><dd>{number(n)}</dd></div> })}
-        <div data-wide data-none={line.typicalMs == null || undefined}><dt>Usually takes</dt><dd>{span(line.typicalMs) ?? 'not known'}</dd></div>
-        <div data-wide data-none={!oldest || undefined}><dt>Oldest waits</dt><dd>{oldest ?? 'none'}</dd></div>
-      </dl>
-      <RightOutlined aria-hidden className="qu-go" />
-    </li>
-  )
-}
+const MARKS = { bad: 'bad', slow: 'now', now: 'now', wait: 'open', none: 'open' }, FIRST = ['bad', 'slow', 'now', 'wait', 'none']
+const FEW = 5 // so many are on show, also on a day when nothing came at all
+const quiet = (text) => <span className="qu-zero">{text}</span>
+/** A zero is quiet, and a card on a phone leaves it out, unless something is in this queue right now (`now`). */
+const sum = (name, key, { now, tone } = {}) => ({ key, name, num: true, sort: true, cell: (l) => (l[key] ? <span data-tone={tone}>{number(l[key])}</span> : now && l.total ? '0' : quiet('0')) })
+const waits = (l, now) => (l.waiting && l.oldestAt ? Math.max(0, now - Date.parse(l.oldestAt)) : null)
 
 export default function Lines({ lines, pc, now, chosen, onLine }) {
-  const busy = lines.filter((l) => !isIdle(l)), idle = lines.filter(isIdle), row = (l) => <Line key={l.queue} line={l} pc={pc} now={now} on={l.queue === chosen} onLine={onLine} />
+  const rows = [...lines.filter((l) => !isIdle(l)), ...lines.filter(isIdle)].map((l) => ({ ...l, total: (l.waiting ?? 0) + (l.working ?? 0) })), busy = rows.filter((l) => !isIdle(l)).length
   return (
-    <section aria-label="Every queue" className="hs-panel sv-box">
-      <div className="sv-box-head"><h3>Every queue</h3></div>
-      {busy.length > 0 && <div aria-hidden className="qu-cols"><span>Queue</span><span>State</span>{FACTS.map(([name]) => <span key={name}>{name}</span>)}<span>Usually takes</span><span>Oldest waits</span><span /></div>}
-      {busy.length > 0 ? <ul>{busy.map(row)}</ul> : <p className="hs-none qu-rest-none">Nothing waits, and nothing came today.</p>}
-      {idle.length > 0 && (
-        <details className="qu-idle">
-          <summary><DownOutlined aria-hidden className="hs-turn" />{count(idle.length, 'queue', 'queues')} with nothing today</summary>
-          <ul>{idle.map(row)}</ul>
-        </details>
-      )}
-    </section>
+    <Box title="Every queue" note={busy ? null : 'Nothing waits, and nothing came today.'}>
+      <Table
+        label="Every queue" className="qu-table" rows={rows} id={(l) => l.queue} first={Math.max(FEW, busy)} cards={860}
+        columns={[
+          { key: 'label', name: 'Queue', sort: true, cell: (l) => <div><Button variant="bare" className="qu-open" aria-current={l.queue === chosen || undefined} onClick={() => onLine(l.queue)}>{l.label}</Button><small>{whoSays(l, pc, now)}</small>{l.at?.length > 0 && <small><code>{l.at.join(', ')}</code></small>}</div> },
+          { key: 'state', name: 'State', side: true, sort: (l) => FIRST.indexOf(standing(l, now, pc).tone), cell: (l) => { const { tone, word } = standing(l, now, pc); return <span className="qu-state" data-tone={tone}><Mark tone={MARKS[tone]}>{word}</Mark></span> } },
+          sum('Ready', 'waiting', { now: true }), sum('At work', 'working', { now: true }), sum('Total', 'total'), sum('Done today', 'finishedToday'), sum('Failed today', 'failedToday', { tone: 'bad' }),
+          { key: 'typicalMs', name: 'Usually takes', num: true, sort: true, cell: (l) => span(l.typicalMs) ?? quiet('not known') },
+          { key: 'oldest', name: 'Oldest waits', num: true, sort: (l) => waits(l, now), cell: (l) => (waits(l, now) == null ? quiet('none') : short(waits(l, now))) },
+        ]}
+      />
+    </Box>
   )
 }

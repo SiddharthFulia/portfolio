@@ -5,7 +5,7 @@
 //   VITE_BE_URL=http://localhost:3171 npm run build && node scripts/test-settings-look.mjs [dist]
 //   ONLY='database|at 390' …   only the parts with such a word in their name
 //   SHOTS=some/folder …   also pictures
-//   PORT=3170         the page; the stand-ins take the three ports after it
+//   PORT=3170         the page; the stand-ins take the three ports after it, or LANES=1 or 2 of them
 //   BUILT=http://localhost:4199   the address of the API in that build, if it is another one than port 3171
 //   SERVED=1          the page is there already, for example from npm run dev
 import { spawn } from 'node:child_process'
@@ -23,7 +23,7 @@ let good = 0
     also the head of a column in a table of the database. The copied code of the Lab has a test of its own. */
 const there = new Set(), pressed = new Set(), plainly = (name) => name.replace(/\s+/g, ' ').replace(/\d[\d,.]*/g, 'n').trim()
 const keepBook = () => {
-  const mine = '.hs button, .hs [role=radio], .cr-dock button, .ant-modal button', nameOf = (b) => (b.closest('[role=option]') ? 'a table of the list' : b.classList.contains('ov-table') ? 'a table of the overview' : b.closest('.db-rows th, .db-result th') ? 'a column of a table' : /^Copy: |^Copied$/.test(b.ariaLabel || b.innerText) ? 'copy the SQL' : b.getAttribute('aria-label') || b.innerText || b.title)
+  const mine = '.hs button, .hs [role=radio], .cr-dock button, .ant-modal button', nameOf = (b) => (b.closest('[role=option]') ? 'a table of the list' : b.classList.contains('ov-table') ? 'a table of the overview' : /^Empty \w+_/.test(b.ariaLabel) ? 'empty a queue' : b.closest('.db-rows th, .db-result th') ? 'a column of a table' : /^Copy: |^Copied$/.test(b.ariaLabel || b.innerText) ? 'copy the SQL' : b.getAttribute('aria-label') || b.innerText || b.title)
   const ours = () => /^(overview|storage|visualize|database|cloudinary)$/.test(new URLSearchParams(location.search).get('tab') ?? 'overview') // the others have tests of their own
   setInterval(() => ours() && window.booked([...document.querySelectorAll(mine)].filter((b) => !b.disabled && !b.closest('.glass-surface, .lc') && !/^(Week of|\d+ weeks)/.test(b.ariaLabel || b.innerText) && !b.classList.contains('ant-btn-loading') && b.checkVisibility()).map(nameOf), null), 300)
   document.addEventListener('click', (e) => { const b = ours() && e.target.closest?.(mine); if (b) window.booked([nameOf(b)], nameOf(b)) }, true)
@@ -104,6 +104,13 @@ const PARTS = {
     const every = t.page.getByLabel('Refresh every'); await every.fill('5'); await every.press('Tab'); await wait(300); t.ok('it is kept', await t.page.evaluate(() => localStorage.getItem('sid-settings-poll-ms')) === '5000')
     await t.page.getByLabel('Seconds or milliseconds').click(); await t.page.locator('.ant-select-item-option').filter({ hasText: /^ms$/ }).click(); t.ok('in milliseconds', await every.inputValue() === '5000', await every.inputValue()); await t.page.reload(); await t.sees('still there', '% of the memory in use'); t.ok('also after a reload', await every.inputValue() === '5', await every.inputValue())
     t.ok('only what the tab shows is asked', !(await t.asked('disk-stats')).length && !(await t.asked('activity')).length)
+  },
+  // This server is one from before Settings → Queues. What the overview says with a newer one: scripts/test-queues-browser.mjs.
+  async 'the queues of the broker'(t) {
+    const name = 'Queues of the broker', queues = t.page.getByRole('table', { name }), ask = t.page.locator('.cr-modal'), gone = () => t.until('the question goes', async () => !await ask.isVisible())
+    await t.sees('they stand there', 'yt_queue'); t.ok('what waits is first', (await t.column(name)).slice(0, 4).join() === 'yt_queue,video_fast_queue,video_failed_queue,mesh_queue', (await t.column(name)).join()); await t.button('Show all 10').click(); t.ok('all of them', (await t.column(name)).length === 10); await t.fits('the queues')
+    for (const [head, n, test] of [['Queue', 0, sorted], ['Waiting', 1, (x) => falls(numbers(x))], ['Programs at it', 2, (x) => falls(numbers(x.map((v) => v.replace('none', '0'))))]]) { await queues.getByRole('button', { name: head, exact: true }).click(); t.ok(`by ${head}`, test(await t.column(name, n)), (await t.column(name, n)).join()) } await t.button('Show fewer').click()
+    await t.button('Empty yt_queue').click(); await t.sees('it asks first', /^All 12 messages in it will be thrown away/); await ask.getByRole('button', { name: 'Cancel' }).click(); await gone(); t.ok('nothing was thrown away', !(await t.asked('POST queues/purge')).length); await t.button('Empty yt_queue').click(); await ask.getByRole('button', { name: 'Empty it' }).click(); await gone(); await t.until('then it is empty', async () => !await t.button('Empty yt_queue').count()); t.ok('once, and only this one', (await t.asked('POST queues/purge')).map((a) => a.body.queue).join() === 'yt_queue')
   },
   async 'six workers'(t) { await t.sees('six', /^2 of 6|^3 of 6/); t.ok('each has a row', (await t.column('Workers')).length === 6); t.ok('one was never seen', (await t.column('Workers', 2)).includes('never')); await t.set({ workers: 1 }); await t.sees('one', 'It is running'); await t.fits('one') },
   async 'overview with one'(t) { await t.sees('one table', /with 1 row in 1 table/); await t.sees('one worker', 'It is running'); await t.fits('one'); await t.pic('all') },
@@ -193,7 +200,7 @@ const PARTS = {
     const old = 'The vault is closed, so nothing new comes in.', again = async () => { await t.set({ key: 'third' }); await t.until('the vault asks again after it was open', () => t.box.isVisible()) }
     await t.sees('the numbers', '% of the memory in use'); await t.set({ key: 'next' }); await t.until('the vault asks', () => t.box.isVisible()); await t.pic('asks'); await t.shut(); await t.sees('it says so', old); await t.fits('closed'); await t.pic('closed')
     await t.set({ asked: [] }); t.ok('closed is closed', await t.staysShut(6500)); t.ok('nobody asks meanwhile', !(await t.asked('refused')).length, (await t.asked('refused')).map((a) => a.at).join()); await t.sees('the numbers stay', '% of the memory in use')
-    await t.button('Open the vault').click(); await t.until('a press brings it back', () => t.box.isVisible()); await t.shut(); await t.button('Purge').first().click(); await t.dialog.getByRole('button', { name: 'Cancel' }).click(); await t.until('the question goes', async () => !await t.dialog.isVisible()); await t.button('Purge').first().click(); await t.dialog.getByRole('button', { name: 'Purge' }).click(); await t.until('so does a change', () => t.box.isVisible()); await t.type('wrong'); await t.sees('a wrong password', 'Wrong password'); await t.type('sesame')
+    await t.button('Open the vault').click(); await t.until('a press brings it back', () => t.box.isVisible()); await t.shut(); await t.button('Empty yt_queue').click(); await t.page.locator('.cr-modal').getByRole('button', { name: 'Empty it' }).click(); await t.until('so does a change', () => t.box.isVisible()); await t.type('wrong'); await t.sees('a wrong password', 'Wrong password'); await t.type('sesame')
     await t.until('the change went out', async () => (await t.asked('POST queues/purge')).length === 1); await t.until('the line is gone', async () => !await t.page.getByText(old).count()); await t.until('the numbers come again', async () => (await t.asked('GET server-stats')).length > 1)
     await again(); await t.shut(); await t.page.reload(); await t.until('a reload asks for it, too', () => t.page.getByPlaceholder('Access phrase').isVisible(), 15_000)
   },
@@ -279,7 +286,7 @@ async function lane(api) {
   }
   server.stop()
 }
-try { await Promise.all([1, 2, 3].map((n) => lane(PORT + n))) } finally { await browser.close(); if (host) host.kill() }
+try { await Promise.all([1, 2, 3].slice(0, process.env.LANES || 3).map((n) => lane(PORT + n))) } finally { await browser.close(); if (host) host.kill() }
 const left = [...there].filter((n) => !pressed.has(n)).sort(); if (!ONLY) { if (left.length) wrong.push('buttons'); else good += 1 }
 console.log(`${there.size} buttons, ${left.length ? `never pressed: ${left.join(' | ')}` : 'every one was pressed'}`)
 console.log(`${good} checks are fine, ${wrong.length} are not.`)
