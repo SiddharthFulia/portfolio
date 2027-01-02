@@ -52,19 +52,20 @@ export default {
       yield draw('So get 5 returns -1, and get 2 returns 21.', [[9, 90], [7, 70], [2, 21]], { good: [2] }, { answer: 21 })
     },
   },
-  cases: [
-    { name: 'Reading an empty store', in: { room: 2, calls: [['get', 3]] } },
-    { name: 'A new value while the store is full', in: { room: 3, calls: [['put', 1, 1], ['put', 2, 2], ['put', 3, 3], ['put', 3, 33], ['get', 1], ['get', 2], ['get', 3]] } },
-    { name: 'Reading saves a pair', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 1], ['put', 3, 30], ['get', 1], ['get', 2]] } },
-    { name: 'A new value saves a pair', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['put', 1, 11], ['put', 3, 30], ['get', 1], ['get', 2]] } },
-    { name: 'A search without result saves nothing', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 7], ['put', 3, 30], ['get', 1], ['get', 2]] } },
-    { name: 'A pair comes back', in: { room: 1, calls: [['put', 1, 10], ['put', 2, 20], ['put', 1, 12], ['get', 1], ['get', 2]] } },
-    { name: 'The middle one is read', in: { room: 3, calls: [['put', 1, 1], ['put', 2, 2], ['put', 3, 3], ['get', 2], ['put', 4, 4], ['put', 5, 5], ['get', 2], ['get', 3]] } },
-    { name: 'The same key again and again', in: { room: 2, calls: [['put', 3, 1], ['put', 1, 1], ['put', 1, 2], ['put', 1, 3], ['get', 3], ['get', 1]] } },
-    { name: 'The value 0', in: { room: 1, calls: [['put', 0, 0], ['get', 0]] } },
-    { name: 'The largest key and value', in: { room: 1, calls: [['put', 1000000000, 1000000000], ['get', 1000000000]] } },
+  hidden: [
+    { name: 'Reading an empty store', in: { room: 2, calls: [['get', 3]] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'A new value while the store is full', in: { room: 3, calls: [['put', 1, 1], ['put', 2, 2], ['put', 3, 3], ['put', 3, 33], ['get', 1], ['get', 2], ['get', 3]] }, breaks: 'Code that pushes a pair out although the key is already there.', catches: ['Pushes a pair out although the key is already there'] },
+    { name: 'Reading saves a pair', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 1], ['put', 3, 30], ['get', 1], ['get', 2]] }, breaks: 'Code that does not count reading as a use.', catches: ['Does not count reading as a use', 'Keeps one pair more than there is room for'] },
+    { name: 'A new value saves a pair', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['put', 1, 11], ['put', 3, 30], ['get', 1], ['get', 2]] }, breaks: 'Code that does not count a new value as a use.', catches: ['Does not count a new value as a use', 'Keeps one pair more than there is room for'] },
+    { name: 'A search without result saves nothing', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 7], ['put', 3, 30], ['get', 1], ['get', 2]] }, breaks: 'Code that keeps one pair more than there is room for.', catches: ['Keeps one pair more than there is room for'] },
+    { name: 'A pair comes back', in: { room: 1, calls: [['put', 1, 10], ['put', 2, 20], ['put', 1, 12], ['get', 1], ['get', 2]] }, breaks: 'Code that keeps one pair more than there is room for.', catches: ['Keeps one pair more than there is room for'] },
+    { name: 'The middle one is read', in: { room: 3, calls: [['put', 1, 1], ['put', 2, 2], ['put', 3, 3], ['get', 2], ['put', 4, 4], ['put', 5, 5], ['get', 2], ['get', 3]] }, breaks: 'Code that does not count reading as a use, or that keeps one pair more than there is room for.', catches: ['Does not count reading as a use', 'Keeps one pair more than there is room for'] },
+    { name: 'The same key again and again', in: { room: 2, calls: [['put', 3, 1], ['put', 1, 1], ['put', 1, 2], ['put', 1, 3], ['get', 3], ['get', 1]] }, breaks: 'Code that pushes a pair out although the key is already there.', catches: ['Pushes a pair out although the key is already there'] },
+    { name: 'The value 0', in: { room: 1, calls: [['put', 0, 0], ['get', 0]] }, breaks: 'Code that takes the value 0 for “not there”.' },
+    { name: 'The largest key and value', in: { room: 1, calls: [['put', 1000000000, 1000000000], ['get', 1000000000]] }, breaks: 'A list with a place for every possible key: for the key 1,000,000,000 that takes gigabytes.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that does not count a new value as a use, or that pushes a pair out although the key is already there.', catches: ['Does not count reading as a use', 'Does not count a new value as a use', 'Pushes a pair out although the key is already there', 'Keeps one pair more than there is room for'], near: ['list-in-order-of-use: python'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “A list in the order of use” runs out of time here in Python.', catches: ['list-in-order-of-use: python'], near: ['list-in-order-of-use: js'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(4, 12)) {
     const room = n > 12 ? r.int(1, n >> 2) : r.int(1, 3), keys = n > 12 ? room * 2 : room + 1
     return { room, calls: r.list(n, () => (r.chance(0.6) ? ['put', r.int(1, keys), r.int(0, 99)] : ['get', r.int(1, keys)])) }

@@ -53,18 +53,19 @@ export default {
       yield draw('mint loses one. Both have 2 votes, but plum has had 2 for longer. So most returns plum.', [['mint', 2], ['plum', 2]], { good: ['plum'] }, { most: 'plum' })
     },
   },
-  cases: [
-    { name: 'An empty board', in: { calls: [['most'], ['least'], ['down', 'fig'], ['least']] } },
-    { name: 'The largest comes down', in: { calls: [['up', 'fig'], ['up', 'fig'], ['up', 'fig'], ['up', 'nut'], ['down', 'fig'], ['down', 'fig'], ['most'], ['down', 'fig'], ['most']] } },
-    { name: 'A wide gap', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'b'], ['least'], ['down', 'b'], ['least'], ['up', 'b'], ['least']] } },
-    { name: 'The smallest goes up', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'b'], ['least'], ['up', 'b'], ['least'], ['up', 'b'], ['least'], ['most']] } },
-    { name: 'Into the middle of the chain', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'b'], ['up', 'c'], ['up', 'c'], ['down', 'a'], ['down', 'a'], ['most'], ['least']] } },
-    { name: 'Down out of a full group', in: { calls: [['up', 'nut'], ['up', 'fig'], ['up', 'fig'], ['up', 'nut'], ['down', 'nut'], ['least'], ['most'], ['up', 'nut'], ['least'], ['most']] } },
-    { name: 'Taken back too often', in: { calls: [['up', 'fig'], ['down', 'fig'], ['down', 'fig'], ['down', 'fig'], ['up', 'fig'], ['least']] } },
-    { name: 'Equal for longest', in: { calls: [['up', 'b'], ['up', 'a'], ['up', 'c'], ['least'], ['up', 'b'], ['least'], ['up', 'c'], ['up', 'a'], ['most'], ['least']] } },
-    { name: 'Nobody has voted yet', in: { calls: [['most']] } },
+  hidden: [
+    { name: 'An empty board', in: { calls: [['most'], ['least'], ['down', 'fig'], ['least']] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'The largest comes down', in: { calls: [['up', 'fig'], ['up', 'fig'], ['up', 'fig'], ['up', 'nut'], ['down', 'fig'], ['down', 'fig'], ['most'], ['down', 'fig'], ['most']] }, breaks: 'Code that takes the flavour that came onto the board first.', catches: ['Takes the flavour that came onto the board first'] },
+    { name: 'A wide gap', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'b'], ['least'], ['down', 'b'], ['least'], ['up', 'b'], ['least']] }, breaks: 'Code that expects the fewest votes to change by one only.', catches: ['Expects the fewest votes to change by one only', 'Leaves flavours with 0 votes on the board'] },
+    { name: 'The smallest goes up', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'b'], ['least'], ['up', 'b'], ['least'], ['up', 'b'], ['least'], ['most']] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Into the middle of the chain', in: { calls: [['up', 'a'], ['up', 'a'], ['up', 'a'], ['up', 'b'], ['up', 'c'], ['up', 'c'], ['down', 'a'], ['down', 'a'], ['most'], ['least']] }, breaks: 'Code that takes the flavour that came onto the board first.', catches: ['Takes the flavour that came onto the board first'] },
+    { name: 'Down out of a full group', in: { calls: [['up', 'nut'], ['up', 'fig'], ['up', 'fig'], ['up', 'nut'], ['down', 'nut'], ['least'], ['most'], ['up', 'nut'], ['least'], ['most']] }, breaks: 'Code that takes the flavour that came onto the board first.', catches: ['Takes the flavour that came onto the board first'] },
+    { name: 'Taken back too often', in: { calls: [['up', 'fig'], ['down', 'fig'], ['down', 'fig'], ['down', 'fig'], ['up', 'fig'], ['least']] }, breaks: 'Code that counts below 0 for a flavour without votes.', catches: ['Counts below 0 for a flavour without votes'] },
+    { name: 'Equal for longest', in: { calls: [['up', 'b'], ['up', 'a'], ['up', 'c'], ['least'], ['up', 'b'], ['least'], ['up', 'c'], ['up', 'a'], ['most'], ['least']] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Nobody has voted yet', in: { calls: [['most']] }, breaks: 'Code that looks for the best flavour and does not ask whether there is any.' },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that leaves flavours with 0 votes on the board.', catches: ['Leaves flavours with 0 votes on the board', 'Counts below 0 for a flavour without votes', 'Takes the flavour that came onto the board first'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Code that expects the fewest votes to change by one only, or that leaves flavours with 0 votes on the board.', catches: ['Expects the fewest votes to change by one only', 'Leaves flavours with 0 votes on the board'], near: ['look-at-all-flavours: python'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(5, 9)) {
     const big = n > 12, names = big ? r.list(Math.ceil(n / 8), () => r.word(r.int(1, 8), 'abcdefghijklmnopqrstuvwxyz')) : ['fig', 'nut', 'kiwi']
     return { calls: r.list(n, () => { const verb = r.pick(['up', 'up', 'up', 'down', 'down', 'most', 'least']); return verb === 'up' || verb === 'down' ? [verb, r.pick(names)] : [verb] }) }

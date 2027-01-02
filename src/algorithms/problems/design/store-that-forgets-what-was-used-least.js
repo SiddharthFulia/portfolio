@@ -53,20 +53,23 @@ export default {
       yield draw('put 5 takes down the 2, which has one mark. So get 4 still returns 40.', [[4, 40, 3], [7, 70, 3], [5, 50, 1]], 'good', 0, { answer: 40 })
     },
   },
-  cases: [
-    { name: 'Reading an empty board', in: { room: 3, calls: [['get', 5]] } },
-    { name: 'Room for one note only', in: { room: 1, calls: [['put', 2, 10], ['get', 2], ['get', 2], ['put', 3, 11], ['get', 2], ['get', 3]] } },
-    { name: 'All have one mark', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['put', 3, 30], ['get', 1], ['get', 2], ['get', 3]] } },
-    { name: 'Came first, but was used last', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 2], ['get', 1], ['put', 3, 30], ['get', 1]] } },
-    { name: 'Two changes beat one look', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['put', 1, 11], ['put', 1, 12], ['get', 2], ['put', 3, 30], ['get', 1], ['get', 2]] } },
-    { name: 'It comes back and begins at one', in: { room: 2, calls: [['put', 1, 1], ['get', 1], ['put', 2, 2], ['get', 2], ['get', 2], ['put', 3, 3], ['put', 1, 4], ['put', 5, 5], ['get', 2], ['get', 1]] } },
-    { name: 'The same, with a third note', in: { room: 3, calls: [['put', 1, 1], ['put', 2, 2], ['put', 3, 3], ['get', 2], ['get', 3], ['put', 4, 4], ['put', 1, 5], ['put', 6, 6], ['get', 1], ['get', 2]] } },
-    { name: 'A search without result is no use', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 7], ['get', 2], ['put', 3, 30], ['get', 1]] } },
-    { name: 'The row with one mark runs empty', in: { room: 2, calls: [['put', 1, 1], ['put', 2, 2], ['get', 1], ['get', 2], ['get', 2], ['put', 3, 3], ['get', 1], ['get', 2]] } },
-    { name: 'Smallest and largest numbers', in: { room: 1, calls: [['put', 0, 1000000000], ['get', 0], ['put', 1000000000, 0], ['get', 1000000000]] } },
-    { name: 'Equal marks, the first was used last', in: { room: 3, calls: [['put', 1, 10], ['put', 2, 20], ['put', 3, 30], ['get', 3], ['get', 2], ['get', 1], ['put', 4, 40], ['get', 3], ['get', 1]] } },
+  hidden: [
+    { name: 'A new value counts as a use', in: { room: 2, calls: [['put', 1, 10], ['put', 1, 11], ['put', 2, 20], ['put', 3, 30], ['get', 1], ['get', 2]] }, breaks: 'Code that gives no mark for a new value. Note 1 was written twice, so note 2 has to go, although it is the newer one.', catches: ['Gives no mark for a new value'] },
+    { name: 'Gone, back, and gone again', in: { room: 2, calls: [['put', 1, 10], ['get', 1], ['put', 2, 20], ['get', 2], ['get', 2], ['put', 3, 30], ['put', 1, 11], ['put', 4, 40], ['get', 1], ['get', 2]] }, breaks: 'Code that remembers the marks of notes that were taken down. Note 1 begins at one again when it comes back, so it is the next to go.', catches: ['Remembers the marks of notes that were taken down'] },
+    { name: 'Reading an empty board', in: { room: 3, calls: [['get', 5]] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Room for one note only', in: { room: 1, calls: [['put', 2, 10], ['get', 2], ['get', 2], ['put', 3, 11], ['get', 2], ['get', 3]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'All have one mark', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['put', 3, 30], ['get', 1], ['get', 2], ['get', 3]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Came first, but was used last', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 2], ['get', 1], ['put', 3, 30], ['get', 1]] }, breaks: 'Code that takes the note that came first when marks are equal.', catches: ['Takes the note that came first when marks are equal'] },
+    { name: 'Two changes beat one look', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['put', 1, 11], ['put', 1, 12], ['get', 2], ['put', 3, 30], ['get', 1], ['get', 2]] }, breaks: 'Code that gives no mark for a new value.', catches: ['Takes down the note that was not used for the longest time', 'Gives no mark for a new value'] },
+    { name: 'It comes back and begins at one', in: { room: 2, calls: [['put', 1, 1], ['get', 1], ['put', 2, 2], ['get', 2], ['get', 2], ['put', 3, 3], ['put', 1, 4], ['put', 5, 5], ['get', 2], ['get', 1]] }, breaks: 'Code that remembers the marks of notes that were taken down.', catches: ['Takes down the note that was not used for the longest time', 'Remembers the marks of notes that were taken down'] },
+    { name: 'The same, with a third note', in: { room: 3, calls: [['put', 1, 1], ['put', 2, 2], ['put', 3, 3], ['get', 2], ['get', 3], ['put', 4, 4], ['put', 1, 5], ['put', 6, 6], ['get', 1], ['get', 2]] }, breaks: 'Code that takes down the note that was not used for the longest time.', catches: ['Takes down the note that was not used for the longest time', 'Remembers the marks of notes that were taken down'] },
+    { name: 'A search without result is no use', in: { room: 2, calls: [['put', 1, 10], ['put', 2, 20], ['get', 7], ['get', 2], ['put', 3, 30], ['get', 1]] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'The row with one mark runs empty', in: { room: 2, calls: [['put', 1, 1], ['put', 2, 2], ['get', 1], ['get', 2], ['get', 2], ['put', 3, 3], ['get', 1], ['get', 2]] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Smallest and largest numbers', in: { room: 1, calls: [['put', 0, 1000000000], ['get', 0], ['put', 1000000000, 0], ['get', 1000000000]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Equal marks, the first was used last', in: { room: 3, calls: [['put', 1, 10], ['put', 2, 20], ['put', 3, 30], ['get', 3], ['get', 2], ['get', 1], ['put', 4, 40], ['get', 3], ['get', 1]] }, breaks: 'Code that takes the note that came first when marks are equal.', catches: ['Takes the note that came first when marks are equal'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that takes down the note that was not used for the longest time.', catches: ['Takes down the note that was not used for the longest time'], near: ['look-at-all-marks: python'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Code that takes down the note that was not used for the longest time.', catches: ['Takes down the note that was not used for the longest time'], near: ['look-at-all-marks: python'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(5, 12)) {
     const room = n > 12 ? r.int(1, n >> 2) : r.int(1, 3), keys = n > 12 ? room * 2 : room + 1
     return { room, calls: r.list(n, () => (r.chance(0.5) ? ['put', r.int(1, keys), r.int(0, 99)] : ['get', r.int(1, keys)])) }

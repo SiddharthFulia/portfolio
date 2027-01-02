@@ -59,18 +59,19 @@ export default {
       yield draw('remove 42: the last ticket, 35, takes place 1.', [14, 35], { good: [1] }, { answer: true })
     },
   },
-  cases: [
-    { name: 'The only ticket goes and another comes', in: { calls: [['add', 1], ['remove', 1], ['add', 2], ['pick', 0]] } },
-    { name: 'Taking out from an empty drum', in: { calls: [['remove', 9], ['remove', 9]] } },
-    { name: 'The first one goes, the last moves in', in: { calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4], ['remove', 1], ['pick', 0], ['pick', 1], ['pick', 2]] } },
-    { name: 'The moved ticket goes as well', in: { calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4], ['remove', 1], ['remove', 4], ['pick', 0], ['pick', 1]] } },
-    { name: 'The last ticket goes and returns', in: { calls: [['add', 1], ['add', 2], ['remove', 2], ['remove', 2], ['add', 2], ['pick', 1]] } },
-    { name: 'The same ticket three times', in: { calls: [['add', 5], ['add', 5], ['add', 5], ['remove', 5], ['remove', 5]] } },
-    { name: 'Two moves in a row to one place', in: { calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4], ['add', 5], ['remove', 2], ['remove', 5], ['pick', 1], ['remove', 4], ['pick', 1]] } },
-    { name: 'Smallest and largest numbers', in: { calls: [['add', 0], ['add', 1000000000], ['add', 0], ['remove', 0], ['pick', 0]] } },
-    { name: 'Ticket 0 is not there', in: { calls: [['remove', 0]] } },
+  hidden: [
+    { name: 'The only ticket goes and another comes', in: { calls: [['add', 1], ['remove', 1], ['add', 2], ['pick', 0]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Taking out from an empty drum', in: { calls: [['remove', 9], ['remove', 9]] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'The first one goes, the last moves in', in: { calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4], ['remove', 1], ['pick', 0], ['pick', 1], ['pick', 2]] }, breaks: 'Code that lets all later tickets move up by one.', catches: ['Lets all later tickets move up by one'] },
+    { name: 'The moved ticket goes as well', in: { calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4], ['remove', 1], ['remove', 4], ['pick', 0], ['pick', 1]] }, breaks: 'Code that does not note the new place of the moved ticket.', catches: ['Lets all later tickets move up by one', 'Does not note the new place of the moved ticket'] },
+    { name: 'The last ticket goes and returns', in: { calls: [['add', 1], ['add', 2], ['remove', 2], ['remove', 2], ['add', 2], ['pick', 1]] }, breaks: 'Code that deletes first and then notes the place of the last one.', catches: ['Deletes first and then notes the place of the last one'] },
+    { name: 'The same ticket three times', in: { calls: [['add', 5], ['add', 5], ['add', 5], ['remove', 5], ['remove', 5]] }, breaks: 'Code that puts in a ticket that is already there, or that deletes first and then notes the place of the last one.', catches: ['Puts in a ticket that is already there', 'Deletes first and then notes the place of the last one'] },
+    { name: 'Two moves in a row to one place', in: { calls: [['add', 1], ['add', 2], ['add', 3], ['add', 4], ['add', 5], ['remove', 2], ['remove', 5], ['pick', 1], ['remove', 4], ['pick', 1]] }, breaks: 'Code that does not note the new place of the moved ticket, or that lets all later tickets move up by one.', catches: ['Lets all later tickets move up by one', 'Does not note the new place of the moved ticket'] },
+    { name: 'Smallest and largest numbers', in: { calls: [['add', 0], ['add', 1000000000], ['add', 0], ['remove', 0], ['pick', 0]] }, breaks: 'Code that puts in a ticket that is already there.', catches: ['Puts in a ticket that is already there'] },
+    { name: 'Ticket 0 is not there', in: { calls: [['remove', 0]] }, breaks: 'Code that takes the last ticket out without looking whether there is any.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that does not note the new place of the moved ticket, or that lets all later tickets move up by one.', catches: ['Lets all later tickets move up by one', 'Does not note the new place of the moved ticket', 'Puts in a ticket that is already there'], near: ['a-list-that-is-searched: python, java'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “One list that is searched through” runs out of time here in Python.', catches: ['a-list-that-is-searched: python', 'Puts in a ticket that is already there'], near: ['a-list-that-is-searched: js, java'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(4, 12)) {
     const top = n > 12 ? n : 6, tickets = [], place = new Map()
     return { calls: r.list(n, () => {
@@ -86,8 +87,8 @@ export default {
     }) }
   },
   worst(n) {
-    const half = n >> 1
-    return { calls: Array.from({ length: n }, (_, i) => (i < half ? ['add', i] : i % 3 ? ['add', half - 1 - (i % 50)] : i % 2 ? ['remove', i] : ['pick', (i * 7) % half])) }
+    const most = Math.floor(n * 0.9) // each new ticket is looked for in the whole list
+    return { calls: Array.from({ length: n }, (_, i) => (i < most ? ['add', i] : i % 3 ? ['add', most - 1 - (i % 50)] : i % 2 ? ['remove', i] : ['pick', (i * 7) % most])) }
   },
 
   approaches: [
