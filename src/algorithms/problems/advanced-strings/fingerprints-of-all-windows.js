@@ -1,4 +1,5 @@
 const PRIME = 1000000007
+const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'
 const digitOf = (letter) => letter.charCodeAt(0) - 96
 const printOf = (piece) => [...piece].reduce((value, letter) => (value * 31 + digitOf(letter)) % PRIME, 0)
 const powerOf = (times) => Array.from({ length: times }).reduce((p) => (p * 31) % PRIME, 1)
@@ -68,12 +69,12 @@ export default {
     { name: 'Seven of nine letters', in: { text: 'raindrops', k: 7 }, breaks: 'Forgetting that the difference of two remainders can be negative. It is, as soon as the first letter is taken out.', catches: ['Keeps a negative remainder'] },
     { name: 'The largest digits', in: { text: 'zzzzzzzzz', k: 7 }, breaks: 'Multiplying in 32 bits. 31 times a remainder can reach 31 billion, and the upper bits get lost.', catches: ['Multiplies in 32 bits'] },
     { name: 'The same piece again and again', in: { text: 'dadadadad', k: 4 }, breaks: 'Skipping windows that were there before, as in a search for different pieces. Here only two kinds take turns.', catches: ['Lists equal windows only once'] },
-    { name: 'Largest size, half the text seen', size: 100000, make: (r, n) => ({ text: r.word(n), k: n >> 1 }), breaks: 'Reading every window from its first letter on: 50,001 windows of 50,000 letters each.', catches: ['each-window-anew', 'Keeps a negative remainder', 'Multiplies in 32 bits'] },
+    { name: 'Largest size, half the text seen', size: 100000, make: (r, n) => ({ text: r.word(n, ALPHABET), k: n >> 1 }), breaks: 'Reading every window from its first letter on: 50,001 windows of 50,000 letters each.', catches: ['each-window-anew', 'Keeps a negative remainder', 'Multiplies in 32 bits'] },
     { name: 'Largest size, z all through', size: 100000, make: (r, n) => ({ text: 'z'.repeat(n), k: Math.max(1, Math.floor(n * 0.4)) }), breaks: 'Any slip that adds up over many pulls. All windows are equal here, so all numbers have to be as well.', catches: ['each-window-anew', 'Takes the leaving letter one power too high', 'Lists equal windows only once'] },
-    { name: 'Largest size, one window', size: 100000, make: (r, n) => ({ text: r.word(n), k: n }), breaks: 'Keeping the products in 32 bits. Every one of the 100,000 steps multiplies a remainder of up to a billion by 31.', catches: ['Multiplies in 32 bits'] },
-    { name: 'Largest size, two letters seen', size: 100000, make: (r, n) => ({ text: r.word(n), k: 2 }), breaks: 'Listing each number once. Of 99,999 windows with two letters at most 676 are different.', catches: ['Lists equal windows only once', 'Takes the leaving letter one power too high'] },
+    { name: 'Largest size, one window', size: 100000, make: (r, n) => ({ text: r.word(n, ALPHABET), k: n }), breaks: 'Keeping the products in 32 bits. Every one of the 100,000 steps multiplies a remainder of up to a billion by 31.', catches: ['Multiplies in 32 bits'] },
+    { name: 'Largest size, two letters seen', size: 100000, make: (r, n) => ({ text: r.word(n, ALPHABET), k: 2 }), breaks: 'Listing each number once. Of 99,999 windows with two letters at most 676 are different.', catches: ['Lists equal windows only once', 'Takes the leaving letter one power too high'] },
   ],
-  random: (r, n = r.int(1, 10)) => ({ text: r.word(n, n > 10 ? undefined : 'abcz'), k: n > 10 ? r.int(1, n) : r.chance(0.5) ? Math.max(1, n - r.int(0, 3)) : r.int(1, n) }),
+  random: (r, n = r.int(1, 10)) => ({ text: r.word(n, n > 10 ? ALPHABET : 'abcz'), k: n > 10 ? r.int(1, n) : r.chance(0.5) ? Math.max(1, n - r.int(0, 3)) : r.int(1, n) }),
   worst: (n) => ({ text: Array.from({ length: n }, (_, i) => 'zyxab'[i % 5]).join(''), k: Math.max(1, n >> 1) }),
 
   approaches: [
