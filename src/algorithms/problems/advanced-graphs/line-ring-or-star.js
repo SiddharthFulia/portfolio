@@ -20,7 +20,7 @@ export default {
   task: [
     'For an evening with old games, `computers` computers stand in the cellar, numbered from 0. An entry `[a, b]` of `cables` is a cable from `a` to `b`. The game knows three shapes. Return which one it is, as a word:',
     '- `"line"`: one after the other, each joined to the next by one cable. A single computer is a line too.\n- `"ring"`: a line of at least three, with one more cable from the last to the first.\n- `"star"`: one in the middle, joined to each of the others by one cable.\n- `"none"`: anything else.',
-    'There must be no other cables. Two between the same computers or one that ends where it begins make it `"none"`. Three in a row are a line and a star at once: then return `"line"`.',
+    'There must be no other cables. Two between the same computers or one that ends where it begins make it `"none"`. Two or three in a row are a line and a star at once: then return `"line"`.',
   ],
   call: {
     name: 'shapeOf',
