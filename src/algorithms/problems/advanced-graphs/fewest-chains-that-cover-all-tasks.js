@@ -96,7 +96,7 @@ export default {
     { name: 'Hardest, size 800', size: 800, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every follower for each firing” runs out of time here.', catches: ['try-every-follower'], near: ['save-one-and-begin-again: js'] },
   ],
   random(r, n) {
-    const size = n || r.int(1, 8), mix = r.shuffle(upTo(size)), follows = new Map(), most = n ? 3 * n : Math.min(10, (size * (size - 1)) / 2)
+    const size = n || r.int(1, 8), mix = r.shuffle(upTo(size)), follows = new Map(), most = n ? Math.min(3 * n, (n * (n - 1)) >> 2) : Math.min(10, (size * (size - 1)) / 2)
     const add = (a, b) => { if (a !== b) follows.set(Math.min(a, b) * size + Math.max(a, b), [mix[Math.min(a, b)], mix[Math.max(a, b)]]) }
     if (n) while (follows.size < most) { const a = r.int(0, n - 2); add(a, r.chance(0.3) ? Math.min(n - 1, a + (n >> 3) - (a % 7)) : r.int(a + 1, n - 1)) }
     else if (size > 1) for (let tries = r.int(0, most); tries > 0; tries--) add(r.int(0, size - 1), r.int(0, size - 1))

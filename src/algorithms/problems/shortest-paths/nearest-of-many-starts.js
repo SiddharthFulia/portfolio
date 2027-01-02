@@ -106,7 +106,7 @@ export default {
     const roads = [], bakeries = [], long = 480
     for (let i = n - 1; i > 0; i--) if (i % long) roads.push([i - 1, i, 1 + (i % 7)])
     for (let i = 0; i < n; i += long) { bakeries.push(i); if (i + 2 * long <= n) roads.push([i + long - 1, i + 2 * long - 1, 500]) }
-    for (let i = 0; roads.length < 2 * n; i = (i + 1) % n) if ((i + 13) < n) roads.push([i, i + 13, 1000]); else i = -1
+    for (let i = 0; n > 13 && roads.length < 2 * n; i = (i + 1) % n) if ((i + 13) < n) roads.push([i, i + 13, 1000]); else i = -1
     return { n, roads, bakeries }
   },
 

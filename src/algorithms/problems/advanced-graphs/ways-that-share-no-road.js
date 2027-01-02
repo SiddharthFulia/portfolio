@@ -100,7 +100,7 @@ export default {
     { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Code that lets only one group through each place.', catches: ['Lets only one group through each place'] },
   ],
   random(r, n) {
-    const size = n || r.int(2, 8), names = r.shuffle(upTo(size)), chosen = new Map(), most = n ? Math.min(10 * n, 10000) : Math.min(11, (size * (size - 1)) / 2)
+    const size = n || r.int(2, 8), names = r.shuffle(upTo(size)), chosen = new Map(), most = n ? Math.min(10 * n, 10000, (n * (n - 1)) >> 2) : Math.min(11, (size * (size - 1)) / 2)
     const add = (a, b) => { if (a !== b && a >= 0 && b >= 0 && a < size && b < size) chosen.set(Math.min(a, b) * size + Math.max(a, b), [names[a], names[b]]) }
     if (n) for (let i = 0; i < n / 8; i++) { add(0, r.int(1, Math.floor(n / 3))); add(r.int(Math.floor(n / 2), n - 2), n - 1) }
     while (chosen.size < most) { if (!n && r.chance(0.12)) break; const a = r.int(0, size - 1), b = n ? a + r.int(1, Math.max(24, Math.ceil(n / 9))) : r.int(0, size - 1); if (r.chance(0.8) === a < b) add(a, b); else add(b, a) }
