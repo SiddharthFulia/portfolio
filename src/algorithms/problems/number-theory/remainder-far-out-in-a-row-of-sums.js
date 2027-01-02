@@ -34,7 +34,7 @@ export default {
   title: 'Remainder far out in a row of sums',
   known: ['Fibonacci numbers', 'Pisano period'],
   also: ['fibonacci modulo m', 'huge fibonacci number modulo', 'last digit of a large fibonacci number', 'remainder of the nth fibonacci number'],
-  level: 'easy',
+  level: 'medium',
   sections: ['dp-sequences'],
   parts: { 'number-theory': 'fibonacci' },
   tags: ['remainders', 'cycle finding', 'simulation'],
