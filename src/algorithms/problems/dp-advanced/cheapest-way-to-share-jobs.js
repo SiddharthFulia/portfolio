@@ -65,18 +65,19 @@ export default {
       yield draw('No other way to share the jobs is cheaper. Return the sum, 10.', [1, 0, 2])
     },
   },
-  cases: [
-    { name: 'All prices are equal', in: { prices: [[5, 5, 5], [5, 5, 5], [5, 5, 5]] } },
-    { name: 'Everybody has another favourite', in: { prices: [[9, 1, 8], [2, 7, 9], [6, 8, 3]] } },
-    { name: 'All want the same job', in: { prices: [[1, 4, 9], [1, 5, 8], [1, 6, 6]] } },
-    { name: 'The cheapest pair is a trap', in: { prices: [[1, 2], [2, 9]] } },
-    { name: 'Two swaps do not help, three do', in: { prices: [[2, 1, 9], [9, 2, 1], [1, 9, 2]] } },
-    { name: 'Some work for nothing', in: { prices: [[0, 3, 0], [0, 0, 7], [4, 0, 0]] } },
-    { name: 'One very dear helper', in: { prices: [[1000, 900], [3, 1]] } },
-    { name: 'Four helpers in a circle', in: { prices: [[5, 4, 9, 9], [9, 5, 4, 9], [9, 9, 5, 4], [4, 9, 9, 5]] } },
-    { name: 'A long chain of moves', in: { prices: [[1, 2, 9, 9], [1, 3, 4, 9], [9, 1, 3, 5], [1, 9, 2, 8]] } },
+  hidden: [
+    { name: 'All prices are equal', in: { prices: [[5, 5, 5], [5, 5, 5], [5, 5, 5]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Everybody has another favourite', in: { prices: [[9, 1, 8], [2, 7, 9], [6, 8, 3]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'All want the same job', in: { prices: [[1, 4, 9], [1, 5, 8], [1, 6, 6]] }, breaks: 'Code that lets each helper in turn take his cheapest free job.', catches: ['Lets each helper in turn take his cheapest free job', 'Always takes the lowest price that is still possible'] },
+    { name: 'The cheapest pair is a trap', in: { prices: [[1, 2], [2, 9]] }, breaks: 'Code that adds the lowest price of each job.', catches: ['Lets each helper in turn take his cheapest free job', 'Always takes the lowest price that is still possible', 'Adds the lowest price of each job'] },
+    { name: 'Two swaps do not help, three do', in: { prices: [[2, 1, 9], [9, 2, 1], [1, 9, 2]] }, breaks: 'Code that swaps two helpers as long as it gets cheaper.', catches: ['Swaps two helpers as long as it gets cheaper'] },
+    { name: 'Some work for nothing', in: { prices: [[0, 3, 0], [0, 0, 7], [4, 0, 0]] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'One very dear helper', in: { prices: [[1000, 900], [3, 1]] }, breaks: 'Code that always takes the lowest price that is still possible.', catches: ['Always takes the lowest price that is still possible', 'Adds the lowest price of each job'] },
+    { name: 'Four helpers in a circle', in: { prices: [[5, 4, 9, 9], [9, 5, 4, 9], [9, 9, 5, 4], [4, 9, 9, 5]] }, breaks: 'Code that swaps two helpers as long as it gets cheaper.', catches: ['Swaps two helpers as long as it gets cheaper'] },
+    { name: 'A long chain of moves', in: { prices: [[1, 2, 9, 9], [1, 3, 4, 9], [9, 1, 3, 5], [1, 9, 2, 8]] }, breaks: 'Code that lets each helper in turn take his cheapest free job, or that adds the lowest price of each job.', catches: ['Lets each helper in turn take his cheapest free job', 'Always takes the lowest price that is still possible', 'Adds the lowest price of each job'] },
+    { name: 'Random, size 100', size: 100, make: 'random', breaks: 'Ways that are right but too slow. “Try every way to share” and “The lowest price for each set of jobs” do not get through here.', catches: ['every-way-to-share', 'lowest-price-for-each-set', 'Lets each helper in turn take his cheapest free job', 'Always takes the lowest price that is still possible', 'Adds the lowest price of each job', 'Swaps two helpers as long as it gets cheaper'] },
+    { name: 'Hardest, size 100', size: 100, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every way to share” and “The lowest price for each set of jobs” do not get through here.', catches: ['every-way-to-share', 'lowest-price-for-each-set', 'Lets each helper in turn take his cheapest free job', 'Always takes the lowest price that is still possible', 'Adds the lowest price of each job'] },
   ],
-  large: [9, 100],
   random: (r, n) => { const size = n ?? r.int(1, 4), most = n ? 99 : r.pick([9, 20]); return { prices: r.list(size, () => r.ints(size, 1, most)) } },
   worst: (n) => ({ prices: upTo(n).map((h) => upTo(n).map((j) => 1 + Math.floor(((h + 1) * (j + 1) * 999) / (n * n)))) }),
 
@@ -267,7 +268,7 @@ function cheapestShare(prices) {
 class Solution {
   static int cheapestShare(int[][] prices) {
     int n = prices.length;
-    int[] best = new int[1 << n];                        //@ begin
+    int[] best = new int[(int) Math.pow(2, n)];          //@ begin
     for (int jobs = 1; jobs < 1 << n; jobs++) {
       int helper = Integer.bitCount(jobs) - 1;
       int least = Integer.MAX_VALUE;
@@ -290,7 +291,7 @@ using namespace std;
 
 int cheapestShare(const vector<vector<int>>& prices) {
   int n = prices.size();
-  vector<int> best(1 << n, 0);                           //@ begin
+  vector<int> best(1ull << min(n, 62), 0);               //@ begin
   for (int jobs = 1; jobs < 1 << n; jobs++) {
     int helper = -1;
     for (int job = 0; job < n; job++) helper += jobs >> job & 1;
