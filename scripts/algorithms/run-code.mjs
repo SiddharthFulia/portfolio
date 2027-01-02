@@ -39,6 +39,7 @@ const heap = () => { const { heapUsed, external } = process.memoryUsage(); retur
 export function inTime(text, box, ms, { once, greedy, patient } = {}) {
   if (greedy && ms > 300) {
     tidy()
+    if (rss() > 4e8) return apart({ ...greedy, text, ms }) // in 300 ms one can take half a GB, and here the large tests lie in the memory as well
     const began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
     try { const value = vm.runInContext(text, box, { timeout: 300 }); return { value, ms: took() } }
     catch (e) { if (!/timed out/.test(e?.message)) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: took() }); return apart({ ...greedy, text, ms }) }
