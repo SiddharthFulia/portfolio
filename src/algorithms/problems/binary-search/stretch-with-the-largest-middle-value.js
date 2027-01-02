@@ -2,6 +2,9 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 const shownDays = (from, to) => (from === to ? `day ${from}` : `days ${from} to ${to}`)
 const middleOf = (sorted) => sorted[(sorted.length - 1) >> 1]
 const byChance = (r, n) => r.ints(n, -10000, 10000)
+// for an even k: k / 2 warm days, k − 1 cold ones, k / 2 warm ones, then k + 1 cold ones, and again.
+// Only a stay of 2k − 1 days has more warm days than cold ones
+const inBlocks = (r, n, k) => range(0, n).map((i) => { const d = i % (3 * k); return d < k >> 1 || (d >= (k >> 1) + k - 1 && d < 2 * k - 1) ? r.int(5000, 10000) : r.int(-10000, -5000) })
 
 // the days as a table: temperature, mark and sum. The sum stands under the day after which it holds
 function table(days, sums, tone = {}) {
@@ -76,12 +79,13 @@ export default {
     { name: 'One hot day', in: { noons: [1, 2, 30, 3, 1], k: 3 }, breaks: 'Forgetting how long a stay has to be. One day alone has the best middle value, but it is too short.', catches: ['Forgets the shortest stay', 'Needs one day more than k'] },
     { name: 'Exactly k days', in: { noons: [4, 9, 26, 25, 24, 6, 3], k: 3 }, breaks: 'Going one day too far back. The three warm days are enough, and each further day is cold.', catches: ['Needs one day more than k', 'Forgets the shortest stay'] },
     { name: 'All days alike', in: { noons: [8, 8, 8, 8], k: 2 }, breaks: 'Counting only days that are warmer than the guess, and not those that are just as warm.' },
-    { name: 'The warm days are far apart', in: { noons: [12, 3, 14, 2, 13, 1, 15, 4, 11], k: 6 }, breaks: 'Looking at stays of exactly k days. Only with an odd number the warm days are one more than the cold ones.', catches: ['Looks at stays of exactly k days'] },
+    { name: 'Warm days on both sides of a cold spell', in: { noons: [3, 16, 18, 5, 1, 7, 20, 17, 2], k: 4 }, breaks: 'Stopping at k + 1 days. Only the seven days from the first warm one to the last have more warm than cold ones.', catches: ['Looks at stays of k and k + 1 days', 'Looks at stays of exactly k days'] },
     { name: 'Coldest and hottest', in: { noons: [-10000, 10000, -10000, 10000, 10000, -10000], k: 3 }, breaks: 'A search that leaves out the lowest or the highest value. Both occur here.' },
-    { name: 'Six hundred days', size: 600, make: (r, n) => ({ noons: byChance(r, n), k: Math.min(n, 40) }), breaks: 'A slip that only shows in longer lists. Here every stay can still be compared with every other.' },
+    { name: 'Six hundred days with cold spells', size: 600, make: (r, n) => { const k = Math.min(40, (n >> 2) * 2); return { noons: inBlocks(r, n, k), k } }, breaks: 'Stopping at a few days more than k. With k = 40 the best stay has 79 days, 40 of them warm.', catches: ['Looks at stays of k and k + 1 days'] },
     { name: 'Largest size, by chance', size: 100000, make: (r, n) => ({ noons: byChance(r, n), k: Math.max(1, n >> 2) }), breaks: 'Putting every stay in order. There are billions of them, and the shortest has 25,000 days.', catches: ['every-stay', 'Forgets the shortest stay'] },
     { name: 'Largest size, short stays', size: 100000, make: (r, n) => ({ noons: byChance(r, n), k: 5 }), breaks: 'Letting each stay grow to the last day. With at least five days that still makes almost 5 billion stays.', catches: ['every-stay'] },
     { name: 'Largest size, warm and cold in turn', size: 100000, make: (r, n) => ({ noons: range(0, n).map((i) => (i % 2 ? r.int(-10000, -5000) : r.int(5000, 10000))), k: 1000 > n >> 1 ? n >> 1 : 1000 }), breaks: 'Looking at stays of exactly k days. With 1,000 days half of them are cold, with 1,001 the warm ones win.', catches: ['every-stay', 'Looks at stays of exactly k days'] },
+    { name: 'Largest size, one long cold spell', size: 100000, make: (r, n) => { const k = (n >> 2) * 2; return { noons: inBlocks(r, n, k), k } }, breaks: 'Leaving out the longest stays that can matter. Here it is one of 99,999 days, with 50,000 warm ones.', catches: ['every-stay', 'Looks at stays of k and k + 1 days'] },
     { name: 'Largest size, colder every day', size: 100000, make: 'worst', want: ({ noons, k }) => noons[k >> 1], breaks: 'Moving every new day past all others. Each one is the coldest so far and belongs at the very front of the list.', catches: ['every-stay', 'Takes the higher one of two middle days'] },
   ],
   random(r, n) {
@@ -366,6 +370,30 @@ function warmestStay(noons, k) {
 `,
     },
     {
+      name: 'Looks at stays of k and k + 1 days',
+      js: `
+function warmestStay(noons, k) {
+  const canReach = (guess, days) => {
+    let warm = 0;
+    for (let i = 0; i < noons.length; i++) {
+      if (noons[i] >= guess) warm++;
+      if (i >= days && noons[i - days] >= guess) warm--;
+      if (i >= days - 1 && 2 * warm > days) return true;
+    }
+    return false;
+  };
+  const values = [...noons].sort((a, b) => a - b);
+  let lo = 0, hi = values.length - 1;
+  while (lo < hi) {
+    const middle = (lo + hi + 1) >> 1;
+    if (canReach(values[middle], k) || canReach(values[middle], k + 1)) lo = middle;
+    else hi = middle - 1;
+  }
+  return values[lo];
+}
+`,
+    },
+    {
       name: 'Takes the higher one of two middle days',
       js: `
 function warmestStay(noons, k) {
@@ -469,6 +497,7 @@ function warmestStay(noons, k) {
   ],
   mistakes: [
     { title: 'Trying only the shortest stays', text: 'For an average a shorter stretch is often better, and it is tempting to think the same here. But with an even number of days the lower one of two counts. One day more can lift the middle.', wrong: 'Looks at stays of exactly k days', shows: { noons: [9, 2, 8, 1, 3], k: 2 } },
+    { title: 'Stopping after one day more', text: 'If a stay of k + 1 days can be better, why not a longer one? Two warm days, three cold ones and two warm ones are seven days with a warm middle, and every shorter stay of four days or more has a cold one. Up to 2k − 1 days can matter.', wrong: 'Looks at stays of k and k + 1 days', shows: { noons: [22, 24, 6, 10, 8, 27, 23, 4], k: 4 } },
     { title: 'Being content with a tie', text: 'If just as many days are warm as cold, the sum is 0. Then the higher one of the two middle days is warm, and the lower one is not. So the sum has to be above 0.', wrong: 'Takes the higher one of two middle days', shows: { noons: [5, 21, 6, 19], k: 4 } },
     { title: 'Taking the smallest sum of all', text: 'The smallest earlier sum may only come from a place that lies k days or more back. Otherwise a single hot day wins for every k.', wrong: 'Forgets the shortest stay', shows: { noons: [4, 2, 27, 3, 5, 1], k: 3 } },
     { title: 'Leaving out the sum before the first day', text: 'Before the first day the sum is 0, and it belongs to the list as well. Without it no stay can begin on the first day.', wrong: 'Never begins on the first day', shows: { noons: [22, 24, 3, 7, 5], k: 2 } },
