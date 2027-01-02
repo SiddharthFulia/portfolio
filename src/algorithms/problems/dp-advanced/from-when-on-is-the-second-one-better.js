@@ -92,7 +92,7 @@ export default {
       name: 'Add up month by month',
       time: 'O(m)', space: 'O(1)',
       growth: false,
-      cost: 'm is the number of months until the answer. With the largest numbers that are a million millions, which would take hours.',
+      cost: 'm is the number of months until the answer. With the largest numbers that is a million millions, far too many to go through one by one.',
       idea: [
         'Begin with the repair on one side and the price on the other. Add one month to both and compare, until the new heating has cost less.',
         'One case has to be sorted out before: if the new one is not cheaper on the first day and not cheaper each month either, it never catches up, and the loop would not end.',
