@@ -24,7 +24,7 @@ export default {
   also: ['xor of all multiples of m', 'xor of an arithmetic progression', 'digit dp with remainder', 'xor of a range with a step'],
   level: 'very hard',
   sections: ['dp-advanced', 'numbers'],
-  parts: { bits: 'counting-bits', 'dp-advanced': 'digit-dp', numbers: 'divisors-and-gcd' },
+  parts: { bits: 'counting-bits', 'dp-advanced': 'digit-dp', numbers: 'digits' },
   tags: ['bit tricks', 'digit by digit', 'remainders', 'dynamic programming', 'maths'],
   topics: [],
   about: 'Every m-th bottle of a quadrillion goes to the laboratory. Find the XOR of all their numbers without going through them.',
