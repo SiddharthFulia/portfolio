@@ -84,7 +84,7 @@ export default {
   task: [
     'A meadow is full of ponds, and you want to walk from `start` to `goal` with dry feet. Both are places `[x, y]` on dry land. Each pond in `ponds` is a list `x1, y1, x2, y2 …` of its corners, in order against the clock.',
     'No pond has a dent or a flat corner, and no two ponds touch each other. You may walk along the edge of a pond, but not through the water.',
-    'Return the length of the shortest way. An answer counts as right if it is off by at most 0.000001, or by at most one millionth of itself if it is larger than 1.',
+    'Return the length of the shortest way. A difference of 0.000001 is allowed, and for ways longer than 1 a millionth of the length.',
   ],
   call: {
     name: 'shortestWay',

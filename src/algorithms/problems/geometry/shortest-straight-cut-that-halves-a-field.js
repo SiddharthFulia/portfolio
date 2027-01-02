@@ -92,9 +92,9 @@ export default {
   about: 'Two sisters share a field without dents. Find the shortest straight hedge that gives each of them half of the area.',
 
   task: [
-    'Two sisters inherit a field. It has no dents, and its corners `[x, y]` are given in `corners`, in order around the field, in either direction. A corner may also lie flat on a side.',
+    'Two sisters inherit a field without dents. `corners` lists its corners `[x, y]` one after the other, clockwise or against the clock. Some of them may lie flat on a side.',
     'They want to plant one straight hedge across the field, so that both get exactly the same area. Return the length of the shortest hedge that does this.',
-    'An answer counts as right if it is off by at most 0.000001, or by at most one millionth of itself if it is larger than 1.',
+    'The length may miss the right one by 0.000001, or by a millionth of the right length if that is more.',
   ],
   call: {
     name: 'shortestHedge',
