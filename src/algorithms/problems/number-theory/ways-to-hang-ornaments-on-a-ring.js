@@ -16,7 +16,7 @@ const ring = (n, { names = range(1, n + 1), edges = [], tone = {} } = {}) => ({
   pos: range(0, n).map((i) => [Math.sin((2 * Math.PI * i) / n), -Math.cos((2 * Math.PI * i) / n)]),
 })
 const wire = (n, from = 0) => (n > 2 ? range(0, n).map((i) => [from + i, from + ((i + 1) % n)]) : n === 2 ? [[from, from + 1]] : [])
-const inColour = (text) => ({ now: [...text].flatMap((c, i) => (c === 'A' ? [i] : [])), pair: [...text].flatMap((c, i) => (c === 'B' ? [i] : [])) })
+const inColour = (text) => ({ now: [...text].flatMap((c, i) => (c === 'A' ? [i] : [])), pair: [...text].flatMap((c, i) => (c === 'B' ? [i] : [])), kept: [...text].flatMap((c, i) => (c === 'C' ? [i] : [])) })
 const hung = (text) => ring(text.length, { names: [...text], edges: wire(text.length), tone: inColour(text) })
 const side = (a, b) => ({ nodes: [...a, ...b], edges: [...wire(a.length), ...wire(b.length, a.length)], pos: [a, b].flatMap((text, s) => ring(text.length).pos.map(([x, y]) => [x + 2.8 * s, y])), tone: inColour(a + b) })
 const turned = (n, by) => ring(n, { edges: by % n ? range(0, n).map((i) => [i, (i + by) % n]) : [], tone: { now: range(0, n).filter((i) => i % gcd(by, n) === 0) } })
@@ -99,8 +99,8 @@ export default {
     gives: 'int[]',
   },
   examples: [
-    { in: { n: 6, k: 2 }, out: [14, 13], why: 'Of the 64 ways to fill the places, 14 are different after turning. Only AABABB and AABBAB are mirror images of each other that no turn makes equal, so 13 remain.' },
-    { in: { n: 5, k: 3 }, out: [51, 39], why: 'There are 3 patterns in one colour. The other 240 fillings form groups of five, which makes 48 more.' },
+    { in: { n: 6, k: 3 }, out: [130, 92], why: 'Of the 729 ways to fill the places, 130 are different after turning. Among them are 38 pairs like AABCCC and AACCCB, mirror images of each other that no turn makes equal. So 92 remain.' },
+    { in: { n: 7, k: 2 }, out: [20, 18], why: 'There are 2 patterns in one colour. The other 126 fillings form groups of seven, which makes 18 more. Two pairs are mirror images, so the second count is 18.' },
     { in: { n: 9, k: 6 }, out: [119793, 563786], why: 'With turns only there are 1,119,796 patterns. That is 119,793 more than the prime.' },
   ],
   limits: [
@@ -113,13 +113,13 @@ export default {
     'The number of loops is the largest common divisor of `r` and `n`. So only the divisors of `n` occur. For how many `r` does each one occur? To divide by `n` at the end, work with remainders by `1,000,003 · n`.',
   ],
   asks: {
-    views: { rings: { type: 'graph', label: 'two rings with six places and two colours' } },
+    views: { rings: { type: 'graph', label: 'two rings with six places and three colours' } },
     *steps() {
-      yield { say: 'Six places and the colours A and B. These two are the same pattern: turn the first one by two places.', vars: { n: 6, k: 2 }, rings: side('AABBBB', 'BBAABB') }
-      yield { say: 'These are not the same. In the first one the two A hang side by side, and turning keeps it like that.', rings: side('AABBBB', 'ABABBB') }
-      yield { say: 'Here no turn helps. After the two A comes one B in the first ring, and two B in the second.', rings: side('AABABB', 'AABBAB') }
-      yield { say: 'But they are mirror images. For the first count they are two patterns, for the second count only one.', rings: side('AABABB', 'AABBAB') }
-      yield { say: 'With turns only there are 14 patterns, and with mirroring 13. Return both.', vars: { answer: '14, 13' }, rings: side('AABABB', 'AABBAB') }
+      yield { say: 'Six places and the colours A, B and C. These two are the same pattern: turn the first one by two places.', vars: { n: 6, k: 3 }, rings: side('AABCCC', 'CCAABC') }
+      yield { say: 'These are not the same. In the first one the two A hang side by side, and turning keeps it like that.', rings: side('AABCCC', 'ABACCC') }
+      yield { say: 'Here no turn helps. Clockwise, the two A are followed by the B in the first ring, and by a C in the second.', rings: side('AABCCC', 'AACCCB') }
+      yield { say: 'But they are mirror images. For the first count they are two patterns, for the second count only one.', rings: side('AABCCC', 'AACCCB') }
+      yield { say: 'With turns only there are 130 patterns, and with mirroring 92. Return both.', vars: { answer: '130, 92' }, rings: side('AABCCC', 'AACCCB') }
     },
   },
   hidden: [
