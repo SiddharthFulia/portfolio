@@ -59,7 +59,7 @@ export default {
     { name: 'Two rolls, different', in: { rolls: [4, 5] }, breaks: 'Code that compares only when two neighbours are equal.', catches: ['Compares only when two neighbours are equal'] },
     { name: 'A run right behind a run', in: { rolls: [2, 2, 2, 2, 5, 5, 5, 5, 5, 1] }, breaks: 'Code that starts over at 0 and not at 1.', catches: ['Starts over at 0 and not at 1'] },
     { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that counts how often a number comes in the whole list, or that starts over at 0 and not at 1.', catches: ['Counts how often a number comes in the whole list', 'Starts over at 0 and not at 1'] },
-    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Count on from every place” runs out of time here in some languages.', catches: ['count-from-each-place: python, cpp', 'Forgets the run that ends with the list'], near: ['count-from-each-place: js, java'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Count on from every place” runs out of time here in Python.', catches: ['count-from-each-place: python', 'Forgets the run that ends with the list'], near: ['count-from-each-place: js, java, cpp'] },
   ],
   random: (r, n = r.int(0, 10)) => { const rolls = []; while (rolls.length < n) { const x = r.int(1, 6), k = r.chance(0.5) ? 1 : r.int(1, 5); for (let i = 0; i < k && rolls.length < n; i++) rolls.push(x) } return { rolls } },
   worst: (n) => ({ rolls: Array(n).fill(6) }),
