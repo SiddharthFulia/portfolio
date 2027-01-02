@@ -446,14 +446,15 @@ function takeCheapest(heap) {
 function cheapestRides(n, start, outward, inward) {
   let size = 1;                                      //@ build
   while (size < n) size *= 2;                        //@ build
+  // For each place where its arrows lead, and behind each one its price
   const near = Array.from({ length: 3 * size }, () => []);     //@ build
   // The same branch in the other tree, the stages are shared
   const up = (i) => (i >= size ? i : i + 2 * size);
 
   for (let i = 1; i < size; i++) {                   //@ build
     for (const kid of [2 * i, 2 * i + 1]) {
-      near[i].push([kid, 0]);
-      near[up(kid)].push([up(i), 0]);
+      near[i].push(kid, 0);
+      near[up(kid)].push(up(i), 0);
     }
   }
   // The fewest branches that make up the stretch
@@ -467,10 +468,10 @@ function cheapestRides(n, start, outward, inward) {
   };
 
   for (const [v, left, right, price] of outward) {   //@ fan
-    for (const i of parts(left, right)) near[size + v].push([i, price]);           //@ fan
+    for (const i of parts(left, right)) near[size + v].push(i, price);             //@ fan
   }
   for (const [v, left, right, price] of inward) {    //@ funnel
-    for (const i of parts(left, right)) near[up(i)].push([size + v, price]);       //@ funnel
+    for (const i of parts(left, right)) near[up(i)].push(size + v, price);         //@ funnel
   }
 
   const cost = Array(3 * size).fill(Infinity);       //@ start
@@ -479,10 +480,12 @@ function cheapestRides(n, start, outward, inward) {
   while (heap.length) {
     const [paid, a] = takeCheapest(heap);            //@ take
     if (paid > cost[a]) continue;                    //@ old
-    for (const [b, price] of near[a]) {
-      if (paid + price >= cost[b]) continue;
-      cost[b] = paid + price;                        //@ better
-      add(heap, [paid + price, b]);                  //@ better
+    const ways = near[a];
+    for (let k = 0; k < ways.length; k += 2) {
+      const b = ways[k], total = paid + ways[k + 1];
+      if (total >= cost[b]) continue;
+      cost[b] = total;                               //@ better
+      add(heap, [total, b]);                         //@ better
     }
   }
   return cost.slice(size, size + n).map((x) => (x < Infinity ? x : -1));           //@ end
