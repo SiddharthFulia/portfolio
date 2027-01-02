@@ -72,19 +72,19 @@ export default {
   hidden: [
     { name: 'A single buoy', in: { buoys: [[4, -9]], twice: 1 }, breaks: 'Taking three buoys without asking whether there are three. The answer is an empty list.' },
     { name: 'The other way round', in: { buoys: [[0, 1], [3, 6], [5, 2]], twice: 22 }, breaks: 'Forgetting the sign. In this order the cross product is −22, and it is the same triangle.', catches: ['Forgets the sign'] },
-    { name: 'A tiny triangle', in: { buoys: [[-7, 3], [-1, 0], [5, -3], [8, 8], [4, -3], [6, -6], [5, -4]], twice: 1 }, breaks: 'Rounding halves. The area of the zone is 0.5. Rounded down that is 0, and the first three buoys on one line have it, too.', catches: ['Rounds half areas down'] },
+    { name: 'A tiny triangle', in: { buoys: [[-4, -2], [2, 2], [-1, 0], [2, 4], [3, 1], [4, -4], [1, -1], [-3, -3]], twice: 1 }, breaks: 'Rounding halves. The area of the zone is 0.5. Rounded down that is 0, and the first three buoys on one line have it, too.', catches: ['Rounds half areas down', 'Keeps the first order for all pairs', 'Takes the shortest pairs of one line first'] },
     { name: 'Close, but not equal', in: { buoys: [[8, 0], [5, 5], [4, 0], [0, 2], [2, 5]], twice: 21 }, breaks: 'Giving the triangle that comes closest. There is one with 20 and one with 22, but none with 21.', catches: ['Gives the triangle that comes closest', 'Rounds half areas down'] },
     { name: 'Five on one line', in: { buoys: [[2, 1], [8, 4], [4, 2], [10, 5], [6, 3]], twice: 1 }, breaks: 'Equal directions for ten pairs at once. Any three of the buoys have the area 0, and that is not 0.5.', catches: ['Rounds half areas down'] },
-    { name: 'Five on one line and one beside it', in: { buoys: [[1, 9], [2, 1], [8, 4], [4, 2], [10, 5], [6, 3]], twice: 51 }, breaks: 'Swapping the pairs of one line in a wrong order. Then two that change places are not neighbours, and the order is broken from there on.' },
+    { name: 'Three of seven on one line', in: { buoys: [[2, 3], [-5, 4], [-7, -4], [6, -4], [1, -1], [1, 0], [7, -4]], twice: 20 }, breaks: 'Swapping the pairs of one line in a wrong order. Then two that change places are not neighbours, and the order is broken from there on.', catches: ['Keeps the first order for all pairs', 'Takes the shortest pairs of one line first'] },
     { name: 'All with the same x or the same y', in: { buoys: [[0, 0], [0, 5], [0, -3], [7, 0], [-4, 0], [0, 8]], twice: 55 }, breaks: 'Dividing by 0 for a slope. Of the 15 pairs six stand upright and three lie flat.', catches: ['Takes twice for the area itself', 'Forgets the sign'] },
     { name: 'Largest zone on the lake', in: { buoys: [[0, 7], [-1000000, -1000000], [1000000, 1000000], [3, -2], [1000000, -1000000]], twice: 4000000000000 }, breaks: 'Products in 32 bits. Twice the area is 4 trillion here.', catches: ['Multiplies in 32 bits'] },
     { name: 'Just beyond 32 bits', in: { buoys: [[-60000, 12], [70000, 9], [1000, 40], [900, -35000]], twice: 4551377300 }, breaks: 'The same with smaller places. Here the answer comes out as another number that looks reasonable.', catches: ['Multiplies in 32 bits'] },
     { name: 'Forty buoys, one triangle', size: 40, make: (r, n) => { const list = distinct(r, n - 1, () => [2 * r.int(-400, 400), 2 * r.int(-400, 400)]), at = [2 * r.int(-400, 400) + 1, 2 * r.int(-400, 400) + 1], a = list.findIndex((p, i) => i > 9 && Math.abs(cross(p, list[0], at)) % 4 === 2); return { buoys: r.shuffle([...list, at]), twice: Math.abs(cross(list[a], list[0], at)) } }, breaks: 'Directions that are rounded to whole degrees. Then some pairs change places too early, and the search runs over a list that is not sorted.', catches: ['Rounds directions to whole degrees'] },
     { name: 'Two hundred in a flat strip', size: 200, make: (r, n) => { const list = distinct(r, n - 1, () => [2 * r.int(-500000, 500000), 2 * r.int(0, 20)]), at = [2 * r.int(-500000, 499999) + 1, 41], a = list.findIndex((p, i) => i > 50 && Math.abs(cross(p, list[0], at)) % 4 === 2); return { buoys: r.shuffle([...list, at]), twice: Math.abs(cross(list[a], list[0], at)) } }, breaks: 'Rounded directions again. All lines are nearly level, so every slope is close to 0, and still each pair has its own place in the order.', catches: ['Rounds directions to whole degrees'] },
     { name: 'Largest size, no triangle', size: 800, make: (r, n) => ({ buoys: distinct(r, n, () => [2 * r.int(-500000, 500000), 2 * r.int(-500000, 500000)]), twice: 2 * r.int(1, 400000000000) + 1 }), want: () => [], breaks: 'Trying all 85 million groups of three. All places are even, so twice the area is always even, and no search can stop early.', catches: ['every-three: python', 'Gives the triangle that comes closest'] },
-    { name: 'Largest size, one triangle', size: 800, make: (r, n) => { const list = distinct(r, n - 1, () => [2 * r.int(-500000, 500000), 2 * r.int(-500000, 500000)]), at = [999999, 2 * r.int(-500000, 499999) + 1], a = list.findIndex((p, i) => i > 300 && Math.abs(cross(p, list[0], at)) % 4 === 2); return { buoys: [...r.shuffle(list), at], twice: Math.abs(cross(list[a], list[0], at)) } }, breaks: 'A mistake in the order, as it only has to happen once. Hardly any other group of three has this area.', catches: ['Multiplies in 32 bits', 'Keeps the first order for all pairs'] },
+    { name: 'Largest size, one triangle', size: 800, make: (r, n) => { const list = distinct(r, n - 1, () => [2 * r.int(-500000, 500000), 2 * r.int(-500000, 500000)]), at = [2 * r.int(-100000, 100000) + 1, 2 * r.int(-500000, 499999) + 1], a = list.findIndex((p, i) => i > 300 && Math.abs(cross(p, list[0], at)) % 4 === 2); return { buoys: [...r.shuffle(list), at], twice: Math.abs(cross(list[a], list[0], at)) } }, breaks: 'A mistake in the order, as it only has to happen once. Hardly any other group of three has this area.', catches: ['Multiplies in 32 bits', 'Keeps the first order for all pairs'] },
     { name: 'Largest size, on a curve', size: 800, make: (r, n) => ({ buoys: r.shuffle(range(0, n).map((i) => [i - 400, (i - 400) ** 2])), twice: 35999999 }), want: () => [], breaks: 'Equal directions by the thousand. The 319,600 pairs share only 1,597 slopes.', catches: ['Gives the triangle that comes closest'], near: ['every-three: python'] },
-    { name: 'Largest size, in rows and columns', size: 800, make: (r, n) => ({ buoys: r.shuffle(range(0, n).map((i) => [(i % 40) * 30, Math.floor(i / 40) * 7])), twice: 210 * 741 + 30 }), want: () => [], breaks: 'Lines with up to 40 buoys on them. All pairs of such a line turn over at the same moment.', catches: ['Gives the triangle that comes closest'], near: ['every-three: python'] },
+    { name: 'Largest size, in rows and columns', size: 800, make: (r, n) => { const grid = range(0, n - 1).map((i) => [(i % 40) * 30, Math.floor(i / 40) * 7]), last = (p) => p.join() === '870,0' || p.join() === '210,21'; return { buoys: [...r.shuffle(grid.filter((p) => !last(p))), ...grid.filter(last), [601, 68]], twice: 39231 } }, want: () => [797, 798, 799], breaks: 'Lines with up to 40 buoys on them. All pairs of such a line turn over at the same moment, and only one triangle in all fits.', catches: ['Keeps the first order for all pairs', 'Takes the shortest pairs of one line first'], near: ['every-three: python'] },
   ],
   random(r, n) {
     if (n) return { buoys: distinct(r, n, () => [2 * r.int(-500000, 500000), 2 * r.int(-500000, 500000)]), twice: 2 * r.int(1, 400000000000) + 1 }
@@ -479,13 +479,48 @@ function pickBuoys(buoys, twice) {
   const p = names.map((i) => buoys[i]), n = p.length;
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
     const area = (q) => (p[j][0] - p[i][0]) * (p[q][1] - p[i][1]) - (p[j][1] - p[i][1]) * (p[q][0] - p[i][0]);
-    let low = 0, high = n;
+    for (const [goal, from, to] of [[twice, j + 1, n], [-twice, 0, i]]) {
+      let low = from, high = to;
+      while (low < high) {
+        const mid = (low + high) >> 1;
+        if (area(mid) < goal) low = mid + 1;
+        else high = mid;
+      }
+      if (low < to && area(low) === goal) return [names[i], names[j], names[low]];
+    }
+  }
+  return [];
+}
+`,
+    },
+    {
+      name: 'Takes the shortest pairs of one line first',
+      js: `
+function pickBuoys(buoys, twice) {
+  const names = buoys.map((_, i) => i).sort((a, b) => buoys[a][0] - buoys[b][0] || buoys[a][1] - buoys[b][1]);
+  const p = names.map((i) => buoys[i]), n = p.length, order = p.map((_, i) => i), place = [...order];
+  const slope = [], far = [], from = [], to = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const dx = p[j][0] - p[i][0], dy = p[j][1] - p[i][1];
+    slope.push(dy / dx);
+    far.push(dx * dx + dy * dy);
+    from.push(i);
+    to.push(j);
+  }
+  for (const t of slope.map((_, t) => t).sort((a, b) => slope[a] - slope[b] || far[a] - far[b])) {
+    const i = from[t], j = to[t], a = place[i], b = place[j];
+    const area = (q) => (p[j][0] - p[i][0]) * (p[q][1] - p[i][1]) - (p[j][1] - p[i][1]) * (p[q][0] - p[i][0]);
+    let low = Math.max(a, b) + 1, high = n;
     while (low < high) {
       const mid = (low + high) >> 1;
-      if (area(mid) < twice) low = mid + 1;
+      if (area(order[mid]) < twice) low = mid + 1;
       else high = mid;
     }
-    if (low < n && area(low) === twice) return [names[i], names[j], names[low]];
+    if (low < n && area(order[low]) === twice) return [names[i], names[j], names[order[low]]];
+    order[a] = j;
+    order[b] = i;
+    place[i] = b;
+    place[j] = a;
   }
   return [];
 }
@@ -517,14 +552,14 @@ function pickBuoys(buoys, twice) {
   return [];
 }
 `,
-      why: 'Most triangles are found from two of their sides, and a few wrong swaps rarely spoil both searches. The two tests are built with few buoys that fit and many directions within one degree.',
     },
   ],
   mistakes: [
     { title: 'Twice the area, not the area', text: 'The cross product is two times the area, and so is `twice`. Compare them directly. Who divides one of them by 2 gets a triangle that is too large or too small.', wrong: 'Takes twice for the area itself', shows: { buoys: [[8, 1], [1, 7], [3, 5], [3, 1], [9, 4]], twice: 15 } },
     { title: 'The cross product can be negative', text: 'Its sign tells on which side the third buoy lies, and that depends on the order in which you take the three. For the area only the value counts.', wrong: 'Forgets the sign', shows: { buoys: [[0, 1], [3, 6], [5, 2]], twice: 22 } },
     { title: 'Searching in an order that does not fit', text: 'A binary search needs values that grow. The order by x fits a line that stands upright, and no other. For each pair the buoys have to be sorted by their distance from the line through it.', wrong: 'Keeps the first order for all pairs', shows: { buoys: [[8, 2], [7, 5], [4, 1], [1, 7]], twice: 27 } },
-    { title: 'Rounded directions', text: 'If two pairs come in the wrong order, two buoys that are not neighbours change places. From then on the list is not sorted, and nothing tells you so. Compare the slopes exactly, and pairs on one line by the numbers of their buoys.' },
+    { title: 'Rounded directions', text: 'If two pairs come in the wrong order, two buoys that are not neighbours change places. From then on the list is not sorted, and nothing tells you so. Compare the slopes exactly.' },
+    { title: 'Pairs on one line in any order', text: 'Three buoys on one line give three pairs with the same direction. It seems natural to take the short ones first, but then the long pair changes places while a buoy still lies between. Sort pairs of one direction by their first and then by their second buoy.', wrong: 'Takes the shortest pairs of one line first', shows: { buoys: [[6, 6], [7, 7], [1, 0], [3, 0], [6, 0]], twice: 6 } },
   ],
   questions: [
     { q: 'Why are the two buoys of a pair always neighbours?', a: 'When the line runs through both, they have the same distance from it, namely 0. Any buoy between them in the order would have this distance as well, so it lies on the same line. Without such a third one they stand side by side, and with one the pairs of that line come in an order that keeps it true.' },
