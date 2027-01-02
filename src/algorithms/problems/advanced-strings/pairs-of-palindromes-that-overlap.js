@@ -28,7 +28,7 @@ export default {
   also: ['count intersecting palindromic substrings', 'overlapping palindrome pairs modulo', 'pairs of palindromic substrings with a common position'],
   level: 'very hard',
   sections: ['arrays'],
-  parts: { 'advanced-strings': 'z-array-and-manacher', arrays: 'prefix-sums' },
+  parts: { 'advanced-strings': 'z-array-and-manacher', arrays: 'all-stretches' },
   tags: ['string matching', 'two pointers', 'difference array', 'prefix sums', 'counting'],
   topics: [],
   about: 'A garland hangs over every stretch of lanterns that looks the same from both sides. How many pairs of garlands get tangled?',
