@@ -193,7 +193,7 @@ export default {
     { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Small mistakes at the outlines. Strips of all lengths hang in branches of all sizes.', catches: ['Forgets the longer branch behind the shorter one', 'Lays the arrow to the strip after the right one', 'Keeps the whole widths apart'] },
     { name: 'Largest size, two long branches', size: 200000, make: (r, n) => ({ root: twoLines(r, n, () => 1) }), breaks: 'Looking for the outermost strip from the top again in each row. With 100,000 rows that makes 10 billion steps.', catches: ['from-the-top'] },
     { name: 'Largest size, each reaches further', size: 200000, make: (r, n) => ({ root: curtain(n) }), breaks: 'Searching the longer branch again and again. The 50,000 long strips at the right each uncover one more row of it.', catches: ['from-the-top', 'Goes down strip by strip on both sides'] },
-    { name: 'Largest size, 10 billion rows', size: 200000, make: (r, n) => ({ root: twoLines(r, n, () => 100000) }), breaks: 'Going row by row, or counting the rows in 32 bits. Each of the two branches reaches down 10 billion rows.', catches: ['from-the-top'] },
+    { name: 'Largest size, 9 billion rows', size: 200000, make: (r, n) => ({ root: twoLines(r, n, () => r.int(90000, 100000)) }), breaks: 'Going row by row, or counting the rows in 32 bits. Each of the two branches reaches down more than 9 billion rows.', catches: ['from-the-top', 'Counts the rows in 32 bits'] },
     { name: 'Largest size, one line', size: 200000, make: (r, n) => { const { kids } = grow(n); for (let v = 0; v < n - 1; v++) kids[v][0] = v + 1; return { root: listed(kids, () => r.int(1, 100000)) } }, want: ({ root }) => range(0, root.filter((v) => v !== null).length).map((v) => (v ? -v : 0)), breaks: 'Recursion that goes 200,000 calls deep. Every strip is a left child, so the last one is at place -199,999.' },
   ],
   random(r, n) {
@@ -808,6 +808,7 @@ vector<int> stripPlaces(TreeNode* root) {
     { name: 'Rounds an odd distance down', js: flaw(['(need + 1) >> 1', 'need >> 1']) },
     { name: 'Goes down strip by strip on both sides', js: flaw(['bottom[a] === row ? lower[1][a] : a', 'lower[1][a]'], ['bottom[b] === row ? lower[0][b] : b', 'lower[0][b]']) },
     { name: 'Lays the arrow to the strip after the right one', js: flaw(['lower[1][e] = lowA;', 'lower[1][e] = lowA === a ? lower[1][a] : lowA;'], ['(lowA === a ? 0 : step[1][a])', 'step[1][a]'], ['lower[0][e] = lowB;', 'lower[0][e] = lowB === b ? lower[0][b] : lowB;'], ['(lowB === b ? 0 : step[0][b])', 'step[0][b]']) },
+    { name: 'Counts the rows in 32 bits', js: flaw(['bottom[parent] + child.value', '(bottom[parent] + child.value) | 0']), why: 'It goes wrong only in a window of more than two billion rows, and in both branches. That takes strips nearly as long and as many as allowed.' },
     { name: 'Forgets that the branches have moved', js: flaw([' - 2 * half', ''], [' + 2 * half', '']) },
     {
       name: 'Keeps the whole widths apart',
