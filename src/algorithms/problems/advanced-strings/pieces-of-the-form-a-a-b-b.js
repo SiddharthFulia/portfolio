@@ -94,7 +94,7 @@ export default {
   },
   examples: [
     { in: { dance: 'sssstctc' }, out: 3, why: 'The second figure “tc” is danced twice at the end. Before it stands “s” twice or “ss” twice. And the four s alone are “s” twice and “s” twice.' },
-    { in: { dance: 'eeeeee' }, out: 5, why: 'Four steps can be cut out at three places, with A and B of one step. All six steps can be read in two ways: A = “e”, B = “ee”, or the other way round.' },
+    { in: { dance: 'eeeeeee' }, out: 8, why: 'Four steps can be cut out at four places, with A and B of one step. Six steps can be cut out at two places, and each time in two ways: A = “e”, B = “ee”, or the other way round.' },
     { in: { dance: 'hophop' }, out: 0, why: 'There is one figure danced twice, but nothing is repeated behind it or in front of it.' },
   ],
   limits: [
@@ -133,7 +133,7 @@ export default {
     { name: 'Largest size, two steps by chance', size: 50000, make: (r, n) => ({ dance: r.word(n, 'ab') }), breaks: 'Walking over the whole evening for each of the 25,000 halves: about a billion comparisons.', catches: ['try-every-cut', 'one-walk-for-every-half'] },
     { name: 'Largest size, longer and longer runs', size: 50000, make: (r, n) => { let dance = ''; for (let k = 1; dance.length < n; k++) dance += `${'a'.repeat(k)}b`; return { dance: dance.slice(0, n) } }, breaks: 'Spreading step by step from each post. The runs of equal steps have up to 315 letters, and each has posts of many halves.', catches: ['try-every-cut', 'one-walk-for-every-half: python'], near: ['one-walk-for-every-half: js, java, cpp'] },
     { name: 'Largest size, repeats at many distances', size: 50000, make: (r, n) => ({ dance: fibonacci(n) }), breaks: 'Trying all lengths for A and B. This evening repeats itself after 1, 2, 3, 5, 8, 13 steps and so on.', catches: ['try-every-cut', 'one-walk-for-every-half: python'], near: ['one-walk-for-every-half: js, java, cpp'] },
-    { name: 'Largest size, one figure of 3,000 steps', size: 50000, make: (r, n) => { const figure = r.word(Math.min(3000, Math.max(1, n >> 2)), 'ab'); return { dance: figure.repeat(Math.ceil(n / figure.length)).slice(0, n) } }, breaks: 'Comparing whole figures step by step. Repeats of 3,000 steps begin at almost every place.', catches: ['try-every-cut', 'one-walk-for-every-half'] },
+    { name: 'Largest size, one figure of 3,000 steps', size: 50000, make: (r, n) => { const figure = r.word(Math.min(3000, Math.max(1, n >> 2)), 'ab'); return { dance: figure.repeat(Math.ceil(n / figure.length)).slice(0, n) } }, breaks: 'Comparing whole figures step by step. Repeats of 3,000 steps begin at almost every place.', catches: ['try-every-cut', 'one-walk-for-every-half: python, js, java'], near: ['one-walk-for-every-half: cpp'] },
   ],
   random(r, n = r.int(1, 8)) {
     if (n > 8) return { dance: r.word(n, 'ab') }
@@ -727,7 +727,7 @@ function countForms(dance) {
     },
   ],
   mistakes: [
-    { title: 'One run, several ways', text: 'Six equal steps can be one and two, or two and one. Both are the same run, but A and B are different, and the question asks for the ways. So count pairs of lengths and not runs.', wrong: 'Counts each run only once', shows: { dance: 'yyyyyy' } },
+    { title: 'One run, several ways', text: 'Six equal steps can be one and two, or two and one. Both are the same run, but A and B are different, and the question asks for the ways. So count pairs of lengths and not runs.', wrong: 'Counts each run only once', shows: { dance: 'yyyyyyyy' } },
     { title: 'Only the shortest repeat', text: 'When a repeat is found at a place, a longer one may begin there too. In front of “kiki” both “u” and “uu” can be danced twice, and that makes two ways.', wrong: 'Takes only the shortest repeat on each side', shows: { dance: 'uuuukiki' } },
     { title: 'The seam is off by one', text: 'If a doubled piece ends with step 3, the next one has to begin with step 4. Count the ends at the place behind the last step, then both counters of a seam have the same number.', wrong: 'Lets B begin on the last step of A', shows: { dance: 'ddff' } },
     { title: 'The same stretch at two posts', text: 'A long stretch of equal columns covers several posts, and each of them finds all of it. Either stop at the next post, or go on behind the end of the stretch.', wrong: 'Counts a stretch again at each post', shows: { dance: 'nnnn' } },
