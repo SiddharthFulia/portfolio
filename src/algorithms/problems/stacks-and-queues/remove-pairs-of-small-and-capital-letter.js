@@ -6,7 +6,7 @@ const things = (n) => (n === 1 ? '1 thing' : `${n} things`)
 
 export default {
   rank: 10007,
-  title: 'Remove pairs of small and capital letter',
+  title: 'Remove pairs of small and capital letters',
   also: ['make the string great', 'alchemical reduction', 'remove adjacent letters that differ only in case', 'units of opposite polarity react'],
   level: 'easy',
   sections: ['strings'],

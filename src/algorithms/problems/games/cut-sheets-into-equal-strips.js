@@ -28,7 +28,7 @@ function cutTo(w, h, want) {
 const sayCut = (w, h, cut) => (cut.across ? `${cut.across} strips of ${by(w / cut.across, h)}` : `${cut.down} strips of ${by(w, h / cut.down)}`)
 
 export default {
-  rank: 23055,
+  rank: 23061,
   title: 'Cut sheets into equal strips',
   also: ['paper cutting game', 'divide a rectangle into equal parts', 'grundy numbers of rectangles', 'prime factor nim'],
   level: 'hard',
