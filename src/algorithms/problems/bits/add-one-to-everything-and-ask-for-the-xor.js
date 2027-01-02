@@ -94,7 +94,7 @@ export default {
     const size = n || r.int(3, 10), top = n ? HEAVY : r.pick([3, 7, 15]), steps = [], have = []
     let ticks = 0
     while (steps.length < size - 1) {
-      const kind = r.pick([1, 1, 2, 3, 3, 4])
+      const kind = n && steps.length < n / 2 ? 1 : r.pick([1, 1, 2, 3, 3, 4])
       if (kind === 2 && have.length) {
         const i = r.int(0, have.length - 1), x = have[i] + ticks
         if (x > HEAVY) continue
