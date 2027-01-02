@@ -53,7 +53,7 @@ export default {
   examples: [
     { in: { row: '11010', extra: 7 }, out: '11101', why: '16 - 8 - 2 = 6 grams are shown now. For 13 grams 16, 4 and 1 stand on the left and 8 on the right.' },
     { in: { row: '10', extra: -9 }, out: '110101', why: 'From -2 to -11: 16 + 4 + 1 on the left and 32 on the right.' },
-    { in: { row: '1011', extra: 9 }, out: '0', why: '1 - 8 - 2 is -9. With 9 more the pointer shows 0, and the scales are empty.' },
+    { in: { row: '1110', extra: 6 }, out: '0', why: '4 - 8 - 2 is -6. With 6 more the pointer shows 0, and the scales are empty.' },
   ],
   limits: [
     { is: 'row has 1 to 200,000 places', so: 'The heaviest weight then has 60,000 digits. So stay with the places and never work out what the pointer shows.' },
