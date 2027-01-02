@@ -72,13 +72,14 @@ export default {
     { name: 'Two pushes that cancel out', in: { ponds: 5, streams: [[4, 3], [3, 2], [1, 0]], boats: [1, 4] }, breaks: 'Counting the pushes that are left. Boat 1 has two of them and is still worth 0, so boat 0 only has to take its single stream.', catches: ['Takes the longest way as the number'] },
     { name: 'From nothing to something', in: { ponds: 5, streams: [[4, 3], [3, 2], [1, 0]], boats: [4, 2, 1] }, breaks: 'Leaving out boats that are worth 0. Boat 0 is one, and it can go to a pond worth 1, as much as boat 2 has.', catches: ['Pushes only to a smaller number'] },
     { name: 'Join the other boat', in: { ponds: 4, streams: [[0, 1], [1, 2], [1, 3], [3, 2]], boats: [0, 1] }, breaks: 'Sending a boat to a pond where it is stuck. Boat 1 can do that, but boat 0 is still there then. Both boats have to lie on pond 1.', catches: ['Pushes only to a smaller number', 'Pushes the first boat that can reach a lost pond'] },
-    { name: 'Three boats in one place', in: { ponds: 3, streams: [[2, 0]], boats: [2, 1, 2, 2] }, breaks: 'Adding the numbers of the boats. 1 + 1 + 1 is 3, and no single push takes 3 away. Two of these boats cancel out.', catches: ['Adds up the numbers'] },
+    { name: 'Three boats in one place', in: { ponds: 3, streams: [[2, 1], [2, 0]], boats: [2, 1, 2, 2] }, breaks: 'Adding the numbers of the boats. 1 + 1 + 1 is 3, and no single push takes 3 away. Two of these boats cancel out.', catches: ['Adds up the numbers', 'Takes the first stream that fits'] },
     { name: 'A way up', in: { ponds: 6, streams: [[5, 4], [5, 3], [4, 2], [4, 1], [2, 1], [3, 1], [0, 1], [5, 0]], boats: [5, 2, 4, 3] }, breaks: 'Looking only for ponds with a smaller number. A boat on a pond with 0 can go on to a pond with 2 here, and it is the first one that wins.', catches: ['Pushes only to a smaller number'] },
     { name: 'Four boats on one pond', in: { ponds: 3, streams: [[2, 1], [2, 0], [1, 0]], boats: [2, 2, 2, 2] }, breaks: 'Treating boats on one pond as one boat. Four equal boats cancel out in pairs, and your friend copies you.', catches: ['Counts boats on one pond once'] },
-    { name: 'Two streams that win', in: { ponds: 6, streams: [[5, 4], [5, 2], [5, 3], [3, 0], [4, 1]], boats: [1, 5] }, breaks: 'Taking the first stream that fits in the order of the list. Of several ponds that win, the one with the smallest number is asked for.' },
+    { name: 'Two streams that win', in: { ponds: 6, streams: [[5, 4], [5, 2], [5, 3], [3, 0]], boats: [1, 5] }, breaks: 'Taking the first stream that fits in the order of the list. Ponds 2 and 4 both win here, and the one with the smallest number is asked for.', catches: ['Takes the first stream that fits'] },
+    { name: 'Two ponds worth the same', in: { ponds: 6, streams: [[3, 5], [3, 2], [5, 4], [2, 1], [3, 0]], boats: [3, 4, 2] }, breaks: 'Taking the last or the first stream that fits. Ponds 5 and 2 are both worth 1, as much as the other boats together.', catches: ['Takes the first stream that fits'] },
     { name: 'A few ponds by chance', size: 40, make: 'random', breaks: 'Trying all positions of the boats. Forty boats on forty ponds can lie in more ways than any memory can hold.', catches: ['try-all-positions'] },
-    { name: 'One long stream', size: 100000, make: (r, n) => ({ ponds: n, streams: [...upTo(n - 1).map((i) => [i, i + 1]), [0, 1]], boats: [...upTo(n - 1).map((i) => (i >> 1) * 2), n - 2] }), breaks: 'Going over all ponds again and again until no number changes, or a function that calls itself for each pond. Every number here depends on the one behind it.', catches: ['try-all-positions', 'pass-after-pass'] },
-    { name: 'All boats on one wide pond', size: 100000, make: (r, n) => { const half = Math.max(2, n >> 1); return { ponds: half + 4, streams: [...upTo(half).map((i) => [half, i]), [half + 1, 0], [half + 2, 0], [half + 2, half + 1], ...upTo(Math.max(0, n - half - 3)).map((i) => [half + 3, i % half])], boats: [...Array(Math.max(2, (n >> 1) * 2 - 2)).fill(half), half + 2] } }, want: ({ boats }) => [boats.length - 1, 0], breaks: 'Looking through the streams of a pond anew for each boat on it. Here 99,998 boats lie on a pond with 50,000 streams, and none of them wins.', catches: ['try-all-positions'] },
+    { name: 'One long stream', size: 100000, make: (r, n) => { const way = r.shuffle(upTo(n)); return { ponds: n, streams: [...upTo(n - 1).map((i) => [way[i], way[i + 1]]), [way[0], way[1]]], boats: [...upTo(n - 1).map((i) => way[(i >> 1) * 2]), way[n - 2]] } }, breaks: 'Going over all ponds again and again until no number changes, upwards or downwards. The stream visits the ponds in a mixed order, and each number depends on the next.', catches: ['try-all-positions', 'pass-after-pass'] },
+    { name: 'All boats on one wide pond', size: 100000, make: (r, n) => { const half = Math.max(2, n >> 1); return { ponds: half + 4, streams: [...upTo(half).map((i) => [half, i]), [half + 1, 0], [half + 2, 0], [half + 2, half + 1], ...upTo(Math.max(0, n - half - 3)).map((i) => [half + 3, i % half])], boats: [...Array(Math.max(2, (n >> 1) * 2 - 2)).fill(half), half + 2] } }, want: ({ boats }) => [boats.length - 1, 0], breaks: 'Looking through the streams of a pond anew for each boat on it. With 99,998 boats and 50,000 streams that would be 5 billion looks, and none of them wins.', catches: ['try-all-positions'] },
     { name: 'Largest size by chance', size: 100000, make: 'random', breaks: 'Remembering positions of all boats, or comparing each boat with each other one. The numbers of the ponds have to be worked out once and then used for all boats.', catches: ['try-all-positions'] },
     { name: 'Every pond flows into all below', size: 100000, make: (r, n) => { const k = Math.max(2, Math.floor((1 + Math.sqrt(1 + 8 * n)) / 2)); return { ponds: k, streams: upTo(k).flatMap((a) => upTo(a).map((b) => [a, b])), boats: r.list(n, () => r.int(0, k - 1)) } }, breaks: 'Numbers that are kept in a list with room for a few values only. With 447 ponds that all flow into each lower one the numbers go up to 446.', catches: ['try-all-positions'] },
   ],
@@ -684,7 +685,8 @@ vector<int> firstPush(int ponds, const vector<vector<int>>& streams,
     ['Pushes only to a smaller number', 'missing(near)', 'all ^= worth[p]', '(worth[p] ^ all) < worth[p] ? worth[p] ^ all : -1'],
     ['Counts boats on one pond once', 'missing(near)', 'all ^= worth[p]', 'worth[p] ^ all', 'new Set(boats)'],
     ['Pushes the first boat that can reach a lost pond', 'missing(near)', 'all ^= worth[p]', '0'],
-  ].map(([name, number, join, need, list = 'boats']) => ({
+    ['Takes the first stream that fits', 'missing(near)', 'all ^= worth[p]', 'worth[p] ^ all', 'boats', ''],
+  ].map(([name, number, join, need, list = 'boats', order = '.sort((a, b) => a - b)']) => ({
     name,
     js: `
 function firstPush(ponds, streams, boats) {
@@ -702,7 +704,7 @@ function firstPush(ponds, streams, boats) {
     const p = boats[i], need = ${need};
     if (tried.has(p)) continue;
     tried.add(p);
-    const fits = out[p].filter((to) => worth[to] === need).sort((a, b) => a - b);
+    const fits = out[p].filter((to) => worth[to] === need)${order};
     if (fits.length) return [i, fits[0]];
   }
   return [];
