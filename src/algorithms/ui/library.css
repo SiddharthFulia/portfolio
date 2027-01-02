@@ -275,7 +275,8 @@ g[data-frame='size'] > .alg-band { fill-opacity: 0.3; stroke-opacity: 1; stroke-
   .alg-compare thead { position: absolute; clip-path: inset(50%); }
   .alg-compare :is(table, tbody) { display: block; }
   .alg-compare tr { display: flex; flex-wrap: wrap; gap: 0 18px; padding-block: 12px; border-bottom: 1px solid var(--line); }
-  .alg-compare :is(th, td) { padding: 0; border: 0; }
+  .alg-compare :is(th, td) { min-width: 0; padding: 0; border: 0; }
+  .alg-compare td code { white-space: normal; }
   .alg-compare tbody th, .alg-use { flex-basis: 100%; }
   .alg-compare td:nth-child(2) code::after { content: ' time'; }
   .alg-compare td:nth-child(3) code::after { content: ' space'; }
@@ -312,7 +313,7 @@ g[data-frame='size'] > .alg-band { fill-opacity: 0.3; stroke-opacity: 1; stroke-
 .alg-problem-name b { display: block; font-weight: 600; }
 .alg-problem-name small { display: block; margin-top: 3px; font-size: 0.9375rem; line-height: 1.45; color: rgb(var(--ink-2-c)); }
 .alg-problem > code { font-size: 0.875rem; white-space: nowrap; color: rgb(var(--ink-2-c)); }
-@media (max-width: 559px) { .alg-problem { grid-template-columns: 24px minmax(0, 1fr); padding: 14px; } .alg-problem > code { grid-column: 2; margin-top: -8px; } }
+@media (max-width: 559px) { .alg-problem { grid-template-columns: 24px minmax(0, 1fr); padding: 14px; } .alg-problem > code { grid-column: 2; margin-top: -8px; white-space: normal; } }
 
 
 
