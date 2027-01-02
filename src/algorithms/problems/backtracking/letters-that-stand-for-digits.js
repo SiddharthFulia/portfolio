@@ -99,17 +99,18 @@ export default {
       yield draw('612 + 612 = 1224. All rules are kept. Return the three numbers.', right, { good: cellsWith(words, ['T', 'W', 'O', 'D']) })
     },
   },
-  cases: [
-    { name: 'Words of different length', in: { first: 'SEE', second: 'SO', total: 'NONE' } },
-    { name: 'A carry in every column', in: { first: 'OFF', second: 'OFF', total: 'NONE' } },
-    { name: 'Right only if two letters share a digit', in: { first: 'TEN', second: 'TEN', total: 'FEE' } },
-    { name: 'The result is too short', in: { first: 'EGGS', second: 'EGG', total: 'ICE' } },
-    { name: 'No carry at the end', in: { first: 'HEN', second: 'HEN', total: 'EGG' } },
-    { name: 'One letter only', in: { first: 'A', second: 'A', total: 'A' } },
-    { name: 'Six letters', in: { first: 'BED', second: 'RED', total: 'BALL' } },
-    { name: 'Six letters, longer words', in: { first: 'SEED', second: 'ADD', total: 'APPLE' } },
+  hidden: [
+    { name: 'Words of different length', in: { first: 'SEE', second: 'SO', total: 'NONE' }, breaks: 'Code that does not free a digit when it is taken back.', catches: ['Forgets the carry', 'Does not free a digit when it is taken back'] },
+    { name: 'A carry in every column', in: { first: 'OFF', second: 'OFF', total: 'NONE' }, breaks: 'Code that forgets the carry.', catches: ['Forgets the carry', 'Does not free a digit when it is taken back'] },
+    { name: 'Right only if two letters share a digit', in: { first: 'TEN', second: 'TEN', total: 'FEE' }, breaks: 'Code that gives two letters the same digit.', catches: ['Gives two letters the same digit', 'Forgets the carry'] },
+    { name: 'The result is too short', in: { first: 'EGGS', second: 'EGG', total: 'ICE' }, breaks: 'Code that lets a number begin with 0.', catches: ['Lets a number begin with 0'] },
+    { name: 'No carry at the end', in: { first: 'HEN', second: 'HEN', total: 'EGG' }, breaks: 'Code that gives two letters the same digit, or that does not free a digit when it is taken back.', catches: ['Gives two letters the same digit', 'Forgets the carry', 'Does not free a digit when it is taken back'] },
+    { name: 'One letter only', in: { first: 'A', second: 'A', total: 'A' }, breaks: 'Code that lets a number begin with 0.', catches: ['Lets a number begin with 0'] },
+    { name: 'Six letters', in: { first: 'BED', second: 'RED', total: 'BALL' }, breaks: 'Code that forgets the carry, or that lets a number begin with 0.', catches: ['Gives two letters the same digit', 'Lets a number begin with 0', 'Forgets the carry', 'Does not free a digit when it is taken back'] },
+    { name: 'Six letters, longer words', in: { first: 'SEED', second: 'ADD', total: 'APPLE' }, breaks: 'Code that does not free a digit when it is taken back, or that forgets the carry.', catches: ['Forgets the carry', 'Does not free a digit when it is taken back'] },
+    { name: 'Random, size 10', size: 10, make: 'random', breaks: 'Code that does not free a digit when it is taken back, or that forgets the carry.', catches: ['Forgets the carry', 'Does not free a digit when it is taken back'], near: ['every-row-of-digits: js, python'] },
+    { name: 'Hardest, size 10', size: 10, make: 'worst', breaks: 'Code that gives two letters the same digit, or that does not free a digit when it is taken back.', catches: ['Forgets the carry', 'Does not free a digit when it is taken back'], near: ['every-row-of-digits: js, python'] },
   ],
-  large: [8, 10],
   random: (r, n) => {
     const code = r.shuffle([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']), word = (x) => [...String(x)].map((d) => code[d]).join(''), num = (len) => r.int(10 ** (len - 1), 10 ** len - 1)
     if (!n && r.int(0, 3) === 0) { const [first, second] = [1, 2].map(() => Array.from({ length: r.int(1, 3) }, () => code[r.int(0, 3)]).join('')); return { first, second, total: Array.from({ length: r.int(1, 3) }, () => code[r.int(0, 4)]).join('') } }

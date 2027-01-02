@@ -134,14 +134,14 @@ export default {
       yield draw('This is the only way to fill the board. Return its four rows.', full, { good: emptyOf(cells) })
     },
   },
-  cases: [
-    { name: 'Nothing is empty', in: { board: ['1234', '3412', '2143', '4321'] } },
-    { name: 'Row 0 is empty', in: { board: ['....', '1423', '..3.', '.314'] } },
-    { name: 'Two wrong tries before the right one', in: { board: ['4.3.', '1324', '....', '.4.3'] } },
-    { name: 'A wrong digit in the first cell', in: { board: ['.1..', '2314', '....', '.423'] } },
-    { name: 'A large board, three cells empty', in: { board: ['534678912', '672195348', '198342567', '8597.1423', '426853791', '713924.56', '961537284', '28741963.', '345286179'] } },
+  hidden: [
+    { name: 'Nothing is empty', in: { board: ['1234', '3412', '2143', '4321'] }, breaks: 'Code that gives back nothing when there is no empty field to begin with.' },
+    { name: 'Row 0 is empty', in: { board: ['....', '1423', '..3.', '.314'] }, breaks: 'Code that takes the first digit that fits and never goes back.', catches: ['Takes the first digit that fits and never goes back', 'Tests rows and columns, but not the boxes', 'Goes back without emptying the cell'] },
+    { name: 'Two wrong tries before the right one', in: { board: ['4.3.', '1324', '....', '.4.3'] }, breaks: 'Code that tests rows and columns, but not the boxes.', catches: ['Takes the first digit that fits and never goes back', 'Tests rows and columns, but not the boxes', 'Goes back without emptying the cell'] },
+    { name: 'A wrong digit in the first cell', in: { board: ['.1..', '2314', '....', '.423'] }, breaks: 'Code that goes back without emptying the cell.', catches: ['Takes the first digit that fits and never goes back', 'Tests rows and columns, but not the boxes', 'Goes back without emptying the cell'] },
+    { name: 'A large board, three cells empty', in: { board: ['534678912', '672195348', '198342567', '8597.1423', '426853791', '713924.56', '961537284', '28741963.', '345286179'] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'Random, size 55', size: 55, make: 'random', breaks: 'Ways that are right but too slow. “Fill everything, then check” runs out of time here.', catches: ['fill-then-check', 'Takes the first digit that fits and never goes back', 'Tests rows and columns, but not the boxes', 'Goes back without emptying the cell'] },
   ],
-  large: [20, 50, 55],
   random: (r, n) => ({ board: n ? large(r, n) : small(r, r.int(2, 7)) }),
 
   approaches: [

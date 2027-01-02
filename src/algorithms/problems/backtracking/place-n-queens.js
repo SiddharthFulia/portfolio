@@ -55,11 +55,13 @@ export default {
       yield draw('There are no others. Asked for is the number of ways: 2.', [[0, 2], [1, 0], [2, 3], [3, 1]])
     },
   },
-  cases: [
-    { name: 'Two queens', in: { n: 2 } },
-    { name: 'Six queens', in: { n: 6 } },
-    { name: 'The usual chess board', in: { n: 8 } },
-    { name: 'Ten queens', in: { n: 10 } },
+  hidden: [
+    { name: 'Two queens', in: { n: 2 }, breaks: 'Code that checks only one diagonal.', catches: ['Checks only one diagonal'] },
+    { name: 'Five queens', in: { n: 5 }, breaks: 'Code that does not take the queen back.', catches: ['Does not take the queen back', 'Checks only one diagonal', 'Says whether there is a way, not how many'] },
+    { name: 'Six queens', in: { n: 6 }, breaks: 'Code that says whether there is a way, not how many.', catches: ['Does not take the queen back', 'Checks only one diagonal', 'Says whether there is a way, not how many'] },
+    { name: 'Seven queens', in: { n: 7 }, breaks: 'Code that does not take the queen back.', catches: ['Does not take the queen back', 'Checks only one diagonal', 'Says whether there is a way, not how many'] },
+    { name: 'The usual chess board', in: { n: 8 }, breaks: 'Code that says whether there is a way, not how many.', catches: ['Does not take the queen back', 'Checks only one diagonal', 'Says whether there is a way, not how many'] },
+    { name: 'Ten queens', in: { n: 10 }, breaks: 'Code that checks only one diagonal, or that does not take the queen back.', catches: ['Does not take the queen back', 'Checks only one diagonal', 'Says whether there is a way, not how many'] },
   ],
   random: (r) => ({ n: r.int(1, 5) }),
 

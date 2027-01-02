@@ -65,19 +65,20 @@ export default {
       yield draw('Return true if there is such a plan, else false. The plan itself is not asked for.', [0, 1, 1, 2, 0])
     },
   },
-  cases: [
-    { name: 'One route, one ink', in: { n: 1, shared: [], k: 1 } },
-    { name: 'Two routes, one ink', in: { n: 2, shared: [[1, 0]], k: 1 } },
-    { name: 'One route meets all others, two inks', in: { n: 6, shared: [[0, 1], [2, 0], [0, 3], [4, 0], [0, 5]], k: 2 } },
-    { name: 'A ring of five, two inks', in: { n: 5, shared: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]], k: 2 } },
-    { name: 'A ring of five, three inks', in: { n: 5, shared: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]], k: 3 } },
-    { name: 'A chain in a mixed order, two inks', in: { n: 6, shared: [[0, 3], [3, 4], [4, 1], [1, 5], [5, 2]], k: 2 } },
-    { name: 'A step back over four routes', in: { n: 6, shared: [[2, 0], [1, 3], [4, 1], [1, 5], [2, 3], [4, 2], [2, 5], [5, 3]], k: 3 } },
-    { name: 'All five share stops, four inks', in: { n: 5, shared: everyPair(0, 5), k: 4 } },
-    { name: 'A ring around one route', in: { n: 6, shared: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [5, 0], [5, 1], [5, 2], [5, 3], [5, 4]], k: 3 } },
-    { name: '12 routes, every pair shares a stop', in: { n: 12, shared: everyPair(0, 12), k: 2 } },
+  hidden: [
+    { name: 'One route, one ink', in: { n: 1, shared: [], k: 1 }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'Two routes, one ink', in: { n: 2, shared: [[1, 0]], k: 1 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'One route meets all others, two inks', in: { n: 6, shared: [[0, 1], [2, 0], [0, 3], [4, 0], [0, 5]], k: 2 }, breaks: 'Code that asks for more inks than the busiest route has neighbours.', catches: ['Asks for more inks than the busiest route has neighbours'] },
+    { name: 'A ring of five, two inks', in: { n: 5, shared: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]], k: 2 }, breaks: 'Code that compares a route only with the one before it.', catches: ['Compares a route only with the one before it'] },
+    { name: 'A ring of five, three inks', in: { n: 5, shared: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]], k: 3 }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A chain in a mixed order, two inks', in: { n: 6, shared: [[0, 3], [3, 4], [4, 1], [1, 5], [5, 2]], k: 2 }, breaks: 'Code that takes the first ink that fits and never goes back.', catches: ['Takes the first ink that fits and never goes back', 'Asks for more inks than the busiest route has neighbours'] },
+    { name: 'A step back over four routes', in: { n: 6, shared: [[2, 0], [1, 3], [4, 1], [1, 5], [2, 3], [4, 2], [2, 5], [5, 3]], k: 3 }, breaks: 'Code that takes the first ink that fits and never goes back, or that asks for more inks than the busiest route has neighbours.', catches: ['Takes the first ink that fits and never goes back', 'Asks for more inks than the busiest route has neighbours'] },
+    { name: 'All five share stops, four inks', in: { n: 5, shared: everyPair(0, 5), k: 4 }, breaks: 'Code that compares a route only with the one before it.', catches: ['Compares a route only with the one before it'] },
+    { name: 'A ring around one route', in: { n: 6, shared: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [5, 0], [5, 1], [5, 2], [5, 3], [5, 4]], k: 3 }, breaks: 'Code that compares a route only with the one before it.', catches: ['Compares a route only with the one before it'] },
+    { name: '12 routes, every pair shares a stop', in: { n: 12, shared: everyPair(0, 12), k: 2 }, breaks: 'Code that compares a route only with the one before it.', catches: ['Compares a route only with the one before it'] },
+    { name: 'Random, size 12', size: 12, make: 'random', breaks: 'Ways that are right but too slow. “Paint the whole plan, then check it” runs out of time here in Python.', catches: ['paint-all-then-check: python', 'Compares a route only with the one before it'], near: ['paint-all-then-check: js, java, cpp'] },
+    { name: 'Hardest, size 12', size: 12, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Paint the whole plan, then check it” runs out of time here in Python.', catches: ['paint-all-then-check: python', 'Compares a route only with the one before it'], near: ['paint-all-then-check: js, cpp'] },
   ],
-  large: [12],
   random(r, size) {
     const n = size ?? r.int(2, 6), k = size ? 4 : r.int(2, 3), pairs = r.shuffle(everyPair(0, n))
     const shared = pairs.slice(0, size ? 40 : r.int(Math.min(k, pairs.length), Math.min(9, pairs.length))).map(([a, b]) => (r.chance(0.5) ? [a, b] : [b, a]))
