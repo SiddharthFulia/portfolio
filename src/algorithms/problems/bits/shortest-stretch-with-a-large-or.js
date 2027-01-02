@@ -71,17 +71,18 @@ export default {
       yield show('Two legs are not enough: 13 points need castle and church, and no two legs side by side show both. So return 3.', { good: [2, 3, 4].flatMap(ones) })
     },
   },
-  cases: [
-    { name: 'One leg that is enough', in: { legs: [7], goal: 7 } },
-    { name: 'One leg that is not enough', in: { legs: [6], goal: 7 } },
-    { name: 'A leg without sights', in: { legs: [0, 0, 1, 0], goal: 1 } },
-    { name: 'Only the whole trip is enough', in: { legs: [8, 4, 2, 1], goal: 15 } },
-    { name: 'Every leg shows the same', in: { legs: [6, 6, 6, 6], goal: 8 } },
-    { name: 'The first and the last sight are needed', in: { legs: [8, 0, 0, 8, 0, 4], goal: 12 } },
-    { name: 'The same sight on two legs in between', in: { legs: [1, 5, 4, 5, 8, 3], goal: 13 } },
-    { name: 'The largest numbers', in: { legs: [475712, 524288, 1000000, 48575], goal: 1000000 } },
+  hidden: [
+    { name: 'One leg that is enough', in: { legs: [7], goal: 7 }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One leg that is not enough', in: { legs: [6], goal: 7 }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'A leg without sights', in: { legs: [0, 0, 1, 0], goal: 1 }, breaks: 'Code that takes only one leg off when it is enough.', catches: ['Takes only one leg off when it is enough'] },
+    { name: 'Only the whole trip is enough', in: { legs: [8, 4, 2, 1], goal: 15 }, breaks: 'A start value that is not quite right, such as 1 where nothing has been counted yet.' },
+    { name: 'Every leg shows the same', in: { legs: [6, 6, 6, 6], goal: 8 }, breaks: 'Code that adds the numbers up, so a sight counts again and again.', catches: ['Adds the numbers up, so a sight counts again and again'] },
+    { name: 'The first and the last sight are needed', in: { legs: [8, 0, 0, 8, 0, 4], goal: 12 }, breaks: 'Code that takes a leg off with XOR, also what others still show.', catches: ['Takes a leg off with XOR, also what others still show', 'Takes only one leg off when it is enough'] },
+    { name: 'The same sight on two legs in between', in: { legs: [1, 5, 4, 5, 8, 3], goal: 13 }, breaks: 'Code that takes a leg off with XOR, also what others still show.', catches: ['Takes a leg off with XOR, also what others still show', 'Takes only one leg off when it is enough'] },
+    { name: 'The largest numbers', in: { legs: [475712, 524288, 1000000, 48575], goal: 1000000 }, breaks: 'Code that takes only one leg off when it is enough.', catches: ['Takes a leg off with XOR, also what others still show', 'Takes only one leg off when it is enough'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Code that wants exactly the goal.', catches: ['Takes a leg off with XOR, also what others still show', 'Wants exactly the goal', 'Takes only one leg off when it is enough'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Get on at every leg” runs out of time here in Python.', catches: ['every-start: python', 'Takes a leg off with XOR, also what others still show', 'Wants exactly the goal', 'Takes only one leg off when it is enough'], near: ['every-start: js, cpp'] },
   ],
-  large: [1000, 50000],
   random: (r, n) => {
     const top = n ? 20 : 4, leg = () => { let x = 0; for (let k = r.int(0, n ? 3 : 2); k > 0; k--) x |= 1 << r.int(0, top - 1); return Math.min(x, 1000000) }
     return { legs: r.list(n ?? r.int(1, 7), leg), goal: n ? r.int(900000, 1000000) : r.int(3, 15) }
