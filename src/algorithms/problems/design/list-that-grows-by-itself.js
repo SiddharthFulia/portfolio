@@ -26,7 +26,7 @@ export default {
     name: 'Album',
     takes: {
       places: { type: 'int', label: 'Places in the first album', min: 1, max: 1000, most: 6 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: MOST, least: 1, upTo: 200000, most: 12 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: MOST, least: 1, upTo: 250000, most: 12 },
     },
     does: { add: { takes: { stamp: 'int' } }, giveAway: { gives: 'int' }, at: { takes: { place: 'int' }, gives: 'int' }, moved: { gives: 'int' } },
   },
@@ -35,8 +35,8 @@ export default {
     { in: { places: 1, calls: [['add', 6], ['add', 6], ['add', 4], ['add', 9], ['add', 5], ['moved'], ['at', 1]] }, out: [null, null, null, null, null, 7, 6], why: 'The albums have 1, 2, 4 and 8 places. First 1 stamp moves, then 2, then 4. Together that is 7.' },
   ],
   limits: [
-    { is: 'Up to 200,000 calls', so: 'Walking from the front to the first empty place for every stamp makes up to 20 billion steps.' },
-    { is: '1 to 1,000 places in the first album', so: 'An album is never twice as large as it has to be. So fewer than 400,000 stamps are moved in all.' },
+    { is: 'Up to 250,000 calls', so: 'Walking from the front to the first empty place for every stamp makes up to 31 billion steps.' },
+    { is: '1 to 1,000 places in the first album', so: 'An album is never twice as large as it has to be. So fewer than 500,000 stamps are moved in all.' },
     { is: 'Stamps and places from 0 to 1,000,000,000', so: '-1 is free as a mark for “no stamp”. A place can lie far behind the end of the album.' },
   ],
   hints: [
@@ -66,9 +66,9 @@ export default {
     { name: 'The place behind the last stamp', in: { places: 4, calls: [...adds(6, 8), ['giveAway'], ['at', 1], ['at', 0], ['at', 4]] }, breaks: 'Reading a stamp that was given away. The 8 may still be written in the list, but place 1 is empty.', catches: ['Shows stamps that were given away'] },
     { name: 'Emptied and filled again', in: { places: 1, calls: [...adds(5, 0, 6), ['giveAway'], ['giveAway'], ['giveAway'], ['giveAway'], ...adds(0, 2), ['at', 1], ['at', 2], ['moved']] }, breaks: 'Beginning with a small album after all stamps are gone. It still has four places, and the 6 is not at place 2 any more.', catches: ['Shows stamps that were given away', 'Forgets that the album stays large', 'Goes below zero stamps'] },
     { name: 'A place far away', in: { places: 2, calls: [...adds(MOST), ['at', MOST], ['at', 1], ['at', 0]] }, breaks: 'Reading behind the end of the album. In some languages that ends the program, and the right answer is -1.' },
-    { name: 'Largest size, stamp after stamp', size: 200000, make: 'worst', breaks: 'Walking from the front to the first empty place. For the last of 200,000 stamps that is a walk past all others.', catches: ['walk-to-the-gap', 'Buys only as many places as at first'] },
-    { name: 'Largest size, at the edge', size: 200000, make: (r, n) => { const k = 2 ** Math.floor(Math.log2(n / 2)); return { places: 1, calls: [...adds(...range(0, k + 1)), ...range(0, n - k - 2).map((i) => (i % 2 ? ['add', i] : ['giveAway'])), ['moved']] } }, breaks: 'An album that shrinks or is bought again at the same number of stamps. Here one stamp goes and comes 67,000 times at just that point.', catches: ['walk-to-the-gap', 'Forgets that the album stays large'] },
-    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'Any number that is wrong by one. Stamps come and go, and places behind the end are asked for as well.', catches: ['walk-to-the-gap', 'Shows stamps that were given away', 'Counts the new stamp as moved'] },
+    { name: 'Largest size, stamp after stamp', size: 250000, make: 'worst', breaks: 'Walking from the front to the first empty place. For the last of 250,000 stamps that is a walk past all others.', catches: ['walk-to-the-gap', 'Buys only as many places as at first'] },
+    { name: 'Largest size, at the edge', size: 250000, make: (r, n) => { const k = 2 ** Math.floor(Math.log2(n - 3)); return { places: 1, calls: [...range(0, k + 1).map((i) => ['add', i]), ...range(0, n - k - 2).map((i) => (i % 2 ? ['add', i] : ['giveAway'])), ['moved']] } }, breaks: 'An album that shrinks or is bought again at the same number of stamps. Here one stamp goes and comes 59,000 times at just that point.', catches: ['walk-to-the-gap', 'Forgets that the album stays large'] },
+    { name: 'Ten thousand calls, by chance', size: 10000, make: 'random', breaks: 'Any number that is wrong by one. Stamps come and go, and places behind the end are asked for as well.', catches: ['Shows stamps that were given away', 'Counts the new stamp as moved'] },
   ],
   random(r, n = r.int(4, 12)) {
     const small = n <= 12
@@ -86,7 +86,7 @@ export default {
       id: 'walk-to-the-gap',
       name: 'Walk to the first empty place',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'For n calls in total. Each new stamp walks past all others: 1 + 2 + 3 and so on, about 20 billion steps for 200,000 stamps. The moving itself is the smaller part.',
+      cost: 'For n calls in total. Each new stamp walks past all others: 1 + 2 + 3 and so on, about 31 billion steps for 250,000 stamps. The moving itself is the smaller part.',
       idea: [
         'Mark every empty place with -1. For a new stamp go through the album from the front until you reach an empty place.',
         'If there is none, make a list twice as long, write all stamps into it one after the other, and count them. The new one goes behind them.',
@@ -295,7 +295,7 @@ class Album {
       id: 'count-along',
       name: 'Remember how many stamps are in',
       time: 'O(n)', space: 'O(n)',
-      cost: 'For n calls in total. Most calls touch one place. Moving is expensive but rare: with 200,000 stamps and one place at first, 262,143 are moved in all, about 1.3 for each call.',
+      cost: 'For n calls in total. Most calls touch one place. Moving is expensive but rare: with 250,000 stamps and one place at first, 262,143 are moved in all, about one for each call.',
       idea: [
         'Keep a second number, `count`, for the stamps that are in. Places 0 to `count` − 1 are taken. So `count` is also the number of the first empty place, and nobody has to walk there.',
         'Only when `count` equals the number of places is the album full, and only when another stamp comes does that matter. Then double it and move everything.',
@@ -567,7 +567,7 @@ class Album {
     { title: 'Buying too early', text: 'A full album is no problem as long as no further stamp comes. Ask whether there is room when somebody brings one, and not right after the last place was filled.', wrong: 'Moves as soon as the last place is taken', shows: { places: 1, calls: [['add', 7], ['moved']] } },
     { title: 'Reading behind the last stamp', text: '`giveAway` only makes the number smaller. The stamp itself is still written in the list, and that does no harm, as long as `at` compares with the number of stamps and not with the number of places.', wrong: 'Shows stamps that were given away', shows: { places: 2, calls: [['add', 3], ['giveAway'], ['at', 0]] } },
     { title: 'Working the size out from the stamps', text: 'How large the album is cannot be seen from how many stamps are in it now. It was larger once, and it stays so. Keep the real list, or its length.', wrong: 'Forgets that the album stays large', shows: { places: 1, calls: [['add', 4], ['add', 2], ['giveAway'], ['add', 9], ['moved']] } },
-    { title: 'Growing by a fixed number of places', text: 'Ten more places each time looks thrifty. But then all stamps move again after every ten new ones, and for 200,000 stamps that is about 2 billion moves instead of a few hundred thousand.', wrong: 'Buys only as many places as at first', shows: { places: 1, calls: [['add', 5], ['add', 8], ['add', 3], ['add', 1], ['moved']] } },
+    { title: 'Growing by a fixed number of places', text: 'Ten more places each time looks thrifty. But then all stamps move again after every ten new ones, and for 250,000 stamps that is about 3 billion moves instead of a few hundred thousand.', wrong: 'Buys only as many places as at first', shows: { places: 1, calls: [['add', 5], ['add', 8], ['add', 3], ['add', 1], ['moved']] } },
   ],
   questions: [
     { q: 'One `add` can move 100,000 stamps. Why is it still called fast?', a: 'Because that happens so rarely. Before such a move, at least half of these stamps came in without any moving. Share the cost out among them, and each one pays for about two moves, no matter how long the list gets. This way of counting is called amortized cost.' },
