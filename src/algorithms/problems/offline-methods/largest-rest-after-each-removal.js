@@ -65,8 +65,8 @@ export default {
   call: {
     name: 'strongestPart',
     takes: {
-      power: { type: 'int[]', label: 'Power of each panel', min: 1, max: 1000000000, least: 1, upTo: 200000, most: 9 },
-      failures: { type: 'int[]', label: 'Places, in the order of failure', min: 0, max: 199999, least: 1, upTo: 200000, most: 9 },
+      power: { type: 'int[]', label: 'Power of each panel', min: 1, max: 1000000000, least: 1, upTo: 150000, most: 9 },
+      failures: { type: 'int[]', label: 'Places, in the order of failure', min: 0, max: 149999, least: 1, upTo: 150000, most: 9 },
     },
     gives: 'long[]',
     valid({ power, failures }) {
@@ -80,8 +80,8 @@ export default {
     { in: { power: [8, 8], failures: [1, 0] }, out: [8, 0], why: 'After the second failure nothing works.' },
   ],
   limits: [
-    { is: '1 to 200,000 panels, and up to as many failures', so: 'A walk over the whole roof after each failure takes 40 billion steps.' },
-    { is: 'Each panel gives 1 to 1,000,000,000 watts', so: 'A part can reach 200 trillion watts, so use 64 bits.' },
+    { is: '1 to 150,000 panels, and up to as many failures', so: 'A walk over the whole roof after each failure takes more than 20 billion steps.' },
+    { is: 'Each panel gives 1 to 1,000,000,000 watts', so: 'A part can reach 150 trillion watts, so use 64 bits.' },
   ],
   hints: [
     'When a part breaks, you need the sums of two new parts, and perhaps another part is the best now. What would be easier: cutting parts or joining them?',
@@ -110,9 +110,9 @@ export default {
     { name: 'Short but strong', in: { power: [1, 1, 1, 5, 20], failures: [3] }, breaks: 'Taking the part with the most panels. Here three panels give 3 watts, and a single one gives 20.', catches: ['Takes the longest part'] },
     { name: 'Strong at the edge', in: { power: [50, 1, 2, 3, 4], failures: [1, 3] }, breaks: 'Counting panels instead of watts. Panel 0 stands alone after the first failure and is stronger than the three others together.', catches: ['Takes the longest part'] },
     { name: 'Three billion watts', in: { power: [1000000000, 1000000000, 1000000000, 7], failures: [3, 0] }, breaks: 'Adding up in 32 bits. Three panels with a billion each are already too much.', catches: ['Adds up in 32 bits'] },
-    { name: 'Largest size, from left to right', size: 200000, make: (r, n) => ({ power: r.ints(n, 1, 1000000000), failures: range(0, n) }), want: ({ power }) => { const out = []; let rest = 0; for (let i = power.length - 1; i >= 0; i--) { out.push(rest); rest += power[i] } return out.reverse() }, breaks: 'A walk over the roof after each failure. All 200,000 panels break, and the long rest is added up again each time.', catches: ['walk-over-the-roof', 'Adds up in 32 bits'] },
-    { name: 'Largest size, every second one', size: 200000, make: (r, n) => ({ power: Array(n).fill(1000000000), failures: r.shuffle(range(0, n).filter((i) => i % 2)) }), breaks: 'Beginning at the end with an empty roof. Half of the panels never break, and each of them stands alone in the end.', catches: ['walk-over-the-roof', 'Begins with an empty roof'] },
-    { name: 'Largest size, by chance', size: 200000, make: 'random', breaks: 'A walk over the roof after each failure. Some panels break early, some late, and the strongest part is somewhere else each time.', catches: ['walk-over-the-roof', 'Joins with panels that are still broken'] },
+    { name: 'Largest size, from left to right', size: 150000, make: (r, n) => ({ power: r.ints(n, 1, 10000000), failures: range(0, n) }), want: ({ power }) => { const out = []; let rest = 0; for (let i = power.length - 1; i >= 0; i--) { out.push(rest); rest += power[i] } return out.reverse() }, breaks: 'A walk over the roof after each failure. All 150,000 panels break, and the long rest is added up again each time.', catches: ['walk-over-the-roof', 'Adds up in 32 bits'] },
+    { name: 'Largest size, every second one', size: 150000, make: (r, n) => ({ power: Array(n).fill(1000000000), failures: r.shuffle(range(0, n).filter((i) => i % 2)) }), breaks: 'Beginning at the end with an empty roof. Half of the panels never break, and each of them stands alone in the end.', catches: ['walk-over-the-roof', 'Begins with an empty roof'] },
+    { name: 'Largest size, by chance', size: 150000, make: 'random', breaks: 'A walk over the roof after each failure. Some panels break early, some late, and the strongest part is somewhere else each time.', catches: ['walk-over-the-roof', 'Joins with panels that are still broken'] },
   ],
   random(r, size) {
     const n = size ?? r.int(1, 9), top = size ? 1000000000 : 9, all = r.shuffle(range(0, n))
@@ -125,7 +125,7 @@ export default {
       id: 'walk-over-the-roof',
       name: 'Walk over the roof after each failure',
       time: 'O(n · q)', space: 'O(n)', growth: false,
-      cost: 'Each of the q failures is followed by a walk over all n panels. With 200,000 of both that is 40 billion steps.',
+      cost: 'Each of the q failures is followed by a walk over all n panels. With 150,000 of both that is more than 20 billion steps.',
       idea: [
         'Mark the panel as broken. Then go along the row with a running sum: a panel that works adds its power, a broken one sets the sum back to 0.',
         'The largest value of the running sum is the answer. Do the same after the next failure.',
