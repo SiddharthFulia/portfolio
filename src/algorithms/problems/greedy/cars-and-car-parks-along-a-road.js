@@ -287,7 +287,7 @@ long long shortestDrive(vector<int> cars, vector<vector<int>> parks) {
         if (spare < n) { yield { at: 'room', say: `${n} cars and ${spare === 1 ? 'one place' : `${spare} places`}: that is not enough, so the answer is −1.`, vars: {}, road: road(points, { bad: points.flatMap(([, room], i) => (room ? [[0, i]] : [])) }), bands: { bars: [], row: [] }, tags: { rows: [['']], left: ['place'] } }; return -1 }
         const places = [{ tag: -FAR, room: n }], reach = [], shown = points.length > 4 ? 5 : points.length + 1
         let total = 0, before = []
-        const sign = (v) => (v > 1e9 || v < -1e9 ? (v > 0 ? '∞' : 'far') : v), fill = (list) => range(0, shown).map((i) => list[i] ?? '')
+        const sign = (v) => (v > 1e9 || v < -1e9 ? (v > 0 ? 'all' : 'far') : v), fill = (list) => range(0, shown).map((i) => list[i] ?? '')
         const tags = (now = [], mine = []) => ({ rows: [fill(places.map((p) => sign(p.tag))), fill(places.map((p) => (p.room === n && p.tag < -1e9 ? 'all' : p.room))), fill(reach.map(sign))], left: ['place', 'room', 'reach'], tone: { now: now.filter((i) => i < shown).flatMap((i) => [[0, i], [1, i]]), pair: mine.filter((i) => i < shown).map((i) => [2, i]) } })
         const state = (k) => {
           const c = points.slice(0, k + 1).filter((p) => !p[1]).map((p) => p[0]), p = points.slice(0, k + 1).filter((q) => q[1]), where = plan(c, p).map((j) => (j < 0 ? 'none' : `${p[j][0]}`)), old = before
@@ -508,7 +508,7 @@ long long shortestDrive(const vector<int>& cars, const vector<vector<int>>& park
       *steps({ cars, parks }) {
         const points = pointsOf(cars, parks), n = cars.length, spare = sum(parks.map((p) => p[1]))
         if (spare < n) { yield { at: 'room', say: `There ${spare === 1 ? 'is one place' : `are ${spare} places`} for ${n} cars, so nobody has to search: −1.`, vars: {}, road: road(points), bands: { bars: [], row: [] }, places: { cells: [] }, reach: { cells: [] } }; return -1 }
-        const places = [[-FAR, n]], reach = [], sign = (v) => (v > 1e9 ? '∞' : v < -1e9 ? 'far' : v)
+        const places = [[-FAR, n]], reach = [], sign = (v) => (v > 1e9 ? 'all' : v < -1e9 ? 'far' : v)
         let total = 0
         const draw = (k, now, tone = {}) => {
           const c = points.slice(0, k + 1).filter((p) => !p[1]).map((p) => p[0]), p = points.slice(0, k + 1).filter((q) => q[1])
