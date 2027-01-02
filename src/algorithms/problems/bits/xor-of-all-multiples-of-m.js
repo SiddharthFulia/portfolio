@@ -157,7 +157,7 @@ long long checkNumber(long long n, int m) {
       id: 'a-drawer-for-each-remainder',
       name: 'Place by place, a drawer for each remainder',
       time: 'O(m · log n)', space: 'O(m)', growth: false,
-      cost: 'n has at most 50 places in base two, and at each of them every drawer hands its content on twice. For m = 1,000 that are 100,000 small steps, no matter how many bottles there are.',
+      cost: 'n has at most 50 places in base two, and at each of them every drawer hands its content on twice. For m = 1,000 that is 100,000 small steps, no matter how many bottles there are.',
       idea: [
         'Write all numbers up to n from the front, digit by digit. A beginning with remainder r becomes one with the remainder of 2r by adding a 0, and of 2r + 1 by adding a 1. So two beginnings with the same remainder have the same future, and they can lie in one drawer.',
         'Asked for is the XOR, not a count. So each drawer keeps the XOR of its beginnings. When all of them get a 1 at the next place, this place changes in the XOR only if their number is odd. Therefore each drawer also keeps whether this number is odd.',
@@ -314,7 +314,7 @@ long long checkNumber(long long n, int m) {
       id: 'squares-under-a-staircase',
       name: 'Count the squares under a staircase',
       time: 'O(log² n)', space: 'O(1)',
-      cost: 'For each of the up to 50 places one sum is needed. Its two sides shrink like the numbers in the search for the greatest common divisor, so some dozen steps are enough. That are a few thousand in all, and m may be as large as n.',
+      cost: 'For each of the up to 50 places one sum is needed. Its two sides shrink like the numbers in the search for the greatest common divisor, so some dozen steps are enough. That is a few thousand in all, and m may be as large as n.',
       idea: [
         'Take one place, say the 4. A number x has a one there exactly when x / 4, rounded down, is odd. For the XOR it only matters whether the number of such x is odd. And the number of odd values in a list is odd exactly when their sum is odd. So add up x / 4, rounded down, for all tested bottles: an odd sum means a one.',
         'These values grow like a staircase: for m = 3 they are 3k / 4, rounded down. Their sum is the number of squares under the stairs.',

@@ -46,7 +46,7 @@ export default {
     { in: { members: [108, 1023] }, out: [2, 10], why: '108 is 1101100: twice two weeks in a row. 1023 has ten ones side by side.' },
   ],
   limits: [
-    { is: '1 to 50,000 members', so: 'With 52 weeks each that are 2.6 million weeks. You may look at every single one.' },
+    { is: '1 to 50,000 members', so: 'With 52 weeks each that is 2.6 million weeks. You may look at every single one.' },
     { is: 'Numbers from 0 to 4,503,599,627,370,495', so: 'The largest is 2⁵² − 1, somebody who was always there. Take 64 bits. In JavaScript `&` cuts to 32 bits, so divide by 2 or use `BigInt`.' },
   ],
   hints: [
@@ -84,7 +84,7 @@ export default {
       id: 'week-by-week',
       name: 'Week by week',
       time: 'O(n · w)', space: 'O(1)', growth: false,
-      cost: 'w is the number of weeks, at most 52. For 50,000 members that are 2.6 million short steps, which is nothing for any language. Besides the answer only two numbers are kept.',
+      cost: 'w is the number of weeks, at most 52. For 50,000 members that is 2.6 million short steps, which is nothing for any language. Besides the answer only two numbers are kept.',
       idea: [
         'Look at the weeks one after the other. The remainder by 2 is the present week, and dividing by 2 brings the next one.',
         'If the member came, the present streak gets one longer, and if it is the longest so far, write that down at once. If not, the streak starts again at 0.',

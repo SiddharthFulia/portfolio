@@ -58,7 +58,7 @@ export default {
     { in: { spots: 2, first: 3, last: 0 }, out: [], why: 'From 11 one switch leads to 01 or 10, and from there to 00 or back. But 00 may only come last, and then one pattern is missing.' },
   ],
   limits: [
-    { is: '1 to 17 spotlights', so: 'That are up to 131,072 patterns. A few steps for each are fine, trying out orders is not.' },
+    { is: '1 to 17 spotlights', so: 'That is up to 131,072 patterns. A few steps for each are fine, trying out orders is not.' },
     { is: 'The patterns `first` and `last` lie between 0 and 131,071', met: ({ first, last }) => first === 131071 || last === 131071, so: 'Always below 2 to the power of `spots`. They may be equal, and then there is no show.' },
   ],
   hints: [

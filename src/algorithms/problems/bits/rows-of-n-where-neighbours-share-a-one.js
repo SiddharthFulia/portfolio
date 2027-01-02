@@ -80,7 +80,7 @@ export default {
       id: 'every-team-every-week',
       name: 'Week by week, every team',
       time: 'O(w · 4ᵖ)', space: 'O(2ᵖ)', growth: false,
-      cost: 'w is the number of weeks and p the number of people. In each week each of the 2ᵖ teams is compared with each other one. For 20 people that are a trillion comparisons a week.',
+      cost: 'w is the number of weeks and p the number of people. In each week each of the 2ᵖ teams is compared with each other one. For 20 people that is a trillion comparisons a week.',
       idea: [
         'Write a team as a number: person 0 counts 1, person 1 counts 2, person 2 counts 4. Two teams have somebody in common exactly when `team & old` is not 0.',
         'For each team keep the number of plans that end with it. After the first week that is 1 for each team, also for the empty one.',

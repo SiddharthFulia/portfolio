@@ -193,7 +193,7 @@ int groupsWithoutEvening(const vector<int>& free) {
       id: 'set-by-set',
       name: 'Ask for each set of evenings who can come',
       time: 'O(n · 2ᵇ)', space: 'O(n + 2ᵇ)', growth: false,
-      cost: 'For each of the 2ᵇ sets all n singers are looked at once. That are the same 52 billion looks at the largest size, but without a list that grows.',
+      cost: 'For each of the 2ᵇ sets all n singers are looked at once. Those are the same 52 billion looks at the largest size, but without a list that grows.',
       idea: [
         'Turn the question round. If c singers have time on evening 0, then every choice among them shares this evening: 2ᶜ − 1 groups. That is easy to count, for one evening as for any set of them.',
         'Begin with all groups. Take away those that share evening 0, those that share evening 1, and so on. A group that shares two evenings has been taken away twice now, so add the groups for every two evenings again. Then three are wrong, and they are taken away.',
