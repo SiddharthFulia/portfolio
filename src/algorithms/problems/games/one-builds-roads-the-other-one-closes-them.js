@@ -986,7 +986,7 @@ function roadsInAdvance(places, roads) {
   questions: [
     { q: 'How does the builder play to win?', a: 'He keeps the two networks in mind. If the closer digs up a road that is in none of them, he paves any road. If it is a road of one network, he paves a road of the other one that joins the two parts again, and counts it for both networks from then on.' },
     { q: 'Which roads should he pave in advance?', a: 'Take the two networks from the last way. Where one of them falls into parts, pave a road of the other one that leads from one part to another. Do that until both connect all places.' },
-    { q: 'What if only two places have to be connected?', a: 'That is the game Claude Shannon thought of. Alfred Lehman solved it in 1964 with the same idea: the builder wins as second player if two networks without a common road connect the same set of places and both of the two are in it.' },
+    { q: 'What if only two places have to be connected?', a: 'That is the Shannon switching game. Alfred Lehman solved it in 1964 with the same idea: the builder wins as second player if two networks without a common road connect the same set of places and both of the two are in it.' },
     { q: 'Does it work with three networks?', a: 'The chains work for any number of networks: a road may then move to each of the others. Three networks would protect the builder if the closer dug up two roads in each turn.' },
     { q: 'Can the search be made faster?', a: 'Yes. When a search finds no chain, both networks connect all places it has touched. Join these places to one clump, and skip each later road with both ends in the same clump.' },
   ],
