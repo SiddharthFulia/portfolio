@@ -40,7 +40,7 @@ export function inTime(text, box, ms, { once, greedy } = {}) {
     tidy()
     const held = heap(), began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
     try { const value = vm.runInContext(text, box, { timeout: 300 }); return { value, ms: took() } }
-    catch (e) { if (!/timed out/.test(e?.message)) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: took() }); if (heap() - held > 3e7) return apart({ ...greedy, text, ms }) }
+    catch (e) { if (!/timed out/.test(e?.message)) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: took() }); if (heap() - held > 3e7 || took() < 100) return apart({ ...greedy, text, ms }) }
   }
   for (let tries = 0; ; tries++) {
     tidy()
@@ -49,7 +49,9 @@ export function inTime(text, box, ms, { once, greedy } = {}) {
     catch (e) {
       const used = took(), stopped = /timed out/.test(e?.message)
       if (stopped && ms >= 300) busy = Math.min(8, Math.max(1, (1.05 * wait) / Math.max(used, 1)))
-      if (once || !stopped || used >= ms * 0.9 || tries > 2 || rss() > 6e8 || ((heap() - held) * ms) / Math.max(used, 1) > 3e8) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: used })
+      // On a full computer it may not have been its turn at all: then it is asked again, and a little memory after no work says nothing.
+      const more = heap() - held
+      if (once || !stopped || used >= ms * 0.9 || tries > (used < ms * 0.3 ? 12 : 2) || rss() > 6e8 || (more > 5e7 && (more * ms) / Math.max(used, 1) > 3e8)) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: used })
     }
   }
 }
