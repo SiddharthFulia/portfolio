@@ -44,7 +44,7 @@ export default {
   task: [
     'A garden is divided into fields. `garden` shows it row by row: a dot `.` is a free field, on a `#` stands a tree. The tap is in the upper left corner and the pond in the lower right one. Both corners are free.',
     'Two pipes are to be laid from the tap to the pond. A pipe goes from field to field, each time to the next one on the right or to the next one below, and never through a tree. Apart from the two corners no field may be used by both pipes.',
-    'Return in how many ways the two pipes can be laid. They are alike, so exchanging them does not make a new way. The number gets very long: return only the remainder it leaves when divided by 1,000,003.',
+    'Return in how many ways the two pipes can be laid. They are alike, so exchanging them does not make a new way. The number gets very large: return only the remainder it leaves when divided by 1,000,003.',
   ],
   call: {
     name: 'countPairs',
@@ -59,7 +59,7 @@ export default {
   },
   examples: [
     { in: { garden: ['.....', '.#...', '.....', '.#...'] }, out: 8, why: 'The lower pipe has to pass under the first tree and can go down in two columns behind it. One choice leaves 5 ways for the upper pipe, the other one 3.' },
-    { in: { garden: ['...', '..#', '#..', '...'] }, out: 0, why: 'Two trees leave a single field through which everything has to go. Both pipes would need it.' },
+    { in: { garden: ['...', '..#', '#..', '...'] }, out: 0, why: 'Between the two trees there is only one way through, over the two fields in the middle. Both pipes would need them.' },
     { in: { garden: ['....', '....'] }, out: 1, why: 'One pipe keeps to the upper row until the end, the other one goes down at once.' },
   ],
   limits: [
