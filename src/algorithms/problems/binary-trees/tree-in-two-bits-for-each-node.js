@@ -29,7 +29,7 @@ function told(r, n, keep = 0.5) {
   return row
 }
 const chain = (h) => '('.repeat(h) + ')'.repeat(h)
-const asked = (n) => Math.max(1, n >> 3)
+const asked = (n) => Math.max(1, (3 * n) >> 3)
 
 // The stories as they stand now, for the drawings: bars over the places of the row, one line for each depth.
 function shelf({ end, outer, stories }, gone) {
@@ -90,7 +90,7 @@ export default {
     name: 'Book',
     takes: {
       row: { type: 'string', label: 'Plan of the book', letters: '()', lettersSay: 'only round brackets', least: 2, upTo: 400000, most: 14 },
-      calls: { type: 'calls', label: 'Changes and questions', min: 0, max: 399998, least: 1, upTo: 50000, most: 12 },
+      calls: { type: 'calls', label: 'Changes and questions', min: 0, max: 399998, least: 1, upTo: 150000, most: 12 },
     },
     does: { strike: { takes: { story: 'int' } }, restore: { takes: { story: 'int' } }, around: { takes: { story: 'int' }, gives: 'int' }, depth: { takes: { story: 'int' }, gives: 'int' }, holds: { takes: { story: 'int' }, gives: 'int' } },
     valid({ row, calls }) {
@@ -109,7 +109,7 @@ export default {
   ],
   limits: [
     { is: '2 to 400,000 signs, so up to 200,000 stories', so: 'A single strike can give 199,999 stories another one around them. Writing that down each time takes too long.', met: ({ row }) => row.length === 400000 },
-    { is: '1 to 50,000 calls', so: 'Each call may only look at a small part of the row.' },
+    { is: '1 to 150,000 calls', so: 'Each call may only look at a small part of the row, a change as well as a question.' },
     { is: 'Up to 200,000 stories, each told in the one before', so: 'Going outwards one story at a time makes 200,000 steps for one call, and recursion that deep breaks in some languages.', met: ({ row }) => deepest(row) === 200000 },
   ],
   hints: [
@@ -145,9 +145,10 @@ export default {
     { name: 'Everything around it is gone', in: { row: '(((()())()))', calls: [['strike', 1], ['strike', 2], ['strike', 0], ['around', 5], ['depth', 8], ['restore', 2], ['around', 3], ['around', 2], ['around', 8]] }, breaks: 'Answering with a story that is struck out. With 2, 1 and 0 gone, nothing is around 5 any more.', catches: ['Skips only one story that is gone', 'Looks it up in the first edition', 'Gives back only what it held when it left'] },
     { name: 'Told one after the other', in: { row: '()()()()', calls: [['strike', 2], ['around', 4], ['around', 6], ['holds', 4], ['depth', 6]] }, breaks: 'Looking left for any open bracket. All stories before have ended, so nothing is around the later ones.', catches: ['Takes the nearest bracket that opens', 'Counts the story itself'] },
     { name: 'Largest size, by chance', size: 400000, make: 'random', breaks: 'Small mistakes with blocks. Stories of every length are struck out and come back.', catches: ['Skips only one story that is gone', 'Counts those that are gone as well', 'Takes the nearest bracket that opens'] },
-    { name: 'Largest size, all in one story', size: 400000, make: (r, n) => { const k = n >> 1, row = `(${'()'.repeat(Math.max(0, k - 2))})()`, last = k - 1; return { row, calls: played(r, row, asked(n), (_, i) => (i % 5000 === 0 ? 0 : i % 1000 === 7 ? last : r.int(1, last)), (i) => (i % 5000 ? 0.5 : 0)) } }, breaks: 'Mixing up the stories before and around. Almost 200,000 have ended, and only story 0 is around the next one.', catches: ['Takes the nearest bracket that opens', 'Counts those that are gone as well'] },
-    { name: 'Largest size, each in the one before', size: 400000, make: (r, n) => { const h = n >> 1, row = chain(h); return { row, calls: played(r, row, asked(n), () => h - 1 - r.int(0, Math.min(h - 1, 300)), 0.04, ['depth', 'depth', 'depth', 'around', 'depth', 'depth', 'depth']) } }, breaks: 'Going outwards story by story. About 200,000 of them are around the ones that are asked for.', catches: ['outwards'] },
-    { name: 'Largest size, a long gap', size: 400000, make: (r, n) => { const h = n >> 1, row = chain(h), many = asked(n), gap = Math.min(h - 1, many >> 2); return { row, calls: range(0, many).map((i) => (i < gap ? ['strike', h - 2 - i] : [i % 8 === 1 ? 'around' : 'depth', i % 50 ? h - 1 : Math.max(0, h - 2 - gap)])).filter(([, s], i) => i < gap || s === h - 1 || s < h - 1 - gap) } }, breaks: 'Skipping one struck story after the other. More than 12,000 in a row are gone between story 199,999 and the next one.', catches: ['outwards'] },
+    { name: 'Largest size, all in one story', size: 400000, make: (r, n) => { const k = n >> 1, row = `(${'()'.repeat(Math.max(0, k - 2))})()`, last = k - 1; return { row, calls: played(r, row, Math.max(1, n >> 3), (_, i) => (i % 5000 === 0 ? 0 : i % 1000 === 7 ? last : r.int(1, last)), (i) => (i % 5000 ? 0.5 : 0)) } }, breaks: 'Mixing up the stories before and around. Almost 200,000 have ended, and only story 0 is around the next one.', catches: ['Takes the nearest bracket that opens', 'Counts those that are gone as well'] },
+    { name: 'Largest size, each in the one before', size: 400000, make: (r, n) => { const h = n >> 1, row = chain(h); return { row, calls: played(r, row, asked(n), () => h - 1 - r.int(0, Math.min(h - 1, 300)), 0.04, ['depth', 'depth', 'around', 'depth']) } }, breaks: 'Going outwards story by story. About 200,000 of them are around the ones that are asked for.', catches: ['outwards'] },
+    { name: 'Largest size, the outer ones hold most', size: 400000, make: (r, n) => { const h = n >> 1, row = chain(h); return { row, calls: played(r, row, asked(n), () => r.int(0, Math.min(h - 1, 300)), 0.04, ['holds']) } }, breaks: 'Counting for `holds` story by story. Each of the stories asked about holds almost 200,000 others.', catches: ['outwards'] },
+    { name: 'Largest size, a long gap', size: 400000, make: (r, n) => { const h = n >> 1, row = chain(h), many = asked(n), gap = Math.min(h - 1, many >> 1); return { row, calls: range(0, many).map((i) => (i < gap ? ['strike', h - 2 - i] : ['around', i % 50 || gap > h - 2 ? h - 1 : h - 2 - gap])) } }, breaks: 'Skipping one struck story after the other. 75,000 in a row are gone between story 199,999 and the next one.', catches: ['outwards'] },
   ],
   random(r, n) {
     if (n !== undefined) { const row = told(r, Math.max(1, n >> 1)); return { row, calls: played(r, row, asked(n), (many) => r.int(0, many - 1)) } }
@@ -160,7 +161,7 @@ export default {
       id: 'outwards',
       name: 'Go outwards, past what is struck out',
       time: 'O(n + q · n)', space: 'O(n)', growth: false,
-      cost: 'For n signs and q calls. Reading the row takes one step for each sign. But with 200,000 stories around one another a single question goes through all of them, and 50,000 questions take up to 10 billion steps.',
+      cost: 'For n signs and q calls. Reading the row takes one step for each sign. But with 200,000 stories around one another a single question goes through all of them, and 150,000 questions can take 30 billion steps.',
       idea: [
         'Read the row once with a stack. When a story begins, the last one on the stack is the one around it in the first edition. When a `)` comes, it ends the last one.',
         'Keep these notes as they are, and only mark which stories are struck out. To answer, go outwards from story to story: the first one that is still in the book is around it now, and the number of those still there is its depth. For `holds`, count the marks between its two signs.',
