@@ -78,19 +78,20 @@ export default {
       yield draw('Here one 1 is missing. The other 1 would lie on a gap, so this is false too.', { bad: [4] }, { cells: [5, 3, 3, 8, 1, null, 8] })
     },
   },
-  cases: [
-    { name: 'Empty tree', in: { root: [] } },
-    { name: 'Only a left child', in: { root: [2, 2] } },
-    { name: 'Two different children', in: { root: [1, 2, 3] } },
-    { name: 'The same side twice', in: { root: [1, 2, 2, 3, 4, 3, 4] } },
-    { name: 'Only the inner pair differs', in: { root: [1, 2, 2, 3, 4, 5, 3] } },
-    { name: 'A gap in the middle', in: { root: [1, 2, 2, 3, null, null, 3] } },
-    { name: 'All values equal, one gap', in: { root: [6, 6, 6, 6, 6, 6] } },
-    { name: 'Different only on the lowest floor', in: { root: [1, 2, 2, 3, 4, 4, 3, 5, null, null, 6, 6, null, null, 7] } },
-    { name: 'Smallest and largest value', in: { root: [0, 1000, 1000, -1000, null, null, -1000] } },
-    { name: 'Two legs, 300 levels', in: { root: legs(300) } },
+  hidden: [
+    { name: 'Empty tree', in: { root: [] }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'Only a left child', in: { root: [2, 2] }, breaks: 'Code that checks only that the values from left to right read the same both ways.', catches: ['Reads each floor from both ends and leaves out the gaps', 'Checks only that the values from left to right read the same both ways'] },
+    { name: 'Two different children', in: { root: [1, 2, 3] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'The same side twice', in: { root: [1, 2, 2, 3, 4, 3, 4] }, breaks: 'Code that asks whether both sides are the same instead of mirrored.', catches: ['Asks whether both sides are the same instead of mirrored'] },
+    { name: 'Only the inner pair differs', in: { root: [1, 2, 2, 3, 4, 5, 3] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'A gap in the middle', in: { root: [1, 2, 2, 3, null, null, 3] }, breaks: 'Code that wants the two children of every node to be equal.', catches: ['Asks whether both sides are the same instead of mirrored', 'Wants the two children of every node to be equal'] },
+    { name: 'All values equal, one gap', in: { root: [6, 6, 6, 6, 6, 6] }, breaks: 'Code that reads each floor from both ends and leaves out the gaps, or that checks only that the values from left to right read the same both ways.', catches: ['Reads each floor from both ends and leaves out the gaps', 'Checks only that the values from left to right read the same both ways'] },
+    { name: 'Different only on the lowest floor', in: { root: [1, 2, 2, 3, 4, 4, 3, 5, null, null, 6, 6, null, null, 7] }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Smallest and largest value', in: { root: [0, 1000, 1000, -1000, null, null, -1000] }, breaks: 'Code that wants the two children of every node to be equal, or that asks whether both sides are the same instead of mirrored.', catches: ['Asks whether both sides are the same instead of mirrored', 'Wants the two children of every node to be equal'] },
+    { name: 'Two legs, 300 levels', in: { root: legs(300) }, breaks: 'Code that wants the two children of every node to be equal, or that asks whether both sides are the same instead of mirrored.', catches: ['Asks whether both sides are the same instead of mirrored', 'Wants the two children of every node to be equal'] },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that does much more than it has to. This is the largest size there is.' },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Code that reads each floor from both ends and leaves out the gaps.', catches: ['Reads each floor from both ends and leaves out the gaps'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(0, 11)) {
     if (!n) return { root: [] }
     const big = n > 11, side = nest(r.tree((n - 1) >> 1, big ? -1000 : 1, big ? 1000 : 3)), tree = { v: r.int(1, 9), l: side, r: flip(side) }

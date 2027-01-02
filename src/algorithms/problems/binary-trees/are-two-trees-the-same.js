@@ -76,20 +76,21 @@ export default {
       yield draw('So it does not help that both hold the same values. One node in the wrong place, and the answer is false.', { bad: [6] }, { bad: [5] })
     },
   },
-  cases: [
-    { name: 'A copy of nothing', in: { original: [], copy: [1] } },
-    { name: 'Nothing was copied', in: { original: [1], copy: [] } },
-    { name: 'A smaller value in the root', in: { original: [9, 1, 2], copy: [7, 1, 2] } },
-    { name: 'Another value far down', in: { original: [1, 2, 3, 4, null, null, 5, 6], copy: [1, 2, 3, 4, null, null, 5, 7] } },
-    { name: 'Left and right swapped', in: { original: [1, 2, 3], copy: [1, 3, 2] } },
-    { name: 'The same from left to right', in: { original: [2, 1], copy: [1, null, 2] } },
-    { name: 'Equal values, other shape', in: { original: [5, 5, 5, 5], copy: [5, 5, 5, null, 5] } },
-    { name: 'Smallest and largest value', in: { original: [0, -1000, 1000], copy: [0, -1000, 1000] } },
-    { name: 'The middle value on top or not', in: { original: [2, 1, 3], copy: [1, null, 2, null, 3] } },
-    { name: '80 levels, only the lowest one wrong', in: { original: branch(80, 3), copy: branch(80, 4) } },
-    { name: 'The same value on the other side', in: { original: [5, 1], copy: [5, null, 1] } },
+  hidden: [
+    { name: 'A copy of nothing', in: { original: [], copy: [1] }, breaks: 'Code that stops with true as soon as one of the two trees has nothing.', catches: ['Stops with true as soon as one of the two trees has nothing'] },
+    { name: 'Nothing was copied', in: { original: [1], copy: [] }, breaks: 'Code that stops with true as soon as one of the two trees has nothing.', catches: ['Stops with true as soon as one of the two trees has nothing'] },
+    { name: 'A smaller value in the root', in: { original: [9, 1, 2], copy: [7, 1, 2] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'Another value far down', in: { original: [1, 2, 3, 4, null, null, 5, 6], copy: [1, 2, 3, 4, null, null, 5, 7] }, breaks: 'Code that is content when one of the two sides agrees.', catches: ['Is content when one of the two sides agrees'] },
+    { name: 'Left and right swapped', in: { original: [1, 2, 3], copy: [1, 3, 2] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'The same from left to right', in: { original: [2, 1], copy: [1, null, 2] }, breaks: 'Code that compares the values from left to right only.', catches: ['Compares the values from left to right only'] },
+    { name: 'Equal values, other shape', in: { original: [5, 5, 5, 5], copy: [5, 5, 5, null, 5] }, breaks: 'Code that leaves out the empty places when writing the trees down.', catches: ['Leaves out the empty places when writing the trees down', 'Stops with true as soon as one of the two trees has nothing', 'Compares the values from left to right only', 'Is content when one of the two sides agrees'] },
+    { name: 'Smallest and largest value', in: { original: [0, -1000, 1000], copy: [0, -1000, 1000] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'The middle value on top or not', in: { original: [2, 1, 3], copy: [1, null, 2, null, 3] }, breaks: 'Code that compares the values from left to right only.', catches: ['Compares the values from left to right only'] },
+    { name: '80 levels, only the lowest one wrong', in: { original: branch(80, 3), copy: branch(80, 4) }, breaks: 'Code that is content when one of the two sides agrees.', catches: ['Is content when one of the two sides agrees'] },
+    { name: 'The same value on the other side', in: { original: [5, 1], copy: [5, null, 1] }, breaks: 'Code that leaves out the empty places when writing the trees down, or that stops with true as soon as one of the two trees has nothing.', catches: ['Leaves out the empty places when writing the trees down', 'Stops with true as soon as one of the two trees has nothing'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Code that is content when one of the two sides agrees.', catches: ['Is content when one of the two sides agrees'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.' },
   ],
-  large: [1000, 100000],
   random(r, n = r.int(0, 9)) {
     const original = r.tree(n, 1, 6), copy = [...original], kind = r.int(1, 10)
     if (kind <= 5 || !n) return { original, copy }

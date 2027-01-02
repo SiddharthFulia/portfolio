@@ -62,17 +62,18 @@ export default {
       yield draw('Return the root 5. Level by level the answer reads 5, 8, 2, 9, a gap, 4, 1.', {}, { tone: { good: [0, 1, 2, 3, 4, 6] } })
     },
   },
-  cases: [
-    { name: 'Only the root', in: { root: [4] } },
-    { name: 'A single left child', in: { root: [1, 2] } },
-    { name: 'All levels full', in: { root: [1, 2, 3, 4, 5, 6, 7] } },
-    { name: 'The same in the mirror', in: { root: [1, 2, 2, 3, null, null, 3] } },
-    { name: 'Equal values in another shape', in: { root: [1, 1, 1, 1] } },
-    { name: 'A zigzag', in: { root: [1, 2, null, null, 3, 4, null, null, 5] } },
-    { name: 'Smallest and largest value', in: { root: [0, -1000, 1000] } },
-    { name: '500 levels', in: { root: branch(500) } },
+  hidden: [
+    { name: 'Only the root', in: { root: [4] }, breaks: 'Code that looks for two children to swap and fails when there are none.' },
+    { name: 'A single left child', in: { root: [1, 2] }, breaks: 'Code that swaps the values of the children and not the branches.', catches: ['Overwrites the left side before it is used', 'Swaps the values of the children and not the branches', 'Swaps only where both children exist'] },
+    { name: 'All levels full', in: { root: [1, 2, 3, 4, 5, 6, 7] }, breaks: 'Code that swaps only the two children of the root.', catches: ['Overwrites the left side before it is used', 'Swaps only the two children of the root', 'Swaps the values of the children and not the branches'] },
+    { name: 'The same in the mirror', in: { root: [1, 2, 2, 3, null, null, 3] }, breaks: 'Code that swaps only where both children exist.', catches: ['Overwrites the left side before it is used', 'Swaps only the two children of the root', 'Swaps only where both children exist'] },
+    { name: 'Equal values in another shape', in: { root: [1, 1, 1, 1] }, breaks: 'Code that overwrites the left side before it is used.', catches: ['Overwrites the left side before it is used', 'Swaps only the two children of the root', 'Swaps the values of the children and not the branches', 'Swaps only where both children exist'] },
+    { name: 'A zigzag', in: { root: [1, 2, null, null, 3, 4, null, null, 5] }, breaks: 'Code that swaps only the two children of the root, or that swaps the values of the children and not the branches.', catches: ['Overwrites the left side before it is used', 'Swaps only the two children of the root', 'Swaps the values of the children and not the branches', 'Swaps only where both children exist'] },
+    { name: 'Smallest and largest value', in: { root: [0, -1000, 1000] }, breaks: 'Code that overwrites the left side before it is used.', catches: ['Overwrites the left side before it is used'] },
+    { name: '500 levels', in: { root: branch(500) }, breaks: 'Code that swaps only where both children exist, or that swaps only the two children of the root.', catches: ['Overwrites the left side before it is used', 'Swaps only the two children of the root', 'Swaps the values of the children and not the branches', 'Swaps only where both children exist'] },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Code that swaps the values of the children and not the branches, or that swaps only where both children exist.', catches: ['Overwrites the left side before it is used', 'Swaps only the two children of the root', 'Swaps the values of the children and not the branches', 'Swaps only where both children exist'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Code that overwrites the left side before it is used, or that swaps only the two children of the root.', catches: ['Overwrites the left side before it is used', 'Swaps only the two children of the root', 'Swaps the values of the children and not the branches', 'Swaps only where both children exist'] },
   ],
-  large: [1000, 10000],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, 99) }),
   worst: (n) => ({ root: Array.from({ length: n }, (_, i) => i % 1000) }),
 
