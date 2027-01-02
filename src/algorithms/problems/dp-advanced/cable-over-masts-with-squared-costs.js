@@ -179,7 +179,7 @@ long long cheapestCable(vector<int>& heights, int fee) {
       id: 'lowest-price-up-to-each-mast',
       name: 'Lowest price up to each mast',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'For each mast all earlier ones are tried, so 1 + 2 + 3 … steps. With 2,000 masts that are 2 million. Only one price for each mast is kept.',
+      cost: 'For each mast all earlier ones are tried, so 1 + 2 + 3 … steps. With 2,000 masts that makes 2 million. Only one price for each mast is kept.',
       idea: [
         'Go through the masts from the left and work out the lowest price of a cable that ends there. At the first mast it is 0.',
         'The last piece to a mast comes from one of the earlier ones. Try them all: the price up to there, which is known by now, plus the squared difference, plus the fee. Keep the smallest.',
