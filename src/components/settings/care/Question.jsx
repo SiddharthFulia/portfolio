@@ -44,8 +44,8 @@ function Inside({ order, begin, onMode, onInstead, onClose }) {
         </fieldset>
       )}
       {(list.length > 0 || none) && (
-        <ul ref={steady} className="cr-ask-list" data-live={modes ? '' : undefined} data-lenis-prevent tabIndex={list.length > 4 ? 0 : undefined} aria-label={list.length > 4 ? 'What this is about' : undefined}>
-          {list.slice(0, SHOWN).map((i) => <li key={i.key}><span><b>{i.name}</b>{i.note && <span data-bad={i.bad || undefined}>{i.note}</span>}{i.why && <span>{i.why}</span>}</span>{i.value && <span>{i.value}</span>}</li>)}
+        <ul ref={steady} className="cr-ask-list" data-many={(order.kind === 'clean' && list.length > 3) || undefined} data-live={modes ? '' : undefined} data-lenis-prevent tabIndex={list.length > 4 ? 0 : undefined} aria-label={list.length > 4 ? 'What this is about' : undefined}>
+          {list.slice(0, SHOWN).map((i) => <li key={i.key}><span><b>{i.name}</b>{i.note && <span data-bad={i.bad || undefined}>{i.note}</span>}{i.why && <span data-why>{i.why}</span>}</span>{i.value && <span>{i.value}</span>}</li>)}
           {!list.length && <li><span>{none}</span></li>}
           {list.length > SHOWN && <li><span>{list.length - SHOWN} more</span></li>}
         </ul>

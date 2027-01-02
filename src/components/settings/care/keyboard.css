@@ -8,7 +8,8 @@
   .cr-ask-end { margin: 0 -4px -4px; padding: 8px 4px 4px; background: var(--ask-bg, rgb(var(--surface-1-c))); }
   .cr-ask-end .ant-btn { flex: 1 1 8rem; }
   .cr-field { scroll-margin: 12px 0 76px; }
-  /* Many things with a size: one line each, so that most can be seen at once. What each one means stands on the page. */
-  .cr-ask-list:has(> li:nth-child(4) > span + span) > li { padding: 7px 0; }
-  .cr-ask-list:has(> li:nth-child(4) > span + span) > li > span > span { display: none; }
+  /* Many things to clean: one line each, so that most can be seen at once. What each one means stands on the page, but
+     why one of them needs a look, and what is wrong with it, can be read here too. */
+  .cr-ask-list[data-many] > li { padding: 7px 0; }
+  .cr-ask-list[data-many] > li > span > span:not([data-why], [data-bad]) { display: none; }
 }
