@@ -67,7 +67,7 @@ function kthKnot(n, k) {
 `
 
 export default {
-  rank: 26013,
+  rank: 26016,
   title: 'The k-th fraction between zero and one',
   known: ['Farey sequence', 'Möbius inversion', 'binary search on the answer'],
   also: ['k-th farey fraction', 'rank in the farey sequence', 'k-th irreducible fraction', 'reduced fractions in order', 'order statistics of farey sequence'],
