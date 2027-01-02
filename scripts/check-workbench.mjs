@@ -296,7 +296,7 @@ const isKnown = (link) => {
   return asks.every(([id, value], i) => (lookup ? (i ? id in lookup : id === 'tool') : knows(path, id, value)))
 }
 const linksIn = (text) => [...text.matchAll(/https:\/\/www\.siddharthfulia\.com([^\s)`]*)/g)].map((m) => m[1] || '/')
-const mine = [read('src/lib/mail.js').match(/EMAIL = "([^"]+)"/)[1], read('src/pages/Contact.jsx').match(/tel:\+(\d+)/)[1].slice(-10), 'api.siddharthfulia', 'localhost', ...VAULT_PAGES.map((p) => p.path)]
+const mine = [read('src/lib/mail.js').match(/EMAIL = "([^"]+)"/)[1], read('src/pages/Contact.jsx').match(/tel:\+(\d+)/)[1].slice(-10), 'api.siddharthfulia', 'localhost']
 for (const [file, text] of Object.entries(lists)) {
   for (const link of new Set(linksIn(text))) {
     if (/[.,;:]$/.test(link)) fail(`${file}: a sign stands right behind ${link} and would be read as a part of it`)
@@ -305,6 +305,8 @@ for (const [file, text] of Object.entries(lists)) {
   if (!/^# [^\n]+\n\n> [^\n]+\n/.test(text)) fail(`${file} does not begin with a title and a summary`)
   if (/undefined|\[object|\bNaN\b|\]\(\)/.test(text)) fail(`${file} has a hole in it: ${text.match(/.{0,60}(?:undefined|\[object|\bNaN\b|\]\(\)).{0,20}/)[0]}`)
   for (const secret of mine) if (text.replaceAll(' ', '').includes(secret)) fail(`${file} names ${secret}, which belongs in no list`)
+  // The whole address, and not one that only begins like it: /algorithms/settings-that-please-guests-with-three-wishes is a question.
+  for (const { path } of VAULT_PAGES) if (new RegExp(`${path}(?![\\w-])`).test(text)) fail(`${file} names ${path}, which belongs in no list`)
 }
 // Every place has a line of its own, in llms-full.txt and in the list of its part. The parts are
 // put together here once more, so that a fault in llms.mjs can't hide the page it forgets.
