@@ -6,12 +6,21 @@ function kidsOf(cells) {
   return kids
 }
 const levels = (cells) => { const kids = kidsOf(cells); let level = cells.length ? [0] : [], h = 0; for (; level.length; h++) level = level.flatMap((i) => kids[i].filter((k) => k !== null)); return h }
-// Every piece has the same number: a long line, and below its end the rest in full levels.
-function deep(n) {
-  const long = Math.min(480, n), cells = [7]
-  for (let i = 1; i < long; i++) cells.push(7, null)
-  if (n === long && n > 1) cells.pop()
-  for (let i = long; i < n; i++) cells.push(7)
+// Every piece has the same number: a line to the right, and from each of its pieces a long line to the left. Any two of them are the same for hundreds of pieces.
+function comb(n) {
+  const lines = Math.ceil(n / 485), cells = [7], left = Array.from({ length: lines }, (_, k) => Math.floor((n - lines + k) / lines))
+  let level = [{ k: 0, top: true }]
+  while (level.length) {
+    const next = []
+    for (const { k, top } of level) {
+      const down = left[k] > 0, on = top && k + 1 < lines
+      if (down) { left[k]--; next.push({ k }) }
+      if (on) next.push({ k: k + 1, top })
+      cells.push(down ? 7 : null, on ? 7 : null)
+    }
+    level = next
+  }
+  while (cells.at(-1) === null) cells.pop()
   return cells
 }
 const parts = (n) => `${n} ${n === 1 ? 'part' : 'parts'}`
@@ -86,10 +95,10 @@ export default {
     { name: 'Smallest and largest type', in: { root: [1000, 1, 1, 1000, null, 1000] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
     { name: '500 levels, all of one type', in: { root: [7, ...Array.from({ length: 499 }, (_, i) => (i ? [null, 7] : [7])).flat()] }, breaks: 'Code that counts only the types of the pieces.', catches: ['Counts only the types of the pieces'] },
     { name: 'Random, size 5,000', size: 5000, make: 'random', breaks: 'Code that leaves empty sides out of the text, or that takes mirrored parts for the same.', catches: ['Counts only the types of the pieces', 'Reports a part each time it comes again', 'Leaves empty sides out of the text', 'Takes mirrored parts for the same'], near: ['compare-with-earlier: js'] },
-    { name: 'Hardest, size 5,000', size: 5000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare each part with all earlier ones” runs out of time here in some languages.', catches: ['compare-with-earlier: js, python', 'Counts only the types of the pieces', 'Reports a part each time it comes again'], near: ['compare-with-earlier: java, cpp'] },
+    { name: 'Hardest, size 5,000', size: 5000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Compare each part with all earlier ones” runs out of time here.', catches: ['compare-with-earlier', 'Counts only the types of the pieces', 'Reports a part each time it comes again'] },
   ],
   random: (r, n = r.int(1, 9)) => ({ root: r.tree(n, 1, n > 9 ? 5 : 2) }),
-  worst: (n) => ({ root: deep(n) }),
+  worst: (n) => ({ root: comb(n) }),
 
   approaches: [
     {
