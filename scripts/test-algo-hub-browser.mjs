@@ -15,10 +15,11 @@ import { allProblems } from './algorithms/files.mjs'
 import { standIn } from './algorithms/stand-in.mjs'
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright')
-const BASE = process.env.BASE_URL ?? 'http://localhost:4173', PORT = Number(process.env.STAND_PORT ?? 3276), { SHOTS } = process.env
+const BASE = process.env.BASE_URL ?? 'http://localhost:4173', { SHOTS } = process.env
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 const wanted = process.argv.slice(2), all = await allProblems(), bySlug = new Map(all.map((p) => [p.slug, p]))
-const { server, state } = await standIn(PORT, { problems: all }), { say: says, people } = state
+// A free port of its own for the stand-in, so that two runs never meet; STAND_PORT names one.
+const { server, state } = await standIn(Number(process.env.STAND_PORT ?? 0), { problems: all }), { say: says, people } = state, { port: PORT } = server.address()
 let bad = 0
 const say = (ok, text) => { if (!ok) bad++; console.log(`${ok ? '  ok ' : 'FAIL '} ${text}`) }
 const pathOf = (p) => LEVELS.find((l) => l.id === p.level).path
@@ -183,9 +184,9 @@ const PARTS = {
     // The sheet of a phone
     const q = await open('/algorithms?view=problems', { w: 390, h: 844 }); await q.waitForSelector('.as-list .tp-line')
     await q.getByRole('button', { name: /^Topics and filters/ }).click(); await q.waitForSelector('dialog[open]')
-    await q.getByRole('checkbox', { name: /^Strings, / }).click(); await choose(q, 'Solved, tried or starred', /^Not solved/); await q.waitForTimeout(300); await shot(q, 'sheet-390')
+    await q.getByRole('checkbox', { name: /^Strings, / }).click(); await choose(q, 'Solved, tried or starred', /^Not solved/)
     const left = all.filter(both(inTopic('strings'), (x) => !me.solved.has(x.slug))).length, button = q.getByRole('button', { name: `Show ${left} problems` })
-    say(await button.count() === 1, `the sheet says how many are left: ${left}`); await button.click()
+    say(await until(async () => await button.count() === 1), `the sheet says how many are left: ${left}`); await shot(q, 'sheet-390'); await button.click()
     say(await until(async () => !await q.locator('dialog[open]').count() && await total(q) === left) && /2 chosen/.test(await q.getByRole('button', { name: /^Topics and filters/ }).textContent()), 'and the list has them, the button says 2')
     await q.getByRole('button', { name: /^Topics and filters/ }).click(); await q.getByRole('button', { name: 'Clear' }).click(); await q.keyboard.press('Escape'); say(await until(async () => await total(q) === all.length), 'Clear, and Escape closes the sheet')
     await close(q, 'the sheet')
