@@ -201,7 +201,7 @@ int groupsWithoutEvening(const vector<int>& free) {
       ],
       right: 'Look at one group and the evenings that all its people share. It is counted once for each set made of these evenings, with plus or minus. If there is at least one shared evening, half of the sets have even size and half odd, so the group adds up to 0. If there is none, only the empty set is left, with a plus: the group counts once.',
       use: 'When there are few evenings. This way of counting with plus and minus helps whenever “none of them” is asked and “all of these” is easy.',
-      views: { table: { type: 'grid', label: 'free evenings' }, sets: { type: 'grid', look: 'table', label: 'each set: who can come, groups with + or −' } },
+      views: { table: { type: 'grid', label: 'free evenings' }, sets: { type: 'grid', look: 'table', label: 'each set: who can come, groups + or −' } },
       *steps({ free }) {
         const width = widthOf(free), can = whoCan(free, width), sets = drawnSets(can), power = powers(free.length), done = []
         const names = sets.map((set) => row(set, width)), show = (tone = {}) => ({ rows: sets.map((set, k) => (k < done.length ? [can[set], done[k]] : ['', ''])), left: names, top: ['come', '±'], tone })
