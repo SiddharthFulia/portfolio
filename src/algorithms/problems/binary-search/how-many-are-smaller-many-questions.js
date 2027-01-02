@@ -21,8 +21,8 @@ export default {
   call: {
     name: 'howManyFaster',
     takes: {
-      times: { type: 'int[]', label: 'Times of the runners', min: 0, max: 1000000, least: 0, upTo: 50000, most: 9 },
-      asked: { type: 'int[]', label: 'Times that are asked for', min: 0, max: 1000000, least: 1, upTo: 50000, most: 6 },
+      times: { type: 'int[]', label: 'Times of the runners', min: 0, max: 1000000, least: 0, upTo: 100000, most: 9 },
+      asked: { type: 'int[]', label: 'Times that are asked for', min: 0, max: 1000000, least: 1, upTo: 100000, most: 6 },
     },
     gives: 'int[]',
   },
@@ -32,7 +32,7 @@ export default {
     { in: { times: [100, 9, 20], asked: [10, 99] }, out: [1, 2], why: 'Only 9 is smaller than 10. Smaller than 99 are 9 and 20.' },
   ],
   limits: [
-    { is: '0 to 50,000 runners and 1 to 50,000 questions', so: 'Comparing every question with every runner takes 2.5 billion steps. Sorted once, each question needs about 16.' },
+    { is: '0 to 100,000 runners and 1 to 100,000 questions', so: 'Comparing every question with every runner takes 10 billion steps. Sorted once, each question needs about 17.' },
     { is: 'Times from 0 to 1,000,000 seconds', so: 'Both ends may be asked for. Nobody is faster than 0, and the answer may be the number of all runners.' },
   ],
   hints: [
@@ -61,8 +61,8 @@ export default {
     { name: 'Between two equal groups', in: { times: [2, 8, 2, 8, 2, 8], asked: [5, 8, 2] }, breaks: 'Code that takes any place at which the time stands, or that gives the answers in the order of the sorted questions.', catches: ['Counts equal times as faster', 'Halves a list that is not sorted', 'Takes any place at which the time stands', 'Gives the answers in the order of the sorted questions'] },
     { name: 'Smallest and largest time', in: { times: [1000000, 0, 500], asked: [0, 1000000] }, breaks: 'Code that halves a list that is not sorted, or that counts equal times as faster.', catches: ['Counts equal times as faster', 'Halves a list that is not sorted'] },
     { name: 'A single question', in: { times: [5, 3, 8], asked: [8] }, breaks: 'Code that counts equal times too: only 5 and 3 are smaller than 8.', catches: ['Counts equal times as faster'] },
-    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Count anew for each question” runs out of time here in some languages.', catches: ['count-each-time: js, python, java', 'Counts equal times as faster', 'Halves a list that is not sorted', 'Takes any place at which the time stands', 'Gives the answers in the order of the sorted questions'], near: ['count-each-time: cpp'] },
-    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Count anew for each question” runs out of time here in Python.', catches: ['count-each-time: python', 'Counts equal times as faster', 'Halves a list that is not sorted', 'Gives the answers in the order of the sorted questions'], near: ['count-each-time: js, java, cpp'] },
+    { name: 'Random, size 100,000', size: 100000, make: 'random', breaks: 'Ways that are right but too slow. “Count anew for each question” runs out of time here in some languages.', catches: ['count-each-time: js, python, java', 'Counts equal times as faster', 'Halves a list that is not sorted', 'Takes any place at which the time stands', 'Gives the answers in the order of the sorted questions'], near: ['count-each-time: cpp'] },
+    { name: 'Hardest, size 100,000', size: 100000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Count anew for each question” runs out of time here in some languages.', catches: ['count-each-time: js, python, java', 'Counts equal times as faster', 'Halves a list that is not sorted', 'Gives the answers in the order of the sorted questions'], near: ['count-each-time: cpp'] },
   ],
   random(r, n) {
     const top = n ? 1000000 : 15
@@ -253,7 +253,7 @@ vector<int> howManyFaster(vector<int> times, const vector<int>& asked) {
       id: 'sort-once',
       name: 'Sort once, then halve for each question',
       time: 'O((n + q) log n)', space: 'O(n)',
-      cost: 'Sorting takes n log n steps and is done once. Then each of the q questions takes about log n looks, at most 16 for 50,000 runners.',
+      cost: 'Sorting takes n log n steps and is done once. Then each of the q questions takes about log n looks, at most 17 for 100,000 runners.',
       idea: [
         'Sort the times. All faster runners now stand at the front, and their number is the place of the first one who was not faster.',
         'Find this place by halving. `lo` is the first place that is still possible and `hi` the last one. Look at the middle. If the time there is smaller, the place comes after it, so `lo` moves behind the middle. If not, it is this one or an earlier one, so `hi` moves to the middle.',
@@ -428,7 +428,7 @@ function howManyFaster(times, asked) {
   ],
   questions: [
     { q: 'Is there a ready function for the search?', a: 'Python has `bisect_left`, C++ has `lower_bound`. Both give the first place that is not smaller. In Java `Arrays.binarySearch` may stop at any of several equal numbers, so it is not enough when times repeat.' },
-    { q: 'From how many questions on does sorting pay off?', a: 'Roughly from log n on, about 16 for 50,000 runners. Below that, counting for each question touches fewer numbers than sorting does.' },
+    { q: 'From how many questions on does sorting pay off?', a: 'Roughly from log n on, about 17 for 100,000 runners. Below that, counting for each question touches fewer numbers than sorting does.' },
     { q: 'What if the times are small numbers?', a: 'Then you can do without halving. Count how often each time occurs, and add the counts up from the left. The sum before a time is the answer, in one step per question.' },
     { q: 'How do I find out how many are larger?', a: 'Find the first place whose time is larger, with `<=` in the test. All runners from there on are slower, so subtract the place from the number of runners.' },
     { q: 'What if runners are added between the questions?', a: 'Inserting into a sorted list moves up to n entries each time. A balanced search tree that knows the size of its parts, or a Fenwick tree over the times, does both in log n steps.' },
