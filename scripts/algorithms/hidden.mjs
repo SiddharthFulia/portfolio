@@ -102,6 +102,6 @@ export function timeComplaint(p, { a, lang, test, slow, near }, r, want) {
   if (slow) return r.late || r.ms > SURE * time ? null : { text: `${at} takes ${count(r.ms)} ms, its limit is ${count(time)}, and \`catches\` says it is too slow. Make an input that gives it more work, then a larger one: here it has to take more than ${count(SURE * time)}. Or move ${lang} to \`near\` there` }
   const late = r.late || r.ms > time
   if (late) return { late: true, text: last ? `${at} takes more than the ${count(time)} ms it has` : `${at} takes more than the ${count(time)} ms it has. Say so in \`catches\` of that test: '${a.id}', or '${a.id}: ${lang}' when other languages get through` }
-  if (r.ms > most) return { late: true, text: `${at} takes ${count(r.ms)} of ${count(time)} ms. ${last ? `Up to ${count(most)} are safe, because the server is slower` : 'That is neither fast nor slow for sure, because the server is slower: take another size'}` }
+  if (r.ms > most) return { late: true, text: `${at} takes ${count(r.ms)} of ${count(time)} ms. ${last ? `Up to ${count(most)} are safe, because the server is slower` : 'That is neither fast nor slow for sure, because the server is slower: take another size, or say so in `near`'}` }
   return null
 }

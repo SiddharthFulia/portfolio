@@ -81,7 +81,7 @@ const names = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and 
 /** Right, but not fast enough everywhere: said where somebody could hand it in. */
 function Slow({ problem, way }) {
   const langs = useMemo(() => slowIn(problem, way.id), [problem, way])
-  return langs.length > 0 && <p className="alg-slow">Right, but too slow for the largest tests{langs.length < 4 && ` in ${names(langs.map((l) => languageOf(l).name))}`}.</p>
+  return langs.length > 0 && <p className="alg-slow">Right, but the largest tests are too much for it{langs.length < 4 && ` in ${names(langs.map((l) => languageOf(l).name))}`}.</p>
 }
 
 const fileOf = async ({ problem, way, shown, text }) => saveFile(`${shown === 'java' ? 'Main' : `${problem.slug}-${way.id}`}.${languageOf(shown).ext}`, await savedFile(shown, problem, text))
