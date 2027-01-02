@@ -11,7 +11,9 @@ const loose = (from, many) => upTo(many).map((i) => [from + 3 * i, from + 3 * i 
 // Every switch counts at two corners, so the sum over all corners is even. One corner asks for odd: nothing can please all 32
 const CUBE = [[0, 1, 2], [0, 3, 4], [1, 5, 6], [3, 5, 7], [2, 8, 9], [4, 8, 10], [6, 9, 11], [7, 10, 11]]
 const knot = (from) => CUBE.flatMap((corner, c) => upTo(8).filter((m) => ((m & 1) + ((m >> 1) & 1) + (m >> 2)) % 2 === (c === 5 ? 0 : 1)).map((m) => corner.map((e, i) => ((m >> i) & 1 ? -1 : 1) * (from + e))))
-const chain = (n) => [[1, 1, 1], ...upTo(n - 1).map((i) => [i + 2, -(i + 1), i + 2])]
+// Switch 1 on, and after each switch the next one. The wish to have a switch off stands twice,
+// so whoever turns a switch by chance goes the wrong way two times out of three
+const chain = (n) => [[1, 1, 1], ...upTo(n - 1).map((i) => [-(i + 1), i + 2, -(i + 1)])]
 // Found by a climb: guests were changed one at a time, and a change stayed when the last way had to guess at least as often.
 // No setting pleases these 145, and even the last way comes to more than 8,000 dead ends and guesses
 const CLIMBED = '12 -15 -18 -43 34 -23 -48 13 10 -30 -34 17 -32 16 49 -17 -31 33 -50 -22 -16 -32 38 30 3 46 45 49 -22 -1 -11 48 38 24 -1 32 20 -12 26 27 -50 1 -13 -11 35 11 -8 -46 12 -35 -30 -16 -47 -10 -43 -10 -18 8 -19 -30 44 -41 -36 -36 11 29 -41 -4 -13 17 -30 -24 -45 25 6 41 45 -22 -22 -24 14 -48 -19 -7 -29 10 22 16 -35 3 -5 21 -42 17 10 -28 49 41 -42 -36 24 -32 42 28 -21 29 -23 36 11 -46 8 22 44 23 16 -44 21 -35 17 -46 3 -47 -42 14 -24 18 -3 27 2 -19 49 31 -25 -7 19 -10 -18 -24 -6 2 -8 1 -37 34 5 -28 -2 -29 -4 -50 -21 40 39 26 -12 -45 49 10 -8 -48 -44 -32 -24 19 -6 9 36 -45 -45 -42 -50 -18 -4 42 23 -19 -34 -1 -3 24 13 -12 -30 42 18 21 -42 -3 -14 -5 35 -25 4 -24 -40 -14 -29 20 7 -40 -30 5 32 27 34 -40 37 43 26 28 40 -24 -11 -38 -50 3 40 -4 38 -45 -27 -30 11 -37 -28 1 -34 35 10 47 50 33 17 -49 -34 24 -11 24 31 -44 -36 47 -40 41 25 5 -32 34 3 -5 -21 6 -50 -9 31 -38 -27 2 -27 15 36 28 -7 -6 -47 -46 8 -37 35 4 -25 24 -23 -1 2 8 34 -9 4 -9 31 20 -17 26 -8 -44 -49 -25 18 -41 -39 -9 18 -8 -35 38 1 -45 -46 -36 37 34 21 -36 9 -19 8 39 -45 30 44 19 -35 14 49 7 15 -45 50 47 -8 -9 -5 -6 -8 46 33 -9 45 -18 26 -38 -25 -29 11 31 -42 34 -18 6 -16 -45 -47 -26 27 47 40 19 9 -31 -25 -16 -10 -47 35 -6 43 -29 -50 43 25 31 29 -31 23 -19 33 -19 42 -17 -29 -22 7 -50 43 -34 28 -33 42 45 9 -50 -22 13 -42 35 -24 9 -46 27 -9 -16 5 -4 -46 -15 37 24 9 2 46 -6 44 -19 -47 33 -45 25 -47 33 -2 38 -3 10 -22 -20 -42 31 25 24 -24 43 -1 -5 -7 -6 38 21 -6 2 5 -14 -7 -14 -24'.split(' ').map(Number)
@@ -526,7 +528,7 @@ export default {
     { name: 'The blame of both halves', in: { switches: 6, guests: [[2, 4, 5], [-3, 2, 6], [-3, 2, 1], [-1, -5, -4], [-4, -1, 3], [1, 5, -4], [-5, -6, -1], [-1, -6, 2], [-4, -2, 1], [-3, 1, 4], [-4, -5, 1], [-1, 5, -2], [2, 6, 3], [1, 4, 5], [3, -4, 6], [-2, -5, 4]] }, breaks: 'Jumping back too far. Both positions of a switch have failed, each for a reason of its own, and only one of the two is handed on.', catches: ['Hands on only the second set', 'Leaves forced switches standing'] },
     { name: 'Two settings for 14 guests', in: { switches: 6, guests: [[5, -2, -1], [-5, -2, 3], [-5, -6, -4], [1, 5, 4], [5, 2, -3], [-4, -3, 2], [-5, 3, 4], [-6, 3, 5], [5, -6, -3], [2, 6, 1], [-3, -6, 1], [-5, -3, 4], [3, 2, 6], [5, -4, -2]] }, breaks: 'Any slip in the list of guesses that are to blame.', catches: ['Blames only the three switches', 'Hands on only the second set', 'Mends one guest after the other'] },
     { name: 'Five settings of 128', in: { switches: 7, guests: [[5, 4, -2], [6, 5, 2], [2, -7, 1], [-7, 4, -5], [-3, -5, 7], [-7, -3, 5], [-2, -5, 3], [-4, -6, 3], [-3, 7, -4], [-2, 6, 5], [-7, -6, -3], [-7, 2, -3], [-5, 4, -2], [7, -6, -4], [-3, -5, -7], [2, -5, 7], [3, -1, -4]] }, breaks: 'Leaving out a half although only the other half was to blame for what failed last.', catches: ['Hands on only the second set'] },
-    { name: 'Fifty dominoes', make: () => ({ switches: 50, guests: [...chain(50)].reverse() }), want: () => Array(50).fill(1), breaks: 'Going over the guests only once. They stand in the wrong order, so each round over the list finds a single new switch.' },
+    { name: 'Fifty dominoes', make: () => ({ switches: 50, guests: [...chain(50)].reverse() }), want: () => Array(50).fill(1), breaks: 'Hoping for luck, or going over the guests only once. All 50 switches are forced, but the guests stand in the wrong order, and most changes by chance go the wrong way.', catches: ['Changes switches by chance'] },
     { name: 'The last domino falls the wrong way', make: () => ({ switches: 50, guests: [...chain(50), [-50, -50, -1]] }), want: () => [], breaks: 'Giving up too late or too early. All 50 switches are forced, and the last guest wants the opposite.' },
     { name: 'Loose guests first, a knot behind', make: () => ({ switches: 50, guests: [...loose(1, 12), ...knot(37)] }), want: () => [], breaks: 'Refuting the same thing again and again. Guests 13 to 44 can never all be content. Who begins with the first twelve finds that out 531,441 times.', catches: ['switch-by-switch', 'forced-switches'] },
     { name: 'A knot in front, loose guests behind', make: () => ({ switches: 50, guests: [...knot(37), ...loose(1, 12)] }), want: () => [], breaks: 'Setting the switches in the order of their numbers. The first 36 can be set in almost 14 billion ways without a complaint.', catches: ['switch-by-switch'] },
@@ -767,6 +769,26 @@ function setSwitches(switches, guests) {
 }
 `,
     },
+    {
+      name: 'Changes switches by chance',
+      why: 'On small inputs it nearly always finds a setting if there is one. Only a long row of switches that force each other keeps it away.',
+      js: `
+function setSwitches(switches, guests) {
+  let seed = 7;
+  const chance = (n) => (seed = (seed * 48271) % 2147483647) % n;
+  for (let start = 0; start < 20; start++) {
+    const setting = Array.from({ length: switches }, () => chance(2));
+    for (let change = 0; change < 1000; change++) {
+      const sad = guests.filter((wishes) => !wishes.some((w) => setting[Math.abs(w) - 1] === (w > 0 ? 1 : 0)));
+      if (!sad.length) return setting;
+      const s = Math.abs(sad[chance(sad.length)][chance(3)]) - 1;
+      setting[s] = 1 - setting[s];
+    }
+  }
+  return [];
+}
+`,
+    },
     ...[
       ['Never goes back', { greedy: true }],
       ['Leaves forced switches standing', { keep: true }],
@@ -839,7 +861,7 @@ ${greedy ? '      if (best.length > 1) return new Set();\n' : ''}${keep ? '     
     { q: 'Why is it so much easier with two wishes?', a: 'If a guest with two wishes loses one, the other is forced. So after one guess everything follows by itself, and a guess that leads to no dead end never has to be taken back. With three wishes a guest who loses one still has a choice, and the choices multiply.' },
     { q: 'Is there a way that is always quick?', a: 'Nobody knows one, and nobody has shown that there is none. This is the most famous open question about algorithms: if three wishes could always be settled quickly, thousands of other tasks could be as well.' },
     { q: 'How could the search get better still?', a: 'Write down what a dead end has taught. If on for 3 and on for 5 always fail together, add a guest who wants 3 off or 5 off. From then on he forces one when the other is set, also in quite another part of the search. All modern solvers do this.' },
-    { q: 'Could I just change switches by chance until all are content?', a: 'That often finds a setting quickly if there is one: take a guest who got nothing and turn one of his switches. But it can never say that there is none, and here an empty list has to be certain.' },
+    { q: 'Could I just change switches by chance until all are content?', a: 'That often finds a setting quickly if there is one: take a guest who got nothing and turn one of his switches. But where each switch forces the next one it goes back more often than forward, and it can never say that there is none.' },
     { q: 'Why try first the guest with the fewest open wishes?', a: 'With two open wishes, a wrong first guess forces the other wish at once. So one of the two halves is small. With three open wishes both halves may still be large.' },
   ],
   related: ['statements-with-either-or', 'numbers-from-the-sums-of-all-selections', 'every-column-covered-exactly-once', 'fill-a-number-puzzle'],
