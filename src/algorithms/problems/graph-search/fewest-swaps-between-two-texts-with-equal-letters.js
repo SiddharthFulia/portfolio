@@ -13,6 +13,8 @@ const hang = (r, circles, n) => {
 }
 const ONE_WAY = 'BYWR BYWGRP BYPWGR BYRPG BYPWG BYGRPW BYWR BYRP'
 const TRIANGLES = `${'RGY GBW BRP '.repeat(4)}RG RG`
+// Found by a search for strings in which choosing by chance hardly ever gets it right: about one try in five hundred
+const THREES = 'BGY BRW PYR BGY BGY GPW BRW GPW PYR PYR BRW GPW PYR'
 // Where the six colours stand: one triangle in the middle, and one on each of its sides
 const SPOTS = { B: [2, 1.9], G: [3, 0.95], P: [0, 1.9], R: [1, 0.95], W: [4, 1.9], Y: [2, 0] }
 
@@ -98,6 +100,7 @@ export default {
     { name: 'Forty lanterns, by chance', size: 40, make: 'random', want: () => 19, breaks: 'Keeping all texts that come up. There are many millions of them before the plan is among them.', catches: ['ring-by-ring', 'Takes the first lantern that fits'] },
     { name: 'Forty lanterns, no direct swaps', size: 40, make: (r, n) => hang(r, ONE_WAY, n), want: () => 28, breaks: 'Hoping for swaps that put two right. At the beginning there is none, and the circles can be chosen in thousands of ways.', catches: ['ring-by-ring'] },
     { name: 'Forty lanterns, triangles', size: 40, make: (r, n) => hang(r, TRIANGLES, n), want: () => 26, breaks: 'Taking the first circle of three that turns up. Red, green and blue make one, and each time it is taken, three others fall apart.', catches: ['ring-by-ring', 'Takes the shortest circles first'] },
+    { name: 'Thirty-nine lanterns, only threes', size: 39, make: (r, n) => hang(r, THREES, n), want: () => 26, breaks: 'Rolling a die for the twins and keeping the best of a hundred tries. Only about one try in five hundred finds all thirteen circles.', catches: ['ring-by-ring', 'Puts two right if it can, else takes the first'] },
     { name: 'Forty lanterns, two colours', size: 40, make: (r, n) => hang(r, 'RG '.repeat(20).trim(), n), want: () => 20, breaks: 'Keeping all texts that come up. With two colours every swap of a wrong pair is a good one, so nothing rules out any of the millions of texts.', catches: ['ring-by-ring'] },
     { name: 'Forty lanterns, one colour', size: 40, make: (r, n) => ({ now: 'B'.repeat(n), plan: 'B'.repeat(n) }), want: () => 0, breaks: 'Searching for a swap although the string is right from the start. All forty are blue.' },
   ],
