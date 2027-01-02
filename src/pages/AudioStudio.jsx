@@ -329,6 +329,7 @@ export default function AudioStudio() {
                 <div>
                   <label className="st-label" htmlFor="audio-voice">Voice</label>
                   <Select id="audio-voice" className="mt-2.5 w-full" value={voice} onChange={setVoice} options={VOICES} showSearch filterOption={search} />
+                  <p className="st-note mt-2">Pick a voice in the language of your text, or it comes out as nonsense.</p>
                 </div>
               )}
 
