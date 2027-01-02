@@ -80,7 +80,7 @@ export default {
   also: ['number of necklaces', 'number of bracelets', 'colourings of a ring up to rotation', 'necklaces and bracelets', 'polya counting'],
   level: 'very hard',
   sections: ['numbers', 'dp-advanced'],
-  parts: { 'number-theory': 'combinatorics' },
+  parts: { 'number-theory': 'counting-what-looks-alike' },
   tags: ['counting', 'combinations', 'maths', 'remainders', 'primes'],
   topics: [],
   about: 'A ring with a billion places and a billion colours. How many patterns are there, if a turned ring is still the same ring?',

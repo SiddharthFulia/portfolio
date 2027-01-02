@@ -61,7 +61,7 @@ export default {
   task: [
     'Two neighbours each have an old deed for a field. A deed lists the corner stones `[x, y]` in order around the field, in either direction. Neither of the fields has a dent, but a stone can also stand in the middle of a straight side.',
     'Some of the ground may be in both deeds. Return the area of this ground. If the fields have nothing in common, or if they only touch, it is 0.',
-    'An answer counts as right if it is off by at most 0.000001, or by at most one millionth of itself if it is larger than 1.',
+    'Up to 1, an answer may be off by 0.000001. Above 1, it may be off by one millionth of its own size.',
   ],
   call: {
     name: 'disputedGround',

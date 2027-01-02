@@ -74,7 +74,7 @@ export default {
     },
   },
   hidden: [
-    { name: 'All at one place', in: { twigs: [[-4, 7], [-4, 7], [-4, 7]] }, breaks: 'A fence that needs at least two different places. Here it has one, and the answer is 0.' },
+    { name: 'All at one place', in: { twigs: [[-4, 7], [-4, 7], [-4, 7]] }, breaks: 'Code that takes for granted that two twigs lie apart. All of them lie on one spot, so no triangle covers any ground.' },
     { name: 'One beside the line', in: { twigs: [[0, 0], [2, 2], [5, 5], [1, 1], [2, 3], [4, 4]] }, breaks: 'Places on an edge of the fence. Five of the six stand in a row, and only the outer two of them belong to the best triangle.', catches: ['Leaves out the last corner of the fence'] },
     { name: 'One tip inside three others', in: { twigs: [[3, 2], [1, 7], [-2, -1], [8, 1]] }, breaks: 'A loop over the fence that ends too early. It has three corners, and every one of them is needed.', catches: ['Leaves out the last corner of the fence'] },
     { name: 'Farthest apart, and still not in it', in: { twigs: [[11, 4], [6, 8], [4, 0], [10, 0], [2, 1], [9, 7], [5, 5]] }, breaks: 'Starting with the longest side. The two tips that are farthest apart are not both corners of the best triangle.', catches: ['Starts with the two tips farthest apart', 'Takes the outermost tip of each direction'] },
