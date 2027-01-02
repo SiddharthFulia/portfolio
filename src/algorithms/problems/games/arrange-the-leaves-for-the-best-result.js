@@ -69,10 +69,10 @@ export default {
   },
   hidden: [
     { name: 'One office', in: { parent: [-1], rule: 'L' }, breaks: 'Code that expects somebody below office 0. It writes the 1 itself.' },
-    { name: 'All report to the top', in: { parent: [-1, 0, 0, 0, 0], rule: 'HHLHL' }, breaks: 'Mixing up the two letters. With H at the top the 4 arrives for certain, high and low are both 4.', catches: ['Mixes up the two letters', 'Uses one number for both ends'] },
+    { name: 'All report to the top', in: { parent: [-1, 0, 0, 0, 0, 0, 0], rule: 'HHLHLLH' }, breaks: 'Mixing up the two letters. With H at the top the 6 arrives for certain, high and low are both 6.', catches: ['Mixes up the two letters', 'Uses one number for both ends'] },
     { name: 'L over two L', in: { parent: [-1, 0, 0, 1, 1, 2, 2], rule: 'LLLHHHH' }, breaks: 'Counting the offices that report to an L instead of what they need. All four marks have to be high here.', catches: ['Counts who reports to an L'] },
     { name: 'L over two H', in: { parent: [-1, 0, 0, 1, 1, 1, 2, 2], rule: 'LHHLLLLL' }, breaks: 'Asking for all marks below an L. Each H needs only one high mark, so two of the five are enough.', catches: ['Wants every mark below an L'] },
-    { name: 'Two branches of different size', in: { parent: [-1, 0, 0, 1, 1, 2, 2, 2], rule: 'LLLHHHHH' }, breaks: 'Taking the larger need at an L. Both branches have to be high at once, so their needs are added.', catches: ['Takes the larger need at an L'] },
+    { name: 'Two branches of different size', in: { parent: [-1, 0, 0, 1, 1, 2, 2, 2, 2], rule: 'LLLHHHHHL' }, breaks: 'Taking the larger need at an L. Both branches have to be high at once, so their needs are added.', catches: ['Takes the larger need at an L'] },
     { name: 'Letters that mean nothing', in: { parent: [-1, 0, 0, 2, 2], rule: 'HLHLL' }, breaks: 'Reading the letter of an office that writes its own mark. Office 1 has an L, but nobody reports to it.' },
     { name: 'One long way', size: 200000, make: (r, n) => ({ parent: upTo(n).map((v) => v - 1), rule: r.word(n, 'HL') }), want: () => [1, 1], breaks: 'A function that calls itself for the offices below. 200,000 open calls are too many.' },
     { name: 'Everybody reports to the top', size: 200000, make: (r, n) => ({ parent: upTo(n).map((v) => (v ? 0 : -1)), rule: 'H'.repeat(n) }), want: ({ parent }) => [parent.length - 1, parent.length - 1], breaks: 'Trying to deal the marks out. 199,999 offices write one, and high and low are the same anyway.', catches: ['deal-out-in-every-way', 'only-high-or-low'] },
@@ -579,7 +579,7 @@ function lowestAndHighest(parent, rule) {
   mistakes: [
     { title: 'Taking the larger need at an L', text: 'The lowest of all marks is high only if every branch is high at the same time. A mark given to one branch is gone for the others, so the needs add up. The larger one is only the price for one of them.', wrong: 'Takes the larger need at an L', shows: { parent: [-1, 0, 0], rule: 'LHH' } },
     { title: 'Mixing up H and L', text: 'The highest mark is easy to push up: one good branch is enough. That is the smallest need, not the sum. It helps to say the sentence aloud with “one” or “all” before you write the line.', wrong: 'Mixes up the two letters', shows: { parent: [-1, 0, 0, 0], rule: 'HLLL' } },
-    { title: 'Counting all marks below an L', text: 'Only the branches have to be high, not each mark in them. If an H stands below the L, one high mark is enough for its whole branch.', wrong: 'Wants every mark below an L', shows: { parent: [-1, 0, 0, 1, 1], rule: 'LHHLL' } },
+    { title: 'Counting all marks below an L', text: 'Only the branches have to be high, not each mark in them. If an H stands below the L, one high mark is enough for its whole branch.', wrong: 'Wants every mark below an L', shows: { parent: [-1, 0, 0, 1, 1, 1], rule: 'LHHLLL' } },
     { title: 'Getting the low end from the high end', text: 'The two ends have different prices. Below an H at the top one high mark may do, but all branches have to be low before a low mark gets through. So count both, with the roles of H and L exchanged.', wrong: 'Uses one number for both ends', shows: { parent: [-1, 0, 0, 0], rule: 'HHHH' } },
   ],
   questions: [
