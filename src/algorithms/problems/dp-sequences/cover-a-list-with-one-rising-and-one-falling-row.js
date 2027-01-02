@@ -616,7 +616,7 @@ function whoWrote(numbers) {
   questions: [
     { q: 'Why not a table over the last numbers of both children?', a: 'With 200,000 numbers it would have up to 40 billion fields. But one of the two is always the newest number, and for the other one only the best value counts. So two values for each place are left.' },
     { q: 'How do I see at once that it is impossible?', a: 'If all numbers differ, there are only two reasons: a falling pair and later another falling pair that lies above it, as in 5, 2, 9, 6. Or the same upside down, like 6, 9, 2, 5. If you find neither, a text exists.' },
-    { q: 'What if both children count upwards?', a: 'Then two rising rows have to cover the list. Give each number to the child with the larger last number that is still smaller. It fails exactly when three numbers fall one after the other, with others in between or not.' },
+    { q: 'What if both children count upwards?', a: 'Then two rising rows have to cover the list. Give each number to the child with the larger last number that is still smaller. It fails exactly when there are three numbers, with others in between or not, of which none is larger than the one before. So 5, 5, 5 fails as well.' },
     { q: 'How many texts can fit?', a: 'On a board that only falls there are n + 1: nobody rises, or exactly one of the numbers belongs to the rising child. A number that fits both splits the room, and only one side can split again, so there are never more than that.' },
   ],
   related: ['longest-up-and-down-selection', 'two-production-lines', 'most-bridges-without-crossing', 'swap-between-two-rows-so-both-rise'],
