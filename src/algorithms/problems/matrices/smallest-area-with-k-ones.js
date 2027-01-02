@@ -51,13 +51,13 @@ export default {
     name: 'smallestDig',
     takes: {
       field: { type: 'string[]', label: 'Rows of the field', least: 1, upTo: 60, most: 6 },
-      k: { type: 'int', label: 'Finds wanted', min: 1, max: 120000 },
+      k: { type: 'int', label: 'Finds wanted', min: 1, max: 240000 },
     },
     gives: 'int',
     valid({ field }) {
       const cols = field[0].length
       if (!cols || field.some((row) => row.length !== cols)) return 'Field: all rows need the same number of squares, at least one.'
-      if (cols > 2000) return 'Field: at most 2,000 squares in a row.'
+      if (cols > 4000) return 'Field: at most 4,000 squares in a row.'
       if (field.some((row) => /[^01]/.test(row))) return 'Field: use 1 for a find and 0 for nothing.'
     },
   },
@@ -68,8 +68,8 @@ export default {
   ],
   limits: [
     { is: '1 to 60 rows', so: 'A first and a last row can be chosen in 1,830 ways. Each of them may be looked at, but not for long.' },
-    { is: '1 to 2,000 squares in a row', met: ({ field }) => field[0].length === 2000, so: 'With both sides the field has 3.7 billion rectangles, so they cannot all be tried.' },
-    { is: '1 to 120,000 finds wanted', so: 'It can be more than there are in the whole field. Then the answer is 0.' },
+    { is: '1 to 4,000 squares in a row', met: ({ field }) => field[0].length === 4000, so: 'With both sides the field has 14.6 billion rectangles, so they cannot all be tried.' },
+    { is: '1 to 240,000 finds wanted', so: 'It can be more than there are in the whole field. Then the answer is 0.' },
   ],
   hints: [
     'Suppose the first and the last row are given. What do you have to know about each column, and what is left to choose?',
@@ -99,10 +99,10 @@ export default {
     { name: 'Closer together at the end', in: { field: ['10010110'], k: 2 }, breaks: 'Going on to the next rows after the first window that fits. It needs 4 squares, and the last two finds lie side by side.', catches: ['Stops at the first window that fits'] },
     { name: 'Two finds, one below the other', in: { field: ['1000101', '0000001'], k: 2 }, breaks: 'Taking the first window of each strip. It has 5 squares, but the last column alone holds both finds on 2.', catches: ['Stops at the first window that fits', 'Takes away one column at most'] },
     { name: 'Twenty rows by chance', size: 40, make: (r, n) => ({ field: dig(n >> 1, n, () => (r.chance(0.3) ? '1' : '0')), k: Math.max(1, n >> 2) }), breaks: 'Measuring before the empty columns are gone. A single row of this field is empty at about 7 of 10 places.', catches: ['Keeps empty columns at the left edge'] },
-    { name: 'Largest size, by chance', size: 2000, make: 'random', breaks: 'Starting anew at each column. For one strip of rows that is a walk of up to 2,000 columns, 2,000 times.', catches: ['every-first-column', 'Stops at the first window that fits', 'Takes away one column at most'] },
-    { name: 'Largest size, two finds', size: 2000, make: (r, n) => { const [rows, cols] = many(n); return { field: dig(rows, cols, (i, j) => ((!i && !j) || (i === rows - 1 && j === cols - 1) ? '1' : '0')), k: 2 } }, want: ({ field }) => field.length * field[0].length, breaks: 'Walking over empty land again and again. The finds lie in two corners, and nothing in between ends a walk early.', catches: ['every-first-column'] },
-    { name: 'Largest size, one square less', size: 2000, make: (r, n) => { const [rows, cols] = many(n); return { field: dig(rows, cols, () => '1'), k: rows * cols - 1 } }, want: () => 0, breaks: 'Accepting a find too many. The field is full, 119,999 are wanted, and only the whole of it with 120,000 comes close.', catches: ['every-first-column', 'Accepts more finds than wanted', 'Returns the whole field when nothing fits'] },
-    { name: 'Largest size, all of it', size: 2000, make: (r, n) => { const [rows, cols] = many(n); return { field: dig(rows, cols, () => '1'), k: rows * cols } }, want: ({ k }) => k, breaks: 'Looking only at strips with fewer than 60 rows, or at windows that leave out a column. Only the whole field holds all 120,000.', catches: ['every-first-column'] },
+    { name: 'Largest size, by chance', size: 4000, make: 'random', breaks: 'Starting anew at each column. For one strip of rows that is a walk of up to 4,000 columns, 4,000 times.', catches: ['every-first-column', 'Stops at the first window that fits', 'Takes away one column at most'] },
+    { name: 'Largest size, two finds', size: 4000, make: (r, n) => { const [rows, cols] = many(n); return { field: dig(rows, cols, (i, j) => ((!i && !j) || (i === rows - 1 && j === cols - 1) ? '1' : '0')), k: 2 } }, want: ({ field }) => field.length * field[0].length, breaks: 'Walking over empty land again and again. The finds lie in two corners, and nothing in between ends a walk early.', catches: ['every-first-column'] },
+    { name: 'Largest size, one square less', size: 4000, make: (r, n) => { const [rows, cols] = many(n); return { field: dig(rows, cols, () => '1'), k: rows * cols - 1 } }, want: () => 0, breaks: 'Accepting a find too many. The field is full, 239,999 are wanted, and only the whole of it with 240,000 comes close.', catches: ['every-first-column', 'Accepts more finds than wanted', 'Returns the whole field when nothing fits'] },
+    { name: 'Largest size, all of it', size: 4000, make: (r, n) => { const [rows, cols] = many(n); return { field: dig(rows, cols, () => '1'), k: rows * cols } }, want: ({ k }) => k, breaks: 'Looking only at strips with fewer than 60 rows, or at windows that leave out a column. Only the whole field holds all 240,000.', catches: ['every-first-column'] },
   ],
   random(r, n) {
     if (n) { const [rows, cols] = many(n); return { field: dig(rows, cols, () => (r.chance(0.5) ? '1' : '0')), k: Math.max(1, (rows * cols) >> 2) } }
@@ -116,7 +116,7 @@ export default {
       id: 'every-first-column',
       name: 'Begin at every column of every strip',
       time: 'O(r² · c²)', space: 'O(c)', growth: false,
-      cost: 'With r rows there are about r² / 2 strips, and in each of them c walks of up to c columns. For 60 rows and 2,000 columns that can be 3.7 billion looks.',
+      cost: 'With r rows there are about r² / 2 strips, and in each of them c walks of up to c columns. For 60 rows and 4,000 columns that can be 14.6 billion looks.',
       idea: [
         'Choose a first and a last row. Between them lies a strip, and the rectangle fills it from top to bottom. So count the finds of each column of the strip.',
         'Now choose the first column and walk to the right until `k` finds are in. If the walk ends with exactly `k`, the squares from the first column up to here are a rectangle that fits. Do this from every column.',
@@ -242,7 +242,7 @@ int smallestDig(const vector<string>& field, int k) {
       id: 'window-in-every-strip',
       name: 'Push a window along every strip',
       time: 'O(r² · c)', space: 'O(c)', growth: false,
-      cost: 'In each strip the right edge moves over the c columns once, and the left edge never goes back either, so 2 · c moves are enough. 1,830 strips with 2,000 columns make about 7 million moves.',
+      cost: 'In each strip the right edge moves over the c columns once, and the left edge never goes back either, so 2 · c moves are enough. 1,830 strips with 4,000 columns make about 15 million moves.',
       idea: [
         'The strips stay. What was lost before is the beginning: for every first column the walk started from nothing, although it goes over the same columns.',
         'So keep a window. Each new column on the right adds its finds. If the window then holds more than `k`, take columns away on the left until it does not. This never loses anything, because finds are only added on the way to the right.',
