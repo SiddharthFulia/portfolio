@@ -33,22 +33,24 @@ export const tidy = () => { if (rss() > Math.max(3e8, left * 1.2)) { clear(); le
 // How much more is known from the last one that was stopped. One that fills the memory gets no more: a loop
 // without end that puts numbers into a list takes 1 GB in a second. So everything begins with the plain time.
 let busy = 1
-// `greedy`: a wrong answer that took 150 MB in its first 300 ms would fill the memory before its time is over. It counts as late.
+// `greedy`: a wrong answer that takes so much in its first 300 ms that it would need more than 300 MB in all its time counts as late.
+// What lies in the heap is counted, for memory that was given back before is used again without a trace in rss.
+const heap = () => { const { heapUsed, external } = process.memoryUsage(); return heapUsed + external }
 function inTime(text, box, ms, { once, greedy } = {}) {
   if (greedy && ms > 300) {
     tidy()
-    const held = rss(), began = process.threadCpuUsage()
-    try { const value = vm.runInContext(text, box, { timeout: 300 }), { user, system } = process.threadCpuUsage(began); return { value, ms: (user + system) / 1000 } }
-    catch (e) { if (!/timed out/.test(e?.message) || rss() - held > 1.5e8) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: 300 }) }
+    const held = heap(), began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
+    try { const value = vm.runInContext(text, box, { timeout: 300 }); return { value, ms: took() } }
+    catch (e) { const more = heap() - held; if (!/timed out/.test(e?.message) || more > 1.5e8 || (more > 3e7 && (more * ms) / Math.max(took(), 1) > 3e8)) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: 300 }) }
   }
   for (let tries = 0; ; tries++) {
     tidy()
-    const wait = Math.ceil(ms * (tries ? busy : 1)), held = rss(), began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
+    const wait = Math.ceil(ms * (tries ? busy : 1)), held = heap(), began = process.threadCpuUsage(), took = () => { const { user, system } = process.threadCpuUsage(began); return (user + system) / 1000 }
     try { return { value: vm.runInContext(text, box, { timeout: wait }), ms: took() } }
     catch (e) {
       const used = took(), stopped = /timed out/.test(e?.message)
       if (stopped && ms >= 300) busy = Math.min(8, Math.max(1, (1.05 * wait) / Math.max(used, 1)))
-      if (once || !stopped || used >= ms * 0.9 || tries > 2 || rss() > 6e8 || ((rss() - held) * ms) / Math.max(used, 1) > 3e8) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: used })
+      if (once || !stopped || used >= ms * 0.9 || tries > 2 || rss() > 6e8 || ((heap() - held) * ms) / Math.max(used, 1) > 3e8) throw Object.assign(Object(e) === e ? e : new Error(String(e)), { took: used })
     }
   }
 }
@@ -67,13 +69,13 @@ export function runJs(p, code, inputs, { ms = 3000, greedy = false } = {}) {
 }
 
 /** The same for hundreds of small inputs: fifty in one run, because starting a run costs more than they do. */
-export function runJsAll(p, code, inputs, { ms = 300 } = {}) {
+export function runJsAll(p, code, inputs, { ms = 300, greedy = false } = {}) {
   tidy()
   const box = vm.createContext({ console: { log() {} } })
   vm.runInContext(AT_HAND, box)
   try { vm.runInContext(`${support('js', p)}\n${withoutMarks(code).text}`, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
   const one = (input) => { const [first, value, other] = expression('js', p, input); return `try { ${first}; const __o = JSON.stringify(plain(${value})); const __c = ${other || 'false'}; __all.push(__c ? { error: __c + ' is not as it was before the call' } : { out: __o }) } catch (e) { __all.push({ error: String(e?.message ?? e) }) }` }
-  const read = (text, time, once) => JSON.parse(inTime(`{ const __all = []; ${text}; JSON.stringify(__all) }`, box, time, { once }).value).map((r) => (r.error === undefined ? { out: JSON.parse(r.out) } : r))
+  const read = (text, time, once) => JSON.parse(inTime(`{ const __all = []; ${text}; JSON.stringify(__all) }`, box, time, { once, greedy }).value).map((r) => (r.error === undefined ? { out: JSON.parse(r.out) } : r))
   let endless = 0
   return cut(inputs, 50).flatMap((list) => {
     try { return read(list.map(one).join('\n'), ms * 5, true) } catch { /* one of them does not end, or the computer is busy: now one by one */ }
