@@ -92,7 +92,7 @@ export default function makeBoard(canvas, area, host) {
       dropped = 0
     },
     clear({ rows, won, tSpin, again, combo, cells }) {
-      const n = rows.length, flame = flameOf(s.level), big = n === 4 || tSpin === 2, x = W / 2
+      const n = rows.length, flame = flameOf(s.level), big = n === 4 || tSpin === 2
       look.swept = cells.reduce((m, [cx]) => m + cx, 0) / 4
       for (const row of rows) for (let c = 0; c < COLS; c++) feel.sparks((c + 0.5) * C, (row - ABOVE + 0.5) * C, { color: [flame[0], flame[1], GLASS[s.board[row][c].type][0]], n: n === 4 ? 3 : 2, speed: 2.2 + n * 0.5, size: 2.2, life: 30, fall: 0.07 })
       if (!calm.matches) rows.forEach((row, i) => [0, 1].forEach((side) => look.runs.push({ side, y: (row - ABOVE + 0.5) * C, v: 1, wait: 60 + (n - i) * 40 })))

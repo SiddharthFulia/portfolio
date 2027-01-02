@@ -52,7 +52,6 @@ function corners(g, C) {
   }
 }
 function crack(g, C, seed) {
-  const any = seeded(seed + 40), way = (x, y, a, n) => { g.moveTo(x, y); for (let i = 0; i < n; i++) { a += (any() - 0.5) * 1.1; x += Math.cos(a) * C * 0.13; y += Math.sin(a) * C * 0.13; g.lineTo(x, y); if (i === 2 && n > 5) { way(x, y, a + 0.9, 3); g.moveTo(x, y) } } }
   g.save(); round(g, C * 0.022, C * 0.022, C * 0.956, C * 0.956, C * 0.05); g.clip()
   g.lineJoin = 'bevel'
   for (const [colour, wide, off] of [['rgba(255, 255, 255, 0.9)', 0.05, 0.014], ['#5b2a1c', 0.026, 0]]) {

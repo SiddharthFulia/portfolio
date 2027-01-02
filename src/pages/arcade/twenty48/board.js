@@ -28,7 +28,7 @@ const glide = (t) => 1 - (1 - t) ** 2.7
 export default function makeBoard(canvas, area, host) {
   const ctx = canvas.getContext('2d'), sfx = getSfx(), feel = makeFeel()
   let stamp = stamps(), plan = null, view = null, scale = 0, letters = 0
-  let s = null, mode = 'playing', best = 2, tiles = new Map(), raf = 0, last = 0, time = 0
+  let s = null, mode = 'playing', best = 2, tiles = new Map(), raf = 0, last = 0
   // What moves besides the tiles: the push of the tray, the sum of a move, the sample just made.
   const look = { x: 0, y: 0, vx: 0, vy: 0, won: null, sample: null, plate: 0, dim: 0, ends: 0, hint: 1 }
   const held = { key: null, ms: 0, done: 0 }
@@ -206,7 +206,7 @@ export default function makeBoard(canvas, area, host) {
   const frame = (now) => {
     raf = requestAnimationFrame(frame) // before drawing, so a picture that fails does not end the slide
     const dt = Math.min(50, now - last)
-    last = now; time += dt
+    last = now
     feel.steps(dt / (1000 / 60))
     if (mode === 'playing') hands(dt)
     const moves = settle(dt)

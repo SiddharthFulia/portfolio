@@ -24,7 +24,7 @@ export const weightOf = (kg) => (kg < 1 ? `${(kg * 1000).toFixed(0)} g` : `${kg.
 
 export default function makeBoard(canvas, host) {
   const ctx = canvas.getContext('2d'), sfx = getSfx(), feel = makeFeel(), steps = fixedSteps(), shown = {}
-  let plan, view, box, scale = 1, still = null
+  let plan, view, scale = 1, still = null
   let log, was = null, fresh = false, sea = newSea(), mode = 'playing', held = false, t = 0, raf = 0, told = 0, awake = false
   let charging = null, press = null, keys = {}, turned = 0, crank = 0, tug = 0, near = 0, news = null, got = null, tune = 2, wet = false, creak = 0
   let pull = 0, boat = 100, tip = [0, 0], lx = 0, ly = 0, scare = [0, 0, -99], rise = 0, cardTop = null
@@ -35,7 +35,6 @@ export default function makeBoard(canvas, host) {
     if (next.kind !== plan?.kind) { plan = next; view?.stop(); view = stageCanvas(canvas, WIDE, 600, { box: plan.box, redraw: () => { layout(); draw() } }) }
     scale = canvas.width / view.w; canvas.dataset.k = scale; still = null; cardTop = null; pictures.clear()
     boat = Math.max(view.left + 84, plan.kind === 'tall' ? 0 : 96)
-    box = [view.left, view.right]
   }
   const paper = (paint, y0, y1) => { const c = document.createElement('canvas'); c.width = canvas.width; c.height = Math.ceil((y1 - y0) * scale); const g = c.getContext('2d'); g.setTransform(scale, 0, 0, scale, -view.left * scale, -y0 * scale); paint(g); return { c, y0, h: c.height / scale } }
   const lay = (p) => ctx.drawImage(p.c, view.left, p.y0, view.w, p.h)

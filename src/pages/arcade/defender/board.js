@@ -20,7 +20,6 @@ import { FEET, GROUND, H, LAND, PAYS, SKY, WARPS, apart, living, newRun, step, w
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const spring = (t) => { const u = Math.max(0, Math.min(1, t)) - 1; return 1 + 2.4 * u ** 3 + 1.4 * u ** 2 }
 const soft = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u) }
-const some = (a) => (Math.random() - 0.5) * 2 * a
 const GLASS = { lander: ['#7b55d0', '#3b2280', '#c9b4ff', '#ff9a4a'], mutant: ['#ff5fb4', '#8a1f8f', '#ffd0ec', '#ffffff'] }
 const FALL = 13 // from the middle of a person to their feet
 

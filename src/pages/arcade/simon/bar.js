@@ -63,7 +63,7 @@ function wall(w, h, lay) {
 }
 
 export function paintBar(g, lay) {
-  const { w, h, counter, front, floor, shelf } = lay, far = wall(w, h, lay)
+  const { w, h, counter, front, shelf } = lay, far = wall(w, h, lay)
   g.imageSmoothingQuality = 'high'
   g.save(); g.beginPath(); g.rect(0, 0, w, counter); g.clip()
   g.drawImage(far, 0, 0, w, h)

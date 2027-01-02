@@ -40,7 +40,7 @@ const moves = (n) => `${n} ${n === 1 ? 'move' : 'moves'}`
 
 export default function RushHour() {
   const game = usePuzzle({ slug: 'rush-hour', deal, start, solved, rank: 'moves', again: true, level: levelOf })
-  const { mode, puzzle, marks, won, sfx, play, revealed, hints, newPuzzle, took } = game
+  const { mode, puzzle, marks, won, play, revealed, hints, newPuzzle, took } = game
   const { cars, fewest } = puzzle, level = useMemo(() => levelOf(mode, puzzle), [mode, puzzle])
   const cursor = useCursor(N, N)
   const replay = useReplay(game, 620)

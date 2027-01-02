@@ -9,7 +9,6 @@ import { seeded } from '../../../components/arcade/canvasArt.js'
 import { H, POINTS, W } from './engine.js'
 import { across, drum, egg, oval, soft } from './solid.js'
 
-const TAU = Math.PI * 2
 const mix = (a, b, t) => a + (b - a) * t
 
 /* ── The hours: ten waves are one day ──────────────────── */

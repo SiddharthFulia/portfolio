@@ -47,7 +47,7 @@ const lamp = (g, x, y) => { bar(g, x, y - 9, x, y - 3, 0.8, '#1b1420'); box(g, x
 const lampAt = (id, { hw, H }) => (id === 'core' || id === 'refinery' ? null : id === 'shaft-2' ? [-hw * 0.52, -H + 11] : id === 'drill' ? [-hw * 0.6, -H + 12] : [id === 'shaft-3' || id === 'quarry' ? -hw * 0.45 : 0, -H + 12])
 
 export function paintRoom(g, id, R) {
-  const { hw, H } = R, [lit, dark, ground, ore, light] = LOOK[id], any = seeded(id.length * 91 + id.charCodeAt(0) * 7 + id.charCodeAt(id.length - 1)), l = lampAt(id, R) ?? [0, -H * 0.4]
+  const { hw, H } = R, [lit, dark, ground] = LOOK[id], any = seeded(id.length * 91 + id.charCodeAt(0) * 7 + id.charCodeAt(id.length - 1)), l = lampAt(id, R) ?? [0, -H * 0.4]
   const hole = (inset) => { g.beginPath(); g.moveTo(-hw + inset, 4); g.lineTo(-hw + inset * 0.9, -H + 13); g.quadraticCurveTo(-hw + inset, -H + inset * 0.8, -hw + 13 + inset, -H + inset * 0.8); for (let i = 1; i < 6; i++) g.lineTo(-hw + 13 + inset + ((hw - 13 - inset) * 2 * i) / 6, -H + inset * 0.8 + (i % 2 ? 0 : 1.8)); g.lineTo(hw - 13 - inset, -H + inset * 0.8); g.quadraticCurveTo(hw - inset, -H + inset * 0.8, hw - inset * 0.9, -H + 13); g.lineTo(hw - inset, 4); g.closePath() }
   g.save(); hole(0); g.clip()
   g.fillStyle = dark; g.fillRect(-hw, -H, hw * 2, H + 6)

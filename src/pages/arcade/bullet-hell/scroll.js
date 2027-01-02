@@ -240,7 +240,7 @@ const stampAndPaste = (g, x, y) => {
 }
 
 export function paintDesk(g, view) {
-  const { left, top, w, h, right, bottom } = view, next = seeded(9)
+  const { left, top, w, h, bottom } = view, next = seeded(9)
   g.fillStyle = '#2a1a13'; g.fillRect(left, top, w, h)
   for (let y = top - (top % 118) - 118; y < bottom; y += 118) { // planks
     g.fillStyle = `rgba(${next() < 0.5 ? '255, 190, 130' : '0, 0, 0'}, ${0.03 + next() * 0.05})`; g.fillRect(left, y, w, 118)

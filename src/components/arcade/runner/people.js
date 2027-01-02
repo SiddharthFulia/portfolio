@@ -40,7 +40,7 @@ const DRESS = {
   // ── the city ──────────────────────────────────────────────────────
   // Saffron jacket, a roll of plans across the back, a red scarf.
   ines(h) {
-    const { J, skull: K, skullAt: Z } = h, skin = '#b9744e', hair = '#241816'
+    const { J, skull: K } = h, skin = '#b9744e', hair = '#241816'
     h.head({ skin, jaw: 0.92, nose: [0.85, 0.92], blush: 0.45 })
     h.face({ skin, iris: '#4a2f1c', brow: '#1d1411', lashes: 1, lips: '#a5483f', wide: 0.95 })
     h.hands({ skin })
@@ -80,13 +80,13 @@ const DRESS = {
 
   // Tall and thin, white hair in the wind, tails and a violin case.
   anton(h) {
-    const { J, skull: K, skullAt: Z } = h, skin = '#e3b593', hair = '#dcdbe0', coat = '#28304c', wine = '#8d2536'
+    const { J, skull: K } = h, skin = '#e3b593', hair = '#dcdbe0', coat = '#28304c', wine = '#8d2536'
     h.head({ skin, jaw: 0.88, long: 1.06, nose: [1.7, 1.05], blush: 0.6, cheeks: 0.85, ears: 1.1 })
     h.face({ skin, iris: '#5f7f95', brow: '#c9c8cd', thick: 1.5, arch: 0.7, lips: '#b5695c', wide: 0.95 })
     h.hands({ skin, size: 1.12 })
     h.trousers({ color: '#20263c', hip: 0.86, thigh: 0.064, knee: 0.046, hem: 0.038, to: 0.02 })
     h.shoes({ color: '#17181f', sole: '#3a2a26', fat: 0.92, rough: 0.25 })
-    const f = h.top({ color: '#f5f1ea', chest: [0.122, 0.13, 0.088], belly: [0.1, 0.13, 0.082], hem: 0.03, arm: [0.044, 0.038, 0.035], shoulder: 0.045, collar: 0.055 })
+    h.top({ color: '#f5f1ea', chest: [0.122, 0.13, 0.088], belly: [0.1, 0.13, 0.082], hem: 0.03, arm: [0.044, 0.038, 0.035], shoulder: 0.045, collar: 0.055 })
     h.cuffs('#f5f1ea', 0.04, 0.0, 0.012)
     h.coat({ color: coat, chest: [0.132, 0.137, 0.099], belly: [0.111, 0.13, 0.093], hem: 0.04, open: 0.055, arm: [0.053, 0.046, 0.043], shoulder: 0.053, sleeve: 0.94, lapel: '#3a4468' })
     h.skirt({ from: 0.06, to: 1.15, strings: 3, parts: 4, top: [0.115, 0.1, J.hips[1] + 0.03], low: [0.15, 0.15, 0.24], narrow: 0.62, color: coat, lining: wine, wind: 0.62, stiff: 0.02, weight: 0.9 })
@@ -153,7 +153,7 @@ const DRESS = {
 
   // A cloud of curls with headphones, short jacket, wide trousers.
   noor(h) {
-    const { J, skull: K, skullAt: Z } = h, skin = '#7a4a32', hair = '#2c1a1c', lilac = '#a486e6', mint = '#d8efe2'
+    const { J, skull: K } = h, skin = '#7a4a32', hair = '#2c1a1c', lilac = '#a486e6', mint = '#d8efe2'
     h.head({ skin, jaw: 0.93, nose: [0.7, 1.12], blush: 0.4, warm: '#c0392f' })
     h.face({ skin, iris: '#3a2114', brow: '#150c0c', lashes: 1.4, arch: 0.6, lips: '#8d3440', thick: 0.95 })
     h.hands({ skin })
@@ -183,7 +183,6 @@ const DRESS = {
     h.hands({ skin, size: 1.15, bare: 0.25 })
     for (const i of LR) h.add({ cell: 0.012, color: white, shapes: [tin(`fore${i ? 'R' : 'L'}`, h.hand(i, 0, -0.054, 0), 0.0575, 0.019, 0.012, 0.01, [0, 0, o(i) * 0.62])] })
     // apron: a bib that lies on the belly, a skirt that swings, strings with a bow
-    const bib = Array.from({ length: 11 }, (_, k) => k / 10)
     h.net(12, 14, (u, v) => {
       const y = J.chest[1] + 0.075 - v * 0.235, a = (u - 0.5) * (1.25 + 1.5 * smooth(0.2, 0.75, v)), p = onto(f, -sin(a) * 0.5, y, -cos(a) * 0.5, sin(a), 0, cos(a)), edge = u === 0 || u === 1 || v === 0 ? 0 : 0.007
       return [p[0] + p[3] * edge, p[1], p[2] + p[5] * edge, p[3], p[4], p[5]]
@@ -385,7 +384,7 @@ const DRESS = {
 
   // Slight, hair in a bun, a kite on the back whose tails fly along.
   lin(h) {
-    const { J, skull: K, skullAt: Z } = h, skin = '#edc3a0', hair = '#181820', white = '#fbf3e4', teal = '#2f8f9d', coral = '#ff6f4f', sun = '#ffc93f'
+    const { J, skull: K } = h, skin = '#edc3a0', hair = '#181820', white = '#fbf3e4', teal = '#2f8f9d', coral = '#ff6f4f', sun = '#ffc93f'
     h.head({ skin, jaw: 0.97, nose: [0.55, 0.85], blush: 0.85, warm: '#e8705f' })
     h.face({ skin, iris: '#2c1c16', brow: hair, thick: 0.95, arch: 0.35, lashes: 0.8, lips: '#c4625a', wide: 0.92 })
     h.hands({ skin })

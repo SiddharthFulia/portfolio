@@ -92,7 +92,7 @@ export default function makeLamps(sfx) {
     look(s, now)
     const { c, x: x0, y: y0 } = frame(v, s.puzzle), lamp = lampAt(v)
     if (made?.key !== `${v.size} ${v.k} ${v.faces} ${s.puzzle.n}`) made = make(v, s.puzzle)
-    const at = (i) => [x0 + s.puzzle.isles[i][1] * c, y0 + s.puzzle.isles[i][0] * c], { wide } = made, edge = c * (R - 0.05)
+    const at = (i) => [x0 + s.puzzle.isles[i][1] * c, y0 + s.puzzle.isles[i][0] * c], edge = c * (R - 0.05)
     let busy = false
     const glory = won ? (v.calm ? 1 : part(won + SWEEP * 0.7, NORTH, now)) : 0
     if (glory > 0) north(g, v, soft(glory), v.calm ? 0 : Math.min(now - won, 9000) / 1000)

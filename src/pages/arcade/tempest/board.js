@@ -176,7 +176,7 @@ export default function makeBoard(canvas, area, host) {
 
   function draw(rest) {
     if (!s || !tube) return
-    const { feel } = arena, still = calm.matches, go = arena.mode === 'playing' ? rest : 1, [line, light] = tube.colors, q = still ? 1 : look.flight / FLIGHT, name = `tube${s.level % 2}`
+    const { feel } = arena, still = calm.matches, go = arena.mode === 'playing' ? rest : 1, [, light] = tube.colors, q = still ? 1 : look.flight / FLIGHT, name = `tube${s.level % 2}`
     ctx.fillStyle = '#020207'; ctx.fillRect(view.left, view.top, view.w, view.h)
     feel.before(ctx, view)
     ctx.save()

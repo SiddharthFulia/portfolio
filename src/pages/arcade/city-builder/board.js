@@ -13,7 +13,7 @@ import stageCanvas from '../../../components/arcade/stageCanvas'
 import { album } from '../tower-defense/solid'
 import { around, bank, byRoad, COLS, fits, H, HELP, HOMES, isZone, lacks, ledger, newCity, onMap, pack, POWER, put, reached, REACH, ROAD, ROWS, RUBBLE, SHOPS, stageOf, step, TILE, toolOf, TOOLS, turbines, unpack, W, wanted, WATER, WORKS, GRASS } from './engine'
 import { drawBlades, drawHouse, drawLot, drawRubble, drawTree, drawTurbine, drawYard, HIGH, SMOKE } from './houses'
-import { drawLamp, drawRoad, hourOf, LAMP, paintLand, riverAt, riverLine } from './land'
+import { drawLamp, drawRoad, hourOf, LAMP, paintLand, riverAt } from './land'
 import { drawBird, drawBoat, drawPerson, drawWheels } from './movers'
 import makeTraffic from './traffic'
 
@@ -31,13 +31,11 @@ const luck = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453;
 export default function makeBoard(canvas, host) {
   const ctx = canvas.getContext('2d'), sfx = getSfx(), feel = makeFeel(), art = album(), steps = fixedSteps(), traffic = makeTraffic()
   let spots = [], rows = [] // the middle of every tile on the picture, and the tiles from back to front
-  let river = []
   const layout = () => {
     spots = Array.from({ length: COLS * ROWS }, (_, i) => view.place((i % COLS + 0.5) * TILE, (Math.floor(i / COLS) + 0.5) * TILE))
     const byRow = new Map()
     spots.forEach(([, y], i) => { if (!byRow.has(y)) byRow.set(y, []); byRow.get(y).push(i) })
     rows = [...byRow.entries()].sort((a, b) => a[0] - b[0]).map(([y, list]) => ({ y, list: list.sort((a, b) => spots[a][0] - spots[b][0]) }))
-    river = riverLine(view)
     everything()
   }
   // Most of the town stands still from one frame to the next, so it is painted

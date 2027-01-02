@@ -5,7 +5,6 @@ import { blend, clamp, grain, hex, lit, mix, picture, relief, shine, smooth } fr
 import { BOARD } from './engine'
 
 export const POINT = 8.03, CUP = 0.27 // from the middle to a point of the star; a cup
-const WAIST = POINT / Math.sqrt(3)
 const HOLES = BOARD.nodes.map((n) => [n.x + n.z / 2, n.z * Math.sqrt(3) / 2])
 
 /* ── the sky ─────────────────────────────────────────────────── */

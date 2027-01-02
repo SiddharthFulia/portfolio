@@ -16,7 +16,7 @@ export const COLOURS = {
   cream: '#f4e3bd', wheat: '#e8c98c', honey: '#dd9f4d', red: '#cc3d26', wine: '#7d2015',
   night: '#13203f', blue: '#213868', pale: '#e8edf8', gold: '#f2b53f', brass: '#c08a34',
 }
-const { cream, wheat, honey, red, wine, night, blue, pale, gold, brass } = COLOURS
+const { cream, honey, red, wine, blue, pale, gold, brass } = COLOURS
 
 const px = (g) => g.getTransform().a
 // Shadows do not follow the scale of the picture by themselves.

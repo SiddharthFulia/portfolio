@@ -6,7 +6,7 @@ import { clamp, ease, key, lerp, run } from './moves'
 import { lands } from './hits'
 import { blend, clear, differ, newPose } from './rig'
 
-const { cos, sin, PI, min, max, exp, abs } = Math
+const { cos, sin, PI, min, max, exp } = Math
 const arc = (t, a, b) => sin(clamp((t - a) / (b - a)) * PI)
 const hold = (r, x, y, z, k = 1) => { r.hold = k; r.hx = x; r.hy = y; r.hz = z }
 const long = (J) => (J.thigh + J.shin) / 0.56
@@ -269,7 +269,7 @@ export function plunge(p, { age: t, J, calm, hit: { side } }) {
 }
 const braked = newPose(), left = newPose()
 export function brink(p, c) {
-  const { age: t, J, calm, hit: { edge, hang, side } } = c, b = p.body, l0 = long(J), out = t - edge
+  const { age: t, J, calm, hit: { edge } } = c, b = p.body, l0 = long(J), out = t - edge
   if (out > 0 && out < 0.12) {
     clear(braked)
     brink(braked, { ...c, age: edge })
