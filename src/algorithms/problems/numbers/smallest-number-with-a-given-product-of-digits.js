@@ -38,7 +38,7 @@ export default {
   task: [
     'Somebody invites you and gives the house number as a riddle: all its digits multiplied with each other make `product`. Many numbers can fit. The house you are looking for has the **smallest** of them.',
     'House numbers are whole numbers from 1 up. Return the smallest one that fits, as a text, because it can get very long. If no number fits, return the empty text `""`.',
-    'A number with a single digit has this digit as its product.',
+    'A number with a single digit has this digit as its product. And for a product of 0 the answer is `"10"`, because there is no house with the number 0.',
   ],
   call: {
     name: 'houseNumber',
@@ -48,7 +48,7 @@ export default {
   examples: [
     { in: { product: 168 }, out: '378', why: '3 · 7 · 8 = 168. 873 and 2347 fit as well, but they are larger, and no smaller number does it.' },
     { in: { product: 286 }, out: '', why: '286 is 2 · 11 · 13. No digit has an 11 or a 13 inside, so no number fits.' },
-    { in: { product: 0 }, out: '10', why: 'One digit has to be 0. The number 0 itself is no house number, so 10 is the first one.' },
+    { in: { product: 1260 }, out: '4579', why: '4 · 5 · 7 · 9 = 1260. Three digits cannot be enough, because 9 · 9 · 9 is only 729.' },
   ],
   limits: [
     { is: 'product goes from 0 to 9,000,000,000,000,000', so: 'Too large for 32 bits. A 64 bit number holds it, and JavaScript calculates exactly up to there.' },
@@ -74,7 +74,7 @@ export default {
     { name: 'A two is left beside a three', in: { product: 108 }, breaks: 'Forgetting the 6. 349 fits, but 269 is smaller.', catches: ['Never thinks of the 6'] },
     { name: 'Four different digits', in: { product: 420 }, breaks: 'The same with other digits around it: 2567 is smaller than 3457.', catches: ['Never thinks of the 6'] },
     { name: 'Four times the same digit', in: { product: 2401 }, breaks: 'Taking every digit only once. 7 goes into 2401 four times.', catches: ['Takes each digit once'] },
-    { name: 'Twice a prime number above 7', in: { product: 34 }, breaks: 'Returning the 2 that was found, or 217 and the like. The 17 is left, and no digit has it inside.', catches: ['Ignores what is left over'] },
+    { name: 'The product is zero', in: { product: 0 }, breaks: 'Splitting 0, which never comes to an end, or returning 0. One digit has to be 0, and 10 is the first such house number.', catches: ['Forgets 0 and 1'] },
     { name: 'The square of eleven', in: { product: 847 }, breaks: 'Looking for 11 and 13 only up to the first hit. After the 7 there is 121 left, and nothing fits.', catches: ['Ignores what is left over'] },
     { name: 'Twos and fives', in: { product: 10000 }, breaks: 'Taking 5 · 2 as a digit, or sorting the digits in falling order.', catches: ['Writes the digits as they are found', 'Takes each digit once'] },
     { name: 'As many fives as possible', size: MOST, make: (r, n) => ({ product: power(5, n) }), want: () => '5'.repeat(22), breaks: 'Counting up, or keeping the answer in a number. 22 fives do not fit into 64 bits.', catches: ['count-up', 'Keeps the answer as a number'] },
