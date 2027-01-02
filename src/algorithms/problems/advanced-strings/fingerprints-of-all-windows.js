@@ -15,7 +15,7 @@ export default {
   also: ['hash of every substring of length k', 'sliding window hash', 'rabin karp rolling hash by hand'],
   level: 'easy',
   sections: ['sliding-window', 'hashing'],
-  parts: { 'advanced-strings': 'first-tools', 'sliding-window': 'fixed-size' },
+  parts: { 'sliding-window': 'fixed-size', 'advanced-strings': 'rolling-hash' },
   tags: ['rolling hash', 'remainders', 'sliding window'],
   topics: ['hash-tables'],
   about: 'A reader sees k letters of a long strip at a time. Write down the fingerprint of what it sees at every stop.',
