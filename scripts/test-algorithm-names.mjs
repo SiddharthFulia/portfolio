@@ -35,7 +35,9 @@ async function look(p) {
     if (!list) { bad.push(`${lang}: the tests do not fit into one program`); continue }
     const names = new Set(), small = list.filter((t) => t.from), own = run(small)
     for (const t of list) { if (names.has(t.name)) bad.push(`${lang}: two tests are called "${t.name}"`); names.add(t.name) }
-    small.forEach((t, i) => { if (own[i] === undefined || !same(own[i], t.want)) bad.push(`${lang}: "${t.name}" has the answer of another test`) })
+    // Where several answers are right, the question itself says whether this one is.
+    const right = (out, t) => (typeof p.same === 'function' ? p.same(out, t.want, t.input) : same(out, t.want))
+    small.forEach((t, i) => { if (own[i] === undefined || !right(own[i], t)) bad.push(`${lang}: "${t.name}" has the answer of another test`) })
     count.programs++; count.smaller += small.length
   }
   return { bad, ...count }
