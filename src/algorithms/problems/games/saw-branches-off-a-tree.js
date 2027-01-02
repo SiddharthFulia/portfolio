@@ -68,10 +68,9 @@ export default {
     *steps({ into }) {
       yield { say: 'Chains 0 and 3 are plugged into the wall. All the others hang on another chain.', lights: show(into, { tone: { pair: [0, 3] } }) }
       yield { say: 'If you pull plug 2, chains 4 and 6 lose their power too. All three go into the box.', lights: show(into, { tone: { now: [2], gone: [4, 6] } }) }
-      const left = [-1, 0, -1, -1, 3, 3].slice(0, 2)
-      yield { say: 'Two rows of two are left. Say your neighbour pulls plug 5, and only chain 3 stays there.', lights: { cells: [0, 1, 3, 5], kids: [[1], [], [3], []], root: [0, 2], tone: { bad: [3] } } }
-      yield { say: 'You do the same in the other row and pull plug 1.', lights: { cells: [0, 1, 3], kids: [[1], [], []], root: [0, 2], tone: { now: [1] } } }
-      yield { say: 'One chain on each side. Your neighbour takes one, you take the other, and nothing is left. Return 2.', lights: { cells: left.map((_, i) => [0, 3][i]), kids: [[], []], root: [0, 1], tone: { good: [0, 1] } } }
+      yield { say: 'Two rows of two are left. Say your neighbour pulls plug 5, and only chain 3 stays there.', lights: show(into, { tone: { gone: [2, 4, 6], bad: [5] } }) }
+      yield { say: 'You do the same in the other row and pull plug 1.', lights: show(into, { tone: { gone: [2, 4, 6, 5], now: [1] } }) }
+      yield { say: 'One chain on each side. Your neighbour takes one, you take the other, and nothing is left. Return 2.', lights: show(into, { tone: { gone: [1, 2, 4, 5, 6], good: [0, 3] } }) }
     },
   },
   hidden: [
