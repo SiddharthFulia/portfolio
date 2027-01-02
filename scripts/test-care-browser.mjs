@@ -67,7 +67,7 @@ async function open(api, name, { set = {}, tab = 'storage', size = [1366, 768], 
     },
     /** Room for a finger, nothing wider than the page. */
     fits: async (where) => {
-      await wait(350) // a question grows while it opens
+      await wait(350); await page.waitForFunction(() => [...document.querySelectorAll('.ant-modal')].every((e) => !e.getAnimations().length)) // a question grows while it opens, on a busy computer for longer
       const small = await page.evaluate(() => [...document.querySelectorAll('.cr-lines button, .cr-dock button, .cr-home button, .cr-full button, .sv-box button, .sv-box summary, .rr button:not([role=switch]), .rr summary, .rr-choices label, .sv-do button, .ant-modal .cr-ask button, .cr-lines .ant-checkbox-wrapper')].filter((e) => e.offsetParent).map((e) => [e.getBoundingClientRect(), e.innerText || e.ariaLabel]).filter(([r]) => r.height < 43.5 || r.width < 43.5).map(([r, n]) => `${n} ${Math.round(r.width)}x${Math.round(r.height)}`))
       t.ok(`${where}: every button has 44 px`, !small.length, small.slice(0, 4).join(', '))
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); t.ok(`${where}: nothing is wider than the page`, over <= 0, `${over} px`)
