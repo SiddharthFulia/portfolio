@@ -132,7 +132,7 @@ export default {
   also: ['inverse totient', 'inverse of euler phi', 'phi(n) = m', 'coprime count', 'relatively prime'],
   level: 'very hard',
   sections: ['numbers', 'number-theory'],
-  parts: { backtracking: 'combination-sum', numbers: 'divisors-and-gcd', 'number-theory': 'combinatorics' },
+  parts: { backtracking: 'combination-sum', numbers: 'prime-factors', 'number-theory': 'combinatorics' },
   tags: ['backtracking', 'primes', 'memoization', 'dynamic programming', 'maths'],
   topics: ['sieve'],
   about: 'Two numbers are strangers if only 1 divides both. Go back from the number of strangers to all numbers that have so many of them.',
