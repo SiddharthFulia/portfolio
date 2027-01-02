@@ -110,17 +110,18 @@ export default {
       yield { say: 'Taking out all six brackets would leave a valid row as well. But that is more than needed, so it does not count.', row: sheet(row, but(0, 2, 4, 5, 7, 8), { bad: [1, 3, 6] }) }
     },
   },
-  cases: [
-    { name: 'No brackets at all', in: { row: 'abc' } },
-    { name: 'Nothing is left', in: { row: '))((' } },
-    { name: 'Only opening ones', in: { row: '((a(' } },
-    { name: 'Equal neighbours', in: { row: '(()))())' } },
-    { name: 'Everything is wrong at the front', in: { row: '))a(b)' } },
-    { name: 'Everything is wrong at the end', in: { row: '(b)a((' } },
-    { name: 'Five must go', in: { row: '()())))((()()' } },
-    { name: 'A single bracket', in: { row: '(' } },
+  hidden: [
+    { name: 'No brackets at all', in: { row: 'abc' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Nothing is left', in: { row: '))((' }, breaks: 'Code that compares only how many are opened and closed.', catches: ['Compares only how many are opened and closed'] },
+    { name: 'Only opening ones', in: { row: '((a(' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Equal neighbours', in: { row: '(()))())' }, breaks: 'Code that lists the same row several times.', catches: ['Lists the same row several times', 'Takes out only the bracket at which it breaks', 'Compares only how many are opened and closed', 'Also lists rows where more was taken out than needed'] },
+    { name: 'Everything is wrong at the front', in: { row: '))a(b)' }, breaks: 'Code that also lists rows where more was taken out than needed.', catches: ['Compares only how many are opened and closed', 'Also lists rows where more was taken out than needed'] },
+    { name: 'Everything is wrong at the end', in: { row: '(b)a((' }, breaks: 'Code that also lists rows where more was taken out than needed, or that compares only how many are opened and closed.', catches: ['Compares only how many are opened and closed', 'Also lists rows where more was taken out than needed'] },
+    { name: 'Five must go', in: { row: '()())))((()()' }, breaks: 'Code that takes out only the bracket at which it breaks.', catches: ['Lists the same row several times', 'Takes out only the bracket at which it breaks', 'Compares only how many are opened and closed', 'Also lists rows where more was taken out than needed'] },
+    { name: 'A single bracket', in: { row: '(' }, breaks: 'Code that says there is no repair when nothing is left. The empty row is one.' },
+    { name: 'Random, size 20', size: 20, make: 'random', breaks: 'Code that lists the same row several times, or that takes out only the bracket at which it breaks.', catches: ['Lists the same row several times', 'Takes out only the bracket at which it breaks', 'Compares only how many are opened and closed', 'Also lists rows where more was taken out than needed'] },
+    { name: 'Hardest, size 20', size: 20, make: 'worst', breaks: 'Code that lists the same row several times, or that takes out only the bracket at which it breaks.', catches: ['Lists the same row several times', 'Takes out only the bracket at which it breaks', 'Compares only how many are opened and closed', 'Also lists rows where more was taken out than needed'] },
   ],
-  large: [14, 20],
   random: (r, n) => {
     const length = n ?? r.int(1, 9), tilt = r.pick([35, 50, 65])
     return { row: Array.from({ length }, (_, i) => (r.int(1, 100) <= (n ? 6 : 15) ? r.pick([...'abc']) : r.int(1, 100) <= (i < length / 2 ? 100 - tilt : tilt) ? '(' : ')')).join('') }

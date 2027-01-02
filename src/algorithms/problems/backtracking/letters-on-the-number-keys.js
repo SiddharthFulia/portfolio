@@ -62,14 +62,14 @@ export default {
       yield draw('Nobody asks for real words, so “gf” counts too. All 9 rows are wanted, in any order.', ['g', 'f'], { good: [0, 1] }, 9, [], all)
     },
   },
-  cases: [
-    { name: 'One key with three letters', in: { digits: '2' } },
-    { name: 'Both keys with four letters', in: { digits: '97' } },
-    { name: 'Three different keys', in: { digits: '843' } },
-    { name: 'The last key twice', in: { digits: '899' } },
-    { name: 'Five digits', in: { digits: '46783' } },
-    { name: 'Seven keys, three letters each', in: { digits: '2345682' } },
-    { name: 'Seven times four letters, 16,384 rows', in: { digits: '7979797' } },
+  hidden: [
+    { name: 'One key with three letters', in: { digits: '2' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Both keys with four letters', in: { digits: '97' }, breaks: 'Code that puts the new letter in front of the others.', catches: ['Also returns beginnings that are not finished', 'Gives every key three letters', 'Puts the new letter in front of the others'] },
+    { name: 'Three different keys', in: { digits: '843' }, breaks: 'Code that also returns beginnings that are not finished.', catches: ['Also returns beginnings that are not finished', 'Gives every key three letters', 'Puts the new letter in front of the others'] },
+    { name: 'The last key twice', in: { digits: '899' }, breaks: 'Code that always reads the same key as the same letter.', catches: ['Also returns beginnings that are not finished', 'Gives every key three letters', 'Always reads the same key as the same letter', 'Puts the new letter in front of the others'] },
+    { name: 'Five digits', in: { digits: '46783' }, breaks: 'Code that gives every key three letters.', catches: ['Also returns beginnings that are not finished', 'Gives every key three letters', 'Puts the new letter in front of the others'] },
+    { name: 'Seven keys, three letters each', in: { digits: '2345682' }, breaks: 'Code that always reads the same key as the same letter, or that puts the new letter in front of the others.', catches: ['Also returns beginnings that are not finished', 'Gives every key three letters', 'Always reads the same key as the same letter', 'Puts the new letter in front of the others'] },
+    { name: 'Seven times four letters, 16,384 rows', in: { digits: '7979797' }, breaks: 'Code that also returns beginnings that are not finished, or that gives every key three letters.', catches: ['Also returns beginnings that are not finished', 'Gives every key three letters', 'Always reads the same key as the same letter'] },
   ],
   same: 'any order',
   random: (r) => ({ digits: r.word(r.int(1, 3), r.pick(['23', '4579', '23456789'])) }),

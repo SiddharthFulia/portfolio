@@ -56,11 +56,12 @@ export default {
       yield draw('In all there are five valid rows. Return them in any order.', '()(())', { good: range(0, 6) }, 5)
     },
   },
-  cases: [
-    { name: 'Four pairs, 14 rows', in: { pairs: 4 } },
-    { name: 'Five pairs, 42 rows', in: { pairs: 5 } },
-    { name: 'Six pairs, 132 rows', in: { pairs: 6 } },
-    { name: 'Eight pairs, 1,430 rows', in: { pairs: 8 } },
+  hidden: [
+    { name: 'Four pairs, 14 rows', in: { pairs: 4 }, breaks: 'Code that counts the brackets, but not in which order they come.', catches: ['Counts the brackets, but not in which order they come', 'Puts a pair around, before or behind the shorter rows', 'Inserts a pair everywhere and keeps the repeats'] },
+    { name: 'Five pairs, 42 rows', in: { pairs: 5 }, breaks: 'Code that puts a pair around, before or behind the shorter rows.', catches: ['Counts the brackets, but not in which order they come', 'Puts a pair around, before or behind the shorter rows', 'Inserts a pair everywhere and keeps the repeats'] },
+    { name: 'Six pairs, 132 rows', in: { pairs: 6 }, breaks: 'Code that inserts a pair everywhere and keeps the repeats.', catches: ['Counts the brackets, but not in which order they come', 'Puts a pair around, before or behind the shorter rows', 'Inserts a pair everywhere and keeps the repeats'] },
+    { name: 'Seven pairs, 429 rows', in: { pairs: 7 }, breaks: 'Code that counts the brackets, but not in which order they come.', catches: ['Counts the brackets, but not in which order they come', 'Puts a pair around, before or behind the shorter rows', 'Inserts a pair everywhere and keeps the repeats'] },
+    { name: 'Eight pairs, 1,430 rows', in: { pairs: 8 }, breaks: 'Code that puts a pair around, before or behind the shorter rows.', catches: ['Counts the brackets, but not in which order they come', 'Puts a pair around, before or behind the shorter rows', 'Inserts a pair everywhere and keeps the repeats'] },
   ],
   same: 'any order',
   random: (r) => ({ pairs: r.int(1, 4) }),

@@ -47,17 +47,18 @@ export default {
       yield draw('Three letters, two forms each: 8 versions. Return them in any order.', { good: [0, 2, 3] }, 8, { good: all })
     },
   },
-  cases: [
-    { name: 'One small letter', in: { note: 'a' } },
-    { name: 'One digit', in: { note: '5' } },
-    { name: 'All capitals', in: { note: 'QZ' } },
-    { name: 'Digits at both ends', in: { note: '1m2' } },
-    { name: 'The same letter twice', in: { note: 'aA' } },
-    { name: 'Digits between letters', in: { note: 'x10y' } },
-    { name: 'First and last letter of the alphabet', in: { note: 'azAZ09' } },
+  hidden: [
+    { name: 'One small letter', in: { note: 'a' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One digit', in: { note: '5' }, breaks: 'Code that forks at digits as well.', catches: ['Forks at digits as well'] },
+    { name: 'All capitals', in: { note: 'QZ' }, breaks: 'Code that trusts the capitals on the slip.', catches: ['Trusts the capitals on the slip', 'Changes only one letter at a time'] },
+    { name: 'Digits at both ends', in: { note: '1m2' }, breaks: 'Code that forks at digits as well.', catches: ['Forks at digits as well'] },
+    { name: 'The same letter twice', in: { note: 'aA' }, breaks: 'Code that changes equal letters together.', catches: ['Trusts the capitals on the slip', 'Changes only one letter at a time', 'Changes equal letters together'] },
+    { name: 'Digits between letters', in: { note: 'x10y' }, breaks: 'Code that changes only one letter at a time.', catches: ['Forks at digits as well', 'Changes only one letter at a time'] },
+    { name: 'First and last letter of the alphabet', in: { note: 'azAZ09' }, breaks: 'Code that changes equal letters together, or that trusts the capitals on the slip.', catches: ['Forks at digits as well', 'Trusts the capitals on the slip', 'Changes only one letter at a time', 'Changes equal letters together'] },
+    { name: 'Random, size 12', size: 12, make: 'random', breaks: 'Code that changes only one letter at a time, or that changes equal letters together.', catches: ['Forks at digits as well', 'Trusts the capitals on the slip', 'Changes only one letter at a time', 'Changes equal letters together'] },
+    { name: 'Hardest, size 12', size: 12, make: 'worst', breaks: 'Code that trusts the capitals on the slip, or that changes only one letter at a time.', catches: ['Trusts the capitals on the slip', 'Changes only one letter at a time'] },
   ],
   same: 'any order',
-  large: [10, 12],
   random: (r, n = r.int(1, 4)) => ({ note: r.word(n, n > 4 ? 'abcdefgABCDEFGxyzXYZ27' : 'abkmzABKMZ379') }),
   worst: (n) => ({ note: range(0, n).map((i) => 'aBcDeFgHiJkL'[i % 12]).join('') }),
 
