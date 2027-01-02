@@ -77,16 +77,19 @@ export default {
   hidden: [
     { name: 'Nothing to carry', in: { paintings: 0, vases: 0, books: 0 }, breaks: 'Sending the lift once before looking whether a box is there.' },
     { name: 'A single box', in: { paintings: 0, vases: 0, books: 1 }, breaks: 'Counting only rides with two boxes. One box needs a ride as well.', catches: ['Forgets the boxes that are left alone'] },
-    { name: 'Only one kind', in: { paintings: 0, vases: 7, books: 0 }, breaks: 'Dividing by two. Seven boxes of the same kind need seven rides.', catches: ['Half of the boxes, rounded up', 'Sends all that is left in one ride', 'Forgets the boxes that are left alone'] },
+    { name: 'Only one kind', in: { paintings: 0, vases: 7, books: 0 }, breaks: 'Dividing by two. Seven boxes of the same kind need seven rides.', catches: ['Half of the boxes, rounded up', 'Forgets the boxes that are left alone'] },
     { name: 'One of each', in: { paintings: 1, vases: 1, books: 1 }, breaks: 'Looking only at the largest number. Three boxes do not fit into one ride.', catches: ['Only the fullest kind', 'Rounds the half down'] },
     { name: 'The third kind has to help', in: { paintings: 3, vases: 3, books: 2 }, breaks: 'Bringing up paintings and vases together first. Then the two boxes with books ride alone.', catches: ['First the first two kinds, then the rest', 'Empties the two fullest kinds together', 'Takes the two emptiest kinds first'] },
     { name: 'One kind is exactly half', in: { paintings: 6, vases: 2, books: 4 }, breaks: 'Putting vases and books together. Every one of them is needed beside a painting.', catches: ['Takes the two emptiest kinds first'] },
     { name: 'One kind is more than half', in: { paintings: 2, vases: 9, books: 3 }, breaks: 'Dividing 14 boxes by two. The nine vases need nine rides.', catches: ['Half of the boxes, rounded up', 'Takes the two emptiest kinds first'] },
-    { name: 'One kind is missing', in: { paintings: 4, vases: 0, books: 6 }, breaks: 'Taking a box of a kind that has none, or stopping as soon as one kind is empty.', catches: ['Half of the boxes, rounded up', 'Sends all that is left in one ride'] },
+    { name: 'The fullest kind has nearly half', in: { paintings: 6, vases: 4, books: 3 }, breaks: 'Stopping at the six paintings. There are seven other boxes, one more than can ride beside them.', catches: ['Adds half of the third kind to the second', 'Only the fullest kind', 'Rounds the half down'] },
+    { name: 'Three different numbers', in: { paintings: 5, vases: 9, books: 6 }, breaks: 'A formula that was tried only on kinds with equally many boxes. Twenty boxes need ten rides, not nine.', catches: ['Adds half of the third kind to the second', 'Only the fullest kind'] },
+    { name: 'One kind is missing', in: { paintings: 4, vases: 0, books: 6 }, breaks: 'Taking a box of a kind that has none, or stopping as soon as one kind is empty.', catches: ['Half of the boxes, rounded up', 'Forgets the boxes that are left alone'] },
     { name: 'All equal and odd', in: { paintings: 5, vases: 5, books: 5 }, breaks: 'Rounding 7.5 rides down, or emptying two kinds first and then the third one.', catches: ['Rounds the half down', 'Only the fullest kind', 'First the first two kinds, then the rest', 'Empties the two fullest kinds together'] },
     { name: 'Largest size, all full', size: 300000, make: (r, n) => ({ paintings: Math.floor(n / 3), vases: Math.floor(n / 3), books: Math.floor(n / 3) }), want: ({ paintings }) => Math.ceil((3 * paintings) / 2), breaks: 'Looking at one kind only, or emptying two kinds first. Half of all boxes is the number here.', catches: ['Only the fullest kind', 'Empties the two fullest kinds together', 'First the first two kinds, then the rest'] },
     { name: 'Largest size, one box less', size: 300000, make: (r, n) => ({ paintings: Math.floor(n / 3), vases: Math.floor(n / 3) - 1, books: Math.floor(n / 3) }), breaks: 'Losing the last box when a number is odd. 299,999 boxes need 150,000 rides.', catches: ['Only the fullest kind', 'First the first two kinds, then the rest'] },
-    { name: 'Largest size, one kind alone', size: 300000, make: (r, n) => ({ paintings: 0, vases: 0, books: Math.floor(n / 3) }), want: ({ books }) => books, breaks: 'Dividing by two. Every box rides alone.', catches: ['Half of the boxes, rounded up', 'Sends all that is left in one ride', 'Forgets the boxes that are left alone'] },
+    { name: 'Largest size, three different numbers', size: 300000, make: (r, n) => { const most = Math.floor(n / 3); return { paintings: Math.floor(most * 0.6), vases: most, books: Math.floor(most * 0.7) } }, breaks: 'A formula that fits only if two kinds are equal. Half of 230,000 boxes is more than the 100,000 vases.', catches: ['Adds half of the third kind to the second', 'Only the fullest kind'] },
+    { name: 'Largest size, one kind alone', size: 300000, make: (r, n) => ({ paintings: 0, vases: 0, books: Math.floor(n / 3) }), want: ({ books }) => books, breaks: 'Dividing by two. Every box rides alone.', catches: ['Half of the boxes, rounded up', 'Forgets the boxes that are left alone'] },
   ],
   random(r, n) {
     const high = n ? Math.min(100000, Math.ceil(n / 3)) : r.pick([2, 4, 6])
@@ -295,13 +298,22 @@ function fewestRides(paintings, vases, books) {
 }
 `,
     },
+    {
+      name: 'Adds half of the third kind to the second',
+      js: `
+function fewestRides(paintings, vases, books) {
+  const [most, middle, least] = [paintings, vases, books].sort((a, b) => b - a);
+  return Math.max(most, middle + Math.ceil(least / 2));
+}
+`,
+    },
     { name: 'Takes the two emptiest kinds first', js: rideByRide({ order: '(a, b) => a - b' }) },
-    { name: 'Sends all that is left in one ride', js: rideByRide({ end: 'return rides + 1;' }) },
     { name: 'Forgets the boxes that are left alone', js: rideByRide({ end: 'return rides;' }) },
   ],
   mistakes: [
     { title: 'Dividing by two and stopping there', text: 'Half of the boxes is right only if no kind has more than the two others together. Otherwise the fullest kind decides.', wrong: 'Half of the boxes, rounded up', shows: { paintings: 1, vases: 6, books: 2 } },
     { title: 'Emptying two kinds first', text: 'Choosing the two fullest kinds once and staying with them leaves the third kind alone at the end. Look again after every ride.', wrong: 'Empties the two fullest kinds together', shows: { paintings: 3, vases: 3, books: 2 } },
+    { title: 'A formula that fits only some numbers', text: 'The second kind plus half of the third is right if the two fullest kinds are equal, because then it is half of all boxes. With 6, 4 and 3 it says 6, but 13 boxes need seven rides. Try a formula on three different numbers too.', wrong: 'Adds half of the third kind to the second', shows: { paintings: 6, vases: 4, books: 3 } },
     { title: 'Losing the last box', text: 'With an odd number of boxes one rides alone. Whole number division rounds down, so add 1 before you divide.', wrong: 'Rounds the half down', shows: { paintings: 1, vases: 1, books: 1 } },
     { title: 'Getting the small numbers out of the way', text: 'The kinds with few boxes are the partners of the fullest kind. If they ride with each other, the fullest one has to ride alone.', wrong: 'Takes the two emptiest kinds first', shows: { paintings: 6, vases: 2, books: 4 } },
   ],
