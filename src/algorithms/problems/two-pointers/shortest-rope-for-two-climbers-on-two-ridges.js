@@ -110,7 +110,7 @@ function shortestRope(first, second) {
 export default {
   rank: 3022,
   title: 'Shortest rope for two climbers on two ridges',
-  known: ['fréchet distance'],
+  known: ['Fréchet distance'],
   also: ['frechet distance of two polygonal curves', 'dog leash distance', 'free space diagram', 'man and dog on two paths'],
   level: 'very hard',
   sections: ['geometry', 'dp-grids'],
