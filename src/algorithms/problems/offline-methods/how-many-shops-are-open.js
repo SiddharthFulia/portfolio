@@ -83,7 +83,7 @@ export default {
   },
   hidden: [
     { name: 'Open for one second', in: { hours: [[5, 5]], visitors: [4, 5, 6] }, breaks: 'Leaving out the opening or the closing second. This shop has only one, and it is both.', catches: ['Closing second does not count', 'Opening second does not count'] },
-    { name: 'A short one inside a long one', in: { hours: [[1, 10], [3, 5]], visitors: [6] }, breaks: 'Keeping the closing times in the order of the opening times. The shop that opens first closes last here.', catches: ['Closing times stay unsorted'] },
+    { name: 'A short one inside a long one', in: { hours: [[2, 11], [4, 6]], visitors: [7] }, breaks: 'Keeping the closing times in the order of the opening times. The shop that opens first closes last here.', catches: ['Closing times stay unsorted'] },
     { name: 'All have closed again', in: { hours: [[0, 2], [1, 3], [2, 4]], visitors: [9, 4] }, breaks: 'Counting every shop that has opened. At second 9 all three have locked up.', catches: ['Forgets that shops close'] },
     { name: 'Visitors in no order', in: { hours: [[2, 6], [4, 9]], visitors: [8, 1, 5] }, breaks: 'Returning the answers in the order of time and not of the list.', catches: ['Answers in order of time'] },
     { name: 'Shops in no order', in: { hours: [[7, 8], [1, 2], [4, 5]], visitors: [1, 4, 8] }, breaks: 'Halving lists that are not sorted.', catches: ['Opening times stay unsorted'] },
