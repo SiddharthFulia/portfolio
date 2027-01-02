@@ -104,7 +104,7 @@ function checkWrong(p, tests, bad) {
     let late = 0
     const ran = onSmall(w.js, 500, true), got = [], found = tests.filter((t, i) => {
       if (late === ENOUGH || (t.make && late)) return false
-      const r = t.make ? runJs(p, w.js, [t.input], { ms: 1500, greedy: true })[0] : ran.get(t), slow = /timed out/.test(r.error)
+      const r = t.make ? runJs(p, w.js, [t.input], { ms: 3000, greedy: true })[0] : ran.get(t), slow = /timed out/.test(r.error)
       late += slow
       if (!t.make) got.push(r.error ?? r.out)
       return slow ? !t.make : r.error || !sameAnswer(p, r.out, wants[i], t.input)
@@ -248,6 +248,9 @@ for (const p of sound) {
   for (let i = 0; i < 200; i++) { let x; try { x = p.random(dice(i + 1)) } catch (e) { bad(`random fails: ${e.message}`); break } random.push(x) }
   const odd = [...examples, ...random].find((x) => problemWith(call, x))
   if (odd) bad(`the input ${spell(Object.values(odd))} is not allowed by call: ${problemWith(call, odd)}`)
+  // Without a judge the page makes the large tests smaller (code/fit.js), and one that looks for more different things than there are
+  // would stand still in the tab of a visitor. The watcher above names the size. One that throws is fine: the page takes the next size.
+  for (const t of testsOf(p)) if (t.make && t.size) for (let n = 5; n <= Math.min(120, t.size - 1); n++) { now(`${p.slug}, “${t.name}” with the size ${n}`); try { t.make(n) } catch { /* the next size */ } }
   // What is shown in a field must come out of it again.
   for (const x of examples) for (const [k, t] of Object.entries(call.takes)) { let back; try { back = parse(t.type, typed(t.type, x[k])) } catch (e) { back = e.message } if (JSON.stringify(back) !== JSON.stringify(x[k])) bad(`the field ${k} shows ${typed(t.type, x[k])} and reads it as ${JSON.stringify(back)}`) }
   const inputs = [...named, ...random]
