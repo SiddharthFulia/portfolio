@@ -66,7 +66,7 @@ export default {
     name: 'whichFirst',
     takes: {
       tape: { type: 'string', label: 'Tape', least: 1, upTo: 100000, most: 9, letters: 'a-z', lettersSay: 'only small letters from a to z' },
-      questions: { type: 'int[][]', label: 'Questions', min: 0, max: 99999, least: 1, upTo: 50000, most: 4 },
+      questions: { type: 'int[][]', label: 'Questions', min: 0, max: 99999, least: 1, upTo: 90000, most: 4 },
     },
     gives: 'int[]',
     valid({ tape, questions }) {
@@ -83,7 +83,7 @@ export default {
   ],
   limits: [
     { is: '1 to 100,000 letters', so: 'Two long labels can agree in nearly 100,000 letters before the first difference comes.' },
-    { is: '1 to 50,000 questions', so: 'Reading all these letters for each question makes five billion steps. After some preparation a question has to be cheap.' },
+    { is: '1 to 90,000 questions', so: 'Reading all these letters for each question makes nine billion steps. After some preparation a question has to be cheap.' },
   ],
   hints: [
     'Only the first difference counts. If you knew how many letters both labels share at their front, one more look at the tape would be enough.',
@@ -112,14 +112,14 @@ export default {
     { name: 'The larger number, the smaller word', in: { tape: 'bazaar', questions: [[1, 2, 2, 3], [0, 1, 1, 2], [3, 5, 0, 2]] }, breaks: 'Comparing fingerprints by size. They tell only whether two labels are equal, not which one is smaller.', catches: ['Compares the fingerprints by size'] },
     { name: 'Two words with one fingerprint', in: { tape: 'toadsmoke', questions: [[0, 4, 4, 8]] }, breaks: 'A prime that is too small. With base 31 and the prime 1,009, “toa” and “smo” get the same fingerprint.', catches: ['Takes a prime that is too small'] },
     { name: '400 letters that repeat', size: 400, make: (r, n) => { const piece = r.word(Math.max(2, n >> 5), 'ab'); return { tape: Array.from({ length: n }, (_, i) => (r.chance(0.01) ? 'b' : piece[i % piece.length])).join(''), questions: [...longQuestions(r, n, n >> 1, piece.length), ...anyQuestions(r, n, n >> 1)] } }, breaks: 'Halving that is off by one. Most of these labels differ somewhere deep inside.', catches: ['Leaves out the last letter of each label', 'Compares the rest of the tape', 'Compares the fingerprints by size'] },
-    { name: 'Largest size, letters by chance', size: 100000, make: (r, n) => ({ tape: r.word(n, 'ab'), questions: anyQuestions(r, n, n >> 1) }), breaks: 'A prime that is too small. Each question compares about 17 pairs of fingerprints, so a wrong match comes up hundreds of times.', catches: ['Takes a prime that is too small'] },
-    { name: 'Largest size, one letter all through', size: 100000, make: (r, n) => ({ tape: 'a'.repeat(n), questions: longQuestions(r, n, n >> 1, 1) }), want: ({ questions }) => questions.map(([a, b, c, d]) => (b - a === d - c ? 0 : b - a < d - c ? 1 : 2)), breaks: 'Comparing letter by letter. The labels have about 99,960 letters, and no letter ever differs.', catches: ['letter-by-letter'] },
-    { name: 'Largest size, one other letter', size: 100000, make: (r, n) => ({ tape: `${'a'.repeat(n - 30 > 5 ? n - 30 : n - 2)}b${'a'.repeat(n - 30 > 5 ? 29 : 1)}`, questions: longQuestions(r, n, n >> 1, 2) }), breaks: 'Comparing letter by letter. The only difference comes behind nearly 100,000 letters.', catches: ['letter-by-letter'] },
-    { name: 'Largest size, one piece many times', size: 100000, make: (r, n) => { const long = Math.max(2, Math.min(300, n >> 2)), piece = r.word(long, 'abcd'); return { tape: piece.repeat(Math.ceil(n / long)).slice(0, n), questions: longQuestions(r, n, n >> 1, long) } }, breaks: 'Comparing letter by letter. The second label begins one piece later, so both agree up to the end of the shorter one.', catches: ['letter-by-letter'] },
-    { name: 'Largest size, a tape of mirror images', size: 100000, make: (r, n) => ({ tape: mirrored(n), questions: Array.from({ length: n >> 1 }, () => { let size = 1; while (size * 8 <= n && (size < 1024 || r.chance(0.5))) size *= 2; const a = r.int(0, (n >> 1) / size - 1 | 0) * size, c = r.int(0, (n >> 1) / size - 1 | 0) * size; return [a, a + size - 1 + r.int(0, size - 1), c, c + size - 1 + r.int(0, size - 1)] }) }), breaks: 'Letting the fingerprint run over 32 bits. On this tape a stretch of 1,024 letters and the same with a and b changed round get one fingerprint, for every base.', catches: ['Lets the fingerprints run over 32 bits'], near: ['letter-by-letter: python'] },
+    { name: 'Largest size, letters by chance', size: 100000, make: (r, n) => ({ tape: r.word(n, 'ab'), questions: anyQuestions(r, n, Math.floor(n * 0.9)) }), breaks: 'A prime that is too small. Each question compares about 17 pairs of fingerprints, so a wrong match comes up hundreds of times.', catches: ['Takes a prime that is too small'] },
+    { name: 'Largest size, one letter all through', size: 100000, make: (r, n) => ({ tape: 'a'.repeat(n), questions: longQuestions(r, n, Math.floor(n * 0.9), 1) }), want: ({ questions }) => questions.map(([a, b, c, d]) => (b - a === d - c ? 0 : b - a < d - c ? 1 : 2)), breaks: 'Comparing letter by letter. The labels have about 99,960 letters, and no letter ever differs.', catches: ['letter-by-letter'] },
+    { name: 'Largest size, one other letter', size: 100000, make: (r, n) => ({ tape: `${'a'.repeat(n - 30 > 5 ? n - 30 : n - 2)}b${'a'.repeat(n - 30 > 5 ? 29 : 1)}`, questions: longQuestions(r, n, Math.floor(n * 0.9), 2) }), breaks: 'Comparing letter by letter. The only difference comes behind nearly 100,000 letters.', catches: ['letter-by-letter'] },
+    { name: 'Largest size, one piece many times', size: 100000, make: (r, n) => { const long = Math.max(2, Math.min(300, n >> 2)), piece = r.word(long, 'abcd'); return { tape: piece.repeat(Math.ceil(n / long)).slice(0, n), questions: longQuestions(r, n, Math.floor(n * 0.9), long) } }, breaks: 'Comparing letter by letter. The second label begins one piece later, so both agree up to the end of the shorter one.', catches: ['letter-by-letter'] },
+    { name: 'Largest size, a tape of mirror images', size: 100000, make: (r, n) => ({ tape: mirrored(n), questions: Array.from({ length: Math.floor(n * 0.9) }, () => { let size = 1; while (size * 8 <= n && (size < 1024 || r.chance(0.5))) size *= 2; const a = r.int(0, (n >> 1) / size - 1 | 0) * size, c = r.int(0, (n >> 1) / size - 1 | 0) * size; return [a, a + size - 1 + r.int(0, size - 1), c, c + size - 1 + r.int(0, size - 1)] }) }), breaks: 'Letting the fingerprint run over 32 bits. On this tape a stretch of 1,024 letters and the same with a and b changed round get one fingerprint, for every base.', catches: ['Lets the fingerprints run over 32 bits'], near: ['letter-by-letter: python'] },
   ],
-  random: (r, n = r.int(1, 9)) => ({ tape: r.word(n, r.pick(['ab', 'ab', 'abc', 'a'])), questions: anyQuestions(r, n, n > 20 ? Math.max(1, n >> 1) : r.int(1, 4)) }),
-  worst: (n) => ({ tape: 'a'.repeat(n), questions: Array.from({ length: Math.max(1, n >> 1) }, () => [0, n - 2, 1, n - 1]) }),
+  random: (r, n = r.int(1, 9)) => ({ tape: r.word(n, r.pick(['ab', 'ab', 'abc', 'a'])), questions: anyQuestions(r, n, n > 20 ? Math.max(1, Math.floor(n * 0.9)) : r.int(1, 4)) }),
+  worst: (n) => ({ tape: 'a'.repeat(n), questions: Array.from({ length: Math.max(1, Math.floor(n * 0.9)) }, () => [0, n - 2, 1, n - 1]) }),
 
   approaches: [
     {
@@ -359,7 +359,7 @@ vector<int> whichFirst(const string& tape, const vector<vector<int>>& questions)
   for (int size = 1; 2 * size <= n; size *= 2) {
     const vector<int>& last = levels.back();              //@ double
     vector<int> names(n - 2 * size + 1);                  //@ double
-    unordered_map<long long, int> book;                   //@ double
+    unordered_map<long long, int> book(2 * n);            //@ double
     for (int i = 0; i < (int)names.size(); i++) {         //@ double
       const int fresh = book.size();                      //@ double
       names[i] = book.emplace(last[i] * 100000LL + last[i + size], fresh).first->second;  //@ double
@@ -687,7 +687,7 @@ function whichFirst(tape, questions) {
   ],
   questions: [
     { q: 'Why does halving work here?', a: 'If the first 8 letters are equal, the first 5 are too. So the answers to “are the first k equal?” are yes up to some k and no from then on. Halving finds such a border in about log n tries.' },
-    { q: 'How large does the prime have to be?', a: 'With 50,000 questions and 17 tries each there are 850,000 comparisons. With a prime near a billion, one of a thousand tests would have a wrong match. With about 52 bits, or the 61 bits used here, it is one of billions.' },
+    { q: 'How large does the prime have to be?', a: 'With 90,000 questions and 17 tries each there are 1.5 million comparisons. With a prime near a billion, one or two of a thousand tests would have a wrong match. With about 52 bits, or the 61 bits used here, it is one of billions.' },
     { q: 'How do I sort all labels with this?', a: 'Give the comparison to the sort function of your language. For k labels that makes about k · log k comparisons with log n steps each. If one label is the whole rest of the tape from each place, this yields the sorted endings.' },
     { q: 'Is there a way with a constant number of steps for a question?', a: 'Yes. Sort all endings of the tape and note what neighbours share. The smallest of these numbers between two endings tells how many letters both share, and a table of smallest values for ranges gives it in two looks.' },
   ],
