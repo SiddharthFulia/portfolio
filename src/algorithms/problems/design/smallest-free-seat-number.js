@@ -61,18 +61,19 @@ export default {
       yield draw('All three are taken again. Now seat 4 is needed, where nobody has been before.', [1, 2, 3, 4], { good: [3] }, { answer: 4 })
     },
   },
-  cases: [
-    { name: 'Nobody leaves', in: { calls: [['take'], ['take'], ['take'], ['take']] } },
-    { name: 'One seat again and again', in: { calls: [['take'], ['leave', 1], ['take'], ['leave', 1], ['take'], ['take']] } },
-    { name: 'All leave, in any order', in: { calls: [['take'], ['take'], ['take'], ['take'], ['leave', 4], ['leave', 1], ['leave', 3], ['leave', 2], ['take'], ['take'], ['take']] } },
-    { name: 'All leave, from the back', in: { calls: [['take'], ['take'], ['take'], ['leave', 3], ['leave', 2], ['leave', 1], ['take'], ['take'], ['take'], ['take']] } },
-    { name: 'Left twice', in: { calls: [['take'], ['leave', 1], ['leave', 1], ['take'], ['take'], ['take']] } },
-    { name: 'A seat that comes later', in: { calls: [['take'], ['leave', 2], ['take'], ['take'], ['take']] } },
-    { name: 'A number far away', in: { calls: [['leave', 1000000000], ['take'], ['leave', 1000000000], ['take']] } },
-    { name: 'Left, taken and left again', in: { calls: [['take'], ['take'], ['leave', 1], ['take'], ['leave', 1], ['leave', 2], ['take'], ['take'], ['take']] } },
-    { name: 'Only one guest', in: { calls: [['take']] } },
+  hidden: [
+    { name: 'Nobody leaves', in: { calls: [['take'], ['take'], ['take'], ['take']] }, breaks: 'Code that only hands out numbers that somebody gave back. Here nobody gives one back.' },
+    { name: 'One seat again and again', in: { calls: [['take'], ['leave', 1], ['take'], ['leave', 1], ['take'], ['take']] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'All leave, in any order', in: { calls: [['take'], ['take'], ['take'], ['take'], ['leave', 4], ['leave', 1], ['leave', 3], ['leave', 2], ['take'], ['take'], ['take']] }, breaks: 'Code that gives out the seat that was left last.', catches: ['Gives out the seat that was left last'] },
+    { name: 'All leave, from the back', in: { calls: [['take'], ['take'], ['take'], ['leave', 3], ['leave', 2], ['leave', 1], ['take'], ['take'], ['take'], ['take']] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Left twice', in: { calls: [['take'], ['leave', 1], ['leave', 1], ['take'], ['take'], ['take']] }, breaks: 'Code that puts a seat into the heap twice.', catches: ['Puts a seat into the heap twice'] },
+    { name: 'A seat that comes later', in: { calls: [['take'], ['leave', 2], ['take'], ['take'], ['take']] }, breaks: 'Code that believes a seat that was never given out.', catches: ['Believes a seat that was never given out'] },
+    { name: 'A number far away', in: { calls: [['leave', 1000000000], ['take'], ['leave', 1000000000], ['take']] }, breaks: 'Code that believes a seat that was never given out.', catches: ['Believes a seat that was never given out'] },
+    { name: 'Left, taken and left again', in: { calls: [['take'], ['take'], ['leave', 1], ['take'], ['leave', 1], ['leave', 2], ['take'], ['take'], ['take']] }, breaks: 'Code that takes the number of people plus one.', catches: ['Gives out the seat that was left last', 'Takes the number of people plus one'] },
+    { name: 'Only one guest', in: { calls: [['take']] }, breaks: 'Code that counts the seats from 0.' },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that puts a seat into the heap twice, or that gives out the seat that was left last.', catches: ['Puts a seat into the heap twice', 'Gives out the seat that was left last', 'Takes the number of people plus one'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Code that takes the number of people plus one.', catches: ['Takes the number of people plus one'], near: ['try-from-one: js, python'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(5, 12)) {
     const big = n > 12
     let most = 0, free = []

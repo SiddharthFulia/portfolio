@@ -67,20 +67,21 @@ export default {
       yield draw('best 3 is 5 + 4 + 1 = 10. Points change all the time, and the question may come at any moment.', [[1, 4], [2, 5], [3, 0], [4, 1]], { good: [2, 1, 4] }, { answer: 10 })
     },
   },
-  cases: [
-    { name: 'Nobody has points', in: { top: 5, calls: [['best', 3], ['reset', 1], ['best', 1]] } },
-    { name: 'One climber', in: { top: 4, calls: [['change', 9, 4], ['best', 1], ['reset', 9], ['best', 1]] } },
-    { name: 'All have the same points', in: { top: 3, calls: [['change', 1, 3], ['change', 2, 3], ['change', 3, 3], ['best', 1], ['best', 2], ['best', 3]] } },
-    { name: 'Step by step to the top', in: { top: 4, calls: [['change', 1, 1], ['change', 1, 1], ['change', 1, 1], ['change', 1, 1], ['best', 1]] } },
-    { name: 'The best one falls back', in: { top: 8, calls: [['change', 1, 8], ['change', 2, 6], ['change', 3, 2], ['change', 1, -7], ['best', 1], ['best', 2], ['best', 3]] } },
-    { name: 'Back to 0 without a reset', in: { top: 5, calls: [['change', 1, 5], ['change', 1, -5], ['change', 2, 1], ['best', 1], ['best', 2]] } },
-    { name: 'Only one point possible', in: { top: 1, calls: [['change', 1, 1], ['change', 2, 1], ['best', 1], ['best', 5]] } },
-    { name: 'k ends inside a crowd', in: { top: 7, calls: [['change', 1, 7], ['change', 2, 4], ['change', 3, 4], ['change', 4, 4], ['change', 5, 2], ['best', 3], ['best', 4], ['best', 5]] } },
-    { name: 'Every number of points once', in: { top: 7, calls: [['change', 1, 1], ['change', 2, 2], ['change', 3, 3], ['change', 4, 4], ['change', 5, 5], ['change', 6, 6], ['change', 7, 7], ['best', 1], ['best', 2], ['best', 3], ['best', 4], ['best', 6], ['best', 7]] } },
-    { name: 'Largest numbers', in: { top: 10000, calls: [['change', 50000, 10000], ['change', 1, 9999], ['best', 50000], ['change', 50000, -10000], ['best', 1]] } },
-    { name: 'Nobody has climbed yet', in: { top: 1, calls: [['best', 1]] } },
+  hidden: [
+    { name: 'Nobody has points', in: { top: 5, calls: [['best', 3], ['reset', 1], ['best', 1]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'One climber', in: { top: 4, calls: [['change', 9, 4], ['best', 1], ['reset', 9], ['best', 1]] }, breaks: 'Code that leaves the old total on the board.', catches: ['Leaves the old total on the board'] },
+    { name: 'All have the same points', in: { top: 3, calls: [['change', 1, 3], ['change', 2, 3], ['change', 3, 3], ['best', 1], ['best', 2], ['best', 3]] }, breaks: 'Code that counts equal totals only once.', catches: ['Takes everybody who is level with the k-th', 'Counts equal totals only once'] },
+    { name: 'Step by step to the top', in: { top: 4, calls: [['change', 1, 1], ['change', 1, 1], ['change', 1, 1], ['change', 1, 1], ['best', 1]] }, breaks: 'Code that takes the change for the new total.', catches: ['Takes the change for the new total'] },
+    { name: 'The best one falls back', in: { top: 8, calls: [['change', 1, 8], ['change', 2, 6], ['change', 3, 2], ['change', 1, -7], ['best', 1], ['best', 2], ['best', 3]] }, breaks: 'Code that takes the change for the new total, or that leaves the old total on the board.', catches: ['Leaves the old total on the board', 'Takes the change for the new total'] },
+    { name: 'Back to 0 without a reset', in: { top: 5, calls: [['change', 1, 5], ['change', 1, -5], ['change', 2, 1], ['best', 1], ['best', 2]] }, breaks: 'Code that takes the change for the new total, or that leaves the old total on the board.', catches: ['Leaves the old total on the board', 'Takes the change for the new total'] },
+    { name: 'Only one point possible', in: { top: 1, calls: [['change', 1, 1], ['change', 2, 1], ['best', 1], ['best', 5]] }, breaks: 'Code that takes everybody who is level with the k-th.', catches: ['Takes everybody who is level with the k-th', 'Counts equal totals only once'] },
+    { name: 'k ends inside a crowd', in: { top: 7, calls: [['change', 1, 7], ['change', 2, 4], ['change', 3, 4], ['change', 4, 4], ['change', 5, 2], ['best', 3], ['best', 4], ['best', 5]] }, breaks: 'Code that counts equal totals only once, or that takes everybody who is level with the k-th.', catches: ['Takes everybody who is level with the k-th', 'Counts equal totals only once'] },
+    { name: 'Every number of points once', in: { top: 7, calls: [['change', 1, 1], ['change', 2, 2], ['change', 3, 3], ['change', 4, 4], ['change', 5, 5], ['change', 6, 6], ['change', 7, 7], ['best', 1], ['best', 2], ['best', 3], ['best', 4], ['best', 6], ['best', 7]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Largest numbers', in: { top: 10000, calls: [['change', 50000, 10000], ['change', 1, 9999], ['best', 50000], ['change', 50000, -10000], ['best', 1]] }, breaks: 'Code that leaves the old total on the board.', catches: ['Leaves the old total on the board'] },
+    { name: 'Nobody has climbed yet', in: { top: 1, calls: [['best', 1]] }, breaks: 'Code that adds up the best ones and does not ask whether there are any.' },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Sort all totals when asked” and “Count the climbers with each number of points” run out of time here in some languages.', catches: ['sort-everybody', 'count-by-points: python', 'Takes everybody who is level with the k-th', 'Leaves the old total on the board'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: '“Sort all totals when asked” and “Count the climbers with each number of points” run out of time here in some languages.', catches: ['sort-everybody', 'count-by-points: python', 'Leaves the old total on the board'] },
   ],
-  large: [1000, 50000],
   random(r, n = r.int(5, 13)) {
     const top = n > 13 ? 10000 : r.int(2, 8), people = n > 13 ? n >> 2 : 4, points = Array(people + 1).fill(0)
     return { top, calls: r.list(n, (i) => {

@@ -66,19 +66,20 @@ export default {
       yield draw('Each request gets its answer before the next one comes. So they cannot be sorted first.', more)
     },
   },
-  cases: [
-    { name: 'One request', in: { calls: [['book', 3, 4]] } },
-    { name: 'Hour after hour', in: { calls: [['book', 1, 2], ['book', 2, 3], ['book', 3, 4], ['book', 4, 5], ['book', 5, 6]] } },
-    { name: 'From late to early', in: { calls: [['book', 50, 60], ['book', 40, 50], ['book', 30, 41], ['book', 30, 40], ['book', 20, 30]] } },
-    { name: 'All around everything', in: { calls: [['book', 10, 12], ['book', 20, 22], ['book', 30, 32], ['book', 5, 40], ['book', 12, 20]] } },
-    { name: 'Meets only the one before', in: { calls: [['book', 10, 20], ['book', 30, 40], ['book', 19, 25], ['book', 20, 25]] } },
-    { name: 'Meets only the one after', in: { calls: [['book', 10, 20], ['book', 30, 40], ['book', 25, 31], ['book', 25, 30]] } },
-    { name: 'Same start, other end', in: { calls: [['book', 7, 9], ['book', 7, 8], ['book', 7, 15], ['book', 9, 10], ['book', 6, 7]] } },
-    { name: 'A refused one blocks nobody', in: { calls: [['book', 5, 10], ['book', 8, 30], ['book', 12, 14], ['book', 20, 25]] } },
-    { name: 'Everybody asks a second time', in: { calls: [...[40, 10, 60, 25, 50, 5, 70, 30, 45, 20, 65, 15].map((x) => ['book', x, x + 3]), ...[5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 65, 70].map((x) => ['book', x + 1, x + 2]), ['book', 33, 40]] } },
-    { name: 'The whole time at once', in: { calls: [['book', 0, 1000000000], ['book', 5, 6], ['book', 999999999, 1000000000]] } },
+  hidden: [
+    { name: 'One request', in: { calls: [['book', 3, 4]] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Hour after hour', in: { calls: [['book', 1, 2], ['book', 2, 3], ['book', 3, 4], ['book', 4, 5], ['book', 5, 6]] }, breaks: 'Code that takes touching for a clash.', catches: ['Takes touching for a clash'] },
+    { name: 'From late to early', in: { calls: [['book', 50, 60], ['book', 40, 50], ['book', 30, 41], ['book', 30, 40], ['book', 20, 30]] }, breaks: 'Code that asks only the neighbour before.', catches: ['Takes touching for a clash', 'Writes down refused requests too', 'Asks only the neighbour before'] },
+    { name: 'All around everything', in: { calls: [['book', 10, 12], ['book', 20, 22], ['book', 30, 32], ['book', 5, 40], ['book', 12, 20]] }, breaks: 'Code that asks only whether start or end lies inside a booking.', catches: ['Takes touching for a clash', 'Asks only whether start or end lies inside a booking', 'Writes down refused requests too', 'Asks only the neighbour before'] },
+    { name: 'Meets only the one before', in: { calls: [['book', 10, 20], ['book', 30, 40], ['book', 19, 25], ['book', 20, 25]] }, breaks: 'Code that writes down refused requests too.', catches: ['Takes touching for a clash', 'Writes down refused requests too'] },
+    { name: 'Meets only the one after', in: { calls: [['book', 10, 20], ['book', 30, 40], ['book', 25, 31], ['book', 25, 30]] }, breaks: 'Code that asks only the neighbour before, or that writes down refused requests too.', catches: ['Takes touching for a clash', 'Writes down refused requests too', 'Asks only the neighbour before'] },
+    { name: 'Same start, other end', in: { calls: [['book', 7, 9], ['book', 7, 8], ['book', 7, 15], ['book', 9, 10], ['book', 6, 7]] }, breaks: 'Code that takes touching for a clash, or that writes down refused requests too.', catches: ['Takes touching for a clash', 'Writes down refused requests too'] },
+    { name: 'A refused one blocks nobody', in: { calls: [['book', 5, 10], ['book', 8, 30], ['book', 12, 14], ['book', 20, 25]] }, breaks: 'Code that writes down refused requests too.', catches: ['Writes down refused requests too'] },
+    { name: 'Everybody asks a second time', in: { calls: [...[40, 10, 60, 25, 50, 5, 70, 30, 45, 20, 65, 15].map((x) => ['book', x, x + 3]), ...[5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 65, 70].map((x) => ['book', x + 1, x + 2]), ['book', 33, 40]] }, breaks: 'Code that takes touching for a clash.', catches: ['Takes touching for a clash'] },
+    { name: 'The whole time at once', in: { calls: [['book', 0, 1000000000], ['book', 5, 6], ['book', 999999999, 1000000000]] }, breaks: 'Code that leaves out a special case, one that is easy to forget when only the samples are tried.' },
+    { name: 'Random, size 20,000', size: 20000, make: 'random', breaks: 'Code that asks only whether start or end lies inside a booking, or that asks only the neighbour before.', catches: ['Takes touching for a clash', 'Asks only whether start or end lies inside a booking', 'Asks only the neighbour before'], near: ['compare-with-every-booking'] },
+    { name: 'Hardest, size 20,000', size: 20000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.', near: ['compare-with-every-booking: python'] },
   ],
-  large: [1000, 20000],
   random(r, n = r.int(4, 9)) {
     if (n > 9) return { calls: r.list(n, () => { const a = r.int(0, 990000000); return ['book', a, a + r.int(1, Math.ceil(400000000 / n))] }) }
     return { calls: r.list(n, () => { const a = r.int(0, 20); return ['book', a, a + r.int(1, 5)] }) }

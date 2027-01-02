@@ -64,18 +64,20 @@ export default {
       yield { say: 'The plough goes from 6 to 13. It just touches 13 to 15, and that is enough: all of it is one stretch now.', vars: {}, road: road([[2, 15]], [6, 13], 'now', { good: [0] }) }
     },
   },
-  cases: [
-    { name: 'Inside a clear stretch', in: { calls: [['plough', 1, 9], ['plough', 3, 5], ['isClear', 1, 9], ['isClear', 1, 10], ['isClear', 0, 2]] } },
-    { name: 'All around the others', in: { calls: [['plough', 4, 5], ['plough', 6, 7], ['plough', 8, 9], ['plough', 1, 12], ['snow', 3, 10], ['isClear', 4, 5], ['isClear', 6, 7], ['isClear', 1, 3], ['isClear', 10, 12]] } },
-    { name: 'Snow over many stretches', in: { calls: [['plough', 1, 3], ['plough', 4, 6], ['plough', 7, 9], ['snow', 2, 8], ['isClear', 1, 2], ['isClear', 4, 6], ['isClear', 8, 9], ['isClear', 2, 3]] } },
-    { name: 'Exactly one stretch', in: { calls: [['plough', 3, 6], ['snow', 3, 6], ['isClear', 3, 4], ['plough', 3, 6], ['isClear', 3, 6]] } },
-    { name: 'Touching on both sides', in: { calls: [['plough', 0, 2], ['plough', 4, 6], ['plough', 2, 4], ['isClear', 0, 6], ['isClear', 1, 5]] } },
-    { name: 'Snow that only touches', in: { calls: [['plough', 3, 5], ['snow', 1, 3], ['snow', 5, 8], ['isClear', 3, 5], ['isClear', 2, 5], ['isClear', 3, 6]] } },
-    { name: 'A gap of one metre', in: { calls: [['plough', 0, 4], ['plough', 5, 9], ['isClear', 0, 9], ['isClear', 3, 6], ['plough', 4, 5], ['isClear', 0, 9]] } },
-    { name: 'The whole road', in: { calls: [['plough', 0, 1000000000], ['snow', 500, 501], ['isClear', 0, 500], ['isClear', 501, 1000000000], ['isClear', 0, 1000000000]] } },
-    { name: 'Nothing is ploughed yet', in: { calls: [['isClear', 0, 1000000000]] } },
+  hidden: [
+    { name: 'Inside a clear stretch', in: { calls: [['plough', 1, 9], ['plough', 3, 5], ['isClear', 1, 9], ['isClear', 1, 10], ['isClear', 0, 2]] }, breaks: 'The smaller of two values where the larger one is meant, or the other way round.' },
+    { name: 'All around the others', in: { calls: [['plough', 4, 5], ['plough', 6, 7], ['plough', 8, 9], ['plough', 1, 12], ['snow', 3, 10], ['isClear', 4, 5], ['isClear', 6, 7], ['isClear', 1, 3], ['isClear', 10, 12]] }, breaks: 'Code that loses the piece behind the snow.', catches: ['Loses the piece behind the snow'] },
+    { name: 'Snow over many stretches', in: { calls: [['plough', 1, 3], ['plough', 4, 6], ['plough', 7, 9], ['snow', 2, 8], ['isClear', 1, 2], ['isClear', 4, 6], ['isClear', 8, 9], ['isClear', 2, 3]] }, breaks: 'Code that cuts only one stretch for each snowfall.', catches: ['Cuts only one stretch for each snowfall'] },
+    { name: 'The same with two stretches', in: { calls: [['plough', 1, 2], ['plough', 4, 5], ['snow', 0, 9], ['isClear', 1, 2], ['isClear', 4, 5]] }, breaks: 'Code that cuts only one stretch for each snowfall. The second one lies under the same snow.', catches: ['Cuts only one stretch for each snowfall'] },
+    { name: 'Exactly one stretch', in: { calls: [['plough', 3, 6], ['snow', 3, 6], ['isClear', 3, 4], ['plough', 3, 6], ['isClear', 3, 6]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Touching on both sides', in: { calls: [['plough', 0, 2], ['plough', 4, 6], ['plough', 2, 4], ['isClear', 0, 6], ['isClear', 1, 5]] }, breaks: 'Code that does not join stretches that only touch.', catches: ['Does not join stretches that only touch'] },
+    { name: 'Snow that only touches', in: { calls: [['plough', 3, 5], ['snow', 1, 3], ['snow', 5, 8], ['isClear', 3, 5], ['isClear', 2, 5], ['isClear', 3, 6]] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'A gap of one metre', in: { calls: [['plough', 0, 4], ['plough', 5, 9], ['isClear', 0, 9], ['isClear', 3, 6], ['plough', 4, 5], ['isClear', 0, 9]] }, breaks: 'Code that asks only whether both ends are clear.', catches: ['Does not join stretches that only touch', 'Asks only whether both ends are clear'] },
+    { name: 'The whole road', in: { calls: [['plough', 0, 1000000000], ['snow', 500, 501], ['isClear', 0, 500], ['isClear', 501, 1000000000], ['isClear', 0, 1000000000]] }, breaks: 'Code that asks only whether both ends are clear, or that loses the piece behind the snow.', catches: ['Asks only whether both ends are clear', 'Loses the piece behind the snow'] },
+    { name: 'Nothing is ploughed yet', in: { calls: [['isClear', 0, 1000000000]] }, breaks: 'Code that looks into the first stretch before there is one.' },
+    { name: 'Random, size 10,000', size: 10000, make: 'random', breaks: 'Code that does not join stretches that only touch, or that cuts only one stretch for each snowfall.', catches: ['Does not join stretches that only touch', 'Asks only whether both ends are clear', 'Loses the piece behind the snow', 'Cuts only one stretch for each snowfall'] },
+    { name: 'Hardest, size 10,000', size: 10000, make: 'worst', breaks: 'Work that grows faster than it has to, on the input that makes the most of it.', near: ['compare-with-every-stretch: python'] },
   ],
-  large: [1000, 10000],
   random(r, n = r.int(5, 10)) {
     const big = n > 10, wide = big ? n * 4 : 13
     return { calls: r.list(n, () => {
