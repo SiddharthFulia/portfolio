@@ -63,7 +63,7 @@ export const countTests = (problem, kind = 'submit') => problem.examples.length 
 const caught = (entry) => { const [what, langs] = entry.split(/: (?=(?:\w+, )*\w+$)/); return { what, langs: langs ? langs.split(', ') : STANDARD } }
 /** What `catches` of a test says about an approach: the languages in which it takes too long there. */
 export const slowOn = (test, id, list = test.catches) => (list ?? []).map(caught).filter((c) => c.what === id).flatMap((c) => c.langs)
-export const nearOn = (test, id) => slowOn(test, id, test.near)
+export const nearOn = (test, id) => slowOn(test, id, test.near ?? [])
 /** The languages in which an approach of the page is right but too slow for the largest tests. */
 export const slowIn = (problem, id) => { const on = new Set(hiddenOf(problem).flatMap((h) => slowOn(h, id))); return STANDARD.filter((l) => on.has(l)) }
 

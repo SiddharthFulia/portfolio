@@ -49,7 +49,7 @@ import { checkText, holeIn, sameSamples, twins } from './algorithms/check-text.m
 import { allProblems, problemFiles } from './algorithms/files.mjs'
 import { NO_ROOM, TRIES, noRoom, roomAgain } from './algorithms/full.mjs'
 import { FIXTURES, LOUD, WIDE } from './algorithms/fixtures.mjs'
-import { checkReach, claimsOf, makeTests, rolled, timeComplaint } from './algorithms/hidden.mjs'
+import { SURE, checkReach, claimsOf, makeTests, rolled, timeComplaint } from './algorithms/hidden.mjs'
 import { runJudged } from './algorithms/judged-run.mjs'
 import { slips } from './algorithms/mutants.mjs'
 import { tidy, LANES, compilers, countWork, runCpp, runJava, runJs, runJsAll, runPython, turnToCompile } from './algorithms/run-code.mjs'
@@ -121,8 +121,8 @@ function checkWrong(p, tests, bad) {
     for (const t of found) named.get(t).add(w.name)
     for (const t of tests) if (t.catches?.includes(w.name) && !found.includes(t)) say(`\`catches\` says that “${t.name}” finds it, but it ${late ? 'takes too long or ' : ''}is right there`)
     if (!found.length) say(`passes all ${tests.length} tests. Add samples or hidden tests that find it`)
-    // Where a single input shows it, and that one is a sample, there can be no other.
-    else if (p.hidden && !hidden.length && !(w.why && found.length === 1)) say(`no hidden test finds it, only ${found.map((t) => t.name).join(', ')}. Make one that does`)
+    // Where a single input shows it, and that one is a sample, there can be no other. A roll may come to it again.
+    else if (p.hidden && !hidden.length && !(w.why && found.filter((t) => !rolled(t)).length === 1)) say(`no hidden test finds it, only ${found.map((t) => t.name).join(', ')}. Make one that does`)
     else if (found.length < ENOUGH && !w.why) say(`only ${found.length === 1 ? 'one test finds' : `${found.length} tests find`} it: ${found.map((t) => t.name).join(', ')}. Add tests, or say in \`why\` why there cannot be more`)
     else if (found.length >= ENOUGH && w.why) say(`${found.length} tests find it, so \`why\` can go`)
     if (p.hidden && hidden.length && !tests.some((t) => t.catches?.includes(w.name))) say(`no hidden test names it in \`catches\`. These find it: ${hidden.map((t) => t.name).join(', ')}`)
@@ -171,8 +171,8 @@ const timeOf = (p, lang) => limitsOf(p, lang).time
 const faster = (a, b) => (b?.out !== undefined && !(a?.out !== undefined && a.ms <= b.ms) ? b : a)
 const claimed = (p, tests, langs) => claimsOf(p, tests, langs).filter((c) => (thorough && p.hidden) || c.way === p.approaches.length - 1)
 async function largeRun(p, tests, way, ms) {
-  const got = [], { memory } = limitsOf(p, 'js'), then = thorough && timeOf(p, 'js')
-  for (let from = 0, most = ms, tries = 0; from < tests.length;) {
+  const got = [], { memory } = limitsOf(p, 'js'), then = thorough && timeOf(p, 'js') * (way < p.approaches.length - 1 ? SURE : 1)
+  for (let from = 0, most = Math.max(ms, then || 0), tries = 0; from < tests.length;) {
     // A process of its own: a Map that grows without end takes not only a worker with it but the process around it.
     const broken = await new Promise((done) => {
       const start = from, w = fork(new URL('./algorithms/large-run.mjs', import.meta.url), { execArgv: ['--stack-size=3900', `--max-old-space-size=${memory}`], serialization: 'advanced', stdio: ['ignore', 'ignore', 'pipe', 'ipc'] })
@@ -465,8 +465,9 @@ for (const [lang, run] of Object.entries(runners)) for (const job of jobs[lang])
     const of = new Map()
     for (const c of claims) {
       const key = `${c.p.slug}/${c.a.id}/${c.lang}`
-      if (!of.has(key)) of.set(key, { key, p: c.p, lang: c.lang, code: c.a.code[c.lang], ms: timeOf(c.p, c.lang), inputs: [], claims: [] })
-      of.get(key).inputs.push(c.test.input); of.get(key).claims.push(c)
+      if (!of.has(key)) of.set(key, { key, p: c.p, lang: c.lang, code: c.a.code[c.lang], ms: 0, inputs: [], claims: [] })
+      const job = of.get(key)
+      job.ms = Math.max(job.ms, timeOf(c.p, c.lang) * (c.slow ? SURE : 1)); job.inputs.push(c.test.input); job.claims.push(c)
     }
     return [...of.values()]
   }
