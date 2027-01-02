@@ -105,7 +105,7 @@ export default function VaultModal() {
           Unlock
         </Button>
         <p className="text-xs text-ink-3 text-center pt-1">
-          It stays open here until you log out.
+          It stays open here for 30 days.
         </p>
       </div>
     </Modal>
