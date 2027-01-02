@@ -56,7 +56,6 @@ export const ENDPOINTS = {
   GAMES_LIKE:           '/api/games/like',
   GAMES_PLAYED:         '/api/games/played',
   // Chess (Stockfish via BE)
-  CHESS_BEST_MOVE:      '/api/chess/best-move',
   CHESS_ANALYZE:        '/api/chess/analyze',
   CHESS_PLAY:           '/api/chess/play',
   CHESS_STATUS:         '/api/chess/status',
@@ -65,7 +64,6 @@ export const ENDPOINTS = {
   CHESS_OPENINGS:       '/api/chess/openings',    // /:slug appended at call site for detail
   CHESS_OPENINGS_EXPLORER: '/api/chess/openings/explorer', // BE proxy to lichess masters DB
   CHESS_OPENINGS_IDENTIFY: '/api/chess/openings/identify', // POST { moves: [SAN,...] } — live opening name detection
-  CHESS_VARIANT_PLAY:   '/api/chess/variant/play',     // POST { variant, fen, moveHistory?, options? } — Stockfish move for a variant position
   // Puzzles lane (lichess-imported puzzle trainer)
   CHESS_PUZZLES_USERS:    '/api/chess/puzzles/users',      // GET list, POST create; /:id appended for DELETE
   CHESS_PUZZLES_NEXT:     '/api/chess/puzzles/next',       // ?userId=&difficulty=
@@ -81,7 +79,6 @@ export const ENDPOINTS = {
   COMBINE_FILE:         '/api/combine/file',         // /:id appended at call site
   // YouTube downloader (yt-dlp wrapped on the BE)
   YTDL:                 '/api/yt-dl',
-  YTDL_STATUS:          '/api/yt-dl/status',      // /:id appended at call site
   YTDL_LIST:            '/api/yt-dl/list',
   YTDL_FILE:            '/api/yt-dl/file',        // /:id appended at call site
   // Vault-gated admin dashboard

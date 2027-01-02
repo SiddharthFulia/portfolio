@@ -573,12 +573,6 @@ export async function getGameLeaderboard({ difficulty, limit = 50 } = {}) {
 }
 
 // ─── Chess (Stockfish via BE) ─────────────────────────────────────
-export async function chessBestMove({ fen, depth = 14, thinkMs = 800 } = {}) {
-  try {
-    const data = await post(ENDPOINTS.CHESS_BEST_MOVE, { fen, depth, thinkMs }, { timeout: 15000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
 export async function chessAnalyze({ fen, multiPv = 3, depth = 12, thinkMs = 800 } = {}) {
   try {
     const data = await post(ENDPOINTS.CHESS_ANALYZE, { fen, multiPv, depth, thinkMs }, { timeout: 15000 });
@@ -607,12 +601,6 @@ export async function chessSaveGame(payload) {
 export async function chessListGames({ limit = 50, offset = 0, result } = {}) {
   try {
     const data = await get(ENDPOINTS.CHESS_GAMES, { limit, offset, result }, mine('chess', 8000));
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-export async function chessLoadGame(id) {
-  try {
-    const data = await get(`${ENDPOINTS.CHESS_GAMES}/${id}`, {}, mine('chess', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -658,18 +646,6 @@ export async function chessIdentifyOpening(moves) {
       { moves: Array.isArray(moves) ? moves : [] },
       { timeout: 5000 },
     );
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-// Variant engine — single endpoint for Chess960 / King of the Hill /
-// Three-Check. BE flips Stockfish's UCI_Chess960 for 960; for KoTH and
-// 3-Check the rules are FE-side (chess.js + a custom win check), so the
-// BE just runs standard Stockfish on the FEN it's given.
-//   payload: { variant: 'chess960'|'koth'|'threeCheck', fen, moveHistory?, options? }
-//   options.elo (default 1500), options.thinkMs (default 500), options.depth
-export async function chessVariantPlay(payload = {}) {
-  try {
-    const data = await post(ENDPOINTS.CHESS_VARIANT_PLAY, payload, { timeout: 12000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -871,12 +847,6 @@ export async function combineUpload(file, { onProgress } = {}) {
 export async function ytdlCreate({ url, format, quality, worker = 'cobalt' }) {
   try {
     const data = await post(ENDPOINTS.YTDL, { url, format, quality, worker }, { timeout: 10000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-export async function ytdlStatus(id) {
-  try {
-    const data = await get(`${ENDPOINTS.YTDL_STATUS}/${id}`, {}, { timeout: 6000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
