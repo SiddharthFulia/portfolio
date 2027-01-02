@@ -18,7 +18,7 @@ function signposted(r, m, lost = 0) {
   return { signs, roads: r.shuffle(roads).map(([a, b, length]) => (r.chance(0.5) ? [a, b, length] : [b, a, length])) }
 }
 // All crossings in a row, and the list of roads begins at the far end
-const inARow = (n, m, length) => ({ signs: range(0, n).map((v) => v * length), roads: [...range(1, n).map((v) => [n - v - 1, n - v, length]), ...range(0, m - n + 1).map((i) => [i % (n - 1), (i % (n - 1)) + 1, length])] })
+const inARow = (n, m, length) => ({ signs: range(0, n).map((v) => v * length), roads: [...range(1, n).map((v) => [n - v - 1, n - v, length]), ...range(0, m - n + 1).map((i) => [i % (n - 1), (i % (n - 1)) + 1, length]).reverse()] })
 // The best solution with some lines changed, for the wrong answers
 const changed = ({ start = 'if (signs[0] !== 0) return false;', lost = 'return false;', shorter = 'if (gap > length) return false;', explains = 'if (gap === length) explained[signs[a] > signs[b] ? a : b] = true;', needs = 'signs[v] >= 0 && !explained[v]' }) => `
 function signsAreRight(signs, roads) {
