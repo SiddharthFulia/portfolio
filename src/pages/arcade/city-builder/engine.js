@@ -9,7 +9,7 @@ export const COLS = 40, ROWS = 24, TILE = 20, W = COLS * TILE, H = ROWS * TILE
 export const GRASS = 0, ROAD = 1, POWER = 2, HOMES = 3, SHOPS = 4, WORKS = 5, WATER = 6, RUBBLE = 7
 export const REACH = 14        // how far the power of a turbine goes
 export const DEBT = -3000      // below this the city is bankrupt
-export const PAYDAY = 6, YEAR = 30
+export const PAYDAY = 6
 export const HELP = 2000       // what a city gets that can no longer earn anything, once
 const START = 110              // three roads, three homes, a shop, a factory and a turbine
 

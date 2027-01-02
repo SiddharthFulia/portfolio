@@ -2,8 +2,6 @@
 // joined to its neighbours. Slitherlink's points are the dots, Masyu's are the
 // middles of the cells. A mark per edge: 0 empty, 1 line, 2 cross.
 export const LINE = 1, CROSS = 2
-export const UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3
-export const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]]
 
 const cache = {}
 export function grid(rows, cols) {
@@ -13,7 +11,7 @@ export function grid(rows, cols) {
   const ends = []
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols - 1; c++) ends.push([r * cols + c, r * cols + c + 1])
   for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols; c++) ends.push([r * cols + c, (r + 1) * cols + c])
-  // out[v][d]: the edge that leaves point v in direction d, or -1 at the border.
+  // out[v][d]: the edge that leaves point v in direction d (0 up, 1 right, 2 down, 3 left), or -1 at the border.
   const out = Array.from({ length: rows * cols }, (_, v) => {
     const r = Math.floor(v / cols), c = v % cols
     return [r ? across + (r - 1) * cols + c : -1, c < cols - 1 ? r * (cols - 1) + c : -1, r < rows - 1 ? across + r * cols + c : -1, c ? r * (cols - 1) + c - 1 : -1]

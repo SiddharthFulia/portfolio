@@ -5,7 +5,6 @@
 //   paint.keep(video, t)                         the camera picture that was taken at t
 //   paint.draw(scene, view)                      see engine.js
 //   paint.close()
-import { TIPS } from './rules'
 import { VEIN } from './looks'
 import { BAND, DOWN, ROOM, SPOT, THREAD, UP } from './shaders'
 
@@ -216,4 +215,3 @@ export function openPainter(canvas) {
     },
   }
 }
-export const FINGERS = TIPS.length

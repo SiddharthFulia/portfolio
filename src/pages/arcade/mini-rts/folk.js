@@ -62,4 +62,3 @@ const FOLK = {
   },
 }
 export function drawFolk(g, type, side, { walk = null, hit = null, carry = null } = {}) { FOLK[type](g, TEAM[side], side, { walk, hit, carry }) }
-export const tallOf = (type) => (type === 'cavalry' ? 40 : 29)

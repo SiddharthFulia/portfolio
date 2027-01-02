@@ -14,7 +14,6 @@ export function turn(n, pearl, delay = 0) {
   sfx.noise({ dur: 0.02, gain: 0.13, filterFreq: pearl ? 3900 : 2700, filterQ: 1.4, filter: 'bandpass', delay })
   sfx.beep({ freq: NOTES[Math.min(n, 6)] * (pearl ? 1 : 0.5), type: 'triangle', dur: 0.3, gain: pearl ? 0.03 : 0.045, delay })
 }
-export const reach = () => sfx.tick()
 export const cannot = () => { sfx.beep({ freq: 170, type: 'sine', dur: 0.1, gain: 0.1, sweep: -40 }); sfx.buzz(20) }
 export const pass = () => [392, 349.23].forEach((freq, i) => sfx.beep({ freq, type: 'sine', dur: 0.22, gain: 0.05, delay: i * 0.13 }))
 

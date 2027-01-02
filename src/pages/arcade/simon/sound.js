@@ -17,4 +17,3 @@ export const wrong = () => {
   sfx.beep({ freq: 155.6, type: 'triangle', dur: 0.5, gain: 0.07, sweep: -54 })
   sfx.buzz(60)
 }
-export const lamp = () => sfx.tick()

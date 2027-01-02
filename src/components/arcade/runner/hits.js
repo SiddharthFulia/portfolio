@@ -28,7 +28,7 @@
 //                brings the figure down: whether the root stays up there or comes
 //                down to 0 meanwhile makes no difference, it is taken off again.
 //                Only `plunge` and `brink` have no floor: there the game moves the
-//                root down, from FALLS[kind] seconds on
+//                root down, at once (plunge) or after edge + hang seconds (brink)
 //         speed  metres a second they had
 //         edge, hang   brink: seconds until they are over the edge, and how long
 //                they hang there
@@ -47,8 +47,6 @@ export const USUAL = {
   flip: { under: 0.98, wall: -0.3, blocks: 'ahead' }, splat: { wall: -0.3, high: 0.5, blocks: 'ahead' }, side: { wall: 0.3, top: 0.62, blocks: 'beside' },
   caught: {}, stub: {}, smack: {}, plunge: {}, brink: { edge: 0.42, hang: 0.4 },
 }
-/** When the root may start to go down, in seconds after the touch. */
-export const FALLS = { plunge: 0, brink: USUAL.brink.edge + USUAL.brink.hang }
 /** When the body comes down on the ground, in seconds of the figure's own time after
  *  the touch: for a sound, a puff of dust, a shake. */
 export const lands = (kind, { high = USUAL[kind]?.high } = {}) => ({ trip: 0.46, flip: 0.34, splat: 0.28 + 0.32 * high, plow: 0.37, drop: 0.27 + 0.22 * high, side: 0.33 })[kind] ?? null

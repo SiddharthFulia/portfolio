@@ -273,4 +273,3 @@ export default function sew({ who, kind, id, fit }) {
   else BAGS[id](h, trunkOf(who))
   return h.finish()
 }
-export const hasHair = (who) => who in HAIR

@@ -16,7 +16,6 @@ export function move(san, white, glide = 0) {
   if (san.includes('=')) [659.25, 987.77].forEach((freq, i) => sfx.beep({ freq, type: 'sine', dur: 0.4, gain: 0.05, delay: at + 0.08 + i * 0.09 }))
   if (san.includes('+')) sfx.beep({ freq: 587.33, type: 'sine', dur: 0.24, gain: 0.06, delay: at + 0.05 })
 }
-export const cannot = () => { sfx.beep({ freq: 140, type: 'triangle', dur: 0.08, gain: 0.11, sweep: -40 }); sfx.buzz(20) }
 
 const tune = (list, gap) => list.forEach((freq, i) => sfx.beep({ freq, type: 'triangle', dur: 0.42, gain: 0.06, delay: i * gap }))
 export const won = () => tune([392, 493.88, 587.33, 783.99], 0.13)
