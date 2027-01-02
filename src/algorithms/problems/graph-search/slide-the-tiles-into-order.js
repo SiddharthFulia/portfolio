@@ -512,8 +512,7 @@ vector<int> fewestMoves(const vector<string>& boards) {
     missing.erase(board);                              //@ met
     const int moves = known[board];
     for (const string& other : after(board)) {
-      if (known.count(other)) continue;
-      known[other] = moves + 1;                        //@ ring
+      if (!known.try_emplace(other, moves + 1).second) continue;
       waiting.push_back(other);                        //@ ring
     }
   }
