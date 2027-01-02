@@ -26,7 +26,7 @@ function wayTo(x) {
 }
 
 export default {
-  rank: 23043,
+  rank: 23045,
   title: 'Red and blue branches',
   known: ['Red-Blue Hackenbush', 'surreal numbers'],
   also: ['Blue-Red Hackenbush', 'partisan game on trees', 'simplest number between two numbers', 'dyadic rationals', 'cutting coloured edges of a tree'],
