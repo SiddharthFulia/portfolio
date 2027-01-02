@@ -77,7 +77,7 @@ export default {
   },
   hidden: [
     { name: 'One hole', in: { holes: [[5, -5]] }, breaks: 'Code that expects at least one pair.' },
-    { name: 'Three holes', in: { holes: [[-2, 0], [3, 1], [0, 6]] }, breaks: 'Counting places where the fourth hole would have to be, without looking whether it is there.' },
+    { name: 'Nearly in a row', in: { holes: [[1000, 167], [-999, -166], [994, 166], [-993, -165]] }, breaks: 'Comparing slopes as decimal numbers with few places. Those of the two diagonals differ only in the seventh place, and still it is a frame.' },
     { name: 'Four in a level row', in: { holes: [[9, 2], [0, 2], [1, 2], [8, 2]] }, breaks: 'Comparing middles or sides only. Both fit here, and still it is no frame.', catches: ['Counts four holes in a row'] },
     { name: 'Five above each other', in: { holes: [[3, 8], [3, -4], [3, 2], [3, -1], [3, 5]] }, breaks: 'The same for an upright row, where a slope cannot be calculated.', catches: ['Counts four holes in a row'] },
     { name: 'A square on its tip', in: { holes: [[0, -3], [3, 1], [-1, 4], [-4, 0]] }, breaks: 'Looking for level and upright sides only.', catches: ['Only counts upright rectangles', 'Counts each frame for both pairs of sides'] },
