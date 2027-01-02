@@ -94,6 +94,7 @@ function checkWrong(p, tests, bad) {
   // The simplest solution answers the small tests, the last one the large ones.
   const small = tests.filter((t) => !t.make), onSmall = (code, ms, greedy) => { const got = runJsAll(p, code, small.map((t) => t.input), { ms, greedy }); return new Map(small.map((t, i) => [t, got[i]])) }
   const simple = onSmall(first, 1500), wants = tests.map((t) => (t.group === 'sample' ? t.want : t.make ? runJs(p, best, [t.input], { ms: 6000 })[0].out : simple.get(t).out))
+  if (quick) tests.forEach((t, i) => t.make && tooLong(t, wants[i]) && bad(tooLong(t, wants[i]))) // the proof says it as well, but only after minutes
   const named = new Map(tests.map((t) => [t, new Set()]))
   p.wrong.forEach((w, n) => {
     now(`${p.slug}, wrong answer “${w.name}”`)
@@ -188,6 +189,7 @@ async function largeRun(p, tests, way, ms) {
   }
   return got
 }
+const tooLong = (t, out) => { const n = JSON.stringify(out ?? null).length; return n > MOST && `“${t.name}”: the answer has ${n.toLocaleString('en-US')} letters. The page takes ${LIMITS.answer.toLocaleString('en-US')} and a slower language writes more, so stay under ${MOST.toLocaleString('en-US')}: take a smaller size` }
 /** One problem in JavaScript. Gives the right answer to each test. */
 async function checkLarge(p, tests, runs) {
   const bad = (t) => fail(p.slug, t), last = p.approaches.length - 1, claims = claimed(p, tests, ['js'])
@@ -203,7 +205,7 @@ async function checkLarge(p, tests, runs) {
   const wants = tests.map((t, i) => {
     const done = runs.map((r, way) => ({ way, ...r[i] })).filter((r) => r.out !== undefined), id = (r) => p.approaches[r.way].id, end = done.find((r) => r.way === last)
     if (!end) return undefined // said above
-    if (JSON.stringify(end.out).length > MOST) bad(`“${t.name}”: the answer has ${JSON.stringify(end.out).length.toLocaleString('en-US')} letters. The page takes ${LIMITS.answer.toLocaleString('en-US')} and a slower language writes more, so stay under ${MOST.toLocaleString('en-US')}: take a smaller size`)
+    if (tooLong(t, end.out)) bad(tooLong(t, end.out))
     for (const r of done) if (!sameAnswer(p, r.out, end.out, t.input) || !sameAnswer(p, end.out, r.out, t.input)) bad(`“${t.name}”: ${id(r)} gives ${spell(r.out).slice(0, 60)}, ${id(end)} gives ${spell(end.out).slice(0, 60)}`)
     const known = p.hidden?.find((h) => h.name === t.name).want?.(t.input)
     if (known !== undefined && !sameAnswer(p, end.out, known, t.input)) bad(`“${t.name}”: \`want\` says ${spell(known).slice(0, 60)}, ${id(end)} gives ${spell(end.out).slice(0, 60)}`)
