@@ -55,7 +55,7 @@ export function missing({ tools, state }) {
 }
 /** What belongs to the small set and isn't there, because the setup ran before it did: { tools, name: 'Rust', one, short }, or null. */
 export function lacking(room) {
-  const tools = room.state?.ready ? missing(room).filter((t) => t.sets.includes('small')) : [], names = [...new Set(tools.map(languageOf))]
+  const tools = room.state?.ready && room.state.works?.length ? missing(room).filter((t) => t.sets.includes('small')) : [], names = [...new Set(tools.map(languageOf))]
   return tools.length ? { tools, name: inARow(names), one: names.length === 1, short: shortOf(room.disk, whatOf(tools).needs) } : null
 }
 

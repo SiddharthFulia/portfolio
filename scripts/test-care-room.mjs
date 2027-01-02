@@ -50,7 +50,7 @@ test('a set from before the site had Rust gets it with one press, and nothing el
   const tight = how(was, { disk: { freeBytes: 2 * GB } }); assert.equal(tight.press[0], 'storage'); assert.match(tight.says, /more have to be free/)
   assert.equal(how({ ...was, lookedDays: 40 }).press[0], 'renew', 'what would stop it comes first'); assert.equal(Q.lacking(room({ ...was, lookedDays: 40 })).name, 'Rust')
   const two = Q.lacking(room({ ...was, works: was.works.filter((w) => !w.startsWith('java')) })); assert.deepEqual([two.name, two.one], ['Java and Rust', false])
-  for (const s of [ready(), judgeState('all', NOW), judgeState('wall', NOW), judgeState('none', NOW), judgeState('half', NOW), null]) assert.equal(Q.lacking(room(s)), null)
+  for (const s of [ready(), ready({ works: [] }), judgeState('all', NOW), judgeState('wall', NOW), judgeState('none', NOW), judgeState('half', NOW), null]) assert.equal(Q.lacking(room(s)), null)
 })
 
 test('the numbers over it count days as the server does', () => {
