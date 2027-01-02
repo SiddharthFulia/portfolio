@@ -104,7 +104,7 @@ export default {
   hints: [
     'What does a lamp have to know so that it can go out at the right moment? And after how many numbers does the whole pattern of yes and no begin again?',
     'Choose one lit lamp on each board. Exactly one number in each round has these lamps. Can you build it as a sum, with one part for each board that depends only on the lamp chosen there?',
-    'Split the boards into two groups and write down all sums of each group. That are two lists of some ten thousand entries instead of billions. Now count the pairs whose sum is below the limit. What happens to sums that run over the end of the round?',
+    'Split the boards into two groups and write down all sums of each group. Those are two lists of some ten thousand entries instead of billions. Now count the pairs whose sum is below the limit. What happens to sums that run over the end of the round?',
   ],
   asks: {
     views: { boards: { type: 'grid', look: 'table', label: 'boards with 3 and 5 lamps' }, numbers: { type: 'grid', look: 'table', label: 'which numbers pass' } },
