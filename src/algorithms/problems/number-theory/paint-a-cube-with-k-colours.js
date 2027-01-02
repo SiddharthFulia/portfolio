@@ -190,7 +190,7 @@ export default {
     { name: 'Sides and beads together', in: { colours: 3, beads: 2 }, breaks: 'Counting sides and beads apart and multiplying. 57 · 23 is 1,311, but the two can be put together in many ways.', catches: ['Multiplies the two counts', 'Forgets to do nothing'] },
     { name: 'A sum beyond the prime', size: 12, make: (r, n) => ({ colours: n, beads: 5 }), want: () => 784997, breaks: 'Taking the remainder by 1,000,003 and dividing by 24 after that. What is left need not be a multiple of 24.', catches: ['paint-and-turn', 'Divides what is left by 24'] },
     { name: 'Powers with 28 digits', size: 100, make: (r, n) => ({ colours: n, beads: Math.max(1, n - 10) }), want: answerOf, breaks: 'Working out the powers as plain numbers. From 16 digits on JavaScript rounds them, and 64 bits run over.', catches: ['paint-and-turn'] },
-    { name: 'A billion colours, one bead', size: 1000000000, make: (r, n) => ({ colours: n, beads: 1 }), want: answerOf, breaks: 'Painting all cubes, and powers with 54 digits that are rounded.', catches: ['paint-and-turn', 'Divides all paintings by 24'] },
+    { name: 'A billion colours, one bead', size: 1000000000, make: (r, n) => ({ colours: n, beads: 1 }), want: answerOf, breaks: 'Painting all cubes, and powers with 55 digits that are rounded.', catches: ['paint-and-turn', 'Divides all paintings by 24'] },
     { name: 'One colour, a billion beads', size: 1000000000, make: (r, n) => ({ colours: 1, beads: n }), want: answerOf, breaks: 'Painting all cubes. Seventy-two zeros stand behind the 1 in the number of ways.', catches: ['paint-and-turn', 'Takes mirror images for the same'] },
     { name: 'As much of everything as possible', size: 1000000000, make: (r, n) => ({ colours: n, beads: n }), want: answerOf, breaks: 'Any loop over the colours, and a product of two remainders that no longer fits.', catches: ['paint-and-turn'] },
     { name: 'Many of both, by chance', size: 1000000000, make: 'random', want: answerOf, breaks: 'Painting all cubes, and dividing what is left by 24.', catches: ['paint-and-turn', 'Divides what is left by 24'] },
@@ -504,7 +504,7 @@ int differentCubes(int colours, int beads) {
       id: 'five-kinds',
       name: 'Sort the turns into five kinds',
       time: 'O(1)', space: 'O(1)',
-      cost: 'Five lines with two powers each, and no exponent is above 8. That is 54 small multiplications or so.',
+      cost: 'Five lines with two powers each, and no exponent is above 8. That is about 50 small multiplications.',
       idea: [
         'Every turn goes around an axis through the middle of the cube, and there are only three sorts of axes: through two opposite sides, through two opposite corners, and through the middles of two opposite edges.',
         'Turns of one kind have equally many loops, because they only differ in the axis that is chosen. So look at one of each kind, count its loops, and multiply by how many there are: 1 that does nothing, 6 quarters, 3 halves, 8 thirds around corners, 6 halves around edges.',
