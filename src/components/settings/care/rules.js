@@ -146,7 +146,7 @@ export const playingSays = (n) => (n == null ? null : people(n) ?? 'Nobody is pl
 const OLLAMA = 'The server found no service, timer, container or planned job that uses Ollama. A program of yours that uses it in another way isn\'t found. Its models can\'t be brought back.'
 /** What goes. Where only the owner can tell, also why: the list that says it lies behind the question. */
 const inList = (i) => { const why = (i.advice?.verdict === 'look' && i.advice.why) || null; return { key: i.id, name: i.label, note: i.what ? (why ? null : i.what) : WHAT[i.id], why, value: size(i.sizeBytes) } }
-/** What the owner saw when he decided goes back to the server with the order, as it came: the time of the look, and of each
+/** What the owner saw when they decided goes back to the server with the order, as it came: the time of the look, and of each
     thing what was said of it. Was something used since, or is it no longer so, it stays. An older server says no time. */
 const asShown = (lookedAt, things) => (lookedAt ? { lookedAt, ...(things && { shown: Object.fromEntries(things.map((i) => [i.id ?? i.key, { verdict: i.advice?.verdict ?? null, lastUsedAt: i.advice?.lastUsedAt ?? null }])) }) } : {})
 /** `care`, `home`: the answer on show when the question is opened. */
