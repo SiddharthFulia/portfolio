@@ -53,7 +53,7 @@ export default {
     valid({ houses }) { if (houses.some((p) => p.length !== 2)) return 'Every house needs exactly two numbers, x and y.' },
   },
   examples: [
-    { in: { houses: [[6, 3], [2, 9], [7, 6], [2, 1], [10, 5]] }, out: [5, 5, 5], why: 'From (5, 5) the houses (2, 9), (2, 1) and (10, 5) are exactly 5 away. The other two are closer.' },
+    { in: { houses: [[8, 3], [4, 9], [9, 6], [4, 1], [12, 5]] }, out: [7, 5, 5], why: 'From (7, 5) the houses (4, 9), (4, 1) and (12, 5) are exactly 5 away. The other two are closer.' },
     { in: { houses: [[1, 2], [6, 6], [7, 10], [3, 7]] }, out: [4, 6, 5], why: 'Two houses are enough to hold the circle here: (1, 2) and (7, 10) are its opposite ends.' },
     { in: { houses: [[3, -2], [3, -2]] }, out: [3, -2, 0], why: 'Both houses have the same place. The siren stands there, and its reach is 0.' },
   ],
@@ -70,8 +70,8 @@ export default {
     views: VIEWS,
     *steps({ houses }) {
       yield { say: 'Five houses in a valley. One siren has to be heard in all of them.', ...valley(houses, null) }
-      yield { say: 'Halfway between two houses that are farthest apart, a reach of 4.47 is enough for both. But (2, 1) is 7.21 away.', ...valley(houses, over(houses[1], houses[4]), { hold: [1, 4] }) }
-      yield { say: 'At (5, 5) a reach of 5 is enough for all. Three houses lie exactly on the edge, so no other place is better.', ...valley(houses, [5, 5, 25], { hold: [1, 3, 4], look: 'good' }) }
+      yield { say: 'Halfway between two houses that are farthest apart, a reach of 4.47 is enough for both. But (4, 1) is 7.21 away.', ...valley(houses, over(houses[1], houses[4]), { hold: [1, 4] }) }
+      yield { say: 'At (7, 5) a reach of 5 is enough for all. Three houses lie exactly on the edge, so no other place is better.', ...valley(houses, [7, 5, 25], { hold: [1, 3, 4], look: 'good' }) }
     },
   },
   hidden: [
@@ -799,7 +799,7 @@ function placeSiren(houses) {
   ],
   mistakes: [
     { title: 'The two houses farthest apart', text: 'The circle has to hold them, but they do not have to be its opposite ends. In a triangle with three equal sides each pair is equally far apart, and the circle over one pair misses the third corner.', wrong: 'Takes the two houses farthest apart as the ends', shows: { houses: [[1, 1], [9, 2], [4, 8]] } },
-    { title: 'Growing without looking back', text: 'If the circle only grows towards each new house, it holds all of them at the end, but it is too large. A new house on the edge means that the earlier ones have to be asked again.', wrong: 'Lets the circle grow towards the new house only', shows: { houses: [[6, 3], [2, 9], [7, 6], [2, 1], [10, 5]] } },
+    { title: 'Growing without looking back', text: 'If the circle only grows towards each new house, it holds all of them at the end, but it is too large. A new house on the edge means that the earlier ones have to be asked again.', wrong: 'Lets the circle grow towards the new house only', shows: { houses: [[8, 3], [4, 9], [9, 6], [4, 1], [12, 5]] } },
     { title: 'Three houses are not always needed', text: 'In a triangle with a wide angle the circle through all three corners is far too large. The circle over the longest side holds the third corner as well.', wrong: 'Forgets circles on two houses', shows: { houses: [[0, 0], [10, 1], [4, 3]] } },
     { title: 'Putting them in without mixing', text: 'The answer stays right, but the time does not. If the houses come from the middle outwards, every new one lies outside, and each time the work begins anew. Mixing costs one pass and makes every order harmless.' },
     { title: 'An allowance that is too large', text: 'A house on the edge can seem to be outside by a tiny rounding error, so a small allowance is needed. But if you let in a house that is 0.001 outside, the centre can be wrong by more than 0.5.' },
