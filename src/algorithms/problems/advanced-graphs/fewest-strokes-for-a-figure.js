@@ -60,7 +60,7 @@ export default {
   },
   examples: [
     { in: { points: 11, lines: [[0, 1], [1, 2], [8, 9], [4, 1], [1, 6], [4, 3], [10, 8], [6, 7], [5, 4], [9, 10], [7, 1]] }, out: 4, why: 'The man takes three pieces, such as 0–1–6–7–1–2, 1–4–3 and 4–5. The kite is a fourth one that closes to a ring.' },
-    { in: { points: 5, lines: [[0, 2], [2, 3], [3, 0], [2, 4], [4, 3]] }, out: 1, why: 'The wire can run 2, 0, 3, 4, 2, 3. Point 1 has no line and needs no wire.' },
+    { in: { points: 6, lines: [[0, 2], [2, 3], [3, 0], [2, 4], [4, 5], [5, 2]] }, out: 1, why: 'The wire can run 2, 0, 3, 2, 4, 5, 2. Point 1 has no line and needs no wire.' },
     { in: { points: 4, lines: [[3, 0], [0, 3], [1, 3], [3, 2]] }, out: 1, why: 'Between 3 and 0 there are two lines. So the wire can go 1, 3, 0, 3, 2.' },
   ],
   limits: [
@@ -90,6 +90,7 @@ export default {
     { name: 'A bow in the middle of a stick', in: { points: 5, lines: [[1, 0], [1, 2], [2, 3], [3, 1], [1, 4]] }, breaks: 'Beginning at a point with an even number of lines left. From 0 to 4 one piece is enough, with the ring in between.', catches: ['Begins at any point that has a line left'] },
     { name: 'From the middle to both sides', in: { points: 3, lines: [[0, 1], [2, 0]] }, breaks: 'Beginning at point 0, in the middle. Then the wire ends at 1 and the other half needs a second piece.', catches: ['Begins at any point that has a line left'] },
     { name: 'Two lines side by side', in: { points: 4, lines: [[0, 1], [1, 0], [2, 1], [1, 3]] }, breaks: 'Keeping neighbours in a set. Two lines between 0 and 1 become one there, and 0 and 1 turn odd.', catches: ['Takes two lines between the same points for one'] },
+    { name: 'The same line, written twice', in: { points: 5, lines: [[2, 4], [2, 4], [2, 0], [2, 3]] }, breaks: 'Putting the lines into a set as they are written. Two equal entries are two lines here, and with one of them gone, 2 and 4 turn odd.', catches: ['Takes two lines between the same points for one'] },
     { name: 'Single points everywhere', in: { points: 7, lines: [[4, 2]] }, breaks: 'Counting a point without lines as a part of the figure. Five of them lie around a single line.', catches: ['Counts points without lines as parts'] },
     { name: 'Three lines between two points', in: { points: 5, lines: [[1, 3], [3, 1], [1, 3], [0, 4], [4, 0]] }, breaks: 'Throwing away lines that stand there already. 0 and 4 form a ring of two lines, and 1 and 3 are odd.', catches: ['Halves the odd points of the whole figure'] },
     { name: 'One long row, listed from its end', size: 100000, make: (r, n) => row(n), want: () => 1, breaks: 'Passing on the number of a part line by line until nothing changes. It moves on by one point per round, 99,999 times.', catches: ['pass-on-the-numbers'] },
