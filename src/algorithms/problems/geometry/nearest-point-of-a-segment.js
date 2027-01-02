@@ -21,6 +21,7 @@ export default {
   known: ['dot product', 'cross product'],
   also: ['distance from a point to a segment', 'point to line segment distance', 'closest point on a segment', 'projection onto a segment'],
   level: 'medium',
+  parts: { geometry: 'points-and-lines' },
   tags: ['geometry', 'maths'],
   topics: [],
   about: 'How far is a point from a straight piece of road that ends on both sides? Give the square of it as an exact fraction.',
