@@ -109,7 +109,10 @@ export function checkText(p, slugs) {
   } else checkHidden()
   function checkHidden() {
     const { hidden } = p, ids = p.approaches.map((a) => a.id), wrong = p.wrong.map((w) => w.name)
-    if (hidden.length < 6 || hidden.length > 15) bad(`${hidden.length} hidden tests, 6 to 15 are asked for`)
+    // Where one small number is all there is, the examples and the hidden tests may try every one, and then five are enough.
+    const [only, ...others] = Object.values(p.call.takes), tried = new Set([...p.examples, ...hidden].map((t) => JSON.stringify(t.in)))
+    const allThere = !others.length && only.type === 'int' && tried.size === only.max - only.min + 1
+    if (hidden.length < (allThere ? 5 : 6) || hidden.length > 15) bad(`${hidden.length} hidden tests, 6 to 15 are asked for`)
     if (new Set(hidden.map((h) => h.name)).size !== hidden.length) bad('two hidden tests have the same name')
     for (const [i, h] of hidden.entries()) {
       const at = `hidden test ${i + 1}`
