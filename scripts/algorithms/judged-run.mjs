@@ -10,6 +10,9 @@
 //
 // Compilers: java, c and cpp from COMPILERS (see run-code.mjs), python and node from this
 // machine, and what is on the PATH for the others. `canRun(lang)` says whether they are there.
+//
+// Whoever imports this runs inside the limit for memory of limited.mjs, on Windows, without asking for it.
+import './limited.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
