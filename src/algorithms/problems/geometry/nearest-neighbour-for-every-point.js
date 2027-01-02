@@ -465,7 +465,7 @@ vector<long long> nearestOwls(const vector<vector<int>>& owls) {
       id: 'look-across-the-cut',
       name: 'Solve two halves, then look across the cut',
       time: 'O(n log n)', space: 'O(n)',
-      cost: 'There are about log n levels of halves. On each level every owl is put in order by y once, and it is looked at from across the cut only a fixed number of times, however the owls sit.',
+      cost: 'There are about log n levels of halves. On each level every owl is put in order by y once, and it is looked at from across the cut only a few times. How often at most depends on how far apart the coordinates can be, not on the number of owls.',
       idea: [
         'Sort the owls from left to right and split them in the middle. Solve both halves on their own, as if the other one were not there. Parts with two or three owls are solved directly.',
         'Now draw around each owl a circle up to its nearest one in its own half. If the circle does not reach the cut, nobody on the other side can be nearer, and this owl is finished with this cut.',
@@ -901,7 +901,7 @@ function nearestOwls(owls) {
     { title: 'Who is the owl itself?', text: 'Leave out the owl itself by its number. If you leave out everybody with the same place, a second owl there is lost, and with it the distance 0.', wrong: 'Leaves out everyone at the same place', shows: { owls: [[2, 2], [5, 6], [2, 2], [9, 9], [2, 2]] } },
   ],
   questions: [
-    { q: 'Why does an owl look at so few others across the cut?', a: 'Each circle that looks across is empty: it only reaches up to the nearest owl of its own half. Empty circles that all reach over the cut at the same height cannot be many, because their middles have to keep away from each other. So every owl is looked at by a fixed number of others at most, and a level costs about n steps.' },
+    { q: 'Why does an owl look at so few others across the cut?', a: 'Each circle that looks across is empty: it only reaches up to the nearest owl of its own half. So owls with circles of about the same size keep away from each other, and only a few of them fit beside the cut at one height. There are not many sizes either: after 25 doublings a circle is larger than the whole wood. So a level costs a small multiple of n steps.' },
     { q: 'What if somebody asks for a place where no owl sits?', a: 'The tree of cuts can answer that at once: search with this place and leave nobody out. The way with two halves cannot, as it only answers for places that are in the list. You could add the questions to the list, but then they must not answer each other.' },
     { q: 'What if owls fly in and out?', a: 'A new owl can go down the tree and hang itself below the last node. If many come, the tree gets crooked, so build it anew when it has doubled, or when one side has more than two thirds. Owls that leave are only marked as gone.' },
     { q: 'How do you get the k nearest owls?', a: 'Keep the k best so far in a heap with the largest on top. Compare the gap with that largest one. Everything else in the search stays as it is.' },
