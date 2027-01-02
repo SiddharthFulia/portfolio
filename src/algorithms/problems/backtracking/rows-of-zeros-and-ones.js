@@ -46,11 +46,13 @@ export default {
       yield draw('In all there are eight rows. Return them as texts, from 000 to 111.', '111', { good: [0, 1, 2] }, 8, all)
     },
   },
-  cases: [
-    { name: 'Four switches, 16 rows', in: { n: 4 } },
-    { name: 'Five switches, 32 rows', in: { n: 5 } },
-    { name: 'Seven switches, 128 rows', in: { n: 7 } },
-    { name: 'Ten switches, 1,024 rows', in: { n: 10 } },
+  hidden: [
+    { name: 'Four switches, 16 rows', in: { n: 4 }, breaks: 'Code that puts the new sign at the end, in two halves.', catches: ['Puts the new sign at the end, in two halves', 'Loses the zeros at the front', 'Turns on only one switch at a time'] },
+    { name: 'Five switches, 32 rows', in: { n: 5 }, breaks: 'Code that loses the zeros at the front.', catches: ['Puts the new sign at the end, in two halves', 'Loses the zeros at the front', 'Turns on only one switch at a time'] },
+    { name: 'Six switches, 64 rows', in: { n: 6 }, breaks: 'Code that turns on only one switch at a time.', catches: ['Puts the new sign at the end, in two halves', 'Loses the zeros at the front', 'Turns on only one switch at a time'] },
+    { name: 'Seven switches, 128 rows', in: { n: 7 }, breaks: 'Code that puts the new sign at the end, in two halves.', catches: ['Puts the new sign at the end, in two halves', 'Loses the zeros at the front', 'Turns on only one switch at a time'] },
+    { name: 'Nine switches, 512 rows', in: { n: 9 }, breaks: 'Code that loses the zeros at the front, or that turns on only one switch at a time.', catches: ['Puts the new sign at the end, in two halves', 'Loses the zeros at the front', 'Turns on only one switch at a time'] },
+    { name: 'Ten switches, 1,024 rows', in: { n: 10 }, breaks: 'Code that puts the new sign at the end, in two halves.', catches: ['Puts the new sign at the end, in two halves', 'Loses the zeros at the front', 'Turns on only one switch at a time'] },
   ],
   random: (r) => ({ n: r.int(1, 4) }),
 
