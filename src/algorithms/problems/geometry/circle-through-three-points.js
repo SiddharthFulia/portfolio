@@ -65,7 +65,7 @@ export default {
     },
   },
   hidden: [
-    { name: 'One side upright, one level', in: { a: [0, 0], b: [0, 6], c: [8, 0] }, breaks: 'Working with slopes. An upright side has none, and a level one has a middle line without a slope.', catches: ['Divides by differences to get slopes'] },
+    { name: 'One side upright, one level', in: { a: [-4, 3], b: [-4, 13], c: [20, 3] }, breaks: 'Working with slopes. An upright side has none, and a level one has a middle line without a slope.', catches: ['Divides by differences to get slopes'] },
     { name: 'The first side is level', in: { a: [-7, 4], b: [5, 4], c: [2, -3] }, breaks: 'The same for the middle line of the first two places, which is upright here.', catches: ['Divides by differences to get slopes'] },
     { name: 'The second side is upright', in: { a: [-4, 1], b: [6, 7], c: [6, -5] }, breaks: 'The same for the last two places.', catches: ['Divides by differences to get slopes'] },
     { name: 'A very flat piece', in: { a: [0, 0], b: [10, 1], c: [20, 0] }, breaks: 'Expecting the centre between the places. It is far outside of them, at (10, −49.5).', catches: ['Takes the farthest two as ends of a diameter', 'Takes the mean of the three places'] },
