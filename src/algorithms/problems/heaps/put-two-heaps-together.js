@@ -99,9 +99,11 @@ export default {
     { name: 'Not in order from side to side', in: { ours: [1, 9, 2], theirs: [3, 4] }, breaks: 'Merging like two sorted lists. A heap is not sorted, behind the 9 there is a 2.', catches: ['Merges them like two sorted lists'] },
     { name: 'The last parent is wrong', in: { ours: [2, 7], theirs: [1, 3] }, breaks: 'Beginning the repair one place too early. Place 1 holds the 7, and the 3 hangs below it.', catches: ['Leaves out the last parent', 'Repairs only the top'] },
     { name: 'Equal numbers', in: { ours: [4, 4], theirs: [4, 4, 4] }, breaks: 'Keeping each number once. Five plants need water in 4 hours, and all five have to be in the list.', catches: ['Keeps each number once'] },
-    { name: 'All of theirs are smaller', in: { ours: [70, 80, 75, 90], theirs: [10, 20, 30, 40, 50] }, breaks: 'Letting a large number sink by one level only. The 70 has to go down two.', catches: ['Repairs only the top', 'Repairs from the top to the bottom'] },
+    { name: 'All of theirs are smaller', in: { ours: [70, 80], theirs: [10, 40, 20, 60, 50, 30] }, breaks: 'Letting a large number sink by one level only. The 70 has to go down two.', catches: ['Repairs only the top', 'Repairs only the places of ours'] },
+    { name: 'One plant before a whole heap', in: { ours: [2], theirs: [2, 11, 7, 11, 14, 9] }, breaks: 'Believing that theirs is still a heap. It begins one place later now, and the 9 hangs below an 11.', catches: ['Repairs only the places of ours', 'Only writes one behind the other'] },
     { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Small mistakes in the order of the repair. With 200,000 numbers every one of them shows.', catches: ['Repairs from the top to the bottom', 'Swaps with the left one without looking at the right', 'Merges them like two sorted lists', 'Keeps each number once'] },
     { name: 'Largest size, theirs all smaller', size: 100000, make: 'worst', breaks: 'Numbers that do not rise far enough. Each of theirs belongs above nearly all of ours.', catches: ['Only writes one behind the other', 'Repairs from the top to the bottom'] },
+    { name: 'Largest size, three plants before theirs', size: 100000, make: (r, n) => ({ ours: heaped(r.ints(3, 0, 1000000)), theirs: heaped(r.ints(n, 0, 1000000)) }), breaks: 'Repairing only three places. All numbers of theirs have moved, and thousands of them hang below a larger one.', catches: ['Repairs only the places of ours', 'Repairs only the top', 'Only writes one behind the other'] },
     { name: 'Largest size, one extra plant', size: 100000, make: (r, n) => ({ ours: range(0, n).map((i) => 1 + Math.floor((i * 999999) / n)), theirs: [0] }), breaks: 'A repair that stops too early. The 0 stands at the very end and has to rise through all levels.', catches: ['Repairs from the top to the bottom', 'Repairs only the top', 'Leaves out the last parent'] },
     { name: 'Largest size, all equal', size: 100000, make: (r, n) => ({ ours: Array(n).fill(1000000), theirs: Array(n).fill(1000000) }), want: ({ ours, theirs }) => [...ours, ...theirs], breaks: 'Losing equal numbers. All 200,000 plants need water at the same time.', catches: ['Keeps each number once'] },
   ],
@@ -400,6 +402,7 @@ function joinHeaps(ours, theirs) {
     { name: 'Repairs from the top to the bottom', js: repaired({ order: 'for (let i = 0; 2 * i + 1 < n; i++) sink(i);' }) },
     { name: 'Repairs only the top', js: repaired({ order: 'if (n > 0) sink(0);' }) },
     { name: 'Leaves out the last parent', js: repaired({ order: 'for (let i = (n >> 1) - 2; i >= 0; i--) sink(i);' }) },
+    { name: 'Repairs only the places of ours', js: repaired({ order: 'for (let i = ours.length - 1; i >= 0; i--) sink(i);' }) },
     { name: 'Swaps with the left one without looking at the right', js: repaired({ order: 'for (let i = (n >> 1) - 1; i >= 0; i--) sink(i);', pick: 'if (child + 1 < n && heap[child] >= x) child++;' }) },
     {
       name: 'Merges them like two sorted lists',
@@ -427,6 +430,7 @@ function joinHeaps(ours, theirs) {
   mistakes: [
     { title: 'Believing that two heaps in a row are a heap', text: 'The second list gets new places, and with them other numbers above it. What was on top of their heap now hangs below one of our numbers.', wrong: 'Only writes one behind the other', shows: { ours: [5], theirs: [2] } },
     { title: 'Repairing from the top', text: 'A small number that comes up from below at the end stops one level too low, because the places above it have had their turn. Go from the last parent to the top.', wrong: 'Repairs from the top to the bottom', shows: { ours: [2, 3, 4], theirs: [1] } },
+    { title: 'Trusting that theirs is still a heap', text: 'It was one as long as it began at place 0. Behind another list each of its numbers has a new place, and so other numbers below it. All places that have something below them need their turn, not only ours.', wrong: 'Repairs only the places of ours', shows: { ours: [2], theirs: [2, 11, 7, 11, 14, 9] } },
     { title: 'Merging with two fingers', text: 'Two fingers need sorted lists. In a heap a smaller number can stand behind a larger one, and then it comes out too late.', wrong: 'Merges them like two sorted lists', shows: { ours: [1, 9, 2], theirs: [3, 4] } },
     { title: 'Changing places with any smaller one', text: 'Of the two numbers below, the **smaller** one has to come up. Otherwise it hangs below its larger neighbour afterwards.', wrong: 'Swaps with the left one without looking at the right', shows: { ours: [5, 6, 12], theirs: [1, 2, 9, 3] } },
   ],
