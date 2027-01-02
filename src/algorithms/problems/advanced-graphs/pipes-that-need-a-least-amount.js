@@ -98,6 +98,7 @@ export default {
     { name: 'Largest size, room for one litre each', size: 200, make: (r, n) => layers(r, n), breaks: 'Searching the whole house for every litre without stopping at the goal. Hundreds of searches are needed here.', catches: ['try-every-amount', 'Gives up when the least amounts do not fit'] },
     { name: 'Largest size, one litre too much', size: 200, make: (r, n) => twoParts(r, n), want: () => [], breaks: 'Finding the one place that does not fit only by trying. One litre too much comes into one half of the house.', catches: ['try-every-amount', 'Does not notice that something is left'] },
     { name: 'Largest size, many small circles', size: 200, make: (r, n) => manyParts(r, n), breaks: 'Following the water from one point only. The heating has 50 parts that do not touch, and in each of them somebody has to give way.', catches: ['Never takes anything back', 'Takes back more than allowed'] },
+    { name: 'Largest amounts, all through one point', size: 200, make: (r, n) => hub(n), want: ({ pipes }) => pipes.map(() => 1000000), breaks: 'Counting what is left at a point in 32 bits, or sending one litre at a time. 2.5 billion litres arrive at point 0 and have to leave it again.', catches: ['try-every-amount', 'Gives up when the least amounts do not fit'] },
     { name: 'Largest amounts, one long circle', size: 200, make: (r, n) => circle(n), want: ({ pipes }) => pipes.map(() => 1000000), breaks: 'Sending one litre at a time. A million litres have to go round the whole house.', catches: ['try-every-amount', 'Looks only at the largest amounts'] },
   ],
   random(r, n) {
@@ -619,6 +620,11 @@ function manyParts(r, n) {
 // One circle through all points. The last pipe needs a million litres, so all the others do.
 function circle(n) {
   return { points: n, pipes: upTo(n).map((i) => [i, (i + 1) % n, i < n - 1 ? 0 : 1000000, 1000000]) }
+}
+// Half of the pipes bring a million litres each to point 0. The other half can just carry all of it away again.
+function hub(n) {
+  const other = (i) => 1 + (i % (n - 1))
+  return { points: n, pipes: [...upTo(2500).map((i) => [other(i), 0, 1000000, 1000000]), ...upTo(2500).map((i) => [0, other(i), 0, 1000000])] }
 }
 // The good way with one thing changed, for the answers that are wrong
 function mendWith({ stuck = 'return []', use = '', back = '0', name = 'litresPerPipe' }) {
