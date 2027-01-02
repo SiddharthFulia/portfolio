@@ -7,7 +7,7 @@ import { ChevronDown } from 'lucide-react'
 import { getJudge, openVault } from '../../../api/care'
 import { Bone, Button } from '../../ui'
 import { Box, Figures, Mark, Pad } from '../house/parts'
-import { addOrder, choices, details, ENDED, figures, installOrder, missing, orderFor, rights, shortOf, standing, whatOf, works } from './room'
+import { addOrder, choices, details, ENDED, figures, installOrder, lacking, missing, orderFor, rights, shortOf, standing, whatOf, works } from './room'
 import { jobTitle, moment, size, trouble } from './rules'
 import './work.css'
 import './room.css'
@@ -60,7 +60,7 @@ function Choose({ room, off, onAsk, onStorage }) {
 
 /** What is there, and everything that can be done with it. `press`: what already has a button above. */
 function There({ room, off, press, switching, onPress, onAsk, onStorage }) {
-  const { state, disk } = room, langs = works(state.works), more = missing(room), short = more.length ? shortOf(disk, whatOf(more).needs) : 0, name = useId()
+  const { state, disk } = room, langs = works(state.works), more = missing(room), short = more.length ? shortOf(disk, whatOf(more).needs) : 0, name = useId(), first = press === 'add' ? null : lacking(room)
   return (
     <>
       {state.ready && <Figures of={figures(state)} className="rr-figures" />}
@@ -68,6 +68,7 @@ function There({ room, off, press, switching, onPress, onAsk, onStorage }) {
       <div className="rr-do">
         {press !== 'renew' && <Button disabled={off} onClick={() => onPress('renew')}>Renew</Button>}
         {press !== 'check' && <Button disabled={off} onClick={() => onPress('check')}>Check everything</Button>}
+        {first && !first.short && <Button disabled={off} onClick={() => onPress('add')}>Add {first.name}</Button>}
         {state.ready && more.length > 0 && !short && <Button disabled={off} onClick={() => onAsk(addOrder(more, disk))}>Add more languages</Button>}
       </div>
       {state.ready && short > 0 && <div className="rr-short"><p>For more languages, {size(short)} more have to be free on the disk.</p><Button onClick={onStorage}>Go to Storage</Button></div>}

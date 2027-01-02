@@ -1,7 +1,7 @@
 // The code runner of the server that only pretends (stand-in.mjs): its tools, how it stands and
 // its jobs, in the shape of scripts/judge-setup.sh and scripts/care.sh in sid-be. Nothing is installed.
 //
-// POST /__set { room }   none, half, half-renewed, wall, small, all, soon, old, behind, back, failed, empty, unknown (the script said nothing),
+// POST /__set { room }   none, half, half-renewed, wall, small, before (the small set of earlier, without Rust), all, soon, old, behind, back, failed, empty, unknown (the script said nothing),
 //                        never (a version of the site without it), null: an older server that doesn't know the question
 //            { fail }    'judge:WALL', 'judge:MISSING', 'judge:NO_ROOM', 'judge:NOT_READY' or 'judge:NOT_DONE': how its next jobs end
 const MB = 1024 ** 2, DAY = 86_400_000
@@ -29,13 +29,13 @@ node20|all|Node.js 20.20.2|95|25
 ts71|small|TypeScript 7.1.2|30|10
 ts59|all|TypeScript 5.9.3|12|5
 tstypes|small|what TypeScript has to know of Node.js|3|1
-rust|all|Rust 1.101.0|420|102
+rust|small|Rust 1.101.0|420|102
 go127|all|Go 1.27.5|330|67
 go126|all|Go 1.26.12|320|64
 dotnet10|all|C# 14 on .NET 10.0.16|150|235
 kotlin|all|Kotlin 2.5.0|130|92`.split('\n').map((l) => l.split('|')).map(([id, set, label, mb, load]) => ({ id, label, sets: set === 'small' ? ['small', 'all'] : ['all'], bytes: mb * MB, loadBytes: load * MB }))
 
-const SMALL = 'c/gcc15-23 c/gcc15-17 c/gcc15-11 cpp/gcc15-23 cpp/gcc15-20 cpp/gcc15-17 cpp/gcc15-14 cpp/gcc15-11 java/21 python/3.14 js/24 ts/7.1'.split(' ')
+const SMALL = 'c/gcc15-23 c/gcc15-17 c/gcc15-11 cpp/gcc15-23 cpp/gcc15-20 cpp/gcc15-17 cpp/gcc15-14 cpp/gcc15-11 java/21 python/3.14 js/24 ts/7.1 rust/2024 rust/2021'.split(' '), BEFORE = SMALL.filter((w) => !w.startsWith('rust'))
 const ALL = 'c/gcc15-23 c/gcc15-17 c/gcc15-11 c/gcc13-23 c/gcc13-17 c/gcc13-11 c/gcc11-17 c/gcc11-11 cpp/gcc15-23 cpp/gcc15-20 cpp/gcc15-17 cpp/gcc15-14 cpp/gcc15-11 cpp/gcc13-23 cpp/gcc13-20 cpp/gcc13-17 cpp/gcc13-14 cpp/gcc13-11 cpp/gcc11-20 cpp/gcc11-17 cpp/gcc11-14 cpp/gcc11-11 java/25 java/21 java/17 java/11 java/8 python/3.15 python/3.14 python/3.13 python/3.12 python/3.11 python/3.10 python/pypy3.12 js/26 js/24 js/22 js/20 ts/7.1 ts/5.9 rust/2024 rust/2021 go/1.27 go/1.26 csharp/14 csharp/13 csharp/12 kotlin/2.5'.split(' ')
 const short = (ms) => `${new Date(ms).toISOString().slice(0, 19)}Z`, compact = (ms) => new Date(ms).toISOString().slice(0, 10).replaceAll('-', '')
 const not = (why) => ({ version: 1, ready: false, why })
@@ -49,7 +49,7 @@ export function judgeState(kind, now = Date.now()) {
   if (kind === 'half-renewed') return { ...not('The room is being renewed. That takes a minute. If it takes longer, the setup has to run once more.'), ...beside }
   const at = new Date(now - 2 * DAY).toISOString(), gvisor = compact(made)
   if (kind === 'wall') return { version: 1, ready: false, why: 'The room could not be locked on this server, so no program runs.', mode: 'system', gvisor, at, ...beside }
-  const works = kind === 'all' ? ALL : kind === 'empty' ? [] : SMALL, each = (value) => Object.fromEntries(works.map((w) => [w, value]))
+  const works = kind === 'all' ? ALL : kind === 'empty' ? [] : kind === 'before' ? BEFORE : SMALL, each = (value) => Object.fromEntries(works.map((w) => [w, value]))
   if (['back', 'failed'].includes(kind)) beside.renewals = [{ at: short(now - 5 * DAY), from: compact(made - 9 * DAY), to: gvisor, end: 'renewed' }, { at: short(now - DAY), from: gvisor, to: kind === 'back' ? compact(now - DAY) : '', end: kind }]
   return {
     version: 1, ready: true, speed: { outside: 9, compute: 61, calls: 88, lines: 240 }, mode: 'system', socket: '/run/sid-judge/door', gvisor, at, walls: { kernel: true, network: true, readonly: true, apart: true, locked: true, held: true, service: true, limits: true },
@@ -73,9 +73,9 @@ export function roomSteps({ ids: [what, set] }, room, conf) {
   const tried = (works) => works.slice(0, 12).map((w) => line(150, `${w}: works, a start 40 ms, compiled in 900 ms with 80 MB`))
   switch (what) {
     case 'install': {
-      const all = set === 'all' || room.state?.works?.length > SMALL.length, tools = TOOLS.filter((t) => t.sets.includes(all ? 'all' : 'small')), there = room.state?.ready || room.state?.at
+      const all = set === 'all' || room.state?.works?.length > SMALL.length, tools = TOOLS.filter((t) => t.sets.includes(all ? 'all' : 'small')), there = room.state?.ready || room.state?.at, was = room.state?.works ?? []
       return [first, ...rights, line(300, `Together ${tools.reduce((n, t) => n + t.bytes / MB, 0)} MB more, free are 55000 MB.`, () => { if (!there) put(judgeState('half')) }),
-        ...tools.map((t, i) => line(450, `[${i + 1}/${tools.length}] ${t.label}: ${there && t.sets[0] === 'small' ? 'there already' : `${t.loadBytes / MB} MB to load`}`)),
+        ...tools.map((t, i) => line(450, `[${i + 1}/${tools.length}] ${t.label}: ${there && t.sets[0] === 'small' && (t.id !== 'rust' || was.includes('rust/2024')) ? 'there already' : `${t.loadBytes / MB} MB to load`}`)),
         line(600, 'Every wall and every language is tried'), ...tried(all ? ALL : SMALL), line(400, 'Every wall stands (kernel, network, readonly, apart, locked, held, service, limits).', () => put(fail === 'WALL' ? { ...judgeState('wall'), ...keep() } : { ...judgeState(all ? 'all' : 'small'), ...keep(), mode, at: new Date().toISOString() }))]
     }
     case 'renew': return [first, line(900, 'The list of gVisor is signed by its makers.'), line(1600, 'gVisor 20270101 is in use.', () => fail || put({ ...room.state, ready: true, gvisor: '20270101', gvisorDays: 1, looked: short(Date.now()), lookedDays: 0, renewals: [...keep().renewals, { at: short(Date.now()), from: room.state.gvisor, to: '20270101', end: 'renewed' }] }))]

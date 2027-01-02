@@ -23,7 +23,7 @@ export function whatOf(tools) {
   for (const t of some(tools)) found.set(languageOf(t), (found.get(languageOf(t)) ?? 0) + 1)
   const most = Math.max(0, ...found.values()), bytes = sum(tools, 'bytes')
   return {
-    languages: inARow([...found.keys()]), each: most > 1 ? `Up to ${most} versions of a language.` : 'One version of each.',
+    languages: inARow([...found.keys()]), each: most > 1 ? `Up to ${most} versions of a language.` : found.size > 1 ? 'One version of each.' : undefined,
     bytes, loadBytes: sum(tools, 'loadBytes'), needs: bytes + UNPACKS * Math.max(0, ...tools.map((t) => t.loadBytes ?? 0)),
   }
 }
@@ -53,6 +53,11 @@ export function missing({ tools, state }) {
   const there = new Set((state?.works ?? []).map((w) => { const [id, v = ''] = w.split('/'); return TOOL[id]?.(v).replaceAll('.', '') }))
   return some(tools).filter((t) => !there.has(t.id))
 }
+/** What belongs to the small set and isn't there, because the setup ran before it did: { tools, name: 'Rust', one, short }, or null. */
+export function lacking(room) {
+  const tools = room.state?.ready ? missing(room).filter((t) => t.sets.includes('small')) : [], names = [...new Set(tools.map(languageOf))]
+  return tools.length ? { tools, name: inARow(names), one: names.length === 1, short: shortOf(room.disk, whatOf(tools).needs) } : null
+}
 
 /* ── How it stands ── */
 /** Since when nobody has looked for newer walls, in days. Without that it counts from the day on which all was tried. */
@@ -62,7 +67,7 @@ const MAY_NOT = 'The site has no administrator rights on this server. The code r
 /**
  * { kind, tone, word, says, press }   press: the one button that helps, as [what, its name]
  *   unknown  nothing there to go by     none  not set up     half  the setup stopped in the middle     wall  one doesn't hold
- *   behind   older than the site        old   nothing runs   empty no language works                   ready (with `soon`: it is time to renew)
+ *   behind   older than the site        old   nothing runs   empty no language works                   ready (with `soon`: it is time to renew, or with a language to add)
  */
 export function standing(room, now = Date.now()) {
   const { state } = room
@@ -79,7 +84,11 @@ export function standing(room, now = Date.now()) {
   if (age >= ENDS) return { kind: 'old', tone: 'bad', word: 'Too old', says: `The walls haven't been renewed for ${count(age, 'day', 'days')}, so no program runs.`, press: ['renew', 'Renew'] }
   if (!state.works?.length) return { kind: 'empty', tone: 'bad', word: 'No language works', says: 'The walls hold, but none of the languages works.', press: ['check', 'Check everything again'] }
   const last = state.renewals?.at(-1), sad = last && last.end !== 'renewed' && !(Date.parse(state.looked) > Date.parse(last.at)) ? last : null
-  const soon = age !== null && age >= TIME
+  const soon = age !== null && age >= TIME, more = soon || sad ? null : lacking(room)
+  if (more) {
+    const says = `${more.name} ${more.one ? 'is' : 'are'} still missing here, and the site has code in ${more.one ? 'it' : 'them'}.`
+    return { kind: 'ready', tone: 'good', word: 'Ready', ...(more.short ? { says: `${says} For that, ${size(more.short)} more have to be free on the disk.`, press: ['storage', 'Go to Storage'] } : { says, press: ['add', `Add ${more.name}`] }) }
+  }
   return {
     kind: 'ready', tone: soon ? 'now' : 'good', word: soon ? 'Renew it soon' : 'Ready', soon, press: soon || sad ? ['renew', sad ? 'Try to renew again' : 'Renew'] : null,
     says: sad ? `Renewing it on ${day(sad.at)} ${sad.end === 'back' ? 'was taken back, because with the newer walls not everything held' : 'didn\'t work'}. The walls from before are in use.`
@@ -114,8 +123,10 @@ const left = (disk, bytes) => (disk?.freeBytes == null ? [] : [{ key: 'left', na
 const brings = (what, disk) => [{ key: 'what', name: what.languages, note: what.each }, { key: 'size', name: 'Room on the disk', value: size(what.bytes) }, { key: 'load', name: 'To download', value: size(what.loadBytes) }, ...left(disk, what.bytes)]
 export const installOrder = (choice, disk) => order(['install', choice.id], { title: 'Set up the code runner?', list: brings(choice, disk), after: `${LONG} Nothing else on the server is changed.`, ok: 'Set it up' })
 export const addOrder = (tools, disk) => order(['install', 'all'], { title: 'Add more languages and versions?', list: brings(whatOf(tools), disk), after: `${LONG} What is there already stays.`, ok: 'Add them' })
-export function orderFor(what, { state } = {}) {
+export function orderFor(what, room) {
+  const state = room?.state, more = what === 'add' ? lacking(room) : null
   switch (what) {
+    case 'add': return more && order(['install', 'small'], { title: `Add ${more.name}?`, list: brings(whatOf(more.tools), room.disk), after: 'It takes some minutes, and you can leave this page meanwhile. What is there already stays.', ok: `Add ${more.one ? 'it' : 'them'}` })
     case 'go-on': return order(['install'], { title: 'Go on with the setup?', after: `It goes on where it stopped, and what is there already stays. ${LONG}`, ok: 'Go on' })
     case 'update': return order(['install'], { title: 'Bring the code runner up to date?', after: 'Only what has changed is put in place, then every wall and every language is tried again. Programs of visitors may have to wait meanwhile.', ok: 'Bring it up to date' })
     case 'renew': return order(['renew'], { title: 'Renew the walls?', after: 'The newest walls are downloaded and tried. They are only used when every one of them holds, otherwise the ones from before come back. For about a minute no program starts, and what waits keeps its place.', ok: 'Renew' })
