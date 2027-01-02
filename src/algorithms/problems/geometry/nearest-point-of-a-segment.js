@@ -1,4 +1,3 @@
-const name = (p) => `(${p[0]}, ${p[1]})`
 const minus = (v) => `${v}`.replace('-', '−')
 const put = (v) => (v < 0 ? `(−${-v})` : `${v}`)
 const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a }
@@ -47,7 +46,7 @@ export default {
     { in: { house: [6, 7], gate: [3, 3], mill: [3, 3] }, out: [25, 1], why: 'Gate and mill are one point. From there it is 3 across and 4 up.' },
   ],
   limits: [
-    { is: 'x and y from -3,000 to 3,000', so: 'The top of the fraction can reach 5 quadrillion before it is shortened. That needs 64 bits, and JavaScript still holds it exactly.' },
+    { is: 'x and y from -3,000 to 3,000', so: 'On the way to the fraction numbers can reach 5 quadrillion. That needs 64 bits, and JavaScript still holds them exactly.' },
   ],
   hints: [
     'Which place would be the nearest if the road went on for ever? Draw the pipe to it and look at the angle.',
