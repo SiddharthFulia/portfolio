@@ -35,7 +35,7 @@ export default {
   also: ['minimise a finite automaton', 'merge equivalent states', 'smallest state machine'],
   level: 'very hard',
   sections: ['hashing', 'advanced-strings'],
-  parts: { 'graph-search': 'states-as-points', hashing: 'duplicates-and-sets', 'advanced-strings': 'string-automata' },
+  parts: { 'graph-search': 'states-as-points', hashing: 'inside-other-methods', 'advanced-strings': 'string-automata' },
   tags: ['graph', 'hash map', 'breadth-first search', 'simulation'],
   topics: ['graph-traversal', 'hash-tables', 'graphs'],
   about: 'A box has a few buttons and a lamp. Build the smallest box that nobody can tell from it, whatever buttons are pressed.',

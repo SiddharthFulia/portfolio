@@ -17,7 +17,7 @@ export default {
   also: ['team that covers all skills', 'bitmask of skills', 'check if sets cover everything'],
   level: 'easy',
   sections: ['bits', 'hashing'],
-  parts: { 'dp-advanced': 'bitmask-dp', bits: 'and-or', hashing: 'duplicates-and-sets' },
+  parts: { 'dp-advanced': 'bitmask-dp', bits: 'and-or', hashing: 'inside-other-methods' },
   tags: ['bitmask', 'bit tricks', 'hash set'],
   topics: [],
   about: 'Which groups of a choir can sing the whole programme on their own, so that each song is known by at least one of them?',

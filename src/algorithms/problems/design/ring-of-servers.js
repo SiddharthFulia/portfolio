@@ -69,7 +69,7 @@ export default {
   also: ['hash ring with virtual nodes', 'consistent hash ring', 'move few keys when a server joins'],
   level: 'hard',
   sections: ['hashing', 'binary-search'],
-  parts: { design: 'hash-maps-and-caches', hashing: 'duplicates-and-sets', 'binary-search': 'sorted-list' },
+  parts: { design: 'hash-maps-and-caches', hashing: 'inside-other-methods', 'binary-search': 'sorted-list' },
   tags: ['design', 'hash map', 'binary search', 'sorting'],
   topics: ['hash-tables'],
   about: 'Every place on a ring belongs to the next mark clockwise. Say who holds it, and how much moves when servers come and go.',

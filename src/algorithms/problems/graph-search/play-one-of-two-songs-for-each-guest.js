@@ -12,7 +12,7 @@ export default {
   also: ['most different values when one of each pair is taken', 'edges against vertices in each component', 'one choice from every pair'],
   level: 'medium',
   sections: ['hashing', 'greedy'],
-  parts: { 'graph-search': 'union-find', hashing: 'duplicates-and-sets' },
+  parts: { 'graph-search': 'union-find', hashing: 'inside-other-methods' },
   tags: ['union-find', 'graph', 'counting'],
   topics: ['dsu', 'graphs'],
   about: 'Every guest names two songs, and you play one of them. Choose so that as many different songs as possible are heard.',

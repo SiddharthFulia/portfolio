@@ -57,7 +57,7 @@ export default {
   also: ['count distinct suffixes of lists', 'share common tails of linked lists', 'minimum nodes to store lists with shared suffixes'],
   level: 'medium',
   sections: ['hashing', 'search-trees'],
-  parts: { 'linked-lists': 'lists-inside-structures', hashing: 'duplicates-and-sets', 'search-trees': 'tries' },
+  parts: { 'linked-lists': 'lists-inside-structures', hashing: 'inside-other-methods', 'search-trees': 'tries' },
   tags: ['linked list', 'trie', 'hash map'],
   topics: ['linked-lists', 'hash-tables', 'tries'],
   about: 'Threads of beads hang from the ceiling. Where two of them end alike, they can be tied together. How many beads do you need?',

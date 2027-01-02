@@ -17,7 +17,7 @@ export default {
   also: ['restore an order from pairs', 'rebuild a line from both neighbours', 'order from neighbour notes'],
   level: 'medium',
   sections: ['linked-lists'],
-  parts: { hashing: 'duplicates-and-sets' },
+  parts: { hashing: 'inside-other-methods' },
   tags: ['hash map', 'hash set', 'linked list'],
   topics: ['hash-tables', 'linked-lists'],
   about: 'Each hut had a note with the numbers of the huts before and after it, but not its own. Put the whole trail back in order.',

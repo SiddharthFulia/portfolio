@@ -21,7 +21,7 @@ export default {
   also: ['check a queens solution', 'n queens validator', 'queens on the same diagonal'],
   level: 'easy',
   sections: ['matrices', 'hashing'],
-  parts: { backtracking: 'queens-and-sudoku', matrices: 'matrix-traversal', hashing: 'duplicates-and-sets' },
+  parts: { backtracking: 'queens-and-sudoku', matrices: 'matrix-traversal', hashing: 'inside-other-methods' },
   tags: ['hash set', 'matrix'],
   topics: ['hash-tables'],
   about: 'Each row of a large board has one queen. Find out whether two of them stand in one column or on one slanting line.',

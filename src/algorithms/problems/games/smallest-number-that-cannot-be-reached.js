@@ -16,7 +16,7 @@ export default {
   also: ['minimum excluded value', 'nimber of a position', 'sprague grundy', 'nim value'],
   level: 'easy',
   sections: ['hashing'],
-  parts: { games: 'several-games-at-once', hashing: 'duplicates-and-sets' },
+  parts: { games: 'several-games-at-once', hashing: 'inside-other-methods' },
   tags: ['game theory', 'hash set', 'dynamic programming'],
   topics: ['hash-tables'],
   about: 'Every island gets the smallest number that none of the islands reached by its boats has. A 0 then says: who stands here has lost.',
