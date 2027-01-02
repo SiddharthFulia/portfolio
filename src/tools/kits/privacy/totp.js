@@ -17,7 +17,6 @@ export function fromBase32(text) {
   if (out.length < 5) problem("This key is too short. Copy all of it.");
   return Uint8Array.from(out);
 }
-export function toBase32(bytes) { let s = "", bits = 0, have = 0; for (const b of bytes) { bits = ((bits << 8) | b) & 0xffff; have += 8; while (have >= 5) { have -= 5; s += LETTERS[(bits >> have) & 31]; } } return have ? s + LETTERS[(bits << (5 - have)) & 31] : s; }
 
 export async function hotp(key, counter, digits = 6, hash = "SHA-1") {
   const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash }, false, ["sign"]), c = new DataView(new ArrayBuffer(8));

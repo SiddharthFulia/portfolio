@@ -27,8 +27,6 @@ async function loadOwn(i) {
   if (!r.ok) throw new Error("The font could not be loaded");
   return new Uint8Array(await r.arrayBuffer());
 }
-/** For scripts outside the browser: where the font comes from. */
-export const useFonts = (get) => { for (const i of [0, 1, 2, 3]) ownBytes.set(i, get(OWN[i])); };
 
 const styleOf = (o = {}) => (o.bold ? 1 : 0) + (o.italic ? 2 : 0);
 export const cleanText = (s) => String(s ?? "").normalize("NFC").replace(/\t/g, "    ").replace(/[\u00a0\u2000-\u200a\u202f\u3000]/g, " ").replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b\u200e\u200f\u2028-\u202e\u2060\ufeff]/g, "");

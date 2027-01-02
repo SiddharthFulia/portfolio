@@ -86,10 +86,6 @@ function fits(parts, names, how) {
   };
   return go(0, 0);
 }
-export function globFits(pattern, path, how = {}) {
-  const w = { dot: false, ext: true, flags: how.nocase ? "i" : "", ...how };
-  return braces(pattern).some((p) => fits(compile(p, w), path.split("/"), w));
-}
 
 const PATHS = "index.html\nsrc/app.js\nsrc/app.test.js\nsrc/ui/button.jsx\nsrc/ui/old/slider.jsx\nsrc/.env\ndocs/tea.md\npackage.json";
 export const globTester = {

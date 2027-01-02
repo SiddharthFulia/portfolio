@@ -1,6 +1,6 @@
 // Addresses and networks, IPv4 and IPv6, as one big number each.
 import { problem } from "../../problem.js";
-import { count, lines, plural, quoted, raised, show } from "./common.js";
+import { count, lines, quoted, raised, show } from "./common.js";
 
 const two = (n) => 2n ** BigInt(n);
 const v4 = (s) => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s); if (!m || m.slice(1).some((x) => Number(x) > 255 || (x.length > 1 && x[0] === "0"))) return null; return m.slice(1).reduce((n, x) => n * 256n + BigInt(x), 0n); };
@@ -144,4 +144,3 @@ export const macAddress = {
     };
   },
 };
-export const forTests = { readIp, say, full6, readNet, plural };

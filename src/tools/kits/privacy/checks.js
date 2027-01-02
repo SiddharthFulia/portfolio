@@ -158,4 +158,3 @@ export const testCardNumbers = {
     return { rows: TESTS[what].map(([k, v]) => [k, v]), note: { cards: "Payment companies publish these for trying out a shop. They pass the check of the digits and never pay anything. Any date in the future and any three digits go with them.", ibans: "The examples from the registry of the standard. They pass the check, and no account of a customer stands behind them.", goods: "Known examples from the standards, all correct." }[what] };
   },
 };
-export const TEST_NUMBERS = TESTS;

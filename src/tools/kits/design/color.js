@@ -1,7 +1,6 @@
 // The maths behind every colour tool. A colour is { r, g, b, a }: sRGB from 0 to
 // 1, which may lie outside when it came from a wider space (toGamut mends that).
 // Spaces and matrices as in CSS Color 4; contrast as in WCAG 2 and APCA 0.1.9.
-import { problem } from "../../problem.js";
 import { NAMES } from "./colorNames.js";
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -162,7 +161,6 @@ export function readColor(text) {
   const c = READ[name]?.(v, a);
   return c && [c.r, c.g, c.b].every(Number.isFinite) ? c : null;
 }
-export const colorIn = (text, what = "colour") => readColor(text) ?? problem(`“${String(text).slice(0, 40)}” is not a ${what} I know. Write it like #ff8800, rgb(255 136 0), oklch(75% 0.17 60) or orange.`);
 /** A colour the page can be painted with, whatever is typed at the moment. */
 export const safe = (text, other = "#808080") => { const c = readColor(text); return c ? hex(c) : other; };
 
