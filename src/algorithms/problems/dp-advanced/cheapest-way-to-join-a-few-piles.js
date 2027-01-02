@@ -42,7 +42,7 @@ export default {
   },
   examples: [
     { in: { piles: [3, 4, 2, 5] }, out: 28, why: '3 and 4 take 7 seconds, 2 and 5 take 7 more, and the two new piles take 14. To begin with 4 and 2, the smallest pair, ends at 29.' },
-    { in: { piles: [1, 2, 3, 4] }, out: 19, why: 'From the left: 3, then 6, then 10 seconds.' },
+    { in: { piles: [2, 3, 5, 9] }, out: 34, why: 'From the left: 5, then 10, then 19 seconds.' },
     { in: { piles: [8, 1, 1, 8, 1] }, out: 40, why: '1 and 1 take 2 seconds, 8 and 1 at the end take 9. Then 8 and 2 take 10, and the last two piles 19. No other order takes less.' },
     { in: { piles: [7] }, out: 0, why: 'There is one pile already, so the machine stays off.' },
   ],
