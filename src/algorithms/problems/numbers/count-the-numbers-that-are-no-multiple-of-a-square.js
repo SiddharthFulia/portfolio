@@ -31,7 +31,7 @@ function looseOrders(n) {
 `
 
 export default {
-  rank: 25014,
+  rank: 25015,
   title: 'Count the numbers that are no multiple of a square',
   known: ['square-free numbers', 'Möbius function'],
   also: ['count squarefree numbers up to n', 'number of square-free integers', 'inclusion and exclusion with squares of primes', 'Mobius sieve'],
