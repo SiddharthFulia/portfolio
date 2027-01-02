@@ -110,24 +110,3 @@ export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5
   canvas.addEventListener('contextrestored', again)
   return view
 }
-
-// Shade over the scenery left and right of the world, for games whose world
-// ends at its sides: what counts is in the light.
-export function shadeSides(ctx, view, W, rgb = '6, 9, 22') {
-  if (view.left >= 0) return
-  for (const [edge, out] of [[0, view.left], [W, view.right]]) {
-    const dir = Math.sign(out - edge)
-    const g = ctx.createLinearGradient(edge, 0, out, 0)
-    g.addColorStop(0, `rgba(${rgb}, 0.42)`)
-    g.addColorStop(1, `rgba(${rgb}, 0.78)`)
-    ctx.fillStyle = g
-    ctx.fillRect(Math.min(edge, out), view.top, Math.abs(out - edge), view.h)
-    const near = ctx.createLinearGradient(edge, 0, edge + dir * 16, 0)
-    near.addColorStop(0, `rgba(${rgb}, 0.5)`)
-    near.addColorStop(1, `rgba(${rgb}, 0)`)
-    ctx.fillStyle = near
-    ctx.fillRect(Math.min(edge, edge + dir * 16), view.top, 16, view.h)
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)'
-    ctx.fillRect(edge - (dir < 0 ? view.dot : 0), view.top, view.dot, view.h)
-  }
-}

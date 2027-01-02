@@ -147,11 +147,3 @@ export const BoardTool = ({ Icon, on, children, ...rest }) => (
     <Icon size={18} aria-hidden="true" />{children}
   </Button>
 )
-
-/* A setting in the rail: its name, then the choices. */
-export const RailSet = ({ label, cols, children }) => (
-  <div className="rail-set" role="group" aria-label={label}>
-    <p>{label}</p>
-    <div className="game-tools" style={cols ? { '--cols': cols } : undefined}>{children}</div>
-  </div>
-)

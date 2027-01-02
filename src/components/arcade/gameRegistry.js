@@ -133,12 +133,3 @@ export const GAMES_BY_SLUG = GAMES.reduce((acc, g) => {
   acc[g.slug] = g
   return acc
 }, {})
-
-// Slug → PascalCase component name. Matches the file that the sibling
-// agents will create at src/pages/arcade/<PascalSlug>.jsx.
-export function toPascalCase(slug) {
-  return slug
-    .split('-')
-    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-    .join('')
-}
