@@ -60,9 +60,9 @@ export default {
   hidden: [
     { name: 'One note', in: { melody: 'g' }, breaks: 'Looking only at motifs with two places or more. One note is the whole melody and worth 1.', catches: ['Forgets motifs with a single place'] },
     { name: 'All notes different', in: { melody: 'cdefgab' }, breaks: 'The same mistake in a longer melody. Nothing repeats, so the whole melody with its one place is worth 7.', catches: ['Forgets motifs with a single place'] },
-    { name: 'Places that overlap', in: { melody: 'hahahah' }, breaks: 'Going on behind a place that was found. “hahah” begins at two places with three notes in common.', catches: ['Counts only places that do not overlap'] },
+    { name: 'Places that overlap', in: { melody: 'rumrumr' }, breaks: 'Going on behind a place that was found. “rumr” begins at two places with one note in common.', catches: ['Counts only places that do not overlap'] },
     { name: 'Four equal notes', in: { melody: 'eeee' }, breaks: 'Multiplying by the shaded lines instead of the places. Two shaded lines below each other belong to three places.', catches: ['Multiplies by the shaded lines instead of the places'] },
-    { name: 'Six equal notes', in: { melody: 'eeeeee' }, breaks: 'Taking the longest motif that comes twice. It is worth 5 · 2, but four notes at three places are worth 12.', catches: ['Takes the longest motif that comes twice'] },
+    { name: 'Seven equal notes', in: { melody: 'eeeeeee' }, breaks: 'Taking the longest motif that comes twice. It is worth 6 · 2, but four notes at four places are worth 16.', catches: ['Takes the longest motif that comes twice'] },
     { name: 'Neither long nor frequent', in: { melody: 'fagagagagagb' }, breaks: 'Opening a width at its own line when wider ones were closed. “agagag” with three places is worth 18, and its rectangle begins above them.', catches: ['Multiplies by the shaded lines instead of the places', 'Takes the longest motif that comes twice'] },
     { name: 'Two groups of equal notes', in: { melody: 'ccccxccc' }, breaks: 'Counting the places in one group only. “cc” has three of them in front of the x and two behind it, worth 10 in all.', catches: ['Takes the longest motif that comes twice'] },
     { name: '200 notes of two kinds', size: 200, make: (r, n) => { const piece = r.word(Math.max(2, n >> 4), 'ab'); return { melody: Array.from({ length: n }, (_, i) => (r.chance(0.02) ? 'b' : piece[i % piece.length])).join('') } }, breaks: 'Closing a rectangle too early or too late. A motif comes again and again here, with a wrong note now and then.', catches: ['Multiplies by the shaded lines instead of the places'] },
@@ -531,9 +531,9 @@ function bestWorth(melody) {
     },
   ],
   mistakes: [
-    { title: 'Only the longest or only the most frequent', text: 'The longest motif that comes twice and the note that comes most often are the two ends of a scale, and the best motif usually lies between them. In five equal notes it is three notes at three places.', wrong: 'Takes the longest motif that comes twice', shows: { melody: 'eeeeee' } },
+    { title: 'Only the longest or only the most frequent', text: 'The longest motif that comes twice and the note that comes most often are the two ends of a scale, and the best motif usually lies between them. In seven equal notes it is four notes at four places.', wrong: 'Takes the longest motif that comes twice', shows: { melody: 'eeeeeee' } },
     { title: 'One place too few', text: 'A shaded line says that two endings agree. So one shaded line stands for two places, and a rectangle over c − 1 shaded lines for c places. Width times shaded lines is always too little.', wrong: 'Multiplies by the shaded lines instead of the places', shows: { melody: 'eeee' } },
-    { title: 'Going on behind the place that was found', text: 'Most search functions of a language count places that do not overlap. In “hahahah” they find “hahah” once, but it begins at two places.', wrong: 'Counts only places that do not overlap', shows: { melody: 'hahahah' } },
+    { title: 'Going on behind the place that was found', text: 'Most search functions of a language count places that do not overlap. In “rumrumr” they find “rumr” once, but it begins at two places.', wrong: 'Counts only places that do not overlap', shows: { melody: 'rumrumr' } },
     { title: 'A product that is too large', text: 'Half of 100,000 equal notes at half of the places are worth about 2.5 billion. Length and places fit into 32 bits, their product does not. Turn one of them into a long before you multiply.' },
   ],
   questions: [
