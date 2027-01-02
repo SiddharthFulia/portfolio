@@ -57,7 +57,7 @@ export default {
   ],
   limits: [
     { is: '1 to 100,000 days and 1 to 100,000 trips', so: 'Going through all free days for every trip can take 10 billion steps.' },
-    { is: 'Temperatures from -10,000 to 10,000', so: 'They are hundredths of a degree. A best value that starts at 0 is wrong in winter.' },
+    { is: 'Temperatures from -10,000 to 10,000', so: 'They can be below zero. A best value that starts at 0 is wrong in winter.' },
   ],
   hints: [
     'Turn the question round. Take one day and ask how far you can go to the left and to the right without meeting a colder one. For which trips can this day be the coldest?',
