@@ -22,8 +22,8 @@ export default {
   call: {
     name: 'mirrorStretch',
     takes: {
-      street: { type: 'string', label: 'Colours of the houses', least: 1, upTo: 200000, most: 10, letters: 'a-z', lettersSay: 'only small letters from a to z' },
-      house: { type: 'int', label: 'House at the start', min: 0, max: 199999, most: 9 },
+      street: { type: 'string', label: 'Colours of the houses', least: 1, upTo: 400000, most: 10, letters: 'a-z', lettersSay: 'only small letters from a to z' },
+      house: { type: 'int', label: 'House at the start', min: 0, max: 399999, most: 9 },
       between: { type: 'bool', label: 'Start at the gap behind it' },
     },
     gives: 'int',
@@ -38,8 +38,8 @@ export default {
     { in: { street: 'rgb', house: 0, between: true }, out: 0, why: 'At the gap r stands against g.' },
   ],
   limits: [
-    { is: '1 to 200,000 houses', so: 'Checking each longer stretch from its beginning again can take billions of steps.' },
-    { is: 'house from 0 to 199,999, and it is there', so: 'With a gap, the next house is there as well.' },
+    { is: '1 to 400,000 houses', so: 'Checking each longer stretch from its beginning again can take billions of steps.' },
+    { is: 'house from 0 to 399,999, and it is there', so: 'With a gap, the next house is there as well.' },
   ],
   hints: [
     'The start splits the street into two sides. Which two houses are seen first if there is a house in the middle, and which two at a gap?',
@@ -65,10 +65,10 @@ export default {
     { name: 'At the front', in: { street: 'aabaa', house: 0, between: false }, breaks: 'Looking at a house before the first one. On the left there is none, so only house 0 counts.', catches: ['Counts the house in the middle twice', 'Returns the steps and not the houses'] },
     { name: 'Equal colours behind a difference', in: { street: 'xyabcayx', house: 3, between: true }, breaks: 'Going on although two houses differ. Behind b and c more pairs are equal, but the friends have stopped.' },
     { name: '300 houses, two colours', size: 300, make: (r, n) => { const half = r.word(Math.max(1, (n >> 1) - 2), 'ab'); return { street: `a${half}${mirrored(half)}b`, house: half.length, between: true } }, breaks: 'Every slip at the gap. All houses but the first and the last lie in the stretch.', catches: ['Takes the gap for a house', 'Takes the gap before the house', 'Returns the steps and not the houses'] },
-    { name: 'Largest size, one colour', size: 200000, make: (r, n) => ({ street: 'e'.repeat(n), house: Math.max(0, (n >> 1) - 1), between: n > 1 }), want: ({ street }) => (street.length > 1 ? 2 * (street.length >> 1) : 1), breaks: 'Checking each longer stretch from its beginning. Here 100,000 stretches fit, up to the whole street.', catches: ['every-stretch-anew', 'Leaves out the first and the last house', 'Takes the gap for a house'] },
-    { name: 'Largest size, the same from both ends', size: 200000, make: (r, n) => { const half = r.word(Math.max(1, (n - 1) >> 1), 'abcdefgh'); return { street: `${half}z${mirrored(half)}`, house: half.length, between: false } }, want: ({ street }) => street.length, breaks: 'Counting the house in the middle twice. The stretch has an odd number of houses, 199,999.', catches: ['every-stretch-anew', 'Counts the house in the middle twice', 'Leaves out the first and the last house'] },
-    { name: 'Largest size, start at the last house', size: 200000, make: (r, n) => ({ street: 'e'.repeat(n), house: n - 1, between: false }), breaks: 'Going over the end. All houses are equal, and still the stretch has only one house.', catches: ['Counts the house in the middle twice', 'Returns the steps and not the houses'] },
-    { name: 'Largest size, colours by chance', size: 200000, make: (r, n) => ({ street: r.word(n, 'ab'), house: r.int(0, Math.max(0, n - 2)), between: n > 1 && r.chance(0.5) }), breaks: 'Not stopping at the first difference. By chance the friends do not get far.' },
+    { name: 'Largest size, one colour', size: 400000, make: (r, n) => ({ street: 'e'.repeat(n), house: Math.max(0, (n >> 1) - 1), between: n > 1 }), want: ({ street }) => (street.length > 1 ? 2 * (street.length >> 1) : 1), breaks: 'Checking each longer stretch from its beginning. Here 200,000 stretches fit, up to the whole street.', catches: ['every-stretch-anew', 'Leaves out the first and the last house', 'Takes the gap for a house'] },
+    { name: 'Largest size, the same from both ends', size: 400000, make: (r, n) => { const half = r.word(Math.max(1, (n - 1) >> 1), 'abcdefgh'); return { street: `${half}z${mirrored(half)}`, house: half.length, between: false } }, want: ({ street }) => street.length, breaks: 'Counting the house in the middle twice. The stretch has an odd number of houses, 399,999.', catches: ['every-stretch-anew', 'Counts the house in the middle twice', 'Leaves out the first and the last house'] },
+    { name: 'Largest size, start at the last house', size: 400000, make: (r, n) => ({ street: 'e'.repeat(n), house: n - 1, between: false }), breaks: 'Going over the end. All houses are equal, and still the stretch has only one house.', catches: ['Counts the house in the middle twice', 'Returns the steps and not the houses'] },
+    { name: 'Largest size, colours by chance', size: 400000, make: (r, n) => ({ street: r.word(n, 'ab'), house: r.int(0, Math.max(0, n - 2)), between: n > 1 && r.chance(0.5) }), breaks: 'Not stopping at the first difference. By chance the friends do not get far.' },
   ],
   random: (r, n = r.int(1, 10)) => {
     const half = r.word(n >> 1, 'ab'), street = r.chance(0.6) ? `${half}${n % 2 ? r.pick(['a', 'b', 'c']) : ''}${mirrored(half)}` : r.word(n, 'ab')
@@ -82,7 +82,7 @@ export default {
       id: 'every-stretch-anew',
       name: 'Turn round each longer stretch',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'There are up to n / 2 stretches, and each one is copied, turned round and compared in full. In a street of one colour that is 2 + 4 + 6 and so on, 10 billion letters for 200,000 houses.',
+      cost: 'There are up to n / 2 stretches, and each one is copied, turned round and compared in full. In a street of one colour that is 2 + 4 + 6 and so on, 40 billion letters for 400,000 houses.',
       idea: [
         'A stretch looks the same in both directions if it is equal to itself written backwards.',
         'Begin with the smallest stretch around the start: one house, or the two at the gap. As long as it fits, write down its length and take one house more on each side.',
