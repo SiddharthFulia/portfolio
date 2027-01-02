@@ -352,14 +352,6 @@ export function formatNumber(n) {
   return Number(n).toLocaleString('en-US');
 }
 
-export function formatDistance(km) {
-  const n = parseFloat(km);
-  if (isNaN(n)) return '—';
-  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M km`;
-  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K km`;
-  return `${n.toFixed(0)} km`;
-}
-
 export function todayStr() {
   return new Date().toISOString().slice(0, 10);
 }
