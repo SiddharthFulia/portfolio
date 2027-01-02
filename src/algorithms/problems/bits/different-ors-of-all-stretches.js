@@ -34,6 +34,7 @@ export default {
     { is: '1 to 50,000 houses', so: 'That makes up to 1.25 billion stretches. Look for a reason why most of them bring nothing new.' },
     { is: 'Numbers from 0 to 1,000,000,000', so: 'These are at most 30 tools. So a collection can grow at most 30 times before it holds all of them.' },
   ],
+  time: 1500,
   hints: [
     'Take the stretches that end at the last house, and let their start move to the left, house by house. What can happen to the collection, and what can never happen?',
     'A collection never loses a tool when a house joins. If there are 30 tools, how many different collections can end at the same house?',
@@ -50,17 +51,18 @@ export default {
       yield draw('All stretches together give 1, 3, 4, 5, 7, 8, 9, 11 and 15. Return 9, the number of different collections.')
     },
   },
-  cases: [
-    { name: 'A single house', in: { houses: [5] } },
-    { name: 'Nobody has a tool', in: { houses: [0, 0, 0] } },
-    { name: 'One tool each', in: { houses: [1, 2, 4, 8, 16] } },
-    { name: 'The first house has everything', in: { houses: [15, 1, 2, 4, 8] } },
-    { name: 'The last house has everything', in: { houses: [8, 4, 2, 1, 15] } },
-    { name: 'An empty house in between', in: { houses: [4, 0, 1, 0, 2] } },
-    { name: 'Two tools in turn', in: { houses: [1, 2, 1, 2, 1, 2] } },
-    { name: 'The largest numbers', in: { houses: [1000000000, 536870912, 1, 999999999] } },
+  hidden: [
+    { name: 'A single house', in: { houses: [5] }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Nobody has a tool', in: { houses: [0, 0, 0] }, breaks: 'Code that counts the collections of each house and adds them up.', catches: ['Counts the collections of each house and adds them up'] },
+    { name: 'One tool each', in: { houses: [1, 2, 4, 8, 16] }, breaks: 'Code that combines any houses, not only neighbours.', catches: ['Combines any houses, not only neighbours'] },
+    { name: 'The first house has everything', in: { houses: [15, 1, 2, 4, 8] }, breaks: 'Code that adds the numbers instead of using OR.', catches: ['Combines any houses, not only neighbours', 'Adds the numbers instead of using OR', 'Counts the collections of each house and adds them up'] },
+    { name: 'The last house has everything', in: { houses: [8, 4, 2, 1, 15] }, breaks: 'Code that combines any houses, not only neighbours.', catches: ['Combines any houses, not only neighbours', 'Adds the numbers instead of using OR', 'Counts the collections of each house and adds them up'] },
+    { name: 'An empty house in between', in: { houses: [4, 0, 1, 0, 2] }, breaks: 'Code that stops as soon as a collection is known.', catches: ['Combines any houses, not only neighbours', 'Counts the collections of each house and adds them up', 'Stops as soon as a collection is known'] },
+    { name: 'Two tools in turn', in: { houses: [1, 2, 1, 2, 1, 2] }, breaks: 'Code that adds the numbers instead of using OR, or that counts the collections of each house and adds them up.', catches: ['Adds the numbers instead of using OR', 'Counts the collections of each house and adds them up'] },
+    { name: 'The largest numbers', in: { houses: [1000000000, 536870912, 1, 999999999] }, breaks: 'Code that stops as soon as a collection is known, or that adds the numbers instead of using OR.', catches: ['Adds the numbers instead of using OR', 'Counts the collections of each house and adds them up', 'Stops as soon as a collection is known'] },
+    { name: 'Random, size 50,000', size: 50000, make: 'random', breaks: 'Ways that are right but too slow. “Try every start with every end” runs out of time here.', catches: ['every-stretch', 'Counts the collections of each house and adds them up', 'Stops as soon as a collection is known'] },
+    { name: 'Hardest, size 50,000', size: 50000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Try every start with every end” runs out of time here.', catches: ['every-stretch', 'Counts the collections of each house and adds them up', 'Stops as soon as a collection is known'] },
   ],
-  large: [1000, 50000],
   random: (r, n) => ({ houses: n ? range(0, n).map(() => (1 << r.int(0, 29)) | (r.chance(0.3) ? 1 << r.int(0, 28) : 0)) : range(0, r.int(1, 6)).map(() => (r.chance(0.5) ? 2 ** r.int(0, 3) : r.int(0, 15))) }),
   // One tool each, and the same one comes back only after 30 houses
   worst: (n) => ({ houses: range(0, n).map((i) => 1 << ((i * 7 + Math.floor(i / 30)) % 30)) }),
