@@ -12,7 +12,7 @@ function both(a, b, i = 0, j = 0, now = [], at = {}) {
   const gone = [...range(0, 2 * i), ...range(n, n + 2 * j)].filter((k) => !lit.includes(k))
   return { cells, next, row: cells.map((_, k) => (k < n ? 0 : 1)), tone: { now: lit, gone }, at }
 }
-const LISTS = { type: 'list', label: 'a above, b below: factor, exponent, factor …' }
+const LISTS = { type: 'list', label: 'a above, b below: factor, exponent' }
 const SUM = { type: 'row', label: 'the terms of the sum', index: false }
 const sum = (terms, tone = {}) => ({ cells: terms.length ? terms.map(term) : ['–'], tone })
 /** Falling exponents for both lists, out of one pool, so that many of them are equal. */
@@ -83,7 +83,7 @@ export default {
     },
   },
   examples: [
-    { in: { a: [4, 7, -2, 3, 5, 0], b: [6, 4, 2, 3, 1, 1] }, out: [4, 7, 6, 4, 1, 1, 5, 0], why: '4x^7 - 2x^3 + 5 and 6x^4 + 2x^3 + x. The two terms with x^3 add up to 0 and vanish. The sum is 4x^7 + 6x^4 + x + 5.' },
+    { in: { a: [4, 7, -2, 3, 5, 0], b: [6, 4, 2, 3] }, out: [4, 7, 6, 4, 5, 0], why: '4x^7 - 2x^3 + 5 and 6x^4 + 2x^3. The two terms with x^3 add up to 0 and vanish. The sum is 4x^7 + 6x^4 + 5.' },
     { in: { a: [3, 8, -1, 2], b: [-3, 8, 1, 2] }, out: [], why: 'Both terms vanish, so the sum has no term at all.' },
     { in: { a: [], b: [-7, 60, 9, 12] }, out: [-7, 60, 9, 12], why: 'The first polynomial is empty, so the sum is the second one.' },
   ],
