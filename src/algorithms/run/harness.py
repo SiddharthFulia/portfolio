@@ -1,8 +1,9 @@
-import builtins, json, sys, time
+import builtins, gc, json, sys, time
 
 
 def _harness():
-    dumps, loads, now = json.dumps, json.loads, time.perf_counter
+    # Ours from the start: nobody's code can switch the sweep off.
+    dumps, loads, now, collect = json.dumps, json.loads, time.perf_counter, gc.collect
     first = dict(builtins.__dict__)
     modules = dict(sys.modules)
     path = list(sys.path)
@@ -90,9 +91,17 @@ def _harness():
         answer["printed"] = out.text()
         return dumps(answer)
 
+    # Functions inside a function that call each other, or themselves, hold on to each other and to all lists around them.
+    # Python sweeps such circles away only now and then, and a right solution would pay for what the tests before it have left.
+    def sweep():
+        for name in ("args", "steps", "held", "got"):
+            state.pop(name, None)
+        collect()
+
     def prepare(text):
         clean()
         state.clear()
+        sweep()
         state.update(loads(text))
 
         def work():
@@ -134,6 +143,9 @@ def _harness():
                 state["held"] = [(key, x, dumps(plain(x))) for (key, _), x in zip(call["takes"], args) if key in call["stays"]]
             return {}
 
+        # Not after a call of 2 ms or less: it can't leave much, and a sweep takes longer than it did.
+        if state.get("spent", 0) > 2:
+            sweep()
         state["spent"] = 0
         return guarded(work)
 
