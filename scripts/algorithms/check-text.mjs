@@ -129,8 +129,8 @@ export function checkText(p, slugs) {
         if (!wrong.includes(c) && !ids.includes(id)) bad(`${at}: catches “${c}”, which is neither the name of a wrong answer nor the id of an approach`)
         else if (!wrong.includes(c)) for (const l of langs?.split(', ') ?? []) if (!STANDARD.includes(l)) bad(`${at}: “${l}” in catches is none of ${STANDARD.join(', ')}`)
       }
-      if (h.near && p.rank > FIRST) bad(`${at}: near is only for the first 806 questions. Take a size at which each approach is clearly fast or clearly too slow`)
-      for (const c of h.near ?? []) { const [, id, langs] = c.match(/^(.*?)(?:: ((?:\w+, )*\w+))?$/); if (!ids.slice(0, -1).includes(id) || langs?.split(', ').some((l) => !STANDARD.includes(l))) bad(`${at}: near “${c}” is none of the approaches before the last one`) }
+      for (const c of h.near ?? []) { const [, id, langs] = c.match(/^(.*?)(?:: ((?:\w+, )*\w+))?$/); if (!ids.slice(0, -1).includes(id) || langs?.split(', ').some((l) => !STANDARD.includes(l))) bad(`${at}: near “${c}” is none of the approaches before the last one`)
+        else if (p.rank > FIRST && !p.hidden.some((x) => x.make && x.catches?.some((e) => e === id || e.startsWith(`${id}: `)))) bad(`${at}: near “${c}”, but no test is too much for this approach in any language. Make one that is`) }
       if (h.catches && !h.catches.length) bad(`${at}: catches is empty, leave it out`)
     }
     if (hidden.some((h) => h.in && hidden[hidden.indexOf(h) - 1]?.make)) bad('hidden: first the small ones with `in`, then those that are made, in the order of their size')
