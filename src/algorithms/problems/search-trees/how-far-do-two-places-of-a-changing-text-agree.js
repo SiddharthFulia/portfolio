@@ -1,7 +1,7 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const notesOf = (n) => `${n} ${n === 1 ? 'note' : 'notes'}`
-const stepsOf = (n) => Math.min(6000, 2 * n)
-const MOST = 5000, rowsOf = (n) => (n < 1000 ? 9 : MOST)
+const stepsOf = (n) => Math.min(2500, 2 * n)
+const MOST = 25000, rowsOf = (n) => (n < 1000 ? 9 : MOST)
 const FORM = /^(add [1-9]\d* [a-z] [1-9]\d*|(cut|turn|ask) [1-9]\d* [1-9]\d*)$/
 const halfOf = (text, a, b) => [...text.slice(a, b)].reverse().join('')
 
@@ -41,7 +41,7 @@ function opposites(n) {
 }
 // Rows of a and b that take turns, all of the same length. First more of them come at the end, then whole pairs are cut out, and now and then one c comes in near the end
 function pattern(r, n) {
-  const row = Math.min(MOST, Math.max(1, n >> 3)), pairs = Math.floor(n / row / 2), many = stepsOf(n)
+  const row = Math.min(MOST, Math.max(1, n >> 2)), pairs = Math.floor(n / row / 2), many = stepsOf(n)
   let left = pairs * 2 * row
   const steps = range(0, many).map((i) => {
     if (i < many >> 1) { left += row; return `add ${left - row + 1} ${'ab'[i % 2]} ${row}` }
@@ -144,8 +144,8 @@ export default {
   call: {
     name: 'notesSungAlike',
     takes: {
-      notes: { type: 'string', label: 'Melody', least: 1, upTo: 500000, most: 8, letters: 'a-z', lettersSay: 'only small letters from a to z' },
-      steps: { type: 'string[]', label: 'Steps', least: 1, upTo: 6000, most: 7 },
+      notes: { type: 'string', label: 'Melody', least: 1, upTo: 100000, most: 8, letters: 'a-z', lettersSay: 'only small letters from a to z' },
+      steps: { type: 'string[]', label: 'Steps', least: 1, upTo: 2500, most: 7 },
     },
     gives: 'int[]',
     valid({ notes, steps }) {
@@ -155,7 +155,7 @@ export default {
         const [kind, x, y, k] = line.split(' '), a = +x, b = +y
         if (kind === 'add') {
           if (a > length + 1) return `Nothing can be added at place ${a}. The melody has ${notesOf(length)} then.`
-          if (+k > MOST) return 'One step adds 5,000 notes at most.'
+          if (+k > MOST) return 'One step adds 25,000 notes at most.'
           length += +k
         } else {
           if (Math.max(a, b) > length) return `There is no place ${Math.max(a, b)} at “${line}”. The melody has ${notesOf(length)} then.`
@@ -172,8 +172,8 @@ export default {
     { in: { notes: 'a', steps: ['add 1 a 4', 'cut 2 2', 'ask 1 2'] }, out: [3], why: 'Four notes are left, all alike. The singer at place 2 has only three of them before him.' },
   ],
   limits: [
-    { is: '1 to 500,000 notes at the beginning', so: 'Fingerprints of this text and of the same text from behind can be worked out once.' },
-    { is: '1 to 6,000 steps, and one step adds up to 5,000 notes', so: 'The melody can grow to 30 million notes. Nobody can write it down anew for each step.', met: ({ steps }) => steps.length === 6000 && steps.some((line) => line.endsWith(` ${MOST}`)) },
+    { is: '1 to 100,000 notes at the beginning', so: 'Fingerprints of this text and of the same text from behind can be worked out once.' },
+    { is: '1 to 2,500 steps, and one step adds up to 25,000 notes', so: 'The melody can grow to 60 million notes. Nobody can write it down anew for each step.', met: ({ steps }) => steps.length === 2500 && steps.some((line) => line.endsWith(` ${MOST}`)) },
     { is: 'Only small letters from a to z', so: 'With so few letters two places often agree for very long, even in a melody that looks colourful.' },
   ],
   hints: [
@@ -205,10 +205,10 @@ export default {
     { name: 'Two halves that are opposites', size: 256, make: (r, n) => opposites(n), breaks: 'Fingerprints that are cut off at 32 bits. The second half has b where the first one has a, and still both get the same one.', catches: ['Lets its fingerprints overflow'] },
     { name: 'Longer halves that are opposites', size: 1024, make: (r, n) => opposites(n), breaks: 'Thinking that another base would help. In such a melody it goes wrong with every base.', catches: ['Lets its fingerprints overflow', 'Puts new notes behind the place'] },
     { name: 'Opposites for 64 bits', size: 4096, make: (r, n) => opposites(n), breaks: 'Fingerprints that are cut off at 64 bits. For halves of 2,048 notes they are equal too, although the first notes differ.', catches: ['Lets its fingerprints overflow'] },
-    { name: 'Largest size, by chance', size: 500000, make: 'random', breaks: 'Writing the melody anew for each step. It grows to 15 million notes, and then long stretches are turned again and again.', catches: ['write-the-melody-down: js, python'], near: ['write-the-melody-down: java, cpp'] },
-    { name: 'Largest size, one single note', size: 500000, make: 'worst', breaks: 'Comparing note by note. Every question ends only at the end of a melody of 20 million notes.', catches: ['write-the-melody-down'] },
-    { name: 'Largest size, a pattern again and again', size: 500000, make: (r, n) => pattern(r, n), breaks: 'Hoping for an early difference. The singers stand a whole number of patterns apart, so they agree for millions of notes.', catches: ['write-the-melody-down: js, python, cpp'], near: ['write-the-melody-down: java'] },
-    { name: 'Largest size, the same from both sides', size: 500000, make: (r, n) => bothSides(r, n), breaks: 'Turning a long stretch note by note. The melody is the same afterwards, but the pieces are not.', catches: ['write-the-melody-down'] },
+    { name: 'Largest size, by chance', size: 100000, make: 'random', breaks: 'Writing the melody anew for each step. It grows to 30 million notes, and then long stretches are turned again and again.', catches: ['write-the-melody-down: js, python'], near: ['write-the-melody-down: java, cpp'] },
+    { name: 'Largest size, one single note', size: 100000, make: 'worst', breaks: 'Comparing note by note. Every question ends only at the end of a melody of 40 million notes.', catches: ['write-the-melody-down'] },
+    { name: 'Largest size, a pattern again and again', size: 100000, make: (r, n) => pattern(r, n), breaks: 'Hoping for an early difference. The singers stand a whole number of patterns apart, so they agree for millions of notes.', catches: ['write-the-melody-down: js, python, cpp'], near: ['write-the-melody-down: java'] },
+    { name: 'Largest size, the same from both sides', size: 100000, make: (r, n) => bothSides(r, n), breaks: 'Turning a long stretch note by note. The melody is the same afterwards, but the pieces are not.', catches: ['write-the-melody-down'] },
   ],
   random(r, n = 0) {
     if (n) return { notes: r.word(n, 'abcdefghijklmnopqrstuvwxyz'), steps: linesBy(r, n, stepsOf(n), { letters: 'abcdefghijklmnopqrstuvwxyz', most: rowsOf(n), grow: stepsOf(n) >> 1 }) }
@@ -235,7 +235,7 @@ export default {
       name: 'Write the melody down each time',
       time: 'O(q · L)', space: 'O(L)',
       growth: false,
-      cost: 'For q steps and a melody of L notes. Each change moves the notes behind it, and each question may read to the end. With 6,000 steps and up to 30 million notes that is far too much.',
+      cost: 'For q steps and a melody of L notes. Each change moves the notes behind it, and each question may read to the end. With 2,500 steps and up to 60 million notes that is far too much.',
       idea: 'Keep the melody as a text and do every step as it is described. For a question put one finger on each place and move both on, as long as the notes are alike and nobody has reached the end.',
       right: 'This is the task, word for word. The fingers stop at the first difference or at the end, and nothing else can stop the singers.',
       use: 'For short texts, and to check a quicker way.',
