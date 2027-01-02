@@ -76,7 +76,7 @@ function mixed(r, n, stoves, times, steps) {
 
 export default {
   rank: 31015,
-  title: 'Clock for a million alarms',
+  title: 'Kitchen clock with many alarms',
   known: ['Timer with pause'],
   also: ['timer wheel', 'hierarchical timing wheels', 'timer queue', 'schedule and cancel timers', 'countdown timers that can be paused'],
   level: 'hard',
@@ -1014,7 +1014,7 @@ class Kitchen {
     { title: 'Collecting by number', text: 'Going through the alarms from 0 on finds all that ring, but in the wrong order. They have to be sorted by the time that was left, and by number only if that is equal.', wrong: 'Names them by number', shows: { stoves: 1, calls: [['turn', 0], ['set', 0, 6], ['set', 0, 2], ['later', 8]] } },
   ],
   questions: [
-    { q: 'And if there really are a million alarms?', a: 'Nothing changes but the memory. A heap with a million entries has 20 levels, so a new alarm takes at most 20 comparisons. Calling one off or turning a stove on does not depend on the number of alarms that are waiting.' },
+    { q: 'What if there are a million alarms?', a: 'Nothing changes but the memory. A heap with a million entries has 20 levels, so a new alarm takes at most 20 comparisons. Calling one off or turning a stove on does not depend on the number of alarms that are waiting.' },
     { q: 'Why may old entries stay in the heap for all?', a: 'Each one can be tested when it comes out: is the alarm still set, is its stove on, and does the second still fit? A call adds at most one entry, and a ringing alarm one more. So there are never more than 400,000 of them.' },
     { q: 'Could I do without a heap?', a: 'Operating systems often use wheels, like the hands of a clock. Alarms for the next minute lie in 60 lists, one for each second, later ones in lists for whole minutes. Each list is spread over the finer wheel when its time has come. That takes constant time, but every second has to be visited.' },
     { q: 'What if a stove can also run at half the speed?', a: 'Then only the way from the clock of the stove to the second on the wall changes. The order of the alarms on one stove stays the same at any speed. So you work out one new entry when the speed changes.' },
