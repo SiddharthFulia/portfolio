@@ -17,7 +17,7 @@ const fits = (row, notes) => { const common = commonOf(row); return notes.every(
 const fullRow = (r, n) => r.list(n, () => ALL ^ (1 << level(Math.floor(n / r.int(1, n)))))
 const notesFor = (row, stretches) => { const common = commonOf(row); return stretches.map(([a, b]) => [a, b, common(a, b)]) }
 const pair = (r, n) => [r.int(0, n - 1), r.int(0, n - 1)].sort((a, b) => a - b)
-const many = (n) => Math.max(2, Math.floor(n * 0.75))
+const many = (n) => Math.max(2, Math.floor(n * 1.875))
 
 const TABLE = { type: 'grid', look: 'table', label: 'who has which kind' }
 const goods = (row, top) => ({ rows: range(0, top).map((k) => row.map((x) => (x >> k) & 1)), top: row.map((_, i) => String(i)), left: range(0, top).map((k) => `kind ${k}`) })
@@ -42,7 +42,7 @@ export default {
   call: {
     name: 'stallsFromNotes',
     takes: {
-      stalls: { type: 'int', label: 'How many stalls', min: 1, max: 200000, least: 1, upTo: 200000, most: 8 },
+      stalls: { type: 'int', label: 'How many stalls', min: 1, max: 80000, least: 1, upTo: 80000, most: 8 },
       notes: { type: 'int[][]', label: 'Notes (first, last, common)', min: 0, max: ALL, least: 1, upTo: 150000, most: 5 },
     },
     gives: 'int[]',
@@ -65,7 +65,7 @@ export default {
     { in: { stalls: 3, notes: [[1, 1, 9]] }, out: [0, 9, 0], why: 'Nothing is known about the stalls 0 and 2. They may as well have been empty.' },
   ],
   limits: [
-    { is: '1 to 200,000 stalls and 1 to 150,000 notes', so: 'Writing each note into every stall it speaks of can take 30 billion steps.' },
+    { is: '1 to 80,000 stalls and 1 to 150,000 notes', so: 'Writing each note into every stall it speaks of can take 12 billion steps.' },
     { is: 'Each number between 0 and 1,048,575', so: 'That is twenty digits in base two. They do not influence each other, so there are twenty small questions in one.' },
   ],
   hints: [
@@ -98,11 +98,11 @@ export default {
     { name: 'Two notes that add up', in: { stalls: 4, notes: [[0, 3, 2], [0, 1, 6], [2, 3, 6]] }, breaks: 'Being sure of the first note too early. Each half gets kind 2 later, so in the end all four stalls share it.', catches: ['Checks each note right after writing it'] },
     { name: 'Nothing in common', in: { stalls: 2, notes: [[0, 1, 0]] }, breaks: 'Starting with full stalls and taking goods away only where a note names some.' },
     { name: 'The last of the twenty kinds', in: { stalls: 5, notes: [[1, 4, 1], [0, 4, 524289]] }, breaks: 'Looking at 19 kinds only. The second note wants kind 19 in all stalls, and the first one denies it for four of them.', catches: ['Checks each note right after writing it'] },
-    { name: 'Three thousand stalls, by chance', size: 3000, make: 'random', breaks: 'Any slip at the ends of a stretch. 2,250 notes of every length.', catches: ['Looks only at both ends', 'Leaves out the last stall of a note'] },
-    { name: 'Largest size, short notes', size: 200000, make: (r, n) => ({ stalls: n, notes: notesFor(r.list(n, () => r.int(0, ALL) | r.int(0, ALL)), r.list(many(n), () => { const a = r.int(0, n - 1); return [a, Math.min(n - 1, a + r.int(0, 9))] })) }), breaks: 'Leaving a gap between two neighbouring notes. Nearly every stall is in several short ones.', catches: ['A later note replaces an earlier one'] },
-    { name: 'Largest size, notes of every length', size: 200000, make: 'random', breaks: 'Writing each note into every stall of its stretch. That is 67,000 stalls on average, for 150,000 notes.', catches: ['stall-by-stall'] },
-    { name: 'Largest size, nearly the whole row', size: 200000, make: (r, n) => ({ stalls: n, notes: notesFor(fullRow(r, n), r.list(many(n), () => [r.int(0, n >> 3), r.int(n - 1 - (n >> 3), n - 1)])) }), breaks: 'Walking along 175,000 stalls for every note, once to write and once to check.', catches: ['stall-by-stall'] },
-    { name: 'Largest size, the last note is wrong', size: 200000, make: (r, n) => { const notes = notesFor(fullRow(r, n).map((x) => x | 524288), r.list(many(n) - 1, () => pair(r, n))), [a, b, common] = notes[0]; return { stalls: n, notes: [...notes, [a, b, common ^ 524288]] } }, want: () => [], breaks: 'Trusting the notes after checking many of them. Only the last of 150,000 cannot be true.', catches: ['stall-by-stall', 'Never looks at the notes again'] },
+    { name: 'Three thousand stalls, by chance', size: 3000, make: 'random', breaks: 'Any slip at the ends of a stretch. 5,625 notes of every length.', catches: ['Looks only at both ends', 'Leaves out the last stall of a note'] },
+    { name: 'Largest size, short notes', size: 80000, make: (r, n) => ({ stalls: n, notes: notesFor(r.list(n, () => r.int(0, ALL) | r.int(0, ALL)), r.list(many(n), () => { const a = r.int(0, n - 1); return [a, Math.min(n - 1, a + r.int(0, 9))] })) }), breaks: 'Leaving a gap between two neighbouring notes. Nearly every stall is in several short ones.', catches: ['A later note replaces an earlier one'] },
+    { name: 'Largest size, notes of every length', size: 80000, make: 'random', breaks: 'Writing each note into every stall of its stretch. That is 27,000 stalls on average, for 150,000 notes.', catches: ['stall-by-stall: python, js, cpp'], near: ['stall-by-stall: java'] },
+    { name: 'Largest size, nearly the whole row', size: 80000, make: (r, n) => ({ stalls: n, notes: notesFor(fullRow(r, n), r.list(many(n), () => [r.int(0, n >> 3), r.int(n - 1 - (n >> 3), n - 1)])) }), breaks: 'Walking along 70,000 stalls for every note, once to write and once to check.', catches: ['stall-by-stall'] },
+    { name: 'Largest size, the last note is wrong', size: 80000, make: (r, n) => { const notes = notesFor(fullRow(r, n).map((x) => x | 524288), r.list(many(n) - 1, () => pair(r, n))), [a, b, common] = notes[0]; return { stalls: n, notes: [...notes, [a, b, common ^ 524288]] } }, want: () => [], breaks: 'Trusting the notes after checking many of them. Only the last of 150,000 cannot be true.', catches: ['stall-by-stall: python, js, cpp', 'Never looks at the notes again'], near: ['stall-by-stall: java'] },
   ],
   random: (r, n = 0) => {
     if (n) return { stalls: n, notes: notesFor(fullRow(r, n), r.list(many(n), () => pair(r, n))) }
@@ -355,7 +355,7 @@ vector<int> stallsFromNotes(int stalls, const vector<vector<int>>& notes) {
       name: 'Two stretches for each note',
       time: 'O(n log n + m)', space: 'O(n log n)',
       growth: false,
-      cost: 'For m notes. There are 18 rows of stretches for 200,000 stalls, one for each length 1, 2, 4 and so on. They are filled from the longest down and then from the shortest up, and a note reads or writes two cells.',
+      cost: 'For m notes. There are 17 rows of stretches for 80,000 stalls, one for each length 1, 2, 4 and so on. They are filled from the longest down and then from the shortest up, and a note reads or writes two cells.',
       idea: [
         'Every stretch is covered by two stretches whose length is a power of two, the largest that fits: one begins at `first`, the other ends at `last`. That they overlap does no harm, for having a kind twice is the same as having it once.',
         'Write each note into these two cells of a table. When all are written, go from the longest stretches down: what a stretch must have, both its halves must have. In the row of length 1 stand the stalls.',
