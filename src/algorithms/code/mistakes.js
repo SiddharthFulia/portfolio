@@ -4,6 +4,7 @@
 //   compileSaid(lang, text, code)   → { fault: 'compile', line, text, all, ours }   text: the first mistake, all: each of them in the
 //                                     visitor's lines; ours: only the call of the solution is wrong, it has another name or takes something else
 //   crashSaid(lang, { exit, signal, text, ready }, code)   → { fault, line, text }
+//   signalSaid(lang, signal, code)   → what a signal that ended the program means, in a sentence, or undefined
 
 // file, line, kind and words of a mistake in the way each compiler writes it
 const SAID = {
@@ -35,7 +36,11 @@ export function compileSaid(lang, said, code) {
 
 const DEEP = /overflowed its stack|^Stack overflow|stack exceeds \d+-byte limit|StackOverflowError|Maximum call stack/m
 const MEMORY = /heap out of memory|out of memory|OutOfMemory|memory allocation of \d+ bytes failed|cannot allocate memory|bad_alloc|^MemoryError/im
-const SIGNAL = { SIGSEGV: 'It used memory that is not its own: a place outside a list, or a pointer that leads nowhere.', SIGBUS: 'It used memory that is not its own.', SIGFPE: 'It divided by zero.', SIGILL: 'It divided by zero, or came to a place that no run may reach.', SIGTRAP: 'It divided by zero, or came to a place that no run may reach.' }
+const SIGNAL = { SIGSEGV: 'It used memory that is not its own, or it calls itself without end.', SIGBUS: 'It used memory that is not its own.', SIGFPE: 'It divided by zero.', SIGILL: 'It divided by zero, or came to a place that no run may reach.', SIGTRAP: 'It divided by zero, or came to a place that no run may reach.' }
+/** Rust lets nobody out of his own memory without the word `unsafe`. So there only the stack can have run out, which its own words
+    don't always say: in a closed room it can't find out how large that is. */
+const stackFull = (lang, signal, code) => lang === 'rust' && signal === 'SIGSEGV' && !/\bunsafe\b/.test(code)
+export const signalSaid = (lang, signal, code) => (stackFull(lang, signal, code) ? 'Its stack is full, so it probably calls itself without end.' : SIGNAL[signal])
 /** A program that ended although it should have waited for the next test. `signal` SIGKILL says nothing about why, only the one who killed it knows. */
 export function crashSaid(lang, { exit, signal, text: said = '', ready }, code) {
   const text = said.replaceAll('\r', '').replace(COLOUR, ''), most = lines(code)
@@ -43,7 +48,7 @@ export function crashSaid(lang, { exit, signal, text: said = '', ready }, code) 
   const at = line === undefined ? undefined : Math.min(line, most)
   const spelling = !ready && /^(SyntaxError): (.*)$/m.exec(text)
   if (spelling) return { fault: 'compile', line: at, text: spelling[2].slice(0, 600) }
-  if (DEEP.test(text)) return { fault: 'deep', line: at, text: '' }
+  if (DEEP.test(text) || stackFull(lang, signal, code)) return { fault: 'deep', line: at, text: '' }
   if (MEMORY.test(text)) return { fault: 'memory', line: at, text: '' }
   if (SIGNAL[signal]) return { fault: 'error', line: at, text: SIGNAL[signal] }
   const words = text.trim().split('\n').find((l) => /^(?:panic|fatal error|thread .* panicked|\w*(?:Error|Exception)\b|terminate called)/.test(l.trim()))?.trim()
