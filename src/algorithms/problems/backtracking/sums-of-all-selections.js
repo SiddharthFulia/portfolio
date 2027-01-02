@@ -50,16 +50,16 @@ export default {
       yield draw('Eight choices, eight amounts, sorted: 0, 1, 3, 4, 4, 5, 7, 8.', [], [0, 1, 3, 4, 4, 5, 7, 8], { good: range(0, 8) })
     },
   },
-  cases: [
-    { name: 'One extra', in: { extras: [7] } },
-    { name: 'The dearest extras', in: { extras: [1000, 999] } },
-    { name: 'All prices equal', in: { extras: [2, 2, 2, 2] } },
-    { name: 'Powers of two', in: { extras: [8, 4, 2, 1] } },
-    { name: 'One is the sum of the others', in: { extras: [9, 3, 6] } },
-    { name: 'One and two digits', in: { extras: [9, 20, 11] } },
-    { name: 'Seven extras', in: { extras: [30, 5, 12, 5, 41, 8, 100] } },
+  hidden: [
+    { name: 'One extra', in: { extras: [7] }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The dearest extras', in: { extras: [1000, 999] }, breaks: 'Code that sorts the sums like words.', catches: ['Hangs the second list on without merging', 'Sorts the sums like words'] },
+    { name: 'All prices equal', in: { extras: [2, 2, 2, 2] }, breaks: 'Code that lists each amount only once.', catches: ['Lists each amount only once', 'Takes only extras that stand side by side', 'Hangs the second list on without merging'] },
+    { name: 'Powers of two', in: { extras: [8, 4, 2, 1] }, breaks: 'Code that takes only extras that stand side by side.', catches: ['Takes only extras that stand side by side', 'Hangs the second list on without merging', 'Sorts the sums like words'] },
+    { name: 'One is the sum of the others', in: { extras: [9, 3, 6] }, breaks: 'Code that hangs the second list on without merging.', catches: ['Lists each amount only once', 'Takes only extras that stand side by side', 'Hangs the second list on without merging', 'Sorts the sums like words'] },
+    { name: 'One and two digits', in: { extras: [9, 20, 11] }, breaks: 'Code that lists each amount only once, or that takes only extras that stand side by side.', catches: ['Lists each amount only once', 'Takes only extras that stand side by side', 'Hangs the second list on without merging', 'Sorts the sums like words'] },
+    { name: 'Seven extras', in: { extras: [30, 5, 12, 5, 41, 8, 100] }, breaks: 'Code that sorts the sums like words, or that hangs the second list on without merging.', catches: ['Lists each amount only once', 'Takes only extras that stand side by side', 'Hangs the second list on without merging', 'Sorts the sums like words'] },
+    { name: 'Random, size 14', size: 14, make: 'random', breaks: 'Code that lists each amount only once, or that takes only extras that stand side by side.', catches: ['Lists each amount only once', 'Takes only extras that stand side by side', 'Hangs the second list on without merging', 'Sorts the sums like words'] },
   ],
-  large: [12, 14],
   random: (r, n = r.int(0, 4)) => ({ extras: r.ints(n, 1, n > 4 ? 1000 : 12) }),
 
   approaches: [

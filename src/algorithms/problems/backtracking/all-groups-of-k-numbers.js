@@ -71,14 +71,14 @@ export default {
       yield draw('Each time another child has the evening off. That makes four groups, and all four are the answer.', {}, 4, all)
     },
   },
-  cases: [
-    { name: 'One child', in: { n: 1, k: 1 } },
-    { name: 'Everybody cooks', in: { n: 5, k: 5 } },
-    { name: 'Four out of six', in: { n: 6, k: 4 } },
-    { name: 'Two out of seven', in: { n: 7, k: 2 } },
-    { name: 'All 15 but two', in: { n: 15, k: 13 } },
-    { name: '7 out of 15, the most groups', in: { n: 15, k: 7 } },
-    { name: 'All 15 at once', in: { n: 15, k: 15 } },
+  hidden: [
+    { name: 'One child', in: { n: 1, k: 1 }, breaks: 'A loop that ends before the last child: with a single child nothing would be left.' },
+    { name: 'Everybody cooks', in: { n: 5, k: 5 }, breaks: 'Code that lists the same children once for each order.', catches: ['Lists the same children once for each order', 'Goes on at the same number, so a child can come twice', 'Uses the limit of the first place for every place'] },
+    { name: 'Four out of six', in: { n: 6, k: 4 }, breaks: 'Code that takes only children with neighbouring numbers.', catches: ['Lists the same children once for each order', 'Goes on at the same number, so a child can come twice', 'Uses the limit of the first place for every place', 'Takes only children with neighbouring numbers'] },
+    { name: 'Two out of seven', in: { n: 7, k: 2 }, breaks: 'Code that goes on at the same number, so a child can come twice.', catches: ['Lists the same children once for each order', 'Goes on at the same number, so a child can come twice', 'Uses the limit of the first place for every place', 'Takes only children with neighbouring numbers'] },
+    { name: 'All 15 but two', in: { n: 15, k: 13 }, breaks: 'Code that uses the limit of the first place for every place.', catches: ['Lists the same children once for each order', 'Goes on at the same number, so a child can come twice', 'Uses the limit of the first place for every place', 'Takes only children with neighbouring numbers'] },
+    { name: '7 out of 15, the most groups', in: { n: 15, k: 7 }, breaks: 'Code that takes only children with neighbouring numbers, or that lists the same children once for each order.', catches: ['Lists the same children once for each order', 'Goes on at the same number, so a child can come twice', 'Uses the limit of the first place for every place', 'Takes only children with neighbouring numbers'] },
+    { name: 'All 15 at once', in: { n: 15, k: 15 }, breaks: 'Code that goes on at the same number, so a child can come twice.', catches: ['Lists the same children once for each order', 'Goes on at the same number, so a child can come twice', 'Uses the limit of the first place for every place'] },
   ],
   same: 'any order inside too',
   random: (r) => { const n = r.int(1, 5); return { n, k: r.int(1, n) } },

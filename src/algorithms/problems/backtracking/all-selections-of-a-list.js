@@ -50,14 +50,14 @@ export default {
       yield draw('With 20 and 10, and with all three, there are 8. Return them in any order.', { good: [0, 1, 2] }, 8, all)
     },
   },
-  cases: [
-    { name: 'One weight', in: { nums: [7] } },
-    { name: 'Lightest and heaviest', in: { nums: [99, 1] } },
-    { name: 'Three in falling order', in: { nums: [9, 6, 2] } },
-    { name: 'One is the sum of the others', in: { nums: [4, 6, 10] } },
-    { name: 'Four weights', in: { nums: [3, 12, 1, 40] } },
-    { name: 'Seven weights', in: { nums: [1, 2, 4, 8, 16, 32, 64] } },
-    { name: 'Ten weights, 1,024 selections', in: { nums: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1] } },
+  hidden: [
+    { name: 'One weight', in: { nums: [7] }, breaks: 'Code that stores the list of chosen numbers itself.', catches: ['Stores the list of chosen numbers itself', 'Leaves out the empty selection'] },
+    { name: 'Lightest and heaviest', in: { nums: [99, 1] }, breaks: 'Code that lists the same selection once for each order.', catches: ['Lists the same selection once for each order', 'Stores the list of chosen numbers itself', 'Leaves out the empty selection'] },
+    { name: 'Three in falling order', in: { nums: [9, 6, 2] }, breaks: 'Code that takes only numbers that stand side by side.', catches: ['Takes only numbers that stand side by side', 'Lists the same selection once for each order', 'Stores the list of chosen numbers itself', 'Leaves out the empty selection'] },
+    { name: 'One is the sum of the others', in: { nums: [4, 6, 10] }, breaks: 'Code that leaves out the empty selection.', catches: ['Takes only numbers that stand side by side', 'Lists the same selection once for each order', 'Stores the list of chosen numbers itself', 'Leaves out the empty selection'] },
+    { name: 'Four weights', in: { nums: [3, 12, 1, 40] }, breaks: 'Code that takes only numbers that stand side by side, or that lists the same selection once for each order.', catches: ['Takes only numbers that stand side by side', 'Lists the same selection once for each order', 'Stores the list of chosen numbers itself', 'Leaves out the empty selection'] },
+    { name: 'Seven weights', in: { nums: [1, 2, 4, 8, 16, 32, 64] }, breaks: 'Code that stores the list of chosen numbers itself, or that leaves out the empty selection.', catches: ['Takes only numbers that stand side by side', 'Lists the same selection once for each order', 'Stores the list of chosen numbers itself', 'Leaves out the empty selection'] },
+    { name: 'Ten weights, 1,024 selections', in: { nums: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1] }, breaks: 'Code that takes only numbers that stand side by side, or that lists the same selection once for each order.', catches: ['Takes only numbers that stand side by side', 'Lists the same selection once for each order', 'Stores the list of chosen numbers itself', 'Leaves out the empty selection'] },
   ],
   same: 'any order inside too',
   random: (r, n = r.int(0, 4)) => ({ nums: r.shuffle(upTo(40)).slice(0, n).map((x) => x + 1) }),
