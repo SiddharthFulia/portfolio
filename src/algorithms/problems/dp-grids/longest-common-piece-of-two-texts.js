@@ -51,19 +51,20 @@ export default {
       yield draw('Nothing longer is in both. Return the part itself, “dcg”.', [1, 2, 3], [0, 1, 2])
     },
   },
-  cases: [
-    { name: 'One note each, equal', in: { first: 'c', second: 'c' } },
-    { name: 'One note each, different', in: { first: 'c', second: 'd' } },
-    { name: 'Another note in between', in: { first: 'cdfdc', second: 'cdgdc' } },
-    { name: 'One tune inside the other', in: { first: 'ace', second: 'gbacefd' } },
-    { name: 'End of one, beginning of the other', in: { first: 'gabcd', second: 'bcdef' } },
-    { name: 'One note again and again', in: { first: 'aaaa', second: 'aaaaaa' } },
-    { name: 'Two parts of the same length', in: { first: 'cdagfe', second: 'gfecda' } },
-    { name: 'The first try stops too early', in: { first: 'cde', second: 'cdcde' } },
-    { name: 'A second place further back', in: { first: 'bag', second: 'babag' } },
-    { name: 'Backwards', in: { first: 'abcd', second: 'dcba' } },
+  hidden: [
+    { name: 'One note each, equal', in: { first: 'c', second: 'c' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'One note each, different', in: { first: 'c', second: 'd' }, breaks: 'Code that takes it for granted that there is more than one. Here there is just one.' },
+    { name: 'Another note in between', in: { first: 'cdfdc', second: 'cdgdc' }, breaks: 'Code that allows other notes in between.', catches: ['Allows other notes in between', 'Takes the last one of several equally long parts'] },
+    { name: 'One tune inside the other', in: { first: 'ace', second: 'gbacefd' }, breaks: 'Code that compares only notes at the same place.', catches: ['Compares only notes at the same place'] },
+    { name: 'End of one, beginning of the other', in: { first: 'gabcd', second: 'bcdef' }, breaks: 'Code that compares only notes at the same place.', catches: ['Compares only notes at the same place'] },
+    { name: 'One note again and again', in: { first: 'aaaa', second: 'aaaaaa' }, breaks: '“And” where “or” is meant, or the other way round, in the one condition that matters here.' },
+    { name: 'Two parts of the same length', in: { first: 'cdagfe', second: 'gfecda' }, breaks: 'Code that takes the last one of several equally long parts.', catches: ['Takes the last one of several equally long parts', 'Compares only notes at the same place'] },
+    { name: 'The first try stops too early', in: { first: 'cde', second: 'cdcde' }, breaks: 'Code that looks for each note only at its first place in the second tune.', catches: ['Looks for each note only at its first place in the second tune', 'Compares only notes at the same place'] },
+    { name: 'A second place further back', in: { first: 'bag', second: 'babag' }, breaks: 'Code that looks for each note only at its first place in the second tune, or that compares only notes at the same place.', catches: ['Looks for each note only at its first place in the second tune', 'Compares only notes at the same place'] },
+    { name: 'Backwards', in: { first: 'abcd', second: 'dcba' }, breaks: 'Code that takes the last one of several equally long parts, or that compares only notes at the same place.', catches: ['Takes the last one of several equally long parts', 'Compares only notes at the same place'] },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Code that allows other notes in between, or that looks for each note only at its first place in the second tune.', catches: ['Allows other notes in between', 'Looks for each note only at its first place in the second tune', 'Takes the last one of several equally long parts', 'Compares only notes at the same place'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Walk on from every pair of places” runs out of time here in Python.', catches: ['walk-on-from-every-pair: python'], near: ['walk-on-from-every-pair: js, java'] },
   ],
-  large: [200, 1000],
   random: (r, n) => {
     const size = () => (n ? n - r.int(0, 5) : r.int(1, 8)), pool = n ? 'cdefgab' : r.pick(['cd', 'ceg', 'cdega'])
     return { first: r.word(size(), pool), second: r.word(size(), pool) }

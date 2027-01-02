@@ -55,19 +55,20 @@ export default {
       yield draw('Four letters cannot be kept. Return the number 3.', { good: [1, 2, 4], gone: [0, 3] }, { good: [1, 2, 4], gone: [0, 3] })
     },
   },
-  cases: [
-    { name: 'Both empty', in: { a: '', b: '' } },
-    { name: 'One word is empty', in: { a: '', b: 'moon' } },
-    { name: 'The same word twice', in: { a: 'garden', b: 'garden' } },
-    { name: 'One word inside the other', in: { a: 'sea', b: 'oversea' } },
-    { name: 'The other way round', in: { a: 'abcd', b: 'dcba' } },
-    { name: 'One letter many times', in: { a: 'aaaaa', b: 'aa' } },
-    { name: 'A double letter in only one word', in: { a: 'lab', b: 'llama' } },
-    { name: 'The first equal letter is a trap', in: { a: 'zabc', b: 'abcz' } },
-    { name: 'Only the last letter fits', in: { a: 'road', b: 'mild' } },
-    { name: 'Long gaps in between', in: { a: 'axbxxcxd', b: 'yaybycyd' } },
+  hidden: [
+    { name: 'Both empty', in: { a: '', b: '' }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'One word is empty', in: { a: '', b: 'moon' }, breaks: 'Code that takes it for granted that there is something at all. Here there is nothing.' },
+    { name: 'The same word twice', in: { a: 'garden', b: 'garden' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'One word inside the other', in: { a: 'sea', b: 'oversea' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'The other way round', in: { a: 'abcd', b: 'dcba' }, breaks: 'Code that counts the letters both words have, in any order.', catches: ['Counts the letters both words have, in any order'] },
+    { name: 'One letter many times', in: { a: 'aaaaa', b: 'aa' }, breaks: 'Code that adds 1 to the larger neighbour and not to the diagonal one.', catches: ['Adds 1 to the larger neighbour and not to the diagonal one'] },
+    { name: 'A double letter in only one word', in: { a: 'lab', b: 'llama' }, breaks: 'Code that adds 1 to the larger neighbour and not to the diagonal one.', catches: ['Adds 1 to the larger neighbour and not to the diagonal one'] },
+    { name: 'The first equal letter is a trap', in: { a: 'zabc', b: 'abcz' }, breaks: 'Code that takes each letter at its next place, whenever there is one.', catches: ['Counts the letters both words have, in any order', 'Takes each letter at its next place, whenever there is one'] },
+    { name: 'Only the last letter fits', in: { a: 'road', b: 'mild' }, breaks: 'Bounds that are off by one: a walk that stops a step too early or goes one too far.' },
+    { name: 'Long gaps in between', in: { a: 'axbxxcxd', b: 'yaybycyd' }, breaks: 'Code that looks for a common piece without gaps.', catches: ['Looks for a common piece without gaps'] },
+    { name: 'Random, size 1,000', size: 1000, make: 'random', breaks: 'Ways that are right but too slow. “Keep or cross out each letter” runs out of time here.', catches: ['keep-or-cross-out', 'Counts the letters both words have, in any order', 'Takes each letter at its next place, whenever there is one', 'Looks for a common piece without gaps', 'Adds 1 to the larger neighbour and not to the diagonal one'] },
+    { name: 'Hardest, size 1,000', size: 1000, make: 'worst', breaks: 'Work that grows too fast, on the input that makes the most of it. “Keep or cross out each letter” runs out of time here.', catches: ['keep-or-cross-out', 'Counts the letters both words have, in any order', 'Takes each letter at its next place, whenever there is one', 'Looks for a common piece without gaps'] },
   ],
-  large: [200, 1000],
   random: (r, n) => {
     const size = () => (n ? n - r.int(0, 5) : r.int(0, 8)), pool = n ? 'abcdefgh' : r.pick(['ab', 'abc', 'abcde'])
     return { a: r.word(size(), pool), b: r.word(size(), pool) }
